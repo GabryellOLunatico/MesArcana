@@ -11,12 +11,12 @@
     <meta property="og:description" content="Crie sua mesa, monte fichas e comande a arena de combate com seus jogadores." />
     <meta property="og:locale" content="pt_BR" />
     <!-- Depois de publicar, troque SEU-USUARIO/mesarcana pela URL real: o WhatsApp/Discord exigem endereço absoluto aqui. -->
-    <meta property="og:image" content="https://SEU-USUARIO.github.io/mesarcana/assets/og.jpg" />
+    <meta property="og:image" content="https://SEU-USUARIO.github.io/mesarcana/mar/og.jpg" />
     <meta property="og:image:width" content="630" />
     <meta property="og:image:height" content="632" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png" />
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="mar/favicon-48.png" />
+    <link rel="apple-touch-icon" href="mar/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -162,7 +162,7 @@
     <header class="site-header">
       <div class="container-main header-inner">
         <button type="button" id="brand-home-btn" class="brand-mark" aria-label="Ir para Mesas">
-          <img class="brand-logo" src="assets/emblema-96.webp" width="40" height="40" alt="Emblema MesArcana" />
+          <img class="brand-logo" src="mar/emblema-96.webp" width="40" height="40" alt="Emblema MesArcana" />
           <div>
             <div class="font-display text-base font-bold leading-tight text-[#f4f4f6]">MesArcana</div>
             <div class="text-[11px] text-[#7a7a86]">Gótico-Noir • D&amp;D 5e • Cerco &amp; Crônicas</div>
@@ -195,8 +195,8 @@
       <div class="container-main">
         <img
           class="hero-banner"
-          src="assets/banner-1562.webp"
-          srcset="assets/banner-781.webp 781w, assets/banner-1562.webp 1442w"
+          src="mar/banner-1562.webp"
+          srcset="mar/banner-781.webp 781w, mar/banner-1562.webp 1442w"
           sizes="(min-width: 900px) 820px, 100vw"
           width="1442"
           height="547"
@@ -695,6 +695,231 @@
           appId: 'COLE_AQUI'
         };
 
+        /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas da conta Google) ── */
+        const USER_LISTS = {
+          fichas: { list: () => state.sheets, set: (v) => { state.sheets = v; } },
+          cronicas: { list: () => state.chronicles, set: (v) => { state.chronicles = v; } }
+        };
+        let us = null; // sincronização ativa (uma por conta Google logada)
+        let syncWarned = false;
+        let forceSignOutUntil = 0;
+        let pristineSig = null;
+        const itemSig = (x) => JSON.stringify({ ...x, id: undefined, updatedAt: undefined });
+        const isPristine = (x) => {
+          if (pristineSig === null) pristineSig = itemSig(createDefaultSheet());
+          return itemSig(x) === pristineSig; // ficha padrão intocada não vai para a nuvem
+        };
+        const userDoc = (uid, ...rest) => doc(db, 'artifacts', appId, 'users', uid, ...rest);
+        const userCol = (uid, name) => collection(db, 'artifacts', appId, 'users', uid, name);
+
+        function syncError(err) {
+          console.warn('MesArcana sync:', err);
+          if (!syncWarned && err && err.code === 'permission-denied') {
+            syncWarned = true;
+            showToast('Sem permissão para salvar na nuvem: atualize as regras do Firestore (veja o README).');
+          }
+        }
+
+        function refreshPersonalUI() {
+          const ae = document.activeElement;
+          const typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+          const run = (f) => {
+            try {
+              f();
+            } catch (_e) {
+              // Ignore
+            }
+          };
+          if (!typing) run(renderFichasTab);
+          run(renderChronicles);
+          run(renderArchiveTab);
+          run(renderGmProfileTab);
+          run(renderRegistrationHeaderBadge);
+          run(renderGoogleBox);
+        }
+
+        function wipePersonalData() {
+          state.sheets = [createDefaultSheet()];
+          state.activeSheetId = state.sheets[0].id;
+          state.chronicles = [];
+          state.registration = { registered: false, name: '', role: 'Mestre' };
+          state.gm = { name: 'Mestre da Vigília' };
+        }
+
+        function stopUserSync() {
+          if (!us) return;
+          clearTimeout(us.timer);
+          us.unsubs.forEach((f) => typeof f === 'function' && f());
+          us = null;
+        }
+
+        function startUserSync(user) {
+          if (!db || !user) return;
+          if (us && us.uid === user.uid) {
+            if (state.syncOwner) state.syncOwner.google = true;
+            return;
+          }
+          stopUserSync();
+          const owner = state.syncOwner;
+          // Convidado não é salvo na nuvem. Se os dados locais eram de uma conta Google, não vazam para outra pessoa.
+          if (owner && owner.google && owner.uid !== user.uid) wipePersonalData();
+          state.syncOwner = { uid: user.uid, google: !user.isAnonymous };
+          persistLocal();
+          if (user.isAnonymous) return refreshPersonalUI();
+          const mine = { uid: user.uid, unsubs: [], ready: { fichas: false, cronicas: false }, sigs: { fichas: {}, cronicas: {} }, timer: null, profileReady: false, profileSig: '' };
+          us = mine;
+          Object.keys(USER_LISTS).forEach((name) => listenUserList(mine, name));
+          loadUserProfile(mine);
+          refreshPersonalUI();
+        }
+
+        function listenUserList(mine, name) {
+          const cfg = USER_LISTS[name];
+          const sigs = mine.sigs[name];
+          mine.unsubs.push(
+            onSnapshot(
+              userCol(mine.uid, name),
+              (snap) => {
+                if (us !== mine) return;
+                let items = cfg.list().slice();
+                let changed = false;
+                snap.docChanges().forEach((ch) => {
+                  const id = ch.doc.id;
+                  const i = items.findIndex((x) => x.id === id);
+                  if (ch.type === 'removed') {
+                    // Apagada em outro aparelho: só some aqui se não houver edição local pendente.
+                    if (i >= 0 && sigs[id] === itemSig(items[i])) {
+                      items.splice(i, 1);
+                      changed = true;
+                    }
+                    delete sigs[id];
+                    return;
+                  }
+                  const d = ch.doc.data();
+                  let it = null;
+                  try {
+                    it = JSON.parse(d.json);
+                  } catch (_e) {
+                    return;
+                  }
+                  if (!it || it.id !== id) return;
+                  it.updatedAt = d.updatedAt || 0;
+                  if (i < 0) {
+                    items.push(it);
+                    sigs[id] = itemSig(it);
+                    changed = true;
+                  } else if ((items[i].updatedAt || 0) < it.updatedAt) {
+                    items[i] = it; // a versão da nuvem é mais nova
+                    sigs[id] = itemSig(it);
+                    changed = true;
+                  } else if ((items[i].updatedAt || 0) === it.updatedAt) {
+                    sigs[id] = itemSig(items[i]);
+                  }
+                });
+                if (!mine.ready[name]) {
+                  mine.ready[name] = true;
+                  // Aparelho novo: a ficha padrão automática some se a conta já tem fichas.
+                  if (name === 'fichas' && !snap.empty) {
+                    const kept = items.filter((x) => !isPristine(x));
+                    if (kept.length !== items.length) {
+                      items = kept;
+                      changed = true;
+                    }
+                  }
+                }
+                if (changed) {
+                  items.sort((a, b) => (b.updatedAt || Date.now()) - (a.updatedAt || Date.now()));
+                  if (name === 'fichas' && items.length === 0) items = [createDefaultSheet()];
+                  cfg.set(items);
+                  if (!state.sheets.some((s) => s.id === state.activeSheetId)) state.activeSheetId = state.sheets[0].id;
+                  persistLocal();
+                  refreshPersonalUI();
+                }
+                scheduleUserSync();
+              },
+              syncError
+            )
+          );
+        }
+
+        async function loadUserProfile(mine) {
+          try {
+            const snap = await getDoc(userDoc(mine.uid));
+            if (us !== mine) return;
+            if (snap.exists()) {
+              const d = snap.data(); // ao entrar, o perfil da conta vale
+              if (d.name) {
+                state.registration.name = d.name;
+                state.registration.role = d.role || state.registration.role;
+                state.registration.registered = true;
+              }
+              if (d.gmName) state.gm.name = d.gmName;
+              persistLocal();
+              refreshPersonalUI();
+            }
+            mine.profileReady = true;
+            scheduleUserSync();
+          } catch (err) {
+            syncError(err);
+          }
+        }
+
+        function scheduleUserSync() {
+          if (!us) return;
+          clearTimeout(us.timer);
+          us.timer = setTimeout(pushUserData, 700);
+        }
+
+        async function pushUserData() {
+          const mine = us;
+          if (!mine || !db) return true;
+          clearTimeout(mine.timer);
+          const jobs = [];
+          Object.keys(USER_LISTS).forEach((name) => {
+            if (!mine.ready[name]) return; // ainda lendo a nuvem: não sobrescreve nada
+            const sigs = mine.sigs[name];
+            const seen = new Set();
+            USER_LISTS[name].list().forEach((it) => {
+              if (!it || !it.id) return;
+              seen.add(it.id);
+              if (name === 'fichas' && isPristine(it)) return;
+              const sig = itemSig(it);
+              if (sigs[it.id] === sig) return;
+              it.updatedAt = Date.now();
+              sigs[it.id] = sig;
+              const payload = { json: JSON.stringify(it), updatedAt: it.updatedAt, name: String(it.name || it.title || '') };
+              jobs.push(
+                setDoc(userDoc(mine.uid, name, it.id), payload).catch((e) => {
+                  delete sigs[it.id];
+                  throw e;
+                })
+              );
+            });
+            Object.keys(sigs).forEach((id) => {
+              if (seen.has(id)) return;
+              delete sigs[id];
+              jobs.push(deleteDoc(userDoc(mine.uid, name, id)));
+            });
+          });
+          const profile = { name: state.registration.name || '', role: state.registration.role || 'Mestre', gmName: state.gm.name || '' };
+          const psig = JSON.stringify(profile);
+          if (mine.profileReady && psig !== mine.profileSig) {
+            mine.profileSig = psig;
+            jobs.push(setDoc(userDoc(mine.uid), { ...profile, updatedAt: Date.now() }, { merge: true }));
+          }
+          persistLocal();
+          const res = await Promise.allSettled(jobs);
+          const bad = res.filter((r) => r.status === 'rejected');
+          bad.forEach((r) => syncError(r.reason));
+          return bad.length === 0;
+        }
+
+        async function flushUserSync() {
+          if (!us) return true;
+          const ready = Object.values(us.ready).every(Boolean) && us.profileReady;
+          return ready && (await pushUserData());
+        }
+
         /* ── REGISTRO COM GOOGLE (Gmail) ── */
         function applyAuthUser(user, prevUser) {
           // Convidado que vira conta Google com outro uid: suas mesas passam para a conta.
@@ -721,6 +946,7 @@
           saveState();
           renderRegistrationHeaderBadge();
           renderGoogleBox();
+          startUserSync(user);
         }
 
         function renderGoogleBox() {
@@ -732,9 +958,9 @@
             const photo = isHttp(r.photo)
               ? `<img src="${escapeHtml(r.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />`
               : '<span class="badge badge-emerald">G</span>';
-            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta vinculada: suas mesas ficam ligadas ao seu Gmail e você pode mestrar de qualquer aparelho.')}`;
+            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta vinculada: perfil, fichas, crônicas e mesas ficam salvos na nuvem e voltam em qualquer aparelho em que você entrar.')}`;
           } else if (auth) {
-            box.innerHTML = `<button type="button" id="google-login-btn" class="btn btn-primary w-full">Entrar com Google (Gmail)</button>${hint('Opcional. Vincula suas mesas à sua conta para mestrar de qualquer aparelho. Sem login você joga como convidado.')}`;
+            box.innerHTML = `<button type="button" id="google-login-btn" class="btn btn-primary w-full">Entrar com Google (Gmail)</button>${hint('Opcional. Com a conta, perfil, fichas e crônicas ficam salvos na nuvem e voltam em qualquer aparelho. Como convidado, tudo fica só neste navegador.')}`;
           } else {
             box.innerHTML = hint('Login com Google indisponível: o Firebase ainda não foi configurado neste site.');
           }
@@ -782,6 +1008,12 @@
 
         async function googleSignOut() {
           try {
+            // Ao sair, os dados da conta são apagados deste aparelho: antes, confirma que tudo está salvo na nuvem.
+            const saved = await flushUserSync();
+            if (!saved && Date.now() > forceSignOutUntil) {
+              forceSignOutUntil = Date.now() + 10000;
+              return showToast('Não deu para salvar tudo na nuvem. Toque em Sair de novo em 10 s para sair mesmo assim (o que não foi salvo será perdido).');
+            }
             await signOut(auth); // onAuthStateChanged volta a entrar como convidado
             showToast('Você saiu da conta Google.');
           } catch (_e) {
@@ -1196,6 +1428,7 @@
           sheets: [createDefaultSheet()],
           activeSheetId: null,
           chronicles: [],
+          syncOwner: null,
           diceCard: {
             collapsed: false,
             selectedAttr: 'dex',
@@ -1242,13 +1475,18 @@
         let savedActiveTab = 'mesas';
         const imageCache = new Map();
 
-        function saveState() {
+        function persistLocal() {
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           } catch (_e) {
             // Ignore quota errors
           }
+        }
+
+        function saveState() {
+          persistLocal();
           try {
+            scheduleUserSync();
             scheduleArenaPush();
           } catch (_e) {
             // Ignore

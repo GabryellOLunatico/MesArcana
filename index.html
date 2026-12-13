@@ -96,6 +96,7 @@
       .brand-logo { width: 40px; height: 40px; border-radius: 50%; flex: none; display: block; box-shadow: 0 0 0 1px var(--border-gold), 0 0 14px rgba(212, 175, 55, 0.22); }
       /* O fundo do banner já está gravado na cor do hero: sem blend nem máscara. */
       .hero-banner { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 0 1rem; }
+      #cloud-status { border: 0; cursor: pointer; }
       .site-header { position: sticky; top: 0; z-index: 40; background-color: var(--bg-abyss); border-bottom: 1px solid var(--border-subtle); }
       .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
       .brand-mark { display: inline-flex; align-items: center; gap: 0.65rem; background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
@@ -180,6 +181,7 @@
         </nav>
 
         <div class="flex items-center gap-2">
+          <button type="button" id="cloud-status" class="badge badge-amber mono" title="Conectando à nuvem…">☁ Conectando…</button>
           <button type="button" id="open-registration-btn" class="btn btn-sm">
             <span id="header-reg-badge" class="badge badge-amber mono">Sem Cadastro</span>
             <span id="header-reg-label">Registrar no Site</span>
@@ -568,6 +570,17 @@
       </div>
     </div>
 
+    <!-- PLAYERS MODAL (Mestre aprova quem pode jogar) -->
+    <div id="players-modal" class="modal-overlay" role="dialog" aria-modal="true">
+      <div class="modal-panel space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 id="players-modal-title" class="text-lg font-bold">Jogadores</h3>
+          <button type="button" class="btn btn-sm" data-close-modal="players-modal">✕</button>
+        </div>
+        <div id="players-list" class="space-y-3"></div>
+      </div>
+    </div>
+
     <!-- REGISTRATION MODAL -->
     <div id="registration-modal" class="modal-overlay" role="dialog" aria-modal="true">
       <div class="modal-panel space-y-4">
@@ -661,7 +674,7 @@
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
       import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
         const $ = (id) => document.getElementById(id);
@@ -690,13 +703,296 @@
           appId: 'COLE_AQUI'
         };
 
+        /* ── STATUS DA NUVEM (indicador no cabeçalho e mensagens de erro claras) ── */
+        let cloudState = { kind: 'connecting', detail: '' };
+        let lastCloudToast = '';
+        let publishingPending = false;
+
+        function setCloudStatus(kind, detail) {
+          cloudState = { kind, detail: detail || '' };
+          if (kind === 'online') lastCloudToast = '';
+          const el = $('cloud-status');
+          if (!el) return;
+          const map = {
+            off: ['badge-amber', '☁ Sem nuvem'],
+            connecting: ['badge-amber', '☁ Conectando…'],
+            online: ['badge-emerald', '☁ Online'],
+            error: ['badge-crimson', '☁ Erro']
+          };
+          el.className = 'badge mono ' + map[kind][0];
+          el.textContent = map[kind][1];
+          el.title = detail || '';
+        }
+
+        function cloudErrorMessage(err) {
+          const c = (err && err.code) || '';
+          if (c === 'permission-denied') return 'O Firestore bloqueou a gravação: publique as regras do README (Firestore → Regras).';
+          if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'Ative o login Anônimo no Firebase (Authentication → Sign-in method).';
+          if (c === 'auth/unauthorized-domain') return 'Domínio não autorizado: adicione este site em Authentication → Settings → Authorized domains.';
+          if (c.startsWith('auth/invalid-api-key') || c.startsWith('auth/api-key')) return 'A apiKey do Firebase no arquivo está inválida: confira o bloco FIREBASE_CONFIG.';
+          if (c === 'cloud/timeout') return 'Não conectou à nuvem em 12 s: verifique a internet e se o login Anônimo está ativo no Firebase.';
+          if (c === 'unavailable' || c === 'auth/network-request-failed') return 'Sem conexão com o Firebase. Verifique a internet.';
+          return `Falha na nuvem (${c || (err && err.message) || 'erro desconhecido'}).`;
+        }
+
+        function reportCloudError(err) {
+          console.warn('MesArcana nuvem:', err);
+          const msg = cloudErrorMessage(err);
+          setCloudStatus('error', msg);
+          if (msg !== lastCloudToast) {
+            lastCloudToast = msg;
+            showToast(msg);
+          }
+        }
+
+        /* Envia à nuvem as mesas criadas aqui que ainda não chegaram (offline, regras erradas, login demorando). */
+        async function publishPendingMesas() {
+          if (publishingPending || !db || !cloudUser) return;
+          publishingPending = true;
+          try {
+            const todo = state.mesas.filter((m) => !m.cloudPublished && m.participantRole !== 'Jogador' && !cloudSyncedIds.has(m.id));
+            const sent = [];
+            for (const m of todo) if (await publishMesaToCloud(m)) sent.push(m);
+            if (sent.length === 1) showToast(`Mesa "${sent[0].name}" publicada! Os jogadores já podem vê-la.`);
+            else if (sent.length > 1) showToast(`${sent.length} mesas publicadas! Os jogadores já podem vê-las.`);
+          } finally {
+            publishingPending = false;
+          }
+        }
+
+        /* ── PERMISSÃO PARA JOGAR (o jogador pede, o Mestre aprova) ── */
+        const accessWatch = { owner: {}, mine: {}, arena: {} };
+        const pedidosByMesa = {};
+        let playersModalMesaId = null;
+        const mesaPath = (mesaId, ...rest) => ['artifacts', appId, 'public', 'data', 'mesas', mesaId, ...rest];
+        const pedidoRef = (mesaId, uid) => doc(db, ...mesaPath(mesaId, 'pedidos', uid));
+        const arenaRef = (mesaId) => doc(db, ...mesaPath(mesaId, 'arena', 'atual'));
+        const myReq = () => (state.myRequests = state.myRequests || {});
+
+        // Mesa publicada na nuvem por outra pessoa: precisa de aprovação do Mestre.
+        function needsPermission(mesaId) {
+          return Boolean(db && cloudUser && cloudSyncedIds.has(mesaId) && !isOwnerOf(mesaId));
+        }
+
+        function applyAccessGate() {
+          const id = state.activeSessionMesaId;
+          if (id && needsPermission(id) && myReq()[id] !== 'aprovado') {
+            state.activeSessionMesaId = null; // convite/link antigo não dá acesso sem aprovação
+            saveState();
+            refreshMesas();
+          }
+        }
+
+        function stopAccessWatchers() {
+          Object.keys(accessWatch).forEach((k) => {
+            Object.values(accessWatch[k]).forEach((f) => typeof f === 'function' && f());
+            accessWatch[k] = {};
+          });
+          Object.keys(pedidosByMesa).forEach((k) => delete pedidosByMesa[k]);
+        }
+
+        function watchOwnerRequests(mesaId) {
+          if (accessWatch.owner[mesaId]) return;
+          let first = true;
+          accessWatch.owner[mesaId] = onSnapshot(
+            collection(db, ...mesaPath(mesaId, 'pedidos')),
+            (snap) => {
+              const list = [];
+              snap.forEach((d) => list.push({ ...d.data(), uid: d.id }));
+              pedidosByMesa[mesaId] = list;
+              const mesa = state.mesas.find((m) => m.id === mesaId);
+              const nome = mesa ? mesa.name : 'sua mesa';
+              if (first) {
+                const n = list.filter((p) => p.status === 'pendente').length;
+                if (n) showToast(`🙋 ${n} pedido${n > 1 ? 's' : ''} para entrar em "${nome}" esperando sua resposta.`);
+              } else {
+                snap.docChanges().forEach((ch) => {
+                  const d = ch.doc.data();
+                  if (ch.type === 'added' && d.status === 'pendente') showToast(`🙋 ${d.name || 'Um jogador'} pediu para entrar em "${nome}".`);
+                });
+              }
+              first = false;
+              refreshMesas();
+              if (playersModalMesaId === mesaId) renderPlayersModal();
+            },
+            reportCloudError
+          );
+        }
+
+        function watchArena(mesaId) {
+          if (accessWatch.arena[mesaId]) return;
+          accessWatch.arena[mesaId] = onSnapshot(
+            arenaRef(mesaId),
+            (snap) => {
+              if (snap.exists()) applyRemoteArena(mesaId, snap.data());
+            },
+            reportCloudError
+          );
+        }
+
+        function stopArena(mesaId) {
+          if (typeof accessWatch.arena[mesaId] === 'function') accessWatch.arena[mesaId]();
+          delete accessWatch.arena[mesaId];
+          delete remoteArenaCache[mesaId];
+        }
+
+        function watchMyRequest(mesaId) {
+          if (accessWatch.mine[mesaId] || !cloudUser) return;
+          accessWatch.mine[mesaId] = onSnapshot(
+            pedidoRef(mesaId, cloudUser.uid),
+            (snap) => {
+              const st = snap.exists() ? snap.data().status : null;
+              const prev = myReq()[mesaId] || null;
+              if (st) myReq()[mesaId] = st;
+              else delete myReq()[mesaId];
+              if (st === 'aprovado') watchArena(mesaId);
+              else stopArena(mesaId);
+              const mesa = state.mesas.find((m) => m.id === mesaId);
+              const nome = mesa ? mesa.name : 'a mesa';
+              if (prev !== st) {
+                if (st === 'aprovado') showToast(`✔ O Mestre aprovou você em "${nome}"! Já pode entrar na arena.`);
+                else if (st === 'recusado') showToast(`O Mestre recusou seu pedido para "${nome}".`);
+                else if (!st && prev === 'aprovado') showToast(`Você saiu de "${nome}".`);
+              }
+              saveState();
+              applyAccessGate();
+              refreshMesas();
+            },
+            reportCloudError
+          );
+        }
+
+        // Chamada a cada atualização da lista de mesas na nuvem.
+        function syncAccessWatch(remoteIds) {
+          remoteIds.forEach((id) => {
+            if (isOwnerOf(id)) watchOwnerRequests(id);
+            else if (myReq()[id]) watchMyRequest(id);
+          });
+          Object.keys(accessWatch).forEach((k) =>
+            Object.keys(accessWatch[k]).forEach((id) => {
+              if (remoteIds.has(id)) return;
+              if (typeof accessWatch[k][id] === 'function') accessWatch[k][id]();
+              delete accessWatch[k][id];
+            })
+          );
+          applyAccessGate();
+        }
+
+        async function requestAccess(mesaId) {
+          if (!db || !cloudUser) return showToast('Sem conexão com a nuvem: não dá para pedir agora.');
+          if (!state.registration.name) {
+            showToast('Cadastre seu nome antes de pedir para participar: o Mestre precisa saber quem é você.');
+            $('registration-modal')?.classList.add('open');
+            return;
+          }
+          try {
+            const ref = pedidoRef(mesaId, cloudUser.uid);
+            const snap = await getDoc(ref);
+            const cur = snap.exists() ? snap.data().status : null;
+            if (cur && cur !== 'recusado') {
+              myReq()[mesaId] = cur; // já existe um pedido (talvez feito em outro aparelho)
+            } else {
+              await setDoc(ref, {
+                uid: cloudUser.uid,
+                name: state.registration.name,
+                photo: isHttp(state.registration.photo) ? state.registration.photo : '',
+                google: !cloudUser.isAnonymous,
+                status: 'pendente',
+                requestedAt: Date.now()
+              });
+              myReq()[mesaId] = 'pendente';
+              showToast('Pedido enviado! Aguarde o Mestre aprovar.');
+            }
+            saveState();
+            watchMyRequest(mesaId);
+            refreshMesas();
+          } catch (err) {
+            reportCloudError(err);
+          }
+        }
+
+        async function leaveMesa(mesaId) {
+          try {
+            if (db && cloudUser) await deleteDoc(pedidoRef(mesaId, cloudUser.uid));
+          } catch (err) {
+            reportCloudError(err);
+          }
+        }
+
+        async function decideAccess(mesaId, uid, status) {
+          try {
+            await setDoc(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() }, { merge: true });
+          } catch (err) {
+            reportCloudError(err);
+          }
+        }
+
+        function mesaActionsHtml(m) {
+          const id = escapeHtml(m.id);
+          if (needsPermission(m.id)) {
+            const st = myReq()[m.id];
+            if (st === 'aprovado')
+              return `<span class="badge badge-emerald">✓ Aprovado</span>
+                <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar'}</button>
+                <button type="button" class="btn btn-sm" data-cancel-request="${id}">Sair da mesa</button>`;
+            if (st === 'pendente')
+              return `<span class="badge badge-amber">⏳ Aguardando o Mestre</span>
+                <button type="button" class="btn btn-sm" data-cancel-request="${id}">Cancelar pedido</button>`;
+            if (st === 'recusado')
+              return `<span class="badge badge-crimson">✖ Pedido recusado</span>
+                <button type="button" class="btn btn-sm" data-request-mesa="${id}">Pedir de novo</button>`;
+            return `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${id}">🙋 Pedir para participar</button>`;
+          }
+          const owner = cloudSyncedIds.has(m.id) && isOwnerOf(m.id);
+          const pend = owner ? (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length : 0;
+          return `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar / Iniciar Sessão'}</button>
+            <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
+            ${owner ? `<button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>` : ''}
+            <button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>
+            <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>`;
+        }
+
+        function openPlayersModal(mesaId) {
+          playersModalMesaId = mesaId;
+          renderPlayersModal();
+          $('players-modal')?.classList.add('open');
+        }
+
+        function renderPlayersModal() {
+          const box = $('players-list');
+          const mesa = state.mesas.find((m) => m.id === playersModalMesaId);
+          if (!box || !mesa) return;
+          const title = $('players-modal-title');
+          if (title) title.textContent = `Jogadores — ${mesa.name}`;
+          const list = (pedidosByMesa[mesa.id] || []).slice().sort((a, b) => (a.requestedAt || 0) - (b.requestedAt || 0));
+          const btn = (p, status, label, cls) => `<button type="button" class="btn ${cls} btn-sm" data-decide="${escapeHtml(mesa.id)}|${escapeHtml(p.uid)}|${status}">${label}</button>`;
+          const row = (p, actions) => `
+            <div class="flex items-center gap-3 surface-elevated p-2">
+              ${isHttp(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />` : '<span class="badge badge-violet">?</span>'}
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold truncate">${escapeHtml(p.name || 'Jogador')}</div>
+                <div class="text-xs text-[#7a7a86]">${p.google ? 'Conta Google verificada' : 'Convidado (sem login)'}</div>
+              </div>
+              <div class="flex gap-1.5">${actions}</div>
+            </div>`;
+          const group = (title, items, actions) =>
+            items.length ? `<h4 class="field-label">${title} (${items.length})</h4><div class="space-y-2">${items.map((p) => row(p, actions(p))).join('')}</div>` : '';
+          const pend = list.filter((p) => p.status === 'pendente');
+          const ok = list.filter((p) => p.status === 'aprovado');
+          const no = list.filter((p) => p.status === 'recusado');
+          box.innerHTML =
+            group('Esperando sua resposta', pend, (p) => btn(p, 'aprovado', 'Aprovar', 'btn-primary') + btn(p, 'recusado', 'Recusar', 'btn-danger')) +
+            group('Na mesa', ok, (p) => btn(p, 'recusado', 'Remover', 'btn-danger')) +
+            group('Recusados', no, (p) => btn(p, 'aprovado', 'Aprovar', 'btn-sm')) ||
+            '<p class="text-sm text-[#b4b4be]">Ninguém pediu para entrar ainda. Mande o link do site aos jogadores: eles veem a mesa e pedem para participar.</p>';
+        }
+
         /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas da conta Google) ── */
         const USER_LISTS = {
           fichas: { list: () => state.sheets, set: (v) => { state.sheets = v; } },
           cronicas: { list: () => state.chronicles, set: (v) => { state.chronicles = v; } }
         };
         let us = null; // sincronização ativa (uma por conta Google logada)
-        let syncWarned = false;
         let forceSignOutUntil = 0;
         let pristineSig = null;
         const itemSig = (x) => JSON.stringify({ ...x, id: undefined, updatedAt: undefined });
@@ -708,11 +1004,7 @@
         const userCol = (uid, name) => collection(db, 'artifacts', appId, 'users', uid, name);
 
         function syncError(err) {
-          console.warn('MesArcana sync:', err);
-          if (!syncWarned && err && err.code === 'permission-denied') {
-            syncWarned = true;
-            showToast('Sem permissão para salvar na nuvem: atualize as regras do Firestore (veja o README).');
-          }
+          reportCloudError(err);
         }
 
         function refreshPersonalUI() {
@@ -917,6 +1209,10 @@
 
         /* ── REGISTRO COM GOOGLE (Gmail) ── */
         function applyAuthUser(user, prevUser) {
+          if (prevUser && prevUser.uid !== user.uid) {
+            stopAccessWatchers(); // os pedidos pertencem a outra conta
+            state.myRequests = {};
+          }
           // Convidado que vira conta Google com outro uid: suas mesas passam para a conta.
           if (prevUser && prevUser.isAnonymous && prevUser.uid !== user.uid) {
             state.mesas.forEach((m) => {
@@ -961,6 +1257,22 @@
           }
         }
 
+        /* Convidado que entra numa conta Google que já existia: o uid muda, então as mesas dele passam para a conta. */
+        async function releaseGuestMesas(guest) {
+          if (!db || !guest) return;
+          for (const m of state.mesas.filter((x) => x.ownerUid === guest.uid && x.cloudPublished)) {
+            try {
+              await deleteDoc(doc(db, ...mesaPath(m.id)));
+            } catch (_e) {
+              continue;
+            }
+            m.cloudPublished = false;
+            m.ownerUid = '';
+            cloudSyncedIds.delete(m.id);
+          }
+          persistLocal();
+        }
+
         async function googleSignIn() {
           if (!auth) return showToast('Login indisponível: Firebase não configurado.');
           const btn = $('google-login-btn');
@@ -979,6 +1291,7 @@
               }
             } catch (err) {
               if (err.code !== 'auth/credential-already-in-use' && err.code !== 'auth/email-already-in-use') throw err;
+              await releaseGuestMesas(cur);
               await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(err));
             }
             // linkWithPopup mantém o uid e não dispara onAuthStateChanged: atualiza na mão.
@@ -1022,12 +1335,17 @@
               typeof __firebase_config !== 'undefined' && __firebase_config ? JSON.parse(__firebase_config) : FIREBASE_CONFIG;
             if (!firebaseConfig || !firebaseConfig.apiKey || String(firebaseConfig.apiKey).startsWith('COLE_')) {
               console.warn('MesArcana: Firebase não configurado — sincronização online desligada.');
+              setCloudStatus('off', 'Firebase não configurado neste site: as mesas ficam só neste aparelho e os jogadores não as veem.');
               setTimeout(() => showToast('Sincronização online desligada: o Firebase ainda não foi configurado no arquivo.'), 1500);
               return;
             }
             const app = initializeApp(firebaseConfig);
             db = getFirestore(app);
             auth = getAuth(app);
+            setCloudStatus('connecting');
+            setTimeout(() => {
+              if (!cloudUser) reportCloudError({ code: 'cloud/timeout' }); // login não concluiu em 12 s
+            }, 12000);
 
             // Sessão: restaura login Google salvo; sem login, entra como convidado (anônimo).
             await new Promise((resolve) => {
@@ -1040,8 +1358,8 @@
                     } else {
                       await signInAnonymously(auth);
                     }
-                  } catch (_e) {
-                    // Sem rede ou provedor desativado
+                  } catch (err) {
+                    reportCloudError(err); // login anônimo desativado, domínio não autorizado, sem rede…
                   }
                   return;
                 }
@@ -1073,7 +1391,7 @@
                   const mId = data.id || docSnap.id;
                   remoteIds.add(mId);
                   cloudSyncedIds.add(mId);
-                  if (remoteArena) applyRemoteArena(mId, remoteArena);
+                  
                   const idx = state.mesas.findIndex((m) => m.id === mId);
                   if (idx >= 0) {
                     const prev = state.mesas[idx];
@@ -1107,22 +1425,26 @@
                   }
                 });
 
-                // Remove tables deleted from cloud
-                const beforeLen = state.mesas.length;
-                state.mesas = state.mesas.filter((m) => !cloudSyncedIds.has(m.id) || remoteIds.has(m.id));
-                if (state.mesas.length !== beforeLen) changed = true;
+                const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
+                // Mesas apagadas na nuvem somem aqui (inclusive as que este aparelho já tinha publicado antes).
+                if (!fromCache) {
+                  const beforeLen = state.mesas.length;
+                  state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
+                  if (state.mesas.length !== beforeLen) changed = true;
+                  setCloudStatus('online', 'Nuvem conectada: mesas, arena e fichas sincronizando.');
+                  syncAccessWatch(remoteIds);
+                }
 
                 if (changed) {
                   saveState();
                   refreshMesas();
                 }
+                if (!fromCache) publishPendingMesas();
               },
-              (err) => {
-                console.warn('Sincronização de mesas indisponível:', err);
-              }
+              (err) => reportCloudError(err)
             );
-          } catch (_e) {
-            // Fallback to local + invite link
+          } catch (err) {
+            reportCloudError(err); // o site segue funcionando local + link de convite
           }
         }
 
@@ -1132,7 +1454,15 @@
         }
 
         async function publishMesaToCloud(mesa) {
-          if (!db || !cloudUser || !mesa || !mesa.id) return;
+          if (!mesa || !mesa.id) return false;
+          if (!db || !cloudUser) {
+            showToast(
+              cloudState.kind === 'off'
+                ? 'Mesa criada só neste aparelho: o site ainda não está ligado à nuvem, então os jogadores não vão vê-la.'
+                : 'Mesa salva neste aparelho. Ela será enviada aos jogadores assim que a nuvem conectar.'
+            );
+            return false;
+          }
           try {
             const local = state.mesas.find((m) => m.id === mesa.id);
             const ownerUid = (local && local.ownerUid) || mesa.ownerUid || cloudUser.uid;
@@ -1140,11 +1470,9 @@
               local.ownerUid = ownerUid;
               saveState();
             }
-            if (ownerUid !== cloudUser.uid) return; // só quem criou a mesa altera os dados dela
+            if (ownerUid !== cloudUser.uid) return false; // só quem criou a mesa altera os dados dela
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesa.id);
-            scheduleArenaPush();
-            await setDoc(
-              ref,
+            await setDoc( ref,
               {
                 id: mesa.id,
                 name: mesa.name,
@@ -1160,8 +1488,15 @@
               },
               { merge: true }
             );
-          } catch (_e) {
-            // Ignore write errors
+            if (local) {
+              local.cloudPublished = true;
+              persistLocal();
+              scheduleArenaPush(); // a arena só vai depois que a mesa existe na nuvem
+            }
+            return true;
+          } catch (err) {
+            reportCloudError(err);
+            return false;
           }
         }
 
@@ -1171,6 +1506,16 @@
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesaId);
             const snap = await getDoc(ref);
             if (snap.exists() && snap.data().ownerUid && snap.data().ownerUid !== cloudUser.uid) return;
+            if (snap.exists()) {
+              try {
+                await deleteDoc(arenaRef(mesaId));
+                const ids = [];
+                (await getDocs(collection(db, ...mesaPath(mesaId, 'pedidos')))).forEach((d) => ids.push(d.id));
+                await Promise.all(ids.map((uid) => deleteDoc(pedidoRef(mesaId, uid))));
+              } catch (_e) {
+                // Ignore: a mesa em si ainda será apagada
+              }
+            }
             await deleteDoc(ref);
           } catch (_e) {
             // Ignore
@@ -1200,7 +1545,8 @@
 
         function scheduleArenaPush() {
           const mesaId = state.activeSessionMesaId;
-          if (!db || !cloudUser || !mesaId || !isOwnerOf(mesaId)) return;
+          const lm = state.mesas.find((m) => m.id === mesaId);
+          if (!db || !cloudUser || !mesaId || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished) return;
           clearTimeout(arenaTimer);
           arenaTimer = setTimeout(async () => {
             const payload = arenaPayload();
@@ -1208,11 +1554,7 @@
             if (sig === lastArenaSig) return;
             lastArenaSig = sig;
             try {
-              await setDoc(
-                doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesaId),
-                { arena: payload, arenaUpdatedAt: Date.now(), ownerUid: cloudUser.uid },
-                { merge: true }
-              );
+              await setDoc(arenaRef(mesaId), { ...payload, updatedAt: Date.now() }); // só o Mestre e os aprovados leem
             } catch (_e) {
               lastArenaSig = '';
             }
@@ -1424,6 +1766,7 @@
           activeSheetId: null,
           chronicles: [],
           syncOwner: null,
+          myRequests: {},
           diceCard: {
             collapsed: false,
             selectedAttr: 'dex',
@@ -1573,7 +1916,7 @@
             notes: mesa.notes || '',
             started: Boolean(mesa.started),
             gmName: mesa.participantName || state.gm.name || state.registration.name || 'Mestre',
-            ...arenaPayload()
+            ...(db && cloudUser ? {} : arenaPayload()) // com nuvem, a arena só vai para quem o Mestre aprovar
           };
           const jsonStr = JSON.stringify(payload);
           const bytes = new TextEncoder().encode(jsonStr);
@@ -2261,15 +2604,8 @@
                     ${m.gmName ? `<div class="text-[11px] text-[#7a7a86]">Mestre: <strong class="text-[#b4b4be]">${escapeHtml(m.gmName)}</strong></div>` : ''}
                     ${m.notes ? `<p class="text-xs text-[#b4b4be]">${escapeHtml(m.notes)}</p>` : ''}
                   </div>
-                  <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[#27272e]">
-                    <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">
-                      ${m.started ? 'Entrar na Arena' : 'Entrar / Iniciar Sessão'}
-                    </button>
-                    <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">
-                      Convidar Jogadores
-                    </button>
-                    <button type="button" class="btn btn-sm" data-edit-mesa="${escapeHtml(m.id)}">Editar</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>
+                  <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#27272e]">
+                    ${mesaActionsHtml(m)}
                   </div>
                 </article>
               `;
@@ -2830,6 +3166,12 @@
             renderGoogleBox();
             $('registration-modal')?.classList.add('open');
           });
+          on('cloud-status', 'click', () => {
+            const msgs = { off: 'Sem nuvem: o Firebase não foi configurado neste site.', connecting: 'Conectando à nuvem…', online: 'Nuvem conectada: mesas, arena e fichas sincronizando.' };
+            showToast(cloudState.detail || msgs[cloudState.kind] || '');
+            publishPendingMesas();
+          });
+          window.addEventListener('online', publishPendingMesas);
           on('reg-google-box', 'click', (ev) => {
             if (ev.target.closest('#google-login-btn')) googleSignIn();
             if (ev.target.closest('#google-logout-btn')) googleSignOut();
@@ -2880,10 +3222,13 @@
             }
 
             saveState();
-            publishMesaToCloud(payload);
             refreshMesas();
             $('mesa-modal')?.classList.remove('open');
-            showToast(`Mesa "${payload.name}" publicada! Todos os jogadores já podem vê-la.`);
+            showToast(`Mesa "${payload.name}" salva. Enviando aos jogadores…`);
+            // O aviso de sucesso só aparece se a nuvem confirmar; falhas mostram o motivo (publishMesaToCloud).
+            publishMesaToCloud(payload).then((ok) => {
+              if (ok) showToast(`Mesa "${payload.name}" publicada! Os jogadores já podem vê-la.`);
+            });
           });
 
           document.querySelectorAll('[data-mesa-filter]').forEach((chip) => {
@@ -3121,12 +3466,37 @@
               return;
             }
 
+            const reqBtn = e.target.closest('[data-request-mesa]');
+            if (reqBtn) {
+              requestAccess(reqBtn.getAttribute('data-request-mesa'));
+              return;
+            }
+            const leaveBtn = e.target.closest('[data-cancel-request]');
+            if (leaveBtn) {
+              leaveMesa(leaveBtn.getAttribute('data-cancel-request'));
+              return;
+            }
+            const playersBtn = e.target.closest('[data-players-mesa]');
+            if (playersBtn) {
+              openPlayersModal(playersBtn.getAttribute('data-players-mesa'));
+              return;
+            }
+            const decideBtn = e.target.closest('[data-decide]');
+            if (decideBtn) {
+              const [mid, uid, st] = decideBtn.getAttribute('data-decide').split('|');
+              decideAccess(mid, uid, st);
+              return;
+            }
             const startMesaBtn = e.target.closest('[data-start-mesa]');
             if (startMesaBtn) {
               const mesaId = startMesaBtn.getAttribute('data-start-mesa');
               const targetMesa = state.mesas.find((m) => m.id === mesaId);
+              if (targetMesa && needsPermission(mesaId) && myReq()[mesaId] !== 'aprovado') {
+                requestAccess(mesaId); // sem aprovação do Mestre não entra
+                return;
+              }
               if (targetMesa) {
-                targetMesa.started = true;
+                if (!needsPermission(mesaId)) targetMesa.started = true;
                 state.activeSessionMesaId = targetMesa.id;
                 applyRemoteArena(targetMesa.id);
                 setActiveTab('mesas');

@@ -257,7 +257,7 @@
             </div>
           </div>
 
-          <div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <div class="surface-card p-3 mb-3"><button id="recover-open" class="btn">Campanhas recuperáveis</button><button id="heal-config" class="btn">Configurar cura da mesa ativa</button><div id="recover-list"></div><input id="recover-import" type="file" accept=".json" hidden></div><div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
         <!-- TAB 2: FICHAS -->
@@ -634,7 +634,7 @@
     <div id="chronicle-modal" class="modal-overlay" role="dialog" aria-modal="true">
       <div class="modal-panel space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold">Registrar Crônica da Mesa</h3>
+          <h3 id="chronicle-modal-title" class="text-lg font-bold">Registrar Crônica da Mesa</h3>
           <button type="button" class="btn btn-sm" data-close-modal="chronicle-modal">✕</button>
         </div>
         <form id="chronicle-form" class="space-y-3">
@@ -677,7 +677,7 @@
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
       import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
         const $ = (id) => document.getElementById(id);
@@ -1436,7 +1436,7 @@
                 }
                 if (!data || !data.name) return;
                 const mId = docSnap.id;
-                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','updatedAt'];
+                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','updatedAt','activityAt','healing'];
                 Object.keys(data).forEach(k => { if (!publicKeys.includes(k)) delete data[k]; });
                 remoteIds.add(mId);
                 cloudSyncedIds.add(mId);
@@ -1445,7 +1445,7 @@
                 if (idx >= 0) {
                   const prev = state.mesas[idx];
                   if (
-                    prev.name !== data.name ||
+                    prev.activityAt?.seconds !== data.activityAt?.seconds || JSON.stringify(prev.healing) !== JSON.stringify(data.healing) || prev.name !== data.name ||
                     prev.date !== data.date ||
                     prev.time !== data.time ||
                     prev.model !== data.model ||
@@ -1467,7 +1467,7 @@
                     notes: '',
                     gmName: data.gmName || 'Mestre',
                     ownerUid: data.ownerUid || '',
-                    started: Boolean(data.started)
+                    started: Boolean(data.started), activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
                   });
                   changed = true;
                 }
@@ -1570,7 +1570,7 @@
                     gmName: state.registration.name || state.gm.name || 'Mestre',
                 started: Boolean(mesa.started),
                 ownerUid: uid,
-                updatedAt: Date.now()
+                updatedAt: Date.now(), healing: mesa.healing || {enabled:false,short:50,long:100}, activityAt: serverTimestamp()
               },
               { merge: false }
             );
@@ -1603,6 +1603,8 @@
             }
             if (snap.exists()) {
               {
+                await deleteDoc(doc(db,...mesaPath(mesaId,"arenaPrivada","monstros")));
+                for(const d of (await getDocs(collection(db,...mesaPath(mesaId,"iniciativas")))).docs) await deleteDoc(d.ref);
                 await deleteDoc(arenaRef(mesaId));
                 await deleteDoc(doc(db, ...mesaPath(mesaId, 'anotacoesMestre', 'principal')));
                 const ids = [];
@@ -1643,7 +1645,7 @@
         function scheduleArenaPush() {
           const mesaId = state.activeSessionMesaId;
           const lm = state.mesas.find((m) => m.id === mesaId);
-          if (!db || !isGoogleAuthenticated() || !mesaId || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished) return;
+          if (!db || !isGoogleAuthenticated() || !mesaId || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished || expiredMesa(lm)) return;
           clearTimeout(arenaTimer);
           const uid = currentUserUid();
           arenaTimer = setTimeout(async () => {
@@ -1655,6 +1657,7 @@
             try {
               await setDoc(doc(db,...mesaPath(mesaId,'arenaPrivada','monstros')), {tokens: state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,hpLabel:t.hpLabel||'',ac:t.ac||10,attacks:t.attacks||''}))});
               await setDoc(arenaRef(mesaId), { ...payload, ownerUid: currentUserUid(), updatedAt: Date.now() });
+              await updateDoc(doc(db,...mesaPath(mesaId)), {activityAt:serverTimestamp()});
             } catch (_e) {
               lastArenaSig = ''; showToast('Falha ao sincronizar arena. Confira as regras do Firebase.');
             }
@@ -2168,7 +2171,7 @@
               participantRole: 'Jogador',
               participating: true,
               notes: '',
-              started: Boolean(data.started)
+              started: Boolean(data.started), activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
             });
           }
           if (isGoogleAuthenticated() && !needsPermission(mesaId)) {
@@ -2809,6 +2812,57 @@
         }
         document.addEventListener('keydown',e=>{if(e.key==='Delete' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && state.activeSessionMesaId && isOwnerOf(state.activeSessionMesaId)) $('remove-token')?.click();});
 
+
+        function expiredMesa(m) {
+          const scheduled=Date.parse(`${m.date}T${m.time}:00-03:00`);
+          const last=m.activityAt?.toMillis?.() || (m.activityAt?.seconds ? m.activityAt.seconds*1000 : Number(m.updatedAt)||scheduled);
+          return Number.isFinite(scheduled) && Date.now() >= (m.started ? Math.max(scheduled,last) : scheduled)+3600000;
+        }
+        let cleanupBusy=false;
+        async function cleanupExpired() {
+          if(cleanupBusy || !db || !isGoogleAuthenticated()) return;
+          cleanupBusy=true; const uid=currentUserUid();
+          try {
+            for(const m of state.mesas.filter(x=>x.ownerUid===uid && x.cloudPublished && expiredMesa(x))) {
+              if(currentUserUid()!==uid) break;
+              const ref=doc(db,...mesaPath(m.id)); const fresh=await getDocFromServer(ref);
+              if(!fresh.exists() || !expiredMesa(fresh.data())) continue;
+              const parts=await Promise.all([getDocFromServer(arenaRef(m.id)),getDocFromServer(doc(db,...mesaPath(m.id,'arenaPrivada','monstros'))),getDocFromServer(doc(db,...mesaPath(m.id,'anotacoesMestre','principal'))),getDocs(collection(db,...mesaPath(m.id,'pedidos'))),getDocs(collection(db,...mesaPath(m.id,'iniciativas')))]);
+              const again=await getDocFromServer(ref); if(!again.exists() || !expiredMesa(again.data()) || currentUserUid()!==uid) continue;
+              const batch=writeBatch(db); const data=fresh.data(); const arena=parts[0].data()||null;
+              const archive={mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null};
+              if(data.started && (arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto)) {
+                batch.set(userDoc(uid,'campanhas',m.id),{json:JSON.stringify(archive),name:data.name,updatedAt:Date.now()});
+              }
+              for(const part of parts.slice(0,3)) batch.delete(part.ref);
+              for(const part of parts.slice(3)) for(const d of part.docs) batch.delete(d.ref);
+              batch.delete(ref); await batch.commit();
+              if(state.activeSessionMesaId===m.id) state.activeSessionMesaId=null;
+              state.mesas=state.mesas.filter(x=>x.id!==m.id); persistLocal(); refreshMesas();
+            }
+          } catch(e){reportCloudError(e);} finally {cleanupBusy=false;}
+        }
+        async function restoreCampaign(a) {
+          if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
+          const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
+          const date=prompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
+          const time=prompt('Novo horário (HH:MM)','20:00'); if(!time)return;
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00-03:00`)<Date.now()) throw Error('Agendamento inválido');
+          const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
+          if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
+          if(a.privateArena) batch.set(doc(db,...mesaPath(id,'arenaPrivada','monstros')),a.privateArena);
+          if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
+          await batch.commit(); showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
+        }
+        async function showRecoveries(){
+          if(!requireGoogleLogin('recuperar campanhas'))return;
+          const uid=currentUserUid(), box=$('recover-list'); box.replaceChildren();
+          const imp=document.createElement('button');imp.className='btn';imp.textContent='Importar JSON';imp.onclick=()=>$('recover-import').click();box.append(imp);
+          const snap=await getDocs(userCol(uid,'campanhas'));if(uid!==currentUserUid())return;
+          for(const d of snap.docs){const row=document.createElement('div');row.className='surface-card p-2';row.textContent=d.data().name+' ';
+            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(confirm('Excluir backup definitivamente?')){await deleteDoc(d.ref);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
+        }
+
         function renderMesas() {
           renderSessionLaunchBox();
           const grid = $('mesas-grid');
@@ -2817,6 +2871,7 @@
           const q = (state.mesaSearch || '').toLowerCase().trim();
 
           const filtered = state.mesas.filter((m) => {
+            if (expiredMesa(m)) return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
             if (state.mesaFilter === 'scheduled' && m.started) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
@@ -3187,7 +3242,14 @@
             </div>
           `;
 
-          on('collapse-dice-card-btn', 'click', () => {
+          if(sheet && state.activeSessionMesaId && isGoogleAuthenticated()) {
+            const hp=document.createElement('div');hp.className='surface-card p-2';hp.textContent=`PV ${sheet.hpCurr}/${sheet.hpMax} `;
+            const config=state.mesas.find(m=>m.id===state.activeSessionMesaId)?.healing;
+            for(const [label,mode] of [['Dano','damage'],['Curar','heal'],...(config?.enabled?[['Descanso curto','short'],['Descanso longo','long']]:[])]){
+              const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=()=>{let n;if(mode==='short'||mode==='long')n=Math.ceil((sheet.hpMax-sheet.hpCurr)*config[mode]/100);else{const v=prompt('Quantidade de PV');if(v===null)return;n=Number(v);if(!Number.isInteger(n)||n<0)return;}if(mode==='damage'){const absorbed=Math.min(sheet.hpTemp||0,n);sheet.hpTemp=(sheet.hpTemp||0)-absorbed;sheet.hpCurr=Math.max(0,sheet.hpCurr-n+absorbed);}else sheet.hpCurr=Math.min(sheet.hpMax,sheet.hpCurr+n);saveState();renderFloatingDiceCard();};hp.append(b);
+            }card.append(hp);
+          }
+          on('collapse-dice-card-btn' , 'click', () => {
             state.diceCard.collapsed = true;
             persistLocal();
             renderFloatingDiceCard();
@@ -3313,6 +3375,20 @@
           `;
         }
 
+        let editingChronicle = null;
+        function openChronicleEditor(c = null) {
+          if (!requireGoogleLogin('gerenciar crônicas')) return;
+          editingChronicle = c ? { id: c.id, uid: currentUserUid() } : null;
+          $('chronicle-form').reset();
+          $('chronicle-modal-title').textContent = c ? 'Editar Crônica da Mesa' : 'Registrar Crônica da Mesa';
+          if (c) {
+            $('cron-title').value = c.title || '';
+            $('cron-mesa').value = c.mesa || '';
+            $('cron-summary').value = c.summary || '';
+          }
+          $('chronicle-modal').classList.add('open');
+        }
+
         function renderChronicles() {
           const grid = $('chronicles-grid');
           if (!grid) return;
@@ -3338,6 +3414,10 @@
                 </div>
                 <h3 class="text-lg font-bold">${escapeHtml(c.title)}</h3>
                 <p class="text-sm text-[#b4b4be]">${escapeHtml(c.summary)}</p>
+                ${isGoogleAuthenticated() ? `<div class="flex flex-wrap gap-2 pt-2">
+                  <button type="button" class="btn btn-sm" data-edit-chronicle="${escapeHtml(c.id)}">Editar</button>
+                  <button type="button" class="btn btn-sm" data-delete-chronicle="${escapeHtml(c.id)}">Excluir</button>
+                </div>` : ''}
               </article>
             `
             )
@@ -3346,7 +3426,11 @@
 
         /* ── GLOBAL EVENT BINDINGS ── */
         function bindEvents() {
-          on('brand-home-btn', 'click', () => setActiveTab('mesas'));
+          on('recover-open','click',()=>showRecoveries().catch(reportCloudError));
+          on('recover-import','change',async e=>{try{if(e.target.files[0])await restoreCampaign(JSON.parse(await e.target.files[0].text()));}catch(err){showToast(err.message);}finally{e.target.value='';}});
+          on('heal-config','click',async()=>{const m=state.mesas.find(x=>x.id===state.activeSessionMesaId);if(!m||!isOwnerOf(m.id))return showToast('Abra sua mesa primeiro.');const enabled=confirm('Ativar cura por descanso? Cancelar desativa.');let short=50,long=100;if(enabled){const a=prompt('Percentual de PV perdidos recuperado no descanso curto','50'),b=prompt('Percentual no descanso longo','100');if(a===null||b===null)return;short=Number(a);long=Number(b);if(![short,long].every(x=>Number.isFinite(x)&&x>=0&&x<=100))return showToast('Percentual inválido');}m.healing={enabled,short,long};await publishMesaToCloud(m);renderFloatingDiceCard();});
+          setInterval(()=>{renderMesas();cleanupExpired();if(!isGoogleAuthenticated())$('recover-list')?.replaceChildren();},30000);
+          on('brand-home-btn' , 'click', () => setActiveTab('mesas'));
           document.querySelectorAll('[data-tab]').forEach((btn) => {
             btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-tab')));
           });
@@ -3635,24 +3719,55 @@
           });
 
           // Chronicles (somente usuários autenticados gravam no Firestore)
-          on('new-chronicle-btn', 'click', () => {
-            if (!requireGoogleLogin('registrar crônicas permanentes')) return;
-            $('chronicle-modal')?.classList.add('open');
+          on('new-chronicle-btn', 'click', () => openChronicleEditor());
+          on('chronicles-grid', 'click', async (ev) => {
+            const edit = ev.target.closest('[data-edit-chronicle]');
+            const del = ev.target.closest('[data-delete-chronicle]');
+            if (!edit && !del) return;
+            if (!requireGoogleLogin('gerenciar crônicas')) return;
+            const id = (edit || del).getAttribute(edit ? 'data-edit-chronicle' : 'data-delete-chronicle');
+            const c = state.chronicles.find(x => x.id === id);
+            if (!c) return;
+            if (edit) { openChronicleEditor(c); return; }
+            if (!confirm(`Excluir a crônica "${c.title}"? Esta ação não pode ser desfeita.`)) return;
+            const mine = us;
+            const uid = currentUserUid();
+            if (!mine || !mine.ready.cronicas || !db) { showToast('Aguarde a sincronização da conta.'); return; }
+            del.disabled = true;
+            try {
+              await deleteDoc(userDoc(uid, 'cronicas', id));
+              if (us !== mine || currentUserUid() !== uid) return;
+              state.chronicles = state.chronicles.filter(x => x.id !== id);
+              delete mine.sigs.cronicas[id];
+              persistLocal();
+              renderChronicles();
+              renderArchiveTab();
+              showToast('Crônica excluída!');
+            } catch (e) { syncError(e); showToast('Não foi possível excluir a crônica.'); }
+            finally { del.disabled = false; }
           });
           on('chronicle-form', 'submit', (ev) => {
             ev.preventDefault();
             if (!requireGoogleLogin('salvar crônicas')) return;
-            state.chronicles.unshift({
-              id: `cron-${Date.now()}`,
-              title: $('cron-title').value.trim(),
-              mesa: $('cron-mesa').value.trim() || 'Campanha',
-              date: formatDateBr(getTodayIso()),
-              summary: $('cron-summary').value.trim()
-            });
+            const title = $('cron-title').value.trim();
+            const summary = $('cron-summary').value.trim();
+            if (!title || !summary) { showToast('Preencha o título e o relato.'); return; }
+            const fields = { title, mesa: $('cron-mesa').value.trim() || 'Campanha', summary };
+            const editing = editingChronicle;
+            if (editing) {
+              if (editing.uid !== currentUserUid()) { showToast('A conta foi alterada. Reabra a crônica.'); return; }
+              const i = state.chronicles.findIndex(x => x.id === editing.id);
+              if (i < 0) { showToast('Crônica não encontrada.'); return; }
+              state.chronicles[i] = { ...state.chronicles[i], ...fields, updatedAt: Date.now() };
+            } else {
+              state.chronicles.unshift({ id: `cron-${Date.now()}`, ...fields, date: formatDateBr(getTodayIso()) });
+            }
+            editingChronicle = null;
             saveState();
             renderChronicles();
-            $('chronicle-modal')?.classList.remove('open');
-            showToast('Crônica registrada!');
+            renderArchiveTab();
+            $('chronicle-modal').classList.remove('open');
+            showToast(editing ? 'Crônica editada!' : 'Crônica registrada!');
           });
 
           on('archive-search-input', 'input', () => renderArchiveTab());
@@ -3699,6 +3814,7 @@
                 return;
               }
               if (targetMesa) {
+                if (expiredMesa(targetMesa)) return showToast("Mesa expirada.");
                 if (isOwnerOf(mesaId)) {
                   targetMesa.started = true;
                   publishMesaToCloud(targetMesa);

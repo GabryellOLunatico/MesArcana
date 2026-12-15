@@ -155,6 +155,7 @@
       .scene-popup-overlay.open { display: flex; }
       .scene-popup-card { width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; background-color: var(--bg-surface); border: 2px solid var(--accent-gold); border-radius: var(--radius-xl); padding: 1.35rem; }
       .scene-popup-image { width: 100%; max-height: 390px; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--border-muted); background-color: var(--bg-void); }
+      .arena-shell {box-shadow:0 12px 40px #0006} .arena-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px} .arena-side{display:grid;align-content:start;gap:8px} .arena-turn{border:3px solid #34d399!important;box-shadow:0 0 16px #34d399} @media(max-width:800px){.arena-layout{grid-template-columns:1fr}} .arena-side button{white-space:normal} .arena-scene{width:100%;height:100%;object-fit:contain}
     </style>
     <style id="tailwind-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.col-span-full{grid-column:1/-1}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-0{margin-bottom:0}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mr-1{margin-right:.25rem}.mt-0{margin-top:0}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-14{height:3.5rem}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[210px\]{min-width:210px}.max-w-2xl{max-width:42rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-\[\#27272e\]{--tw-border-opacity:1;border-color:rgb(39 39 46/var(--tw-border-opacity,1))}.border-\[\#32323c\]{--tw-border-opacity:1;border-color:rgb(50 50 60/var(--tw-border-opacity,1))}.border-\[\#8b5cf6\]{--tw-border-opacity:1;border-color:rgb(139 92 246/var(--tw-border-opacity,1))}.border-\[\#8c7328\]{--tw-border-opacity:1;border-color:rgb(140 115 40/var(--tw-border-opacity,1))}.border-\[\#d4af37\]{--tw-border-opacity:1;border-color:rgb(212 175 55/var(--tw-border-opacity,1))}.bg-\[\#09090b\]{--tw-bg-opacity:1;background-color:rgb(9 9 11/var(--tw-bg-opacity,1))}.bg-\[\#18181d\]{--tw-bg-opacity:1;background-color:rgb(24 24 29/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pr-3{padding-right:.75rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:.05em}.text-\[\#7a7a86\]{--tw-text-opacity:1;color:rgb(122 122 134/var(--tw-text-opacity,1))}.text-\[\#b394ff\]{--tw-text-opacity:1;color:rgb(179 148 255/var(--tw-text-opacity,1))}.text-\[\#b4b4be\]{--tw-text-opacity:1;color:rgb(180 180 190/var(--tw-text-opacity,1))}.text-\[\#d4af37\]{--tw-text-opacity:1;color:rgb(212 175 55/var(--tw-text-opacity,1))}.text-\[\#f4f4f6\]{--tw-text-opacity:1;color:rgb(244 244 246/var(--tw-text-opacity,1))}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-end{align-items:flex-end}.sm\:items-center{align-items:center}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:col-span-3{grid-column:span 3/span 3}.md\:col-span-4{grid-column:span 4/span 4}.md\:col-span-6{grid-column:span 6/span 6}.md\:w-72{width:18rem}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}@media (min-width:1280px){.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}}</style>
   </head>
@@ -1622,17 +1623,17 @@
           id: t.id,
           name: t.name || '',
           isMonster: Boolean(t.isMonster),
-          cr: t.cr || '',
+          cr: t.isMonster ? '' : (t.cr || ''), uid: t.uid || '',
           hpLabel: t.isMonster ? '' : (t.hpLabel || ''),
           ac: t.isMonster ? 0 : (t.ac || 10),
           nx: r3(t.nx, 0.5),
           ny: r3(t.ny, 0.5),
           sigil: t.sigil || '',
           accentColor: t.accentColor || '',
-          avatarUrl: isHttp(t.avatarUrl) ? t.avatarUrl : ''
+          avatarUrl: isHttp(t.avatarUrl) || (t.avatarUrl||'').startsWith('data:image/') ? t.avatarUrl : ''
         });
         const arenaPayload = () => ({
-          terrainImage: isHttp(state.arena.terrainImage) ? state.arena.terrainImage : '',
+          terrainImage: state.arena.terrainImage || '', showGrid: state.arena.showGrid !== false,
           tokens: (state.arena.tokens || []).map(serializeToken),
           scene: state.arena.scene || '', mode: state.arena.mode || 'arena', initiative: state.arena.initiative || null
         });
@@ -1646,14 +1647,14 @@
           arenaTimer = setTimeout(async () => {
             if (currentUserUid() !== uid || state.activeSessionMesaId !== mesaId || !isOwnerOf(mesaId)) return;
             const payload = arenaPayload();
-            const sig = mesaId + JSON.stringify(payload);
+            const sig = mesaId + JSON.stringify(payload) + JSON.stringify(state.arena.tokens.filter(t=>t.isMonster));
             if (sig === lastArenaSig) return;
             lastArenaSig = sig;
             try {
               await setDoc(doc(db,...mesaPath(mesaId,'arenaPrivada','monstros')), {tokens: state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,hpLabel:t.hpLabel||'',ac:t.ac||10,attacks:t.attacks||''}))});
               await setDoc(arenaRef(mesaId), { ...payload, ownerUid: currentUserUid(), updatedAt: Date.now() });
             } catch (_e) {
-              lastArenaSig = '';
+              lastArenaSig = ''; showToast('Falha ao sincronizar arena. Confira as regras do Firebase.');
             }
           }, 350);
         }
@@ -1665,11 +1666,12 @@
           if (!isGoogleAuthenticated() || mesaId !== state.activeSessionMesaId || isOwnerOf(mesaId) || arenaDragging) return;
           const before = JSON.stringify(arenaPayload());
           state.arena.tokens = a.tokens.map((t) => ({ ...t }));
-          state.arena.terrainImage = a.terrainImage || ''; state.arena.scene = a.scene || ''; state.arena.mode = a.mode || 'arena'; state.arena.initiative = a.initiative || null;
+          state.arena.showGrid = a.showGrid !== false; state.arena.terrainImage = a.terrainImage || ''; state.arena.scene = a.scene || ''; state.arena.mode = a.mode || 'arena'; state.arena.initiative = a.initiative || null;
           if (!state.arena.tokens.some((t) => t.id === state.arena.selectedTokenId)) {
             state.arena.selectedTokenId = state.arena.tokens[0] ? state.arena.tokens[0]?.id || null : null;
           }
           if (JSON.stringify(arenaPayload()) === before) return;
+          renderFloatingDiceCard(); requestInitiativeRoll();
           persistLocal();
           drawArenaCanvas();
           const ae = document.activeElement;
@@ -2510,6 +2512,19 @@
           showToast(`${newTok.name} (ND ${newTok.cr}) lançado na arena!`);
         }
 
+        let initiativePromptKey = '';
+        function requestInitiativeRoll() {
+          const m=state.activeSessionMesaId, i=state.arena.initiative, uid=currentUserUid();
+          if(!m || !i?.pending?.includes(uid) || isOwnerOf(m) || !i.id) return;
+          const key=m+':'+i.id+':'+uid;
+          if(initiativePromptKey===key || document.getElementById('initiative-dialog')) return;
+          const sh=getCurrentSheet(); if(!sh)return;
+          const dlg=document.createElement('dialog'); dlg.id='initiative-dialog'; dlg.className='modal-panel'; dlg.style.cssText='margin:auto;color:var(--text-primary);border:1px solid var(--accent-gold)';
+          dlg.innerHTML=`<h3>⚔ Iniciativa — ${escapeHtml(sh.name)}</h3><p>1d20 + DES ${formatMod(calcMod(sh.abilities.dex))}</p><label>Bônus extra<input class="input" type="number" value="0" id="initiative-bonus" min="-100" max="100"></label><button class="btn btn-primary" id="initiative-roll">Lançar D20</button><button class="btn" id="initiative-later">Depois</button>`;
+          document.body.append(dlg); dlg.showModal();
+          const close=()=>{dlg.close();dlg.remove();}; dlg.oncancel=()=>dlg.remove(); $('initiative-later').onclick=close;
+          $('initiative-roll').onclick=async()=>{const btn=$('initiative-roll');btn.disabled=true; const raw=1+Math.floor(Math.random()*20), dex=calcMod(sh.abilities.dex), bonus=Math.max(-100,Math.min(100,Math.trunc(Number($('initiative-bonus').value)||0))); try {await setDoc(doc(db,...mesaPath(m,'iniciativas',uid)),{uid,roundId:i.id,name:sh.name,raw,dex,bonus,total:raw+dex+bonus});initiativePromptKey=key;close();showToast('Iniciativa: '+(raw+dex+bonus));}catch(e){btn.disabled=false;showToast('Não foi possível enviar a iniciativa.');}};
+        }
         function renderSessionLaunchBox() {
           const box = $('active-session-launch-box');
           if (!box) return;
@@ -2559,13 +2574,13 @@
 
               ${
                 owner
-                  ? `<div class="surface-elevated p-3 flex flex-wrap gap-2"><button id="new-monster" class="btn">Gerenciar monstros: adicionar</button><button id="remove-token" class="btn btn-danger">🗑 Remover token</button><button id="add-hero" class="btn">Adicionar ficha</button><button id="scene-toggle" class="btn">${state.arena.mode==='scene'?'Arena':'Cenário'}</button><label class="btn">Imagem do cenário<input id="scene-file" type="file" accept="image/*" class="hidden"></label><button id="init-start" class="btn">Iniciar iniciativa</button><button id="init-next" class="btn">Próximo turno</button><button id="init-end" class="btn">Encerrar combate</button></div>`
+                  ? `<div class="surface-elevated p-3 flex flex-wrap gap-2"><button id="new-monster" class="btn">Gerenciar monstros: adicionar</button><button id="remove-token" class="btn btn-danger">🗑 Remover token</button><button id="add-hero" class="btn">Adicionar ficha</button><button id="scene-toggle" class="btn">${state.arena.mode==='scene'?'Arena':'Cenário'}</button><label class="btn">Imagem do cenário<input id="scene-file" type="file" accept="image/*" class="hidden"></label><button id="init-start" class="btn">Iniciar iniciativa</button><button id="init-collect" class="btn">Receber rolagens</button><button id="init-prev" class="btn">Anterior</button><button id="init-next" class="btn">Próximo turno</button><button id="init-end" class="btn">Encerrar combate</button></div>`
                   : `<div class="surface-elevated p-3 text-xs text-[#b4b4be]">
                       Você está conectado como jogador aprovado nesta mesa. O Mestre controla o mapa, os monstros e os tokens em tempo real.
                     </div>`
               }
 
-              <div id="initiative-status" class="surface-elevated p-2">${escapeHtml((state.arena.initiative?.order||[]).map((t,i)=>(i===state.arena.initiative.index?'▶ ':'')+t.name+' '+t.total).join(' | '))}</div>
+              <div class="arena-layout"><div><div id="initiative-status" class="surface-elevated p-2">Rodada ${state.arena.initiative?.round||0} • ${state.arena.initiative?.pending?.length||0} aguardando • ${escapeHtml((state.arena.initiative?.order||[]).map((t,i)=>(i===state.arena.initiative.index?'▶ ':'')+t.name+' '+t.total).join(' | '))}</div>
               ${state.arena.mode==='scene' ? `<div class="arena-canvas-frame"><img style="width:100%;height:100%;object-fit:contain" src="${escapeHtml(state.arena.scene||'')}" alt="Cenário"></div>` : ''}
               <!-- Canvas -->
               <div class="arena-canvas-frame" style="${state.arena.mode==='scene'?'display:none':''}">
@@ -2573,6 +2588,7 @@
                 <div id="arena-roll-toast" class="arena-roll-toast" style="display: none;"></div>
               </div>
 
+              </div><aside class="arena-side surface-elevated p-3"><h3>Participantes</h3>${state.arena.tokens.map(t=>`<button class="btn" data-arena-token="${escapeHtml(t.id)}">${escapeHtml(t.name)}</button>`).join('') || '<p>Tabuleiro vazio</p>'}${!owner?'<button class="btn" id="initiative-open">Rolar iniciativa</button>':''}<label>Ficha em jogo<select id="arena-sheet" class="select">${state.sheets.map(sh=>`<option value="${escapeHtml(sh.id)}" ${sh.id===state.activeSheetId?'selected':''}>${escapeHtml(sh.name)}</option>`).join('')}</select></label></aside></div>
               <!-- Selected Token / Monster Configurator (Apenas Proprietário) -->
               ${
                 owner && selectedTok
@@ -2656,21 +2672,27 @@
 
           // Wire arena buttons
           const commitArena = () => {saveState();renderSessionLaunchBox();renderFloatingDiceCard();};
-          const removeToken = () => {if(!owner)return; state.arena.tokens=state.arena.tokens.filter(t=>t.id!==state.arena.selectedTokenId);state.arena.selectedTokenId=null;commitArena();};
+          const removeToken = () => {if(!owner)return; const id=state.arena.selectedTokenId;state.arena.tokens=state.arena.tokens.filter(t=>t.id!==id);if(state.arena.initiative){const i=state.arena.initiative;i.order=i.order.filter(t=>t.id!==id);i.index=Math.min(i.index,Math.max(0,i.order.length-1));}state.arena.selectedTokenId=null;commitArena();};
           on('remove-token','click',removeToken);
+          on('arena-sheet','change',e=>{state.activeSheetId=e.target.value;persistLocal();renderFloatingDiceCard();});
+          on('initiative-open','click',requestInitiativeRoll);
+          box.querySelectorAll('[data-arena-token]').forEach(b=>b.onclick=()=>{state.arena.selectedTokenId=b.dataset.arenaToken;renderSessionLaunchBox();});
+          requestInitiativeRoll();
           on('new-monster','click',()=>{const name=prompt('Nome do monstro');if(!name)return;spawnMonsterTokenOnArena({name,hp:10,ac:10,cr:'1/4',sigil:name.slice(0,2),color:'#f87171'});});
           on('add-hero','click',()=>{const sh=getCurrentSheet();if(!sh)return;const id='hero-'+sh.id; if(state.arena.tokens.some(t=>t.id===id))return;state.arena.tokens.push({id,name:sh.name,isMonster:false,nx:.5,ny:.5,sigil:sh.name.slice(0,2),avatarUrl:sh.avatarDataUrl||'',hpLabel:sh.hpCurr+'/'+sh.hpMax,ac:sh.ac});state.arena.selectedTokenId=id;commitArena();});
           on('monster-ac','change',e=>{selectedTok.ac=Number(e.target.value)||10;saveState();});
           on('monster-attacks','change',e=>{selectedTok.attacks=e.target.value;saveState();});
           on('scene-toggle','click',()=>{state.arena.mode=state.arena.mode==='scene'?'arena':'scene';commitArena();});
           on('scene-file','change',async e=>{const image=await readImage(e.target.files?.[0],800);if(!image)return;if(image.length>300000)return showToast('Imagem muito grande. Escolha uma menor.');state.arena.scene=image;state.arena.mode='scene';commitArena();});
-          on('init-start','click',()=>{state.arena.initiative={index:0,round:1,order:state.arena.tokens.map(t=>({id:t.id,name:t.name,total:1+Math.floor(Math.random()*20)})).sort((a,b)=>b.total-a.total)};commitArena();});
-          on('init-next','click',()=>{const i=state.arena.initiative;if(!i?.order.length)return;i.index=(i.index+1)%i.order.length;if(!i.index)i.round++;commitArena();});
+          on('init-start','click',()=>{state.arena.initiative={id:crypto.randomUUID(),index:0,round:1,pending:(pedidosByMesa[activeMesa.id]||[]).filter(p=>p.status==='aprovado').map(p=>p.uid),order:state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,name:t.name,total:1+Math.floor(Math.random()*20)})).sort((a,b)=>b.total-a.total)};commitArena();});
+          on('init-collect','click',async()=>{const i=state.arena.initiative;if(!owner||!i)return;try{const snap=await getDocs(collection(db,...mesaPath(activeMesa.id,'iniciativas')));if(state.arena.initiative!==i)return;snap.forEach(d=>{const x=d.data();if(x.roundId===i.id&&i.pending.includes(d.id)){i.order.push({id:d.id,name:x.name,total:x.total});i.pending=i.pending.filter(u=>u!==d.id);}});i.order.sort((a,b)=>b.total-a.total);commitArena();}catch(e){showToast('Falha ao receber rolagens');}});
+          on('init-prev','click',()=>{const i=state.arena.initiative;if(!i?.order.length)return;if(i.index===0){if(i.round===1)return;i.round--;i.index=i.order.length-1;}else i.index--;commitArena();});
+          on('init-next','click',()=>{const i=state.arena.initiative;if(!i?.order.length||i.pending?.length)return;i.index=(i.index+1)%i.order.length;if(!i.index)i.round++;commitArena();});
           on('init-end','click',()=>{state.arena.initiative=null;commitArena();});
           on('arena-share-invite-btn', 'click', () => shareMesaInviteLink(activeMesa));
           on('arena-toggle-grid-btn', 'click', () => {
-            state.arena.showGrid = !state.arena.showGrid;
-            persistLocal();
+            if(!owner)return;state.arena.showGrid = !state.arena.showGrid;
+            saveState();
             renderSessionLaunchBox();
           });
           on('close-session-arena-btn', 'click', () => {
@@ -2679,8 +2701,8 @@
           });
           on('arena-bg-file-input', 'change', async (ev) => {
             if (!owner) return;
-            const url = await readImage(ev.target.files?.[0], 1600);
-            if (!url) return;
+            const url = await readImage(ev.target.files?.[0], 800);
+            if (!url || url.length>300000) return showToast('Imagem muito grande');
             state.arena.terrainImage = url;
             saveState();
             drawArenaCanvas();
@@ -2732,10 +2754,7 @@
               showToast(`Imagem de ${selectedTok.name} atualizada!`);
             });
             on('delete-selected-token-btn', 'click', () => {
-              state.arena.tokens = state.arena.tokens.filter((t) => t.id !== selectedTok.id);
-              state.arena.selectedTokenId = state.arena.tokens[0]?.id || null;
-              saveState();
-              renderSessionLaunchBox();
+              state.arena.selectedTokenId=selectedTok.id;removeToken();
             });
           }
 
@@ -3225,7 +3244,7 @@
                 <button type="button" id="collapse-dice-card-btn" class="btn btn-sm py-0.5 px-2 text-[11px]">Ocultar</button>
               </div>
 
-              <div class="flex items-center gap-2">${sheet?.avatarDataUrl ? `<img style="width:42px;height:42px;border-radius:50%;object-fit:cover" src="${escapeHtml(sheet.avatarDataUrl)}" alt="Retrato">` : ''}<strong>${escapeHtml(sheet?.name || 'Sem ficha')}</strong></div>
+              <div class="flex items-center gap-2 ${state.arena.initiative?.order?.[state.arena.initiative.index]?.id===currentUserUid()?'arena-turn':''}">${sheet?.avatarDataUrl ? `<img style="width:42px;height:42px;border-radius:50%;object-fit:cover" src="${escapeHtml(sheet.avatarDataUrl)}" alt="Retrato">` : ''}<strong>${escapeHtml(sheet?.name || 'Sem ficha')}</strong></div>
               <div class="flex flex-wrap gap-1">
                 ${[{key:'none',label:'○'},...ABILITIES].map(
                   (ab) => `

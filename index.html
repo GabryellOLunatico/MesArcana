@@ -673,13 +673,14 @@
 
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-      import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
         const $ = (id) => document.getElementById(id);
         const on = (id, ev, fn, opt) => $(id)?.addEventListener(ev, fn, opt);
-        const STORAGE_KEY = 'mesarcana_v4_state';
+        const GUEST_STORAGE_KEY = 'mesarcana_v4_guest_state';
+        const USER_STORAGE_PREFIX = 'mesarcana_v4_user_';
         const DMG_GUIDE_URL = 'https://online.anyflip.com/iyqz/ggdt/mobile/index.html';
 
         /* Cloud Sync Setup (Public Mesas Board so Players See Tables Immediately) */
@@ -688,6 +689,7 @@
         let auth = null;
         let cloudUser = null;
         let cloudSyncedIds = new Set();
+        let mesasUnsub = null;
         let arenaDragging = false;
         let lastArenaSig = '';
         let arenaTimer = null;
@@ -703,6 +705,31 @@
           appId: '1:374152376059:web:e266c0f997d650516a0a5e'
         };
 
+        /* ── HELPERS DE AUTENTICAÇÃO E CONTROLE DE ACESSO ── */
+        function isGoogleUser(user) {
+          return Boolean(user && !user.isAnonymous &&
+            user.providerData?.some(p => p.providerId === 'google.com'));
+        }
+        function isGoogleAuthenticated() {
+          return Boolean(auth && isGoogleUser(cloudUser) &&
+            auth.currentUser?.uid === cloudUser.uid);
+        }
+
+        function currentUserUid() {
+          return isGoogleAuthenticated() ? cloudUser.uid : null;
+        }
+
+        function requireGoogleLogin(actionLabel) {
+          if (isGoogleAuthenticated()) return true;
+          const label = actionLabel ? ` para ${actionLabel}` : '';
+          showToast(`Faça login com o Google${label}. Visitantes podem ver mesas públicas, criar fichas temporárias e rolar dados.`);
+          $('reg-name').value = state.registration.name || '';
+          $('reg-role').value = state.registration.role || 'Mestre';
+          renderGoogleBox();
+          $('registration-modal')?.classList.add('open');
+          return false;
+        }
+
         /* ── STATUS DA NUVEM (indicador no cabeçalho e mensagens de erro claras) ── */
         let cloudState = { kind: 'connecting', detail: '' };
         let lastCloudToast = '';
@@ -710,13 +737,14 @@
 
         function setCloudStatus(kind, detail) {
           cloudState = { kind, detail: detail || '' };
-          if (kind === 'online') lastCloudToast = '';
+          if (kind === 'online' || kind === 'guest') lastCloudToast = '';
           const el = $('cloud-status');
           if (!el) return;
           const map = {
             off: ['badge-amber', '☁ Sem nuvem'],
             connecting: ['badge-amber', '☁ Conectando…'],
-            online: ['badge-emerald', '☁ Online'],
+            guest: ['badge-amber', '👤 Visitante'],
+            online: ['badge-emerald', '☁ Google Online'],
             error: ['badge-crimson', '☁ Erro']
           };
           el.className = 'badge mono ' + map[kind][0];
@@ -726,11 +754,10 @@
 
         function cloudErrorMessage(err) {
           const c = (err && err.code) || '';
-          if (c === 'permission-denied') return 'O Firestore bloqueou a gravação: publique as regras do README (Firestore → Regras).';
-          if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'Ative o login Anônimo no Firebase (Authentication → Sign-in method).';
+          if (c === 'permission-denied') return 'Permissão negada no Firestore: verifique se você está logado com o Google e se as regras de segurança foram publicadas.';
+          if (c === 'auth/operation-not-allowed' || c === 'auth/admin-restricted-operation') return 'Ative o login com Google no Firebase (Authentication → Sign-in method).';
           if (c === 'auth/unauthorized-domain') return 'Domínio não autorizado: adicione este site em Authentication → Settings → Authorized domains.';
           if (c.startsWith('auth/invalid-api-key') || c.startsWith('auth/api-key')) return 'A apiKey do Firebase no arquivo está inválida: confira o bloco FIREBASE_CONFIG.';
-          if (c === 'cloud/timeout') return 'Não conectou à nuvem em 12 s: verifique a internet e se o login Anônimo está ativo no Firebase.';
           if (c === 'unavailable' || c === 'auth/network-request-failed') return 'Sem conexão com o Firebase. Verifique a internet.';
           return `Falha na nuvem (${c || (err && err.message) || 'erro desconhecido'}).`;
         }
@@ -745,12 +772,15 @@
           }
         }
 
-        /* Envia à nuvem as mesas criadas aqui que ainda não chegaram (offline, regras erradas, login demorando). */
+        /* Envia à nuvem somente as mesas criadas pela conta Google logada que ainda estejam pendentes. */
         async function publishPendingMesas() {
-          if (publishingPending || !db || !cloudUser) return;
+          if (publishingPending || !db || !isGoogleAuthenticated()) return;
+          const uid = currentUserUid();
           publishingPending = true;
           try {
-            const todo = state.mesas.filter((m) => !m.cloudPublished && m.participantRole !== 'Jogador' && !cloudSyncedIds.has(m.id));
+            const todo = state.mesas.filter(
+              (m) => !m.cloudPublished && m.ownerUid === uid && m.participantRole !== 'Jogador' && !cloudSyncedIds.has(m.id)
+            );
             const sent = [];
             for (const m of todo) if (await publishMesaToCloud(m)) sent.push(m);
             if (sent.length === 1) showToast(`Mesa "${sent[0].name}" publicada! Os jogadores já podem vê-la.`);
@@ -760,7 +790,7 @@
           }
         }
 
-        /* ── PERMISSÃO PARA JOGAR (o jogador pede, o Mestre aprova) ── */
+        /* ── PERMISSÃO PARA JOGAR (o jogador pede com conta Google, o Mestre aprova) ── */
         const accessWatch = { owner: {}, mine: {}, arena: {} };
         const pedidosByMesa = {};
         let playersModalMesaId = null;
@@ -769,16 +799,24 @@
         const arenaRef = (mesaId) => doc(db, ...mesaPath(mesaId, 'arena', 'atual'));
         const myReq = () => (state.myRequests = state.myRequests || {});
 
-        // Mesa publicada na nuvem por outra pessoa: precisa de aprovação do Mestre.
+        // Mesa publicada na nuvem por outra pessoa ou visitante: precisa de login Google e aprovação do Mestre.
         function needsPermission(mesaId) {
-          return Boolean(db && cloudUser && cloudSyncedIds.has(mesaId) && !isOwnerOf(mesaId));
+          if (!isGoogleAuthenticated()) return true;
+          return Boolean(db && cloudSyncedIds.has(mesaId) && !isOwnerOf(mesaId));
         }
 
         function applyAccessGate() {
           const id = state.activeSessionMesaId;
-          if (id && needsPermission(id) && myReq()[id] !== 'aprovado') {
-            state.activeSessionMesaId = null; // convite/link antigo não dá acesso sem aprovação
-            saveState();
+          if (!id) return;
+          if (!isGoogleAuthenticated()) {
+            state.activeSessionMesaId = null;
+            persistLocal();
+            refreshMesas();
+            return;
+          }
+          if (needsPermission(id) && myReq()[id] !== 'aprovado') {
+            state.activeSessionMesaId = null;
+            persistLocal();
             refreshMesas();
           }
         }
@@ -789,14 +827,17 @@
             accessWatch[k] = {};
           });
           Object.keys(pedidosByMesa).forEach((k) => delete pedidosByMesa[k]);
+          Object.keys(remoteArenaCache).forEach((k) => delete remoteArenaCache[k]);
         }
 
         function watchOwnerRequests(mesaId) {
-          if (accessWatch.owner[mesaId]) return;
+          if (!isGoogleAuthenticated() || !isOwnerOf(mesaId) || accessWatch.owner[mesaId]) return;
+          const uid = currentUserUid();
           let first = true;
           accessWatch.owner[mesaId] = onSnapshot(
             collection(db, ...mesaPath(mesaId, 'pedidos')),
             (snap) => {
+              if (currentUserUid() !== uid || !isOwnerOf(mesaId)) return;
               const list = [];
               snap.forEach((d) => list.push({ ...d.data(), uid: d.id }));
               pedidosByMesa[mesaId] = list;
@@ -820,10 +861,12 @@
         }
 
         function watchArena(mesaId) {
-          if (accessWatch.arena[mesaId]) return;
+          if (!isGoogleAuthenticated() || accessWatch.arena[mesaId]) return;
+          const uid = currentUserUid();
           accessWatch.arena[mesaId] = onSnapshot(
             arenaRef(mesaId),
             (snap) => {
+              if (currentUserUid() !== uid || !accessWatch.arena[mesaId]) return;
               if (snap.exists()) applyRemoteArena(mesaId, snap.data());
             },
             reportCloudError
@@ -837,10 +880,12 @@
         }
 
         function watchMyRequest(mesaId) {
-          if (accessWatch.mine[mesaId] || !cloudUser) return;
+          if (accessWatch.mine[mesaId] || !isGoogleAuthenticated()) return;
+          const uid = currentUserUid();
           accessWatch.mine[mesaId] = onSnapshot(
-            pedidoRef(mesaId, cloudUser.uid),
+            pedidoRef(mesaId, uid),
             (snap) => {
+              if (!isGoogleAuthenticated() || currentUserUid() !== uid) return;
               const st = snap.exists() ? snap.data().status : null;
               const prev = myReq()[mesaId] || null;
               if (st) myReq()[mesaId] = st;
@@ -854,7 +899,7 @@
                 else if (st === 'recusado') showToast(`O Mestre recusou seu pedido para "${nome}".`);
                 else if (!st && prev === 'aprovado') showToast(`Você saiu de "${nome}".`);
               }
-              saveState();
+              persistLocal();
               applyAccessGate();
               refreshMesas();
             },
@@ -864,9 +909,14 @@
 
         // Chamada a cada atualização da lista de mesas na nuvem.
         function syncAccessWatch(remoteIds) {
+          if (!isGoogleAuthenticated()) {
+            stopAccessWatchers();
+            applyAccessGate();
+            return;
+          }
           remoteIds.forEach((id) => {
             if (isOwnerOf(id)) watchOwnerRequests(id);
-            else if (myReq()[id]) watchMyRequest(id);
+            else watchMyRequest(id);
           });
           Object.keys(accessWatch).forEach((k) =>
             Object.keys(accessWatch[k]).forEach((id) => {
@@ -879,31 +929,29 @@
         }
 
         async function requestAccess(mesaId) {
-          if (!db || !cloudUser) return showToast('Sem conexão com a nuvem: não dá para pedir agora.');
-          if (!state.registration.name) {
-            showToast('Cadastre seu nome antes de pedir para participar: o Mestre precisa saber quem é você.');
-            $('registration-modal')?.classList.add('open');
-            return;
-          }
+          if (!requireGoogleLogin('participar de campanhas e entrar na arena')) return;
+          if (!db) return showToast('Sem conexão com a nuvem: não dá para pedir agora.');
+          const uid = currentUserUid();
+          const playerName = state.registration.name || cloudUser.displayName || String(cloudUser.email || '').split('@')[0] || 'Jogador';
           try {
-            const ref = pedidoRef(mesaId, cloudUser.uid);
+            const ref = pedidoRef(mesaId, uid);
             const snap = await getDoc(ref);
             const cur = snap.exists() ? snap.data().status : null;
             if (cur && cur !== 'recusado') {
-              myReq()[mesaId] = cur; // já existe um pedido (talvez feito em outro aparelho)
+              myReq()[mesaId] = cur;
             } else {
               await setDoc(ref, {
-                uid: cloudUser.uid,
-                name: state.registration.name,
+                uid,
+                name: playerName,
                 photo: isHttp(state.registration.photo) ? state.registration.photo : '',
-                google: !cloudUser.isAnonymous,
+                google: true,
                 status: 'pendente',
                 requestedAt: Date.now()
               });
               myReq()[mesaId] = 'pendente';
               showToast('Pedido enviado! Aguarde o Mestre aprovar.');
             }
-            saveState();
+            persistLocal();
             watchMyRequest(mesaId);
             refreshMesas();
           } catch (err) {
@@ -912,16 +960,28 @@
         }
 
         async function leaveMesa(mesaId) {
+          if (!requireGoogleLogin('gerenciar sua participação na mesa')) return;
           try {
-            if (db && cloudUser) await deleteDoc(pedidoRef(mesaId, cloudUser.uid));
+            if (db && isGoogleAuthenticated()) {
+              await deleteDoc(pedidoRef(mesaId, currentUserUid()));
+              delete myReq()[mesaId];
+              stopArena(mesaId);
+              if (state.activeSessionMesaId === mesaId) state.activeSessionMesaId = null;
+              persistLocal();
+              refreshMesas();
+            }
           } catch (err) {
             reportCloudError(err);
           }
         }
 
         async function decideAccess(mesaId, uid, status) {
+          if (!requireGoogleLogin('aprovar ou recusar jogadores')) return;
+          if (!isOwnerOf(mesaId)) {
+            return showToast('Apenas o proprietário desta mesa pode gerenciar jogadores.');
+          }
           try {
-            await setDoc(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() }, { merge: true });
+            await updateDoc(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() });
           } catch (err) {
             reportCloudError(err);
           }
@@ -929,6 +989,9 @@
 
         function mesaActionsHtml(m) {
           const id = escapeHtml(m.id);
+          if (!isGoogleAuthenticated()) {
+            return `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${id}">🔒 Entrar com Google para Participar</button>`;
+          }
           if (needsPermission(m.id)) {
             const st = myReq()[m.id];
             if (st === 'aprovado')
@@ -943,16 +1006,20 @@
                 <button type="button" class="btn btn-sm" data-request-mesa="${id}">Pedir de novo</button>`;
             return `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${id}">🙋 Pedir para participar</button>`;
           }
-          const owner = cloudSyncedIds.has(m.id) && isOwnerOf(m.id);
+          const owner = isOwnerOf(m.id);
           const pend = owner ? (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length : 0;
           return `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar / Iniciar Sessão'}</button>
             <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
             ${owner ? `<button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>` : ''}
-            <button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>
-            <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>`;
+            ${owner ? `<button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>` : ''}
+            ${owner ? `<button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>` : ''}`;
         }
 
         function openPlayersModal(mesaId) {
+          if (!requireGoogleLogin('gerenciar os jogadores da mesa')) return;
+          if (!isOwnerOf(mesaId)) {
+            return showToast('Apenas o proprietário da mesa pode gerenciar participantes.');
+          }
           playersModalMesaId = mesaId;
           renderPlayersModal();
           $('players-modal')?.classList.add('open');
@@ -968,15 +1035,15 @@
           const btn = (p, status, label, cls) => `<button type="button" class="btn ${cls} btn-sm" data-decide="${escapeHtml(mesa.id)}|${escapeHtml(p.uid)}|${status}">${label}</button>`;
           const row = (p, actions) => `
             <div class="flex items-center gap-3 surface-elevated p-2">
-              ${isHttp(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />` : '<span class="badge badge-violet">?</span>'}
+              ${isHttp(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />` : '<span class="badge badge-violet">G</span>'}
               <div class="min-w-0 flex-1">
                 <div class="text-sm font-semibold truncate">${escapeHtml(p.name || 'Jogador')}</div>
-                <div class="text-xs text-[#7a7a86]">${p.google ? 'Conta Google verificada' : 'Convidado (sem login)'}</div>
+                <div class="text-xs text-[#7a7a86]">Conta Google verificada</div>
               </div>
               <div class="flex gap-1.5">${actions}</div>
             </div>`;
-          const group = (title, items, actions) =>
-            items.length ? `<h4 class="field-label">${title} (${items.length})</h4><div class="space-y-2">${items.map((p) => row(p, actions(p))).join('')}</div>` : '';
+          const group = (titleText, items, actions) =>
+            items.length ? `<h4 class="field-label">${titleText} (${items.length})</h4><div class="space-y-2">${items.map((p) => row(p, actions(p))).join('')}</div>` : '';
           const pend = list.filter((p) => p.status === 'pendente');
           const ok = list.filter((p) => p.status === 'aprovado');
           const no = list.filter((p) => p.status === 'recusado');
@@ -987,7 +1054,7 @@
             '<p class="text-sm text-[#b4b4be]">Ninguém pediu para entrar ainda. Mande o link do site aos jogadores: eles veem a mesa e pedem para participar.</p>';
         }
 
-        /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas da conta Google) ── */
+        /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas EXCLUSIVOS da conta Google) ── */
         const USER_LISTS = {
           fichas: { list: () => state.sheets, set: (v) => { state.sheets = v; } },
           cronicas: { list: () => state.chronicles, set: (v) => { state.chronicles = v; } }
@@ -1023,14 +1090,24 @@
           run(renderGmProfileTab);
           run(renderRegistrationHeaderBadge);
           run(renderGoogleBox);
+          run(renderFloatingDiceCard);
         }
 
-        function wipePersonalData() {
-          state.sheets = [createDefaultSheet()];
-          state.activeSheetId = state.sheets[0].id;
+        function resetPersonalStateToDefaults() {
+          state.arena = JSON.parse(JSON.stringify(isolatedDefaults.arena));
+          state.diceCard = JSON.parse(JSON.stringify(isolatedDefaults.diceCard));
+          arenaDragging = false;
+          playersModalMesaId = null;
+          imageCache.clear();
+          const defSheet = createDefaultSheet();
+          state.sheets = [defSheet];
+          state.activeSheetId = defSheet.id;
           state.chronicles = [];
-          state.registration = { registered: false, name: '', role: 'Mestre' };
+          state.registration = { registered: false, name: '', role: 'Mestre', google: false, email: '', photo: '' };
           state.gm = { name: 'Mestre da Vigília' };
+          state.myRequests = {};
+          state.activeSessionMesaId = null;
+          state.syncOwner = null;
         }
 
         function stopUserSync() {
@@ -1041,19 +1118,18 @@
         }
 
         function startUserSync(user) {
-          if (!db || !user) return;
-          if (us && us.uid === user.uid) {
-            if (state.syncOwner) state.syncOwner.google = true;
-            return;
-          }
+          if (!db || !isGoogleUser(user)) return;
+          if (us && us.uid === user.uid) return;
           stopUserSync();
-          const owner = state.syncOwner;
-          // Convidado não é salvo na nuvem. Se os dados locais eram de uma conta Google, não vazam para outra pessoa.
-          if (owner && owner.google && owner.uid !== user.uid) wipePersonalData();
-          state.syncOwner = { uid: user.uid, google: !user.isAnonymous };
-          persistLocal();
-          if (user.isAnonymous) return refreshPersonalUI();
-          const mine = { uid: user.uid, unsubs: [], ready: { fichas: false, cronicas: false }, sigs: { fichas: {}, cronicas: {} }, timer: null, profileReady: false, profileSig: '' };
+          const mine = {
+            uid: user.uid,
+            unsubs: [],
+            ready: { fichas: false, cronicas: false },
+            sigs: { fichas: {}, cronicas: {} },
+            timer: null,
+            profileReady: false,
+            profileSig: ''
+          };
           us = mine;
           Object.keys(USER_LISTS).forEach((name) => listenUserList(mine, name));
           loadUserProfile(mine);
@@ -1067,14 +1143,13 @@
             onSnapshot(
               userCol(mine.uid, name),
               (snap) => {
-                if (us !== mine) return;
+                if (us !== mine || currentUserUid() !== mine.uid) return;
                 let items = cfg.list().slice();
                 let changed = false;
                 snap.docChanges().forEach((ch) => {
                   const id = ch.doc.id;
                   const i = items.findIndex((x) => x.id === id);
                   if (ch.type === 'removed') {
-                    // Apagada em outro aparelho: só some aqui se não houver edição local pendente.
                     if (i >= 0 && sigs[id] === itemSig(items[i])) {
                       items.splice(i, 1);
                       changed = true;
@@ -1096,7 +1171,7 @@
                     sigs[id] = itemSig(it);
                     changed = true;
                   } else if ((items[i].updatedAt || 0) < it.updatedAt) {
-                    items[i] = it; // a versão da nuvem é mais nova
+                    items[i] = it;
                     sigs[id] = itemSig(it);
                     changed = true;
                   } else if ((items[i].updatedAt || 0) === it.updatedAt) {
@@ -1105,7 +1180,6 @@
                 });
                 if (!mine.ready[name]) {
                   mine.ready[name] = true;
-                  // Aparelho novo: a ficha padrão automática some se a conta já tem fichas.
                   if (name === 'fichas' && !snap.empty) {
                     const kept = items.filter((x) => !isPristine(x));
                     if (kept.length !== items.length) {
@@ -1132,9 +1206,9 @@
         async function loadUserProfile(mine) {
           try {
             const snap = await getDoc(userDoc(mine.uid));
-            if (us !== mine) return;
+            if (us !== mine || currentUserUid() !== mine.uid) return;
             if (snap.exists()) {
-              const d = snap.data(); // ao entrar, o perfil da conta vale
+              const d = snap.data();
               if (d.name) {
                 state.registration.name = d.name;
                 state.registration.role = d.role || state.registration.role;
@@ -1152,18 +1226,18 @@
         }
 
         function scheduleUserSync() {
-          if (!us) return;
+          if (!us || !isGoogleAuthenticated()) return;
           clearTimeout(us.timer);
           us.timer = setTimeout(pushUserData, 700);
         }
 
         async function pushUserData() {
           const mine = us;
-          if (!mine || !db) return true;
+          if (!mine || !db || !isGoogleAuthenticated() || currentUserUid() !== mine.uid) return true;
           clearTimeout(mine.timer);
           const jobs = [];
           Object.keys(USER_LISTS).forEach((name) => {
-            if (!mine.ready[name]) return; // ainda lendo a nuvem: não sobrescreve nada
+            if (!mine.ready[name]) return;
             const sigs = mine.sigs[name];
             const seen = new Set();
             USER_LISTS[name].list().forEach((it) => {
@@ -1202,42 +1276,101 @@
         }
 
         async function flushUserSync() {
-          if (!us) return true;
+          if (!us || !isGoogleAuthenticated()) return true;
           const ready = Object.values(us.ready).every(Boolean) && us.profileReady;
           return ready && (await pushUserData());
         }
 
-        /* ── REGISTRO COM GOOGLE (Gmail) ── */
+        /* ── GERENCIAMENTO DE SESSÃO (VISITANTE vs CONTA GOOGLE) ── */
+        function enterGuestMode() {
+          stopUserSync();
+          stopAccessWatchers();
+          clearTimeout(arenaTimer);
+          lastArenaSig = '';
+
+          // Preserva apenas as mesas públicas conhecidas da nuvem; limpa todos os dados privados da memória
+          const publicMesas = state.mesas.filter((m) => cloudSyncedIds.has(m.id));
+          resetPersonalStateToDefaults();
+          state.mesas = publicMesas;
+          state.arena.tokens = [
+            {
+              id: 'tok-hero-1',
+              name: 'Vespera',
+              isMonster: false,
+              cr: '',
+              hpLabel: '10/10',
+              ac: 14,
+              nx: 0.28,
+              ny: 0.55,
+              sigil: 'VS',
+              accentColor: '#d4af37',
+              avatarUrl: ''
+            },
+            {
+              id: 'tok-mon-1',
+              name: 'Goblin',
+              isMonster: true,
+              cr: '1/4',
+              hpLabel: '7/7',
+              ac: 15,
+              nx: 0.68,
+              ny: 0.46,
+              sigil: 'GB',
+              accentColor: '#34d399',
+              avatarUrl: ''
+            }
+          ];
+          state.arena.selectedTokenId = state.arena.tokens[0].id;
+          state.arena.terrainImage = '';
+
+          // Carrega eventuais fichas temporárias exclusivas do visitante no sessionStorage
+          loadGuestStateFromSession();
+          state.mesas = publicMesas;
+
+          if (db) {
+            setCloudStatus('guest', 'Modo visitante: mesas públicas visíveis, fichas temporárias salvas nesta aba (sessionStorage). Faça login com Google para salvar na nuvem.');
+          }
+          refreshPersonalUI();
+          refreshMesas();
+        }
+
         function applyAuthUser(user, prevUser) {
-          if (prevUser && prevUser.uid !== user.uid) {
-            stopAccessWatchers(); // os pedidos pertencem a outra conta
-            state.myRequests = {};
+          if (!prevUser || prevUser.uid !== user?.uid) {
+            stopUserSync();
+            stopAccessWatchers();
+            clearTimeout(arenaTimer);
+            lastArenaSig = '';
           }
-          // Convidado que vira conta Google com outro uid: suas mesas passam para a conta.
-          if (prevUser && prevUser.isAnonymous && prevUser.uid !== user.uid) {
-            state.mesas.forEach((m) => {
-              if (m.ownerUid === prevUser.uid) {
-                m.ownerUid = user.uid;
-                publishMesaToCloud(m);
-              }
-            });
+
+          // Rejeita contas anônimas se por acaso surgirem; apenas contas Google reais são autenticadas
+          if (!isGoogleUser(user)) {
+            cloudUser = null;
+            enterGuestMode();
+            return;
           }
+
+          // Isolamento rigoroso por UID: nunca transfere fichas/dados temporários de visitante nem mistura contas Google
+          const publicMesas = state.mesas.filter((m) => cloudSyncedIds.has(m.id));
+          resetPersonalStateToDefaults();
+          state.activeSessionMesaId = null;
+          loadUserStateFromLocal(user.uid);
+          state.mesas = publicMesas;
+          state.syncOwner = { uid: user.uid, google: true };
+
           const r = state.registration;
-          if (!user.isAnonymous) {
-            r.registered = true;
-            r.google = true;
-            r.email = user.email || '';
-            r.photo = isHttp(user.photoURL) ? user.photoURL : '';
-            if (!r.name) r.name = user.displayName || String(user.email || '').split('@')[0];
-          } else if (r.google) {
-            r.google = false;
-            r.email = '';
-            r.photo = '';
-          }
-          saveState();
+          r.registered = true;
+          r.google = true;
+          r.email = user.email || '';
+          r.photo = isHttp(user.photoURL) ? user.photoURL : '';
+          if (!r.name) r.name = user.displayName || String(user.email || '').split('@')[0];
+
+          persistLocal();
+          setCloudStatus('online', `Conectado como ${r.email || r.name}: fichas e mesas sincronizadas.`);
           renderRegistrationHeaderBadge();
           renderGoogleBox();
           startUserSync(user);
+          syncAccessWatch(cloudSyncedIds);
+          refreshMesas();
         }
 
         function renderGoogleBox() {
@@ -1245,88 +1378,148 @@
           if (!box) return;
           const r = state.registration;
           const hint = (t) => `<p class="text-xs text-[#7a7a86] mt-2">${t}</p>`;
-          if (auth && cloudUser && !cloudUser.isAnonymous) {
+          if (isGoogleAuthenticated()) {
             const photo = isHttp(r.photo)
               ? `<img src="${escapeHtml(r.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />`
               : '<span class="badge badge-emerald">G</span>';
-            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta vinculada: perfil, fichas, crônicas e mesas ficam salvos na nuvem e voltam em qualquer aparelho em que você entrar.')}`;
+            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta Google conectada: suas fichas, crônicas e mesas são isoladas pelo seu UID e salvas permanentemente na nuvem.')}`;
           } else if (auth) {
-            box.innerHTML = `<button type="button" id="google-login-btn" class="btn btn-primary w-full">Entrar com Google (Gmail)</button>${hint('Opcional. Com a conta, perfil, fichas e crônicas ficam salvos na nuvem e voltam em qualquer aparelho. Como convidado, tudo fica só neste navegador.')}`;
+            box.innerHTML = `<button type="button" id="google-login-btn" class="btn btn-primary w-full">Entrar com Google (Gmail)</button>${hint('Visitantes sem login podem visualizar mesas públicas, editar fichas temporárias (salvas apenas nesta sessão) e rolar dados. Para criar mesas, participar de campanhas, entrar na arena ou salvar fichas permanentemente, entre com sua conta Google.')}`;
           } else {
             box.innerHTML = hint('Login com Google indisponível: o Firebase ainda não foi configurado neste site.');
           }
         }
 
-        /* Convidado que entra numa conta Google que já existia: o uid muda, então as mesas dele passam para a conta. */
-        async function releaseGuestMesas(guest) {
-          if (!db || !guest) return;
-          for (const m of state.mesas.filter((x) => x.ownerUid === guest.uid && x.cloudPublished)) {
-            try {
-              await deleteDoc(doc(db, ...mesaPath(m.id)));
-            } catch (_e) {
-              continue;
-            }
-            m.cloudPublished = false;
-            m.ownerUid = '';
-            cloudSyncedIds.delete(m.id);
-          }
-          persistLocal();
-        }
-
         async function googleSignIn() {
-          if (!auth) return showToast('Login indisponível: Firebase não configurado.');
+          if (!auth) {
+            return showToast('Login indisponível: Firebase não configurado.');
+          }
           const btn = $('google-login-btn');
           if (btn) btn.disabled = true;
+
           const provider = new GoogleAuthProvider();
-          const cur = auth.currentUser;
-          let linked = false;
+          provider.setCustomParameters({
+            prompt: 'select_account'
+          });
+
           try {
-            try {
-              // Convidado: vincula ao Google mantendo o mesmo uid (as mesas continuam suas).
-              if (cur && cur.isAnonymous) {
-                await linkWithPopup(cur, provider);
-                linked = true;
-              } else {
-                await signInWithPopup(auth, provider);
-              }
-            } catch (err) {
-              if (err.code !== 'auth/credential-already-in-use' && err.code !== 'auth/email-already-in-use') throw err;
-              await releaseGuestMesas(cur);
-              await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(err));
-            }
-            // linkWithPopup mantém o uid e não dispara onAuthStateChanged: atualiza na mão.
-            // Nos outros casos o uid muda e o observador de login cuida (inclusive de migrar as mesas).
-            if (linked && auth.currentUser) {
-              cloudUser = auth.currentUser;
-              applyAuthUser(cloudUser, null);
+            const result = await signInWithPopup(auth, provider);
+            if (!isGoogleUser(result.user)) {
+              await signOut(auth);
+              throw new Error('Provedor Google não confirmado');
             }
             showToast(`Conectado como ${auth.currentUser?.email || 'conta Google'}!`);
           } catch (err) {
             const msgs = {
-              'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere pop-ups para este site.',
-              'auth/unauthorized-domain': 'Domínio não autorizado: adicione este site em Authentication → Settings → Authorized domains.',
-              'auth/operation-not-allowed': 'Ative o provedor Google em Authentication → Sign-in method no Firebase.'
+              'auth/network-request-failed': 'Falha de conexão. Verifique a internet e tente novamente.',
+              'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere os pop-ups.',
+              'auth/unauthorized-domain': 'Domínio não autorizado no Firebase. Abra o site diretamente pelo GitHub Pages.',
+              'auth/operation-not-allowed': 'Ative o provedor Google no Firebase Authentication.'
             };
             if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
               showToast(msgs[err.code] || `Não foi possível entrar com o Google (${err.code || 'erro'}).`);
             }
+          } finally {
+            if (btn) btn.disabled = false;
+            renderGoogleBox();
           }
-          renderGoogleBox();
         }
 
         async function googleSignOut() {
+          if (!auth) return;
           try {
-            // Ao sair, os dados da conta são apagados deste aparelho: antes, confirma que tudo está salvo na nuvem.
             const saved = await flushUserSync();
             if (!saved && Date.now() > forceSignOutUntil) {
               forceSignOutUntil = Date.now() + 10000;
-              return showToast('Não deu para salvar tudo na nuvem. Toque em Sair de novo em 10 s para sair mesmo assim (o que não foi salvo será perdido).');
+              return showToast('Não deu para salvar tudo na nuvem. Toque em Sair de novo em 10 s para sair mesmo assim.');
             }
-            await signOut(auth); // onAuthStateChanged volta a entrar como convidado
-            showToast('Você saiu da conta Google.');
+            stopUserSync();
+            stopAccessWatchers();
+            await signOut(auth);
+            cloudUser = null;
+            enterGuestMode();
+            showToast('Você saiu da conta Google e retornou ao modo visitante.');
           } catch (_e) {
             showToast('Não foi possível sair agora.');
           }
+        }
+
+        function startPublicMesasListener() {
+          if (!db || mesasUnsub) return;
+          const mesasCol = collection(db, 'artifacts', appId, 'public', 'data', 'mesas');
+          mesasUnsub = onSnapshot(
+            mesasCol,
+            (snap) => {
+              const remoteIds = new Set();
+              let changed = false;
+              snap.forEach((docSnap) => {
+                const data = docSnap.data();
+                if (data) {
+                  delete data.arena;
+                  delete data.arenaUpdatedAt;
+                }
+                if (!data || !data.name) return;
+                const mId = docSnap.id;
+                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','updatedAt'];
+                Object.keys(data).forEach(k => { if (!publicKeys.includes(k)) delete data[k]; });
+                remoteIds.add(mId);
+                cloudSyncedIds.add(mId);
+
+                const idx = state.mesas.findIndex((m) => m.id === mId);
+                if (idx >= 0) {
+                  const prev = state.mesas[idx];
+                  if (
+                    prev.name !== data.name ||
+                    prev.date !== data.date ||
+                    prev.time !== data.time ||
+                    prev.model !== data.model ||
+                    prev.theme !== data.theme ||
+                    Boolean(prev.started) !== Boolean(data.started) ||
+                    (data.ownerUid && prev.ownerUid !== data.ownerUid)
+                  ) {
+                    state.mesas[idx] = { ...prev, ...data, notes: data.ownerUid === currentUserUid() ? (prev.notes || '') : '', id: mId, cloudPublished: true };
+                    changed = true;
+                  }
+                } else {
+                  state.mesas.unshift({
+                    id: mId,
+                    name: data.name,
+                    model: data.model || 'D&D 5e — Guia do Mestre',
+                    theme: data.theme || 'Fantasia Sombria',
+                    date: data.date || getTodayIso(),
+                    time: data.time || '20:00',
+                    notes: '',
+                    gmName: data.gmName || 'Mestre',
+                    ownerUid: data.ownerUid || '',
+                    started: Boolean(data.started)
+                  });
+                  changed = true;
+                }
+              });
+
+              const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
+              if (!fromCache) {
+                const beforeLen = state.mesas.length;
+                state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
+                if (state.mesas.length !== beforeLen) changed = true;
+
+                if (isGoogleAuthenticated()) {
+                  setCloudStatus('online', `Conectado como ${state.registration.email || state.registration.name}: mesas e fichas sincronizando.`);
+                  syncAccessWatch(remoteIds);
+                  publishPendingMesas();
+                } else {
+                  setCloudStatus('guest', 'Modo visitante: mesas públicas carregadas. Faça login com Google para criar ou participar.');
+                  applyAccessGate();
+                }
+              }
+
+              if (changed) {
+                persistLocal();
+                refreshMesas();
+              }
+            },
+            (err) => reportCloudError(err)
+          );
         }
 
         async function initCloudSync() {
@@ -1335,144 +1528,62 @@
               typeof __firebase_config !== 'undefined' && __firebase_config ? JSON.parse(__firebase_config) : FIREBASE_CONFIG;
             if (!firebaseConfig || !firebaseConfig.apiKey || String(firebaseConfig.apiKey).startsWith('COLE_')) {
               console.warn('MesArcana: Firebase não configurado — sincronização online desligada.');
-              setCloudStatus('off', 'Firebase não configurado neste site: as mesas ficam só neste aparelho e os jogadores não as veem.');
-              setTimeout(() => showToast('Sincronização online desligada: o Firebase ainda não foi configurado no arquivo.'), 1500);
+              setCloudStatus('off', 'Firebase não configurado neste site: operando apenas localmente.');
               return;
             }
             const app = initializeApp(firebaseConfig);
             db = getFirestore(app);
             auth = getAuth(app);
             setCloudStatus('connecting');
-            setTimeout(() => {
-              if (!cloudUser) reportCloudError({ code: 'cloud/timeout' }); // login não concluiu em 12 s
-            }, 12000);
 
-            // Sessão: restaura login Google salvo; sem login, entra como convidado (anônimo).
-            await new Promise((resolve) => {
-              let first = true;
-              onAuthStateChanged(auth, async (user) => {
-                if (!user) {
-                  try {
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                      await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                      await signInAnonymously(auth);
-                    }
-                  } catch (err) {
-                    reportCloudError(err); // login anônimo desativado, domínio não autorizado, sem rede…
-                  }
-                  return;
-                }
-                const prev = cloudUser;
+            // Inicia imediatamente a leitura pública das mesas (sem login anônimo)
+            startPublicMesasListener();
+
+            // Observa apenas login/logout real do Google (sem signInAnonymously automático)
+            onAuthStateChanged(auth, (user) => {
+              const prev = cloudUser;
+              if (isGoogleUser(user)) {
                 cloudUser = user;
                 applyAuthUser(user, prev);
-                if (first) {
-                  first = false;
-                  resolve();
-                }
-              });
+              } else {
+                cloudUser = null;
+                enterGuestMode();
+              }
             });
-
-            if (!cloudUser) return;
-            const mesasCol = collection(db, 'artifacts', appId, 'public', 'data', 'mesas');
-            onSnapshot(
-              mesasCol,
-              (snap) => {
-                const remoteIds = new Set();
-                let changed = false;
-                snap.forEach((docSnap) => {
-                  const data = docSnap.data();
-                  const remoteArena = data && data.arena;
-                  if (data) {
-                    delete data.arena;
-                    delete data.arenaUpdatedAt;
-                  }
-                  if (!data || !data.name) return;
-                  const mId = data.id || docSnap.id;
-                  remoteIds.add(mId);
-                  cloudSyncedIds.add(mId);
-                  
-                  const idx = state.mesas.findIndex((m) => m.id === mId);
-                  if (idx >= 0) {
-                    const prev = state.mesas[idx];
-                    if (
-                      prev.name !== data.name ||
-                      prev.date !== data.date ||
-                      prev.time !== data.time ||
-                      prev.model !== data.model ||
-                      prev.theme !== data.theme ||
-                      prev.notes !== data.notes ||
-                      Boolean(prev.started) !== Boolean(data.started) ||
-                      (data.ownerUid && prev.ownerUid !== data.ownerUid)
-                    ) {
-                      state.mesas[idx] = { ...prev, ...data, id: mId };
-                      changed = true;
-                    }
-                  } else {
-                    state.mesas.unshift({
-                      id: mId,
-                      name: data.name,
-                      model: data.model || 'D&D 5e — Guia do Mestre',
-                      theme: data.theme || 'Fantasia Sombria',
-                      date: data.date || getTodayIso(),
-                      time: data.time || '20:00',
-                      notes: data.notes || '',
-                      gmName: data.gmName || 'Mestre',
-                      ownerUid: data.ownerUid || '',
-                      started: Boolean(data.started)
-                    });
-                    changed = true;
-                  }
-                });
-
-                const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
-                // Mesas apagadas na nuvem somem aqui (inclusive as que este aparelho já tinha publicado antes).
-                if (!fromCache) {
-                  const beforeLen = state.mesas.length;
-                  state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
-                  if (state.mesas.length !== beforeLen) changed = true;
-                  setCloudStatus('online', 'Nuvem conectada: mesas, arena e fichas sincronizando.');
-                  syncAccessWatch(remoteIds);
-                }
-
-                if (changed) {
-                  saveState();
-                  refreshMesas();
-                }
-                if (!fromCache) publishPendingMesas();
-              },
-              (err) => reportCloudError(err)
-            );
           } catch (err) {
-            reportCloudError(err); // o site segue funcionando local + link de convite
+            reportCloudError(err);
           }
         }
 
         function isOwnerOf(mesaId) {
+          if (!isGoogleAuthenticated()) return false;
           const m = state.mesas.find((x) => x.id === mesaId);
-          return Boolean(m && cloudUser && m.ownerUid === cloudUser.uid);
+          return Boolean(m && m.ownerUid && m.ownerUid === currentUserUid());
         }
 
         async function publishMesaToCloud(mesa) {
           if (!mesa || !mesa.id) return false;
-          if (!db || !cloudUser) {
-            showToast(
-              cloudState.kind === 'off'
-                ? 'Mesa criada só neste aparelho: o site ainda não está ligado à nuvem, então os jogadores não vão vê-la.'
-                : 'Mesa salva neste aparelho. Ela será enviada aos jogadores assim que a nuvem conectar.'
-            );
+          if (!requireGoogleLogin('criar ou alterar mesas')) return false;
+          if (!db) {
+            showToast('Sem conexão com o Firebase no momento.');
             return false;
           }
+          const uid = currentUserUid();
           try {
             const local = state.mesas.find((m) => m.id === mesa.id);
-            const ownerUid = (local && local.ownerUid) || mesa.ownerUid || cloudUser.uid;
-            if (local && !local.ownerUid) {
-              local.ownerUid = ownerUid;
-              saveState();
+            const ownerUid = (local && local.ownerUid) || mesa.ownerUid || uid;
+            if (ownerUid !== uid) {
+              showToast('Apenas o proprietário desta mesa pode alterar os dados dela.');
+              return false;
             }
-            if (ownerUid !== cloudUser.uid) return false; // só quem criou a mesa altera os dados dela
+            if (local && !local.ownerUid) {
+              local.ownerUid = uid;
+              persistLocal();
+            }
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesa.id);
-            await setDoc( ref,
+            const batch = writeBatch(db);
+            batch.set(
+              ref,
               {
                 id: mesa.id,
                 name: mesa.name,
@@ -1480,18 +1591,22 @@
                 theme: mesa.theme || 'Fantasia Sombria',
                 date: mesa.date || getTodayIso(),
                 time: mesa.time || '20:00',
-                notes: mesa.notes || '',
-                gmName: state.registration.name || state.gm.name || 'Mestre',
+                    gmName: state.registration.name || state.gm.name || 'Mestre',
                 started: Boolean(mesa.started),
-                ownerUid,
+                ownerUid: uid,
                 updatedAt: Date.now()
               },
-              { merge: true }
+              { merge: false }
             );
+            const noteRef = doc(db, ...mesaPath(mesa.id, 'anotacoesMestre', 'principal'));
+            if (mesa._notesEdited || !cloudSyncedIds.has(mesa.id)) {
+              batch.set(noteRef, { texto: mesa.notes || '', ownerUid: uid });
+            }
+            await batch.commit();
             if (local) {
               local.cloudPublished = true;
               persistLocal();
-              scheduleArenaPush(); // a arena só vai depois que a mesa existe na nuvem
+              scheduleArenaPush();
             }
             return true;
           } catch (err) {
@@ -1501,28 +1616,33 @@
         }
 
         async function removeMesaFromCloud(mesaId) {
-          if (!db || !cloudUser || !mesaId) return;
+          if (!db || !isGoogleAuthenticated() || !mesaId) return false;
+          const uid = currentUserUid();
           try {
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesaId);
             const snap = await getDoc(ref);
-            if (snap.exists() && snap.data().ownerUid && snap.data().ownerUid !== cloudUser.uid) return;
+            if (snap.exists() && snap.data().ownerUid && snap.data().ownerUid !== uid) {
+              showToast('Você não tem permissão para excluir a mesa de outro proprietário.');
+              return false;
+            }
             if (snap.exists()) {
-              try {
+              {
                 await deleteDoc(arenaRef(mesaId));
+                await deleteDoc(doc(db, ...mesaPath(mesaId, 'anotacoesMestre', 'principal')));
                 const ids = [];
                 (await getDocs(collection(db, ...mesaPath(mesaId, 'pedidos')))).forEach((d) => ids.push(d.id));
-                await Promise.all(ids.map((uid) => deleteDoc(pedidoRef(mesaId, uid))));
-              } catch (_e) {
-                // Ignore: a mesa em si ainda será apagada
+                await Promise.all(ids.map((pid) => deleteDoc(pedidoRef(mesaId, pid))));
               }
             }
             await deleteDoc(ref);
-          } catch (_e) {
-            // Ignore
+            return true;
+          } catch (err) {
+            reportCloudError(err);
+            return false;
           }
         }
 
-        /* Arena ao vivo: o Mestre (dono da mesa) publica; os jogadores recebem. */
+        /* Arena ao vivo: o Mestre (dono da mesa autenticada) publica; os jogadores aprovados recebem. */
         const isHttp = (u) => typeof u === 'string' && u.startsWith('http');
         const r3 = (n, d) => (typeof n === 'number' ? Number(n.toFixed(3)) : d);
         const serializeToken = (t) => ({
@@ -1546,15 +1666,17 @@
         function scheduleArenaPush() {
           const mesaId = state.activeSessionMesaId;
           const lm = state.mesas.find((m) => m.id === mesaId);
-          if (!db || !cloudUser || !mesaId || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished) return;
+          if (!db || !isGoogleAuthenticated() || !mesaId || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished) return;
           clearTimeout(arenaTimer);
+          const uid = currentUserUid();
           arenaTimer = setTimeout(async () => {
+            if (currentUserUid() !== uid || state.activeSessionMesaId !== mesaId || !isOwnerOf(mesaId)) return;
             const payload = arenaPayload();
             const sig = mesaId + JSON.stringify(payload);
             if (sig === lastArenaSig) return;
             lastArenaSig = sig;
             try {
-              await setDoc(arenaRef(mesaId), { ...payload, updatedAt: Date.now() }); // só o Mestre e os aprovados leem
+              await setDoc(arenaRef(mesaId), { ...payload, ownerUid: currentUserUid(), updatedAt: Date.now() });
             } catch (_e) {
               lastArenaSig = '';
             }
@@ -1565,7 +1687,7 @@
           if (arena) remoteArenaCache[mesaId] = arena;
           const a = remoteArenaCache[mesaId];
           if (!a || !Array.isArray(a.tokens)) return;
-          if (mesaId !== state.activeSessionMesaId || isOwnerOf(mesaId) || arenaDragging) return;
+          if (!isGoogleAuthenticated() || mesaId !== state.activeSessionMesaId || isOwnerOf(mesaId) || arenaDragging) return;
           const before = JSON.stringify(arenaPayload());
           state.arena.tokens = a.tokens.map((t) => ({ ...t }));
           if (a.terrainImage) state.arena.terrainImage = a.terrainImage;
@@ -1573,7 +1695,7 @@
             state.arena.selectedTokenId = state.arena.tokens[0] ? state.arena.tokens[0].id : null;
           }
           if (JSON.stringify(arenaPayload()) === before) return;
-          saveState();
+          persistLocal();
           drawArenaCanvas();
           const ae = document.activeElement;
           if (!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) renderSessionLaunchBox();
@@ -1759,7 +1881,7 @@
           mesaFilter: 'all',
           mesaSearch: '',
           activeSessionMesaId: null,
-          registration: { registered: false, name: '', role: 'Mestre' },
+          registration: { registered: false, name: '', role: 'Mestre', google: false, email: '', photo: '' },
           gm: { name: 'Mestre da Vigília' },
           mesas: [],
           sheets: [createDefaultSheet()],
@@ -1810,12 +1932,38 @@
           }
         };
 
+        const isolatedDefaults = JSON.parse(JSON.stringify({ arena: state.arena, diceCard: state.diceCard }));
         let savedActiveTab = 'mesas';
         const imageCache = new Map();
 
+        /* ── ARMAZENAMENTO SEPARADO: VISITANTE (sessionStorage) vs AUTENTICADO (localStorage por UID + Firestore) ── */
+        function buildPersistedSnapshot() {
+          return {
+            activeTab: state.activeTab,
+            activeSheetView: state.activeSheetView,
+            mesaFilter: state.mesaFilter,
+            mesaSearch: state.mesaSearch,
+            registration: state.registration,
+            gm: state.gm,
+            sheets: state.sheets,
+            activeSheetId: state.activeSheetId,
+            chronicles: state.chronicles,
+            syncOwner: state.syncOwner,
+            myRequests: state.myRequests,
+            diceCard: state.diceCard,
+            arena: state.arena
+          };
+        }
+
         function persistLocal() {
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            const payload = JSON.stringify(buildPersistedSnapshot());
+            if (isGoogleAuthenticated()) {
+              const uid = currentUserUid();
+              localStorage.setItem(`${USER_STORAGE_PREFIX}${uid}`, payload);
+            } else {
+              sessionStorage.setItem(GUEST_STORAGE_KEY, payload);
+            }
           } catch (_e) {
             // Ignore quota errors
           }
@@ -1823,28 +1971,106 @@
 
         function saveState() {
           persistLocal();
-          try {
-            scheduleUserSync();
-            scheduleArenaPush();
-          } catch (_e) {
-            // Ignore
+          if (isGoogleAuthenticated()) {
+            try {
+              scheduleUserSync();
+              scheduleArenaPush();
+            } catch (_e) {
+              // Ignore
+            }
           }
         }
 
-        function loadState() {
+        function sanitizeSheet(raw, fallbackId) {
+          if (!raw || typeof raw !== 'object') return null;
+          const base = createDefaultSheet();
+          const cleanAbilities = {};
+          ABILITIES.forEach(({ key }) => {
+            const n = Number(raw.abilities?.[key]);
+            cleanAbilities[key] = Number.isFinite(n) ? Math.max(1, Math.min(30, Math.round(n))) : base.abilities[key];
+          });
+          return {
+            ...base,
+            id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
+            name: String(raw.name ?? base.name).slice(0, 80),
+            race: String(raw.race ?? base.race).slice(0, 50),
+            className: String(raw.className ?? base.className).slice(0, 50),
+            level: Math.max(1, Math.min(20, Number(raw.level) || 1)),
+            background: String(raw.background ?? '').slice(0, 80),
+            alignment: String(raw.alignment ?? '').slice(0, 60),
+            playerName: String(raw.playerName ?? '').slice(0, 80),
+            avatarDataUrl: typeof raw.avatarDataUrl === 'string' && raw.avatarDataUrl.startsWith('data:image/')
+              ? raw.avatarDataUrl
+              : '',
+            abilities: cleanAbilities,
+            ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
+            speed: String(raw.speed ?? base.speed).slice(0, 40),
+            hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
+            hpCurr: Number.isFinite(Number(raw.hpCurr)) ? Number(raw.hpCurr) : base.hpCurr,
+            hpTemp: Math.max(0, Number(raw.hpTemp) || 0),
+            saveProfs: Array.isArray(raw.saveProfs) ? raw.saveProfs.filter((k) => ABILITIES.some((a) => a.key === k)) : base.saveProfs,
+            skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter((k) => SKILLS.some((s) => s.key === k)) : base.skillProfs,
+            attacks: String(raw.attacks ?? '').slice(0, 1000),
+            features: String(raw.features ?? '').slice(0, 2000),
+            updatedAt: Number(raw.updatedAt) || 0
+          };
+        }
+
+        function applyParsedState(parsed) {
+          if (!parsed || typeof parsed !== 'object') return;
+
+          const cleanSheets = Array.isArray(parsed.sheets)
+            ? parsed.sheets.map((s, i) => sanitizeSheet(s, `sheet-restored-${i}-${Date.now()}`)).filter(Boolean)
+            : [];
+
+          state.sheets = cleanSheets.length > 0 ? cleanSheets : [createDefaultSheet()];
+          state.activeSheetId =
+            typeof parsed.activeSheetId === 'string' && state.sheets.some((s) => s.id === parsed.activeSheetId)
+              ? parsed.activeSheetId
+              : state.sheets[0].id;
+
+          state.chronicles = Array.isArray(parsed.chronicles)
+            ? parsed.chronicles
+                .filter((c) => c && typeof c === 'object' && c.title && c.summary)
+                .map((c, i) => ({
+                  id: typeof c.id === 'string' && c.id ? c.id : `cron-${i}-${Date.now()}`,
+                  title: String(c.title).slice(0, 120),
+                  mesa: String(c.mesa || 'Campanha').slice(0, 120),
+                  date: String(c.date || formatDateBr(getTodayIso())).slice(0, 20),
+                  summary: String(c.summary).slice(0, 4000),
+                  updatedAt: Number(c.updatedAt) || 0
+                }))
+            : [];
+
+          if (parsed.gm && typeof parsed.gm.name === 'string' && parsed.gm.name.trim()) {
+            state.gm.name = parsed.gm.name.trim().slice(0, 80);
+          }
+
+          if (parsed.myRequests && typeof parsed.myRequests === 'object') {
+            const nextReq = {};
+            Object.entries(parsed.myRequests).forEach(([k, v]) => {
+              if (['pendente', 'aprovado', 'recusado'].includes(v)) nextReq[k] = v;
+            });
+            state.myRequests = nextReq;
+          }
+
+          if (parsed.diceCard && typeof parsed.diceCard === 'object') {
+            state.diceCard = {
+              ...state.diceCard,
+              collapsed: Boolean(parsed.diceCard.collapsed),
+              selectedAttr: ABILITIES.some((a) => a.key === parsed.diceCard.selectedAttr) ? parsed.diceCard.selectedAttr : 'dex',
+              dieSides: [20, 12, 10, 8, 6, 4, 100].includes(Number(parsed.diceCard.dieSides)) ? Number(parsed.diceCard.dieSides) : 20,
+              extraBonus: Number(parsed.diceCard.extraBonus) || 0,
+              history: Array.isArray(parsed.diceCard.history) ? parsed.diceCard.history.slice(0, 12).map((h) => String(h).slice(0, 140)) : []
+            };
+          }
+        }
+
+        function loadGuestStateFromSession() {
           try {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            const raw = sessionStorage.getItem(GUEST_STORAGE_KEY);
             if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed && typeof parsed === 'object') {
-                state = {
-                  ...state,
-                  ...parsed,
-                  registration: { ...state.registration, ...(parsed.registration || {}) },
-                  diceCard: { ...state.diceCard, ...(parsed.diceCard || {}) },
-                  arena: { ...state.arena, ...(parsed.arena || {}) }
-                };
-              }
+              applyParsedState(JSON.parse(raw));
             }
           } catch (_e) {
             // Ignore
@@ -1860,7 +2086,32 @@
           }
         }
 
-        /* Lê uma imagem, reduz (lado maior = max px) e devolve dataURL WebP — evita estourar o localStorage. */
+        function loadUserStateFromLocal(uid) {
+          if (!uid) return;
+          try {
+            const raw = localStorage.getItem(`${USER_STORAGE_PREFIX}${uid}`);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed?.syncOwner?.uid && parsed.syncOwner.uid !== uid) return;
+              applyParsedState(parsed);
+            }
+          } catch (_e) {
+            // Ignore
+          }
+          if (!Array.isArray(state.sheets) || state.sheets.length === 0) {
+            state.sheets = [createDefaultSheet()];
+          }
+          if (!state.activeSheetId || !state.sheets.some((s) => s.id === state.activeSheetId)) {
+            state.activeSheetId = state.sheets[0].id;
+          }
+        }
+
+        function loadState() {
+          // Antes da confirmação do Firebase Auth, inicia sempre no isolamento de visitante (sessionStorage)
+          loadGuestStateFromSession();
+        }
+
+        /* Lê uma imagem, reduz (lado maior = max px) e devolve dataURL WebP — evita estourar o storage. */
         function readImage(file, max) {
           return new Promise((resolve) => {
             if (!file) return resolve('');
@@ -1913,10 +2164,9 @@
             theme: mesa.theme,
             date: mesa.date,
             time: mesa.time,
-            notes: mesa.notes || '',
             started: Boolean(mesa.started),
-            gmName: mesa.participantName || state.gm.name || state.registration.name || 'Mestre',
-            ...(db && cloudUser ? {} : arenaPayload()) // com nuvem, a arena só vai para quem o Mestre aprovar
+            gmName: mesa.gmName || state.gm.name || state.registration.name || 'Mestre',
+            ...(db ? {} : arenaPayload())
           };
           const jsonStr = JSON.stringify(payload);
           const bytes = new TextEncoder().encode(jsonStr);
@@ -1953,7 +2203,6 @@
             existing.theme = data.theme || existing.theme;
             existing.date = data.date || existing.date;
             existing.time = data.time || existing.time;
-            existing.notes = data.notes ?? existing.notes;
             existing.started = Boolean(data.started || existing.started);
           } else {
             state.mesas.unshift({
@@ -1966,19 +2215,21 @@
               participantName: state.registration.name || 'Jogador Convidado',
               participantRole: 'Jogador',
               participating: true,
-              notes: data.notes || '',
+              notes: '',
               started: Boolean(data.started)
             });
           }
-          if (data.terrainImage) state.arena.terrainImage = data.terrainImage;
-          if (Array.isArray(data.tokens) && data.tokens.length > 0) {
-            state.arena.tokens = data.tokens;
-            state.arena.selectedTokenId = data.tokens[0].id;
+          if (isGoogleAuthenticated() && !needsPermission(mesaId)) {
+            if (data.terrainImage) state.arena.terrainImage = data.terrainImage;
+            if (Array.isArray(data.tokens) && data.tokens.length > 0) {
+              state.arena.tokens = data.tokens;
+              state.arena.selectedTokenId = data.tokens[0].id;
+            }
+            if (autoOpen && data.started) state.activeSessionMesaId = mesaId;
           }
-          if (autoOpen && data.started) state.activeSessionMesaId = mesaId;
           state.mesaFilter = 'all';
           state.mesaSearch = '';
-          saveState();
+          persistLocal();
           refreshMesas();
           return true;
         }
@@ -1999,6 +2250,10 @@
         }
 
         function shareMesaInviteLink(mesa) {
+          if (!requireGoogleLogin('gerar link de convite de mesa')) return;
+          if (!isOwnerOf(mesa.id)) {
+            return showToast('Apenas o proprietário da mesa pode gerar convites administrativos.');
+          }
           try {
             const code = encodeMesaInvitePayload(mesa);
             const baseUrl = window.location.href.split('#')[0];
@@ -2010,7 +2265,7 @@
             }
             copyTextFallback(inviteUrl);
             showToast(
-              `Link de convite da mesa "${mesa.name}" copiado! Envie aos jogadores para que vejam a mesa.`
+              `Link de convite da mesa "${mesa.name}" copiado! Envie aos jogadores para que solicitem entrada.`
             );
           } catch (_err) {
             showToast('Não foi possível gerar o link de convite.');
@@ -2018,6 +2273,7 @@
         }
 
         function promptJoinMesaByInvite() {
+          if (!requireGoogleLogin('entrar em uma campanha via convite')) return;
           const box = $('active-session-launch-box');
           if (!box) return;
           box.style.display = 'block';
@@ -2031,7 +2287,7 @@
                 <button type="button" id="close-invite-box-btn" class="btn btn-sm">✕</button>
               </div>
               <p class="text-xs text-[#b4b4be]">
-                Cole abaixo o link (#mesa=...) enviado pelo Mestre para carregar a mesa e a arena no seu aparelho:
+                Cole abaixo o link (#mesa=...) enviado pelo Mestre para localizar a mesa e solicitar aprovação:
               </p>
               <div class="flex flex-col sm:flex-row gap-2">
                 <input type="text" id="player-invite-link-input" class="input text-xs flex-1" placeholder="Cole aqui o link enviado pelo Mestre..." />
@@ -2047,7 +2303,7 @@
             try {
               const decoded = decodeMesaInvitePayload(raw);
               if (importMesaFromInviteData(decoded, true)) {
-                showToast(`Mesa "${decoded.name}" carregada! Você já pode vê-la e entrar.`);
+                showToast(`Mesa "${decoded.name}" carregada! Solicite participação ao Mestre para entrar na arena.`);
               } else {
                 showToast('Convite inválido. Verifique o link enviado pelo Mestre.');
               }
@@ -2062,9 +2318,13 @@
             const hash = window.location.hash || '';
             if (!hash.includes('mesa=')) return;
             const decoded = decodeMesaInvitePayload(hash);
-            if (decoded && importMesaFromInviteData(decoded, true)) {
+            if (decoded && importMesaFromInviteData(decoded, false)) {
               state.activeTab = 'mesas';
-              showToast(`Mesa "${decoded.name}" sincronizada pelo link de convite!`);
+              if (isGoogleAuthenticated()) {
+                showToast(`Mesa "${decoded.name}" localizada pelo link de convite!`);
+              } else {
+                showToast(`Mesa "${decoded.name}" visível! Faça login com o Google para pedir participação.`);
+              }
             }
           } catch (_e) {
             // Ignore
@@ -2090,7 +2350,7 @@
           if (target === 'fichas') renderFichasTab();
           if (target === 'mestre') renderGmProfileTab();
           if (target === 'arquivo') renderArchiveTab();
-          saveState();
+          persistLocal();
         }
 
         /* ── ALERTS & HEADER BADGE ── */
@@ -2098,14 +2358,14 @@
           const badge = $('header-reg-badge');
           const label = $('header-reg-label');
           if (!badge || !label) return;
-          if (state.registration.registered && state.registration.name) {
+          if (isGoogleAuthenticated()) {
             badge.className = 'badge badge-emerald mono';
-            badge.textContent = (state.registration.role || 'Registrado') + (state.registration.google ? ' ✓' : '');
-            label.textContent = state.registration.name;
+            badge.textContent = (state.registration.role || 'Google') + ' ✓';
+            label.textContent = state.registration.name || state.registration.email || 'Conta Google';
           } else {
             badge.className = 'badge badge-amber mono';
-            badge.textContent = 'Sem Cadastro';
-            label.textContent = 'Registrar no Site';
+            badge.textContent = 'Visitante';
+            label.textContent = 'Entrar com Google';
           }
         }
 
@@ -2134,11 +2394,19 @@
                 <div>
                   <span class="badge badge-crimson mb-1">Sessão Hoje • ${escapeHtml(m.time)}</span>
                   <div class="font-bold text-sm text-[#f4f4f6]">${escapeHtml(m.name)} — ${escapeHtml(m.model)}</div>
-                  <div class="text-xs text-[#b4b4be]">Clique em Abrir Arena para iniciar o combate ou compartilhar o convite com os jogadores.</div>
+                  <div class="text-xs text-[#b4b4be]">${
+                    isGoogleAuthenticated()
+                      ? 'Clique em Abrir Arena para entrar no combate ou compartilhar o convite com os jogadores.'
+                      : 'Faça login com o Google para solicitar participação ou abrir a arena desta sessão.'
+                  }</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
-                  <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
+                  ${
+                    isGoogleAuthenticated()
+                      ? `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
+                         ${isOwnerOf(m.id) ? `<button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>` : ''}`
+                      : `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${escapeHtml(m.id)}">🔒 Entrar com Google</button>`
+                  }
                 </div>
               </div>
             `
@@ -2270,6 +2538,11 @@
         }
 
         function spawnMonsterTokenOnArena(preset) {
+          if (!requireGoogleLogin('alterar a arena multiplayer')) return;
+          const activeMesaId = state.activeSessionMesaId;
+          if (!activeMesaId || !isOwnerOf(activeMesaId)) {
+            return showToast('Apenas o Mestre proprietário da mesa pode lançar monstros na arena.');
+          }
           const crRow = DMG_CR_TABLE.find((r) => r.cr === preset.cr) || DMG_CR_TABLE[2];
           const newTok = {
             id: `tok-mon-${Date.now()}`,
@@ -2295,12 +2568,13 @@
           const box = $('active-session-launch-box');
           if (!box) return;
           const activeMesa = state.mesas.find((m) => m.id === state.activeSessionMesaId);
-          if (!activeMesa) {
+          if (!activeMesa || !isGoogleAuthenticated()) {
             box.style.display = 'none';
             box.innerHTML = '';
             return;
           }
 
+          const owner = isOwnerOf(activeMesa.id);
           const selectedTok =
             state.arena.tokens.find((t) => t.id === state.arena.selectedTokenId) ||
             state.arena.tokens[0] ||
@@ -2317,36 +2591,47 @@
                   <div class="flex flex-wrap items-center gap-2 mb-1">
                     <span class="badge badge-emerald">Sessão Ativa</span>
                     <span class="badge badge-gold mono">${escapeHtml(formatDateBr(activeMesa.date))} • ${escapeHtml(activeMesa.time)}</span>
+                    <span class="badge ${owner ? 'badge-gold' : 'badge-violet'}">${owner ? 'Mestre (Proprietário)' : 'Jogador Aprovado'}</span>
                   </div>
                   <h3 class="text-xl font-bold">${escapeHtml(activeMesa.name)}</h3>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="arena-share-invite-btn" class="btn btn-violet btn-sm">Convidar Jogadores</button>
+                  ${owner ? `<button type="button" id="arena-share-invite-btn" class="btn btn-violet btn-sm">Convidar Jogadores</button>` : ''}
                   <button type="button" id="arena-toggle-grid-btn" class="btn btn-sm">${state.arena.showGrid ? 'Ocultar Grade' : 'Mostrar Grade'}</button>
-                  <label class="btn btn-sm cursor-pointer">
-                    Mapa de Fundo
-                    <input type="file" id="arena-bg-file-input" accept="image/*" class="hidden" />
-                  </label>
+                  ${
+                    owner
+                      ? `<label class="btn btn-sm cursor-pointer">
+                          Mapa de Fundo
+                          <input type="file" id="arena-bg-file-input" accept="image/*" class="hidden" />
+                        </label>`
+                      : ''
+                  }
                   <button type="button" id="close-session-arena-btn" class="btn btn-danger btn-sm">Fechar Arena</button>
                 </div>
               </div>
 
-              <!-- Monster Launcher Bar -->
-              <div class="surface-elevated p-3 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-semibold uppercase text-[#d4af37] mr-1">+ Lançar Monstro:</span>
-                  ${MONSTER_PRESETS.map(
-                    (mp, idx) => `
-                    <button type="button" class="btn btn-sm" data-spawn-monster-idx="${idx}">
-                      ${escapeHtml(mp.name)} (ND ${escapeHtml(mp.cr)})
-                    </button>
-                  `
-                  ).join('')}
-                </div>
-                <a href="${DMG_GUIDE_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">
-                  Abrir Guia do Mestre D&amp;D 5e ↗
-                </a>
-              </div>
+              ${
+                owner
+                  ? `<!-- Monster Launcher Bar (Apenas Proprietário) -->
+                    <div class="surface-elevated p-3 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-semibold uppercase text-[#d4af37] mr-1">+ Lançar Monstro:</span>
+                        ${MONSTER_PRESETS.map(
+                          (mp, idx) => `
+                          <button type="button" class="btn btn-sm" data-spawn-monster-idx="${idx}">
+                            ${escapeHtml(mp.name)} (ND ${escapeHtml(mp.cr)})
+                          </button>
+                        `
+                        ).join('')}
+                      </div>
+                      <a href="${DMG_GUIDE_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">
+                        Abrir Guia do Mestre D&amp;D 5e ↗
+                      </a>
+                    </div>`
+                  : `<div class="surface-elevated p-3 text-xs text-[#b4b4be]">
+                      Você está conectado como jogador aprovado nesta mesa. O Mestre controla o mapa, os monstros e os tokens em tempo real.
+                    </div>`
+              }
 
               <!-- Canvas -->
               <div class="arena-canvas-frame">
@@ -2354,9 +2639,9 @@
                 <div id="arena-roll-toast" class="arena-roll-toast" style="display: none;"></div>
               </div>
 
-              <!-- Selected Token / Monster Configurator (DMG 5e CR & Custom Image) -->
+              <!-- Selected Token / Monster Configurator (Apenas Proprietário) -->
               ${
-                selectedTok
+                owner && selectedTok
                   ? `
                 <div class="surface-elevated p-4 space-y-3 border border-[#8c7328]">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2438,7 +2723,7 @@
           on('arena-share-invite-btn', 'click', () => shareMesaInviteLink(activeMesa));
           on('arena-toggle-grid-btn', 'click', () => {
             state.arena.showGrid = !state.arena.showGrid;
-            saveState();
+            persistLocal();
             renderSessionLaunchBox();
           });
           on('close-session-arena-btn', 'click', () => {
@@ -2446,6 +2731,7 @@
             renderSessionLaunchBox();
           });
           on('arena-bg-file-input', 'change', async (ev) => {
+            if (!owner) return;
             const url = await readImage(ev.target.files?.[0], 1600);
             if (!url) return;
             state.arena.terrainImage = url;
@@ -2461,7 +2747,7 @@
             });
           });
 
-          if (selectedTok) {
+          if (owner && selectedTok) {
             on('tok-edit-name', 'input', (ev) => {
               selectedTok.name = ev.target.value || 'Criatura';
               selectedTok.sigil = selectedTok.name.slice(0, 2).toUpperCase();
@@ -2506,9 +2792,9 @@
             });
           }
 
-          // Pointer dragging on canvas
+          // Pointer dragging on canvas (somente o proprietário da mesa move tokens sincronizados)
           const canvas = $('arena-64-canvas');
-          if (canvas) {
+          if (canvas && owner) {
             let draggingToken = null;
             canvas.addEventListener('pointerdown', (ev) => {
               const rect = canvas.getBoundingClientRect();
@@ -2566,7 +2852,7 @@
             if (state.mesaFilter === 'scheduled' && m.started) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
             if (q) {
-              const hay = `${m.name} ${m.model} ${m.theme} ${m.notes || ''}`.toLowerCase();
+              const hay = `${m.name} ${m.model} ${m.theme}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -2602,7 +2888,7 @@
                       <div><span class="text-[#7a7a86] block">Horário</span><strong class="mono">${escapeHtml(m.time)}</strong></div>
                     </div>
                     ${m.gmName ? `<div class="text-[11px] text-[#7a7a86]">Mestre: <strong class="text-[#b4b4be]">${escapeHtml(m.gmName)}</strong></div>` : ''}
-                    ${m.notes ? `<p class="text-xs text-[#b4b4be]">${escapeHtml(m.notes)}</p>` : ''}
+                    ${isOwnerOf(m.id) && m.notes ? `<p class="text-xs text-[#b4b4be]">${escapeHtml(m.notes)}</p>` : ''}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#27272e]">
                     ${mesaActionsHtml(m)}
@@ -2613,17 +2899,30 @@
             .join('');
         }
 
-        function openMesaModal(mesaId) {
+        async function openMesaModal(mesaId) {
+          if (!requireGoogleLogin(mesaId ? 'editar esta mesa' : 'criar uma mesa')) return;
+          const existing = mesaId ? state.mesas.find((m) => m.id === mesaId) : null;
+          if (existing && !isOwnerOf(existing.id)) {
+            return showToast('Apenas o proprietário desta mesa pode editá-la.');
+          }
           const modal = $('mesa-modal');
           const title = $('mesa-modal-title');
-          const existing = mesaId ? state.mesas.find((m) => m.id === mesaId) : null;
           $('mesa-form-id').value = existing ? existing.id : '';
           $('mesa-form-name').value = existing ? existing.name : '';
           $('mesa-form-model').value = existing ? existing.model : 'D&D 5e — Guia do Mestre';
           $('mesa-form-theme').value = existing ? existing.theme : 'Fantasia Sombria';
           $('mesa-form-date').value = existing ? existing.date : getTodayIso();
           $('mesa-form-time').value = existing ? existing.time : '20:00';
-          $('mesa-form-notes').value = existing ? existing.notes : '';
+          let notes = existing ? existing.notes || '' : '';
+          if (existing && db && cloudSyncedIds.has(existing.id)) {
+            const uid = currentUserUid();
+            try {
+              const snap = await getDoc(doc(db, ...mesaPath(existing.id, 'anotacoesMestre', 'principal')));
+              if (currentUserUid() !== uid) return;
+              if (snap.exists()) notes = snap.data().texto || '';
+            } catch (err) { reportCloudError(err); return; }
+          }
+          $('mesa-form-notes').value = notes;
           if (title) title.textContent = existing ? 'Editar Mesa' : 'Criar Nova Mesa';
           modal?.classList.add('open');
         }
@@ -2654,7 +2953,9 @@
           }
 
           $('sheet-header-title').textContent = sheet.name || 'Sem Nome';
-          $('sheet-header-subtitle').textContent = `${sheet.race} • ${sheet.className} • Nível ${sheet.level}`;
+          $('sheet-header-subtitle').textContent = `${sheet.race} • ${sheet.className} • Nível ${sheet.level}${
+            isGoogleAuthenticated() ? ' • Salva na Conta Google' : ' • Ficha Temporária (Sessão Atual)'
+          }`;
           $('cs-name').value = sheet.name || '';
           $('cs-race').value = sheet.race || RACES[0].name;
           $('cs-class').value = sheet.className || CLASSES[0].name;
@@ -2920,14 +3221,14 @@
           }
         }
 
-        /* ── FLOATING COLLAPSIBLE DICE CARD (MOBILE FRIENDLY) ── */
+        /* ── FLOATING COLLAPSIBLE DICE CARD (MOBILE FRIENDLY, DISPONÍVEL PARA VISITANTES) ── */
         function rollDice(label, sides, mod) {
           const raw = Math.floor(Math.random() * sides) + 1;
           const total = raw + mod;
           const summary = `${label}: 1d${sides} (${raw}) ${mod >= 0 ? '+' : ''}${mod} = ${total}`;
           state.diceCard.lastRoll = { label, raw, mod, total, sides };
           state.diceCard.history = [summary, ...(state.diceCard.history || [])].slice(0, 12);
-          saveState();
+          persistLocal();
           renderFloatingDiceCard();
           renderQuickRoller();
 
@@ -2958,7 +3259,7 @@
             `;
             on('expand-dice-card-btn', 'click', () => {
               state.diceCard.collapsed = false;
-              saveState();
+              persistLocal();
               renderFloatingDiceCard();
             });
             return;
@@ -3015,13 +3316,13 @@
 
           on('collapse-dice-card-btn', 'click', () => {
             state.diceCard.collapsed = true;
-            saveState();
+            persistLocal();
             renderFloatingDiceCard();
           });
           card.querySelectorAll('[data-card-attr]').forEach((btn) => {
             btn.addEventListener('click', () => {
               state.diceCard.selectedAttr = btn.getAttribute('data-card-attr');
-              saveState();
+              persistLocal();
               renderFloatingDiceCard();
             });
           });
@@ -3029,12 +3330,12 @@
             const steps = [20, 12, 10, 8, 6, 4, 100];
             const next = steps[(steps.indexOf(state.diceCard.dieSides) + 1) % steps.length];
             state.diceCard.dieSides = next;
-            saveState();
+            persistLocal();
             renderFloatingDiceCard();
           });
           on('card-extra-bonus', 'input', (ev) => {
             state.diceCard.extraBonus = Number(ev.target.value) || 0;
-            saveState();
+            persistLocal();
           });
           on('card-go-d20-btn', 'click', () => {
             const abObj = ABILITIES.find((a) => a.key === selAttr);
@@ -3046,35 +3347,48 @@
         function renderGmProfileTab() {
           const el = $('gm-profile-content');
           if (!el) return;
+          const myMesas = isGoogleAuthenticated() ? state.mesas.filter((m) => isOwnerOf(m.id)) : [];
           el.innerHTML = `
             <div class="surface-card p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span class="badge badge-gold mb-1">Mestre da Campanha</span>
-                  <h3 class="text-lg font-bold">${escapeHtml(state.registration.name || state.gm.name)}</h3>
+                  <h3 class="text-lg font-bold">${escapeHtml(
+                    isGoogleAuthenticated() ? state.registration.name || state.gm.name : 'Visitante (Não autenticado)'
+                  )}</h3>
                 </div>
-                <span class="badge badge-violet mono">${state.mesas.length} Mesa(s) Registrada(s)</span>
+                <span class="badge badge-violet mono">${myMesas.length} Mesa(s) Própria(s)</span>
               </div>
-              <div class="space-y-2">
-                ${state.mesas
-                  .map(
-                    (m) => `
-                    <div class="surface-elevated p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <strong class="text-sm">${escapeHtml(m.name)}</strong>
-                        <span class="text-xs text-[#b4b4be] block">${escapeHtml(formatDateBr(m.date))} às ${escapeHtml(m.time)} • ${escapeHtml(m.model)}</span>
-                      </div>
-                      <div class="flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
-                        <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
-                      </div>
-                    </div>
-                  `
-                  )
-                  .join('')}
-              </div>
+              ${
+                !isGoogleAuthenticated()
+                  ? `<div class="surface-elevated p-4 text-sm text-[#b4b4be] space-y-2">
+                      <p>Faça login com sua conta Google para criar mesas, gerenciar jogadores e comandar a arena.</p>
+                      <button type="button" id="gm-login-prompt-btn" class="btn btn-primary btn-sm">Entrar com Google</button>
+                    </div>`
+                  : myMesas.length === 0
+                    ? `<p class="text-sm text-[#b4b4be]">Você ainda não criou mesas nesta conta Google.</p>`
+                    : `<div class="space-y-2">
+                        ${myMesas
+                          .map(
+                            (m) => `
+                            <div class="surface-elevated p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                              <div>
+                                <strong class="text-sm">${escapeHtml(m.name)}</strong>
+                                <span class="text-xs text-[#b4b4be] block">${escapeHtml(formatDateBr(m.date))} às ${escapeHtml(m.time)} • ${escapeHtml(m.model)}</span>
+                              </div>
+                              <div class="flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
+                                <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
+                              </div>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+              }
             </div>
           `;
+          on('gm-login-prompt-btn', 'click', () => requireGoogleLogin('acessar o Perfil do Mestre'));
         }
 
         function renderArchiveTab() {
@@ -3132,7 +3446,11 @@
           if (!state.chronicles || state.chronicles.length === 0) {
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center">
-                <p class="text-sm text-[#b4b4be]">Nenhuma crônica registrada ainda. Clique em <strong>+ Nova Crônica</strong> para começar.</p>
+                <p class="text-sm text-[#b4b4be]">Nenhuma crônica registrada ainda. ${
+                  isGoogleAuthenticated()
+                    ? 'Clique em <strong>+ Nova Crônica</strong> para começar.'
+                    : 'Entre com sua conta Google para registrar crônicas permanentes.'
+                }</p>
               </div>
             `;
             return;
@@ -3167,7 +3485,12 @@
             $('registration-modal')?.classList.add('open');
           });
           on('cloud-status', 'click', () => {
-            const msgs = { off: 'Sem nuvem: o Firebase não foi configurado neste site.', connecting: 'Conectando à nuvem…', online: 'Nuvem conectada: mesas, arena e fichas sincronizando.' };
+            const msgs = {
+              off: 'Sem nuvem: o Firebase não foi configurado neste site.',
+              connecting: 'Conectando à nuvem…',
+              guest: 'Modo visitante: mesas públicas visíveis. Entre com o Google para salvar fichas e criar mesas.',
+              online: 'Nuvem conectada: mesas, arena e fichas sincronizando com sua conta Google.'
+            };
             showToast(cloudState.detail || msgs[cloudState.kind] || '');
             publishPendingMesas();
           });
@@ -3178,13 +3501,14 @@
           });
           on('registration-form', 'submit', (ev) => {
             ev.preventDefault();
+            if (!requireGoogleLogin('salvar seu perfil na nuvem')) return;
             state.registration.registered = true;
             state.registration.name = $('reg-name').value.trim();
             state.registration.role = $('reg-role').value;
             saveState();
             renderRegistrationHeaderBadge();
             $('registration-modal')?.classList.remove('open');
-            showToast(`Bem-vindo(a), ${state.registration.name}!`);
+            showToast(`Perfil atualizado, ${state.registration.name}!`);
           });
 
           on('open-rules-btn', 'click', () => {
@@ -3198,16 +3522,23 @@
 
           on('mesa-form', 'submit', (ev) => {
             ev.preventDefault();
+            if (!requireGoogleLogin('salvar ou editar uma mesa')) return;
+            const uid = currentUserUid();
             const existingId = $('mesa-form-id').value.trim();
+            if (existingId && !isOwnerOf(existingId)) {
+              return showToast('Apenas o proprietário desta mesa pode salvá-la.');
+            }
             const payload = {
-              id: existingId || `mesa-${Date.now()}`,
+              id: existingId || `mesa-${crypto.randomUUID()}`,
               name: $('mesa-form-name').value.trim(),
               model: $('mesa-form-model').value.trim() || 'D&D 5e — Guia do Mestre',
               theme: $('mesa-form-theme').value.trim() || 'Fantasia Sombria',
               date: $('mesa-form-date').value || getTodayIso(),
               time: $('mesa-form-time').value || '20:00',
               notes: $('mesa-form-notes').value.trim(),
+              _notesEdited: true,
               gmName: state.registration.name || state.gm.name || 'Mestre',
+              ownerUid: uid,
               started: false
             };
 
@@ -3215,17 +3546,17 @@
               const idx = state.mesas.findIndex((m) => m.id === existingId);
               if (idx >= 0) {
                 payload.started = Boolean(state.mesas[idx].started);
+                payload.ownerUid = state.mesas[idx].ownerUid || uid;
                 state.mesas[idx] = { ...state.mesas[idx], ...payload };
               }
             } else {
               state.mesas.unshift(payload);
             }
 
-            saveState();
+            persistLocal();
             refreshMesas();
             $('mesa-modal')?.classList.remove('open');
-            showToast(`Mesa "${payload.name}" salva. Enviando aos jogadores…`);
-            // O aviso de sucesso só aparece se a nuvem confirmar; falhas mostram o motivo (publishMesaToCloud).
+            showToast(`Mesa "${payload.name}" salva. Publicando na nuvem…`);
             publishMesaToCloud(payload).then((ok) => {
               if (ok) showToast(`Mesa "${payload.name}" publicada! Os jogadores já podem vê-la.`);
             });
@@ -3244,7 +3575,7 @@
             renderMesas();
           });
 
-          // Sheet inputs auto-calculation
+          // Sheet inputs auto-calculation (visitante -> sessionStorage; Google -> localStorage[uid] + Firestore)
           const sheetFields = [
             ['cs-name', 'name'],
             ['cs-background', 'background'],
@@ -3334,7 +3665,7 @@
 
           on('sheet-switcher-select', 'change', (ev) => {
             state.activeSheetId = ev.target.value;
-            saveState();
+            persistLocal();
             renderFichasTab();
             renderFloatingDiceCard();
           });
@@ -3354,7 +3685,11 @@
             state.activeSheetId = s.id;
             saveState();
             renderFichasTab();
-            showToast('Nova ficha criada!');
+            showToast(
+              isGoogleAuthenticated()
+                ? 'Nova ficha criada e salva na sua conta Google!'
+                : 'Nova ficha temporária criada (salva nesta sessão). Entre com o Google para salvar permanentemente.'
+            );
           });
 
           on('duplicate-sheet-btn', 'click', () => {
@@ -3434,12 +3769,14 @@
             reader.readAsText(file);
           });
 
-          // Chronicles
+          // Chronicles (somente usuários autenticados gravam no Firestore)
           on('new-chronicle-btn', 'click', () => {
+            if (!requireGoogleLogin('registrar crônicas permanentes')) return;
             $('chronicle-modal')?.classList.add('open');
           });
           on('chronicle-form', 'submit', (ev) => {
             ev.preventDefault();
+            if (!requireGoogleLogin('salvar crônicas')) return;
             state.chronicles.unshift({
               id: `cron-${Date.now()}`,
               title: $('cron-title').value.trim(),
@@ -3489,20 +3826,23 @@
             }
             const startMesaBtn = e.target.closest('[data-start-mesa]');
             if (startMesaBtn) {
+              if (!requireGoogleLogin('entrar na arena multiplayer')) return;
               const mesaId = startMesaBtn.getAttribute('data-start-mesa');
               const targetMesa = state.mesas.find((m) => m.id === mesaId);
               if (targetMesa && needsPermission(mesaId) && myReq()[mesaId] !== 'aprovado') {
-                requestAccess(mesaId); // sem aprovação do Mestre não entra
+                requestAccess(mesaId);
                 return;
               }
               if (targetMesa) {
-                if (!needsPermission(mesaId)) targetMesa.started = true;
+                if (isOwnerOf(mesaId)) {
+                  targetMesa.started = true;
+                  publishMesaToCloud(targetMesa);
+                }
                 state.activeSessionMesaId = targetMesa.id;
                 applyRemoteArena(targetMesa.id);
                 setActiveTab('mesas');
                 refreshMesas();
-                saveState();
-                publishMesaToCloud(targetMesa);
+                persistLocal();
                 showToast(`Arena de "${targetMesa.name}" aberta!`);
               }
               return;
@@ -3524,12 +3864,18 @@
 
             const delMesaBtn = e.target.closest('[data-delete-mesa]');
             if (delMesaBtn) {
+              if (!requireGoogleLogin('excluir esta mesa')) return;
               const id = delMesaBtn.getAttribute('data-delete-mesa');
+              if (!isOwnerOf(id)) {
+                showToast('Você não pode excluir mesas pertencentes a outra conta.');
+                return;
+              }
               state.mesas = state.mesas.filter((m) => m.id !== id);
               if (state.activeSessionMesaId === id) state.activeSessionMesaId = null;
-              saveState();
+              persistLocal();
               removeMesaFromCloud(id);
               refreshMesas();
+              showToast('Mesa excluída com sucesso.');
               return;
             }
 
@@ -3561,7 +3907,7 @@
             if (selSheetBtn) {
               state.activeSheetId = selSheetBtn.getAttribute('data-select-sheet');
               state.activeSheetView = 'sheet';
-              saveState();
+              persistLocal();
               renderFichasTab();
               renderFloatingDiceCard();
             }
@@ -3609,22 +3955,49 @@
             }
           });
 
-          // Preserve active tab and scroll position on mobile orientation change
-          let lockedScrollY = 0;
+          // Proteção de progresso, aba ativa e posição de rolagem em dispositivos móveis (Android e iOS)
+          let lockedScrollY = window.scrollY;
+          let orientationTimer = null;
+
           window.addEventListener('scroll', () => {
             lockedScrollY = window.scrollY;
           }, { passive: true });
-          window.addEventListener('orientationchange', () => {
-            const keepTab = savedActiveTab;
+
+          function handleViewportOrientationChange() {
+            const keepTab = savedActiveTab || state.activeTab || 'mesas';
             const keepY = lockedScrollY;
-            setTimeout(() => {
-              setActiveTab(keepTab);
+
+            // Salva imediatamente (visitante -> sessionStorage, autenticado -> localStorage[uid]) sem reconstruir ficha
+            persistLocal();
+
+            clearTimeout(orientationTimer);
+            orientationTimer = setTimeout(() => {
+              // Garante que a aba atual permaneça ativa sem re-renderizar inputs da ficha em edição
+              if (state.activeTab !== keepTab) {
+                setActiveTab(keepTab);
+              }
               drawArenaCanvas();
-              window.scrollTo(0, keepY);
-            }, 120);
-          });
+              window.scrollTo({ top: keepY, behavior: 'instant' });
+            }, 220);
+          }
+
+          window.addEventListener('orientationchange', handleViewportOrientationChange);
+          if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === 'function') {
+            window.screen.orientation.addEventListener('change', handleViewportOrientationChange);
+          }
+
           window.addEventListener('resize', () => {
             drawArenaCanvas();
+          });
+
+          window.addEventListener('pagehide', () => {
+            persistLocal();
+          });
+
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+              persistLocal();
+            }
           });
         }
 

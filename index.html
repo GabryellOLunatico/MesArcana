@@ -417,11 +417,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label class="field-label" for="cs-attacks">Ataques &amp; Conjuração</label>
-                    <textarea id="cs-attacks" class="textarea" placeholder="Ex.: Espada Longa +5 (1d8+3 cortante); Raio de Fogo +5 (1d10 fogo)"></textarea>
+                    <textarea id="cs-attacks" class="textarea" maxlength="1000"></textarea>
                   </div>
                   <div>
                     <label class="field-label" for="cs-features">Características, Talentos &amp; Aspectos</label>
-                    <textarea id="cs-features" class="textarea" placeholder="Habilidades de raça, classe, talentos e equipamento..."></textarea>
+                    <textarea id="cs-features" class="textarea" maxlength="2000"></textarea>
+                  </div><div><label class="field-label" for="cs-traits">Traços de personalidade</label><textarea id="cs-traits" class="textarea" maxlength="500"></textarea></div><div><label class="field-label" for="cs-inventory">Inventário e equipamentos</label><textarea id="cs-inventory" class="textarea" maxlength="3000"></textarea></div><div><label class="field-label" for="cs-coins">Moedas</label><input id="cs-coins" class="input" maxlength="200" />
                   </div>
                 </div>
               </div>
@@ -434,9 +435,9 @@
                   <span class="badge badge-gold">Exportação Visual</span>
                   <button type="button" id="refresh-jpegs-btn" class="btn btn-sm">Atualizar JPEGs</button>
                 </div>
-                <h3 class="text-base font-bold">Cartão &amp; Ficha em JPEG</h3>
+                <h3 class="text-base font-bold">Três cartas em JPEG</h3>
                 <p class="text-xs text-[#b4b4be]">
-                  Prévias geradas automaticamente com todos os atributos, PV, CA e todas as 18 perícias (incluindo Persuasão).
+                  Gere as três cartas quando desejar. Cada imagem tem download independente.
                 </p>
 
                 <div class="jpeg-preview-frame">
@@ -449,11 +450,12 @@
 
                 <div class="jpeg-preview-frame">
                   <div class="w-full flex items-center justify-between">
-                    <span class="text-xs font-semibold text-[#b394ff]">2. Ficha Completa (18 Perícias)</span>
+                    <span class="text-xs font-semibold text-[#b394ff]">2. Perícias e salvaguardas</span>
                     <button type="button" id="download-sheet-jpeg-btn" class="btn btn-violet btn-sm">Baixar Ficha</button>
                   </div>
                   <img id="preview-sheet-jpeg" class="jpeg-preview-img" alt="Prévia Ficha JPEG" />
                 </div>
+                <div class="jpeg-preview-frame"><div class="w-full flex items-center justify-between"><span class="text-xs font-semibold text-[#d4af37]">3. Características e inventário</span><button type="button" id="download-inventory-jpeg-btn" class="btn btn-sm">Baixar</button></div><img id="preview-inventory-jpeg" class="jpeg-preview-img" alt="Prévia de características e inventário" /></div>
               </div>
             </div>
           </div>
@@ -1835,8 +1837,8 @@
             race: race.name,
             className: cls.name,
             level: 1,
-            background: 'Investigadora Sombria',
-            alignment: 'Neutro e Bom',
+            background: '',
+            alignment: '',
             playerName: '',
             avatarDataUrl: '',
             abilities: baseAbilities,
@@ -1847,8 +1849,8 @@
             hpTemp: 0,
             saveProfs: [...cls.saves],
             skillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
-            attacks: 'Rapieira +5 (1d8+3 perfurante)\nAdaga +5 (1d4+3 perfurante)',
-            features: 'Ataque Furtivo (1d6), Visão no Escuro 18m, Especialização em Persuasão e Furtividade.'
+            attacks: '',
+            features: '', traits: '', inventory: '', coins: ''
           };
         }
 
@@ -1961,7 +1963,7 @@
             saveProfs: Array.isArray(raw.saveProfs) ? raw.saveProfs.filter((k) => ABILITIES.some((a) => a.key === k)) : base.saveProfs,
             skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter((k) => SKILLS.some((s) => s.key === k)) : base.skillProfs,
             attacks: String(raw.attacks ?? '').slice(0, 1000),
-            features: String(raw.features ?? '').slice(0, 2000),
+            features: String(raw.features ?? '').slice(0, 2000), traits: String(raw.traits ?? '').slice(0, 500), inventory: String(raw.inventory ?? '').slice(0, 3000), coins: String(raw.coins ?? '').slice(0, 200),
             updatedAt: Number(raw.updatedAt) || 0
           };
         }
@@ -2937,6 +2939,7 @@
           $('cs-hp-temp').value = sheet.hpTemp || 0;
           $('cs-attacks').value = sheet.attacks || '';
           $('cs-features').value = sheet.features || '';
+          for (const k of ['traits','inventory','coins']) $('cs-'+k).value = sheet[k] || '';
 
           const thumb = $('cs-avatar-thumb');
           if (thumb) {
@@ -3009,145 +3012,47 @@
             `;
           }).join('');
 
-          generateSheetJpegs(sheet);
+          invalidateSheetJpegs();
         }
 
-        function generateSheetJpegs(sheet) {
+        function invalidateSheetJpegs() {
+          for (const id of ['card','sheet','inventory']) $('preview-'+id+'-jpeg')?.removeAttribute('src');
+        }
+        async function generateSheetJpegs(sheet, only = null) {
           if (!sheet) return;
-          const prof = calcProfBonus(sheet.level);
-          const dexMod = calcMod(sheet.abilities.dex);
-
-          // 1. Card JPEG
-          const cardCanvas = document.createElement('canvas');
-          cardCanvas.width = 640;
-          cardCanvas.height = 360;
-          const cctx = cardCanvas.getContext('2d');
-          cctx.fillStyle = '#111115';
-          cctx.fillRect(0, 0, 640, 360);
-          cctx.strokeStyle = '#d4af37';
-          cctx.lineWidth = 4;
-          cctx.strokeRect(10, 10, 620, 340);
-
-          cctx.fillStyle = '#d4af37';
-          cctx.font = 'bold 26px Cinzel, Georgia, serif';
-          cctx.fillText(sheet.name || 'Personagem', 28, 52);
-
-          cctx.fillStyle = '#b4b4be';
-          cctx.font = '15px Inter, sans-serif';
-          cctx.fillText(`${sheet.race} • ${sheet.className} • Nível ${sheet.level}`, 28, 78);
-
-          cctx.fillStyle = '#18181d';
-          cctx.fillRect(28, 98, 584, 58);
-          cctx.fillStyle = '#f4f4f6';
-          cctx.font = 'bold 16px JetBrains Mono, monospace';
-          cctx.fillText(`CA: ${sheet.ac}   |   PV: ${sheet.hpCurr}/${sheet.hpMax}   |   INI: ${formatMod(dexMod)}   |   PROF: +${prof}`, 44, 133);
-
-          ABILITIES.forEach((ab, idx) => {
-            const bx = 28 + idx * 99;
-            const by = 178;
-            const val = sheet.abilities[ab.key] || 10;
-            const mod = formatMod(calcMod(val));
-            cctx.fillStyle = '#18181d';
-            cctx.fillRect(bx, by, 89, 86);
-            cctx.strokeStyle = '#32323c';
-            cctx.lineWidth = 1.5;
-            cctx.strokeRect(bx, by, 89, 86);
-            cctx.fillStyle = '#b4b4be';
-            cctx.font = 'bold 13px Inter, sans-serif';
-            cctx.fillText(ab.label, bx + 28, by + 22);
-            cctx.fillStyle = '#d4af37';
-            cctx.font = 'bold 22px JetBrains Mono, monospace';
-            cctx.fillText(mod, bx + 24, by + 52);
-            cctx.fillStyle = '#f4f4f6';
-            cctx.font = '13px JetBrains Mono, monospace';
-            cctx.fillText(`(${val})`, bx + 28, by + 74);
-          });
-
-          cctx.fillStyle = '#7a7a86';
-          cctx.font = '12px Inter, sans-serif';
-          cctx.fillText('MesArcana • D&D 5e', 28, 328);
-
-          const cardImg = $('preview-card-jpeg');
-          if (cardImg) cardImg.src = cardCanvas.toDataURL('image/jpeg', 0.92);
-
-          // 2. Full Sheet JPEG with ALL 18 Skills (including Persuasão)
-          const sheetCanvas = document.createElement('canvas');
-          sheetCanvas.width = 820;
-          sheetCanvas.height = 980;
-          const sctx = sheetCanvas.getContext('2d');
-          sctx.fillStyle = '#111115';
-          sctx.fillRect(0, 0, 820, 980);
-          sctx.strokeStyle = '#d4af37';
-          sctx.lineWidth = 4;
-          sctx.strokeRect(12, 12, 796, 956);
-
-          sctx.fillStyle = '#d4af37';
-          sctx.font = 'bold 28px Cinzel, Georgia, serif';
-          sctx.fillText(sheet.name || 'Ficha D&D 5e', 30, 56);
-          sctx.fillStyle = '#b4b4be';
-          sctx.font = '16px Inter, sans-serif';
-          sctx.fillText(`${sheet.race} • ${sheet.className} • Nível ${sheet.level} • ${sheet.background || ''}`, 30, 84);
-          sctx.fillStyle = '#f4f4f6';
-          sctx.font = 'bold 16px JetBrains Mono, monospace';
-          sctx.fillText(`CA: ${sheet.ac}   PV: ${sheet.hpCurr}/${sheet.hpMax}   Iniciativa: ${formatMod(dexMod)}   Proficiência: +${prof}`, 30, 118);
-
-          ABILITIES.forEach((ab, idx) => {
-            const bx = 30 + idx * 128;
-            const by = 142;
-            const val = sheet.abilities[ab.key] || 10;
-            const mod = formatMod(calcMod(val));
-            sctx.fillStyle = '#18181d';
-            sctx.fillRect(bx, by, 116, 82);
-            sctx.strokeStyle = '#8c7328';
-            sctx.strokeRect(bx, by, 116, 82);
-            sctx.fillStyle = '#b4b4be';
-            sctx.font = 'bold 13px Inter, sans-serif';
-            sctx.fillText(ab.label, bx + 42, by + 22);
-            sctx.fillStyle = '#d4af37';
-            sctx.font = 'bold 22px JetBrains Mono, monospace';
-            sctx.fillText(mod, bx + 38, by + 50);
-            sctx.fillStyle = '#f4f4f6';
-            sctx.font = '13px JetBrains Mono, monospace';
-            sctx.fillText(`Valor ${val}`, bx + 28, by + 72);
-          });
-
-          sctx.fillStyle = '#d4af37';
-          sctx.font = 'bold 17px Cinzel, Georgia, serif';
-          sctx.fillText('Perícias Completas (18 Perícias D&D 5e)', 30, 262);
-
-          SKILLS.forEach((sk, idx) => {
-            const col = idx < 9 ? 0 : 1;
-            const row = idx % 9;
-            const sx = 30 + col * 390;
-            const sy = 290 + row * 34;
-            const isProf = (sheet.skillProfs || []).includes(sk.key);
-            const total = calcMod(sheet.abilities[sk.ability]) + (isProf ? prof : 0);
-
-            sctx.fillStyle = '#18181d';
-            sctx.fillRect(sx, sy - 18, 370, 26);
-            sctx.fillStyle = isProf ? '#34d399' : '#7a7a86';
-            sctx.font = 'bold 13px JetBrains Mono, monospace';
-            sctx.fillText(isProf ? '[●]' : '[ ]', sx + 8, sy);
-            sctx.fillStyle = '#f4f4f6';
-            sctx.font = '14px Inter, sans-serif';
-            sctx.fillText(sk.label, sx + 44, sy);
-            sctx.fillStyle = '#d4af37';
-            sctx.font = 'bold 14px JetBrains Mono, monospace';
-            sctx.fillText(formatMod(total), sx + 320, sy);
-          });
-
-          sctx.fillStyle = '#d4af37';
-          sctx.font = 'bold 17px Cinzel, Georgia, serif';
-          sctx.fillText('Ataques, Características & Talentos', 30, 635);
-          sctx.fillStyle = '#b4b4be';
-          sctx.font = '14px Inter, sans-serif';
-          const notesLines = `${sheet.attacks || ''}\n${sheet.features || ''}`.split('\n').slice(0, 10);
-          notesLines.forEach((line, idx) => {
-            sctx.fillText(line.slice(0, 88), 30, 665 + idx * 24);
-          });
-
-          const sheetImg = $('preview-sheet-jpeg');
-          if (sheetImg) sheetImg.src = sheetCanvas.toDataURL('image/jpeg', 0.92);
+          const prof = calcProfBonus(sheet.level), mod = k => calcMod(sheet.abilities[k]);
+          const canvas = document.createElement('canvas'); canvas.width = 820;
+          let ctx = canvas.getContext('2d');
+          const wrap = (value, width) => {
+            ctx.font = '18px Arial'; const out = [];
+            for (const paragraph of String(value || '').split('\n')) {
+              let line = ''; for (const ch of paragraph) { if (ctx.measureText(line+ch).width > width && line) { out.push(line); line=''; } line+=ch; } out.push(line);
+            } return out;
+          };
+          const text = (v,x,y,color='#f4f4f6',font='18px Arial',max=750) => {ctx.fillStyle=color;ctx.font=font;ctx.fillText(String(v),x,y,max);};
+          const begin = (h,title) => {canvas.height=h;ctx=canvas.getContext('2d');ctx.fillStyle='#111115';ctx.fillRect(0,0,820,h);ctx.strokeStyle='#d4af37';ctx.lineWidth=3;ctx.strokeRect(12,12,796,h-24);text(title,32,48,'#d4af37','bold 25px Georgia');text(sheet.name||'Personagem',32,80,'#f4f4f6','bold 22px Arial');};
+          const section = (title,lines,y) => {text(title,32,y,'#d4af37','bold 21px Georgia');lines.forEach((line,i)=>text(line,32,y+30+i*25));return y+lines.length*25+65;};
+          const save = id => {if(getCurrentSheet()?.id===sheet.id) $('preview-'+id+'-jpeg').src=canvas.toDataURL('image/jpeg',0.85);};
+          if (!only || only==='card') {
+            begin(400,'Carta base');text(`${sheet.race} • ${sheet.className} • Nível ${sheet.level}`,32,110,'#b4b4be');
+            if(sheet.avatarDataUrl){try{const im=new Image();im.src=sheet.avatarDataUrl;await im.decode();const d=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,680,28,100,100);}catch(e){}}
+            text(`CA ${sheet.ac}   PV ${sheet.hpCurr}/${sheet.hpMax}   Temp. ${sheet.hpTemp||0}`,32,160);
+            text(`Iniciativa ${formatMod(mod('dex'))}   Proficiência +${prof}`,32,190);
+            text(`Deslocamento: ${sheet.speed}   Dados de vida: ${sheet.level}d${(CLASSES.find(c=>c.name===sheet.className)||CLASSES[0]).hitDie}`,32,220);
+            ABILITIES.forEach((ab,i)=>{const x=32+i*126;ctx.fillStyle='#23232a';ctx.fillRect(x,250,116,108);text(ab.label,x+12,275,'#b4b4be');text(formatMod(mod(ab.key)),x+12,310,'#d4af37','bold 28px Arial');text(sheet.abilities[ab.key],x+12,340);});save('card');
+          }
+          if (!only || only==='sheet') {
+            const traits=wrap(sheet.traits,750);begin(750+traits.length*25,'Perícias e salvaguardas');
+            text('Salvaguardas',32,125,'#d4af37','bold 21px Georgia');
+            ABILITIES.forEach((ab,i)=>{const p=(sheet.saveProfs||[]).includes(ab.key);text(`${p?'●':'○'} ${ab.full}: ${formatMod(mod(ab.key)+(p?prof:0))}`,32+(i%2)*390,160+Math.floor(i/2)*32);});
+            text('Perícias',32,280,'#d4af37','bold 21px Georgia');
+            SKILLS.forEach((sk,i)=>{const p=(sheet.skillProfs||[]).includes(sk.key);text(`${p?'●':'○'} ${sk.label}`,32+(i%2)*390,315+Math.floor(i/2)*34);text(formatMod(mod(sk.ability)+(p?prof:0)),340+(i%2)*390,315+Math.floor(i/2)*34,'#d4af37');});
+            text(`Percepção passiva: ${10+mod('wis')+((sheet.skillProfs||[]).includes('perception')?prof:0)}`,32,640);section('Traços de personalidade',traits,700);save('sheet');
+          }
+          if (!only || only==='inventory') {
+            const groups=[['Características, talentos e habilidades',wrap(sheet.features,750)],['Inventário e equipamentos',wrap(sheet.inventory,750)],['Moedas',wrap(sheet.coins,750)],['Ataques e conjuração',wrap(sheet.attacks,750)]];
+            begin(150+groups.reduce((n,g)=>n+65+g[1].length*25,0),'Características e inventário');let y=130;for(const [title,lines] of groups)y=section(title,lines,y);save('inventory');
+          }
         }
 
         function renderSheetRoster() {
@@ -3551,7 +3456,7 @@
             ['cs-player', 'playerName'],
             ['cs-speed', 'speed'],
             ['cs-attacks', 'attacks'],
-            ['cs-features', 'features']
+            ['cs-features', 'features'], ['cs-traits','traits'], ['cs-inventory','inventory'], ['cs-coins','coins']
           ];
           sheetFields.forEach(([elId, prop]) => {
             $(elId)?.addEventListener('input', (ev) => {
@@ -3562,7 +3467,7 @@
                 $('sheet-header-title').textContent = sheet.name || 'Sem Nome';
               }
               saveState();
-              generateSheetJpegs(sheet);
+              invalidateSheetJpegs();
             });
           });
 
@@ -3684,28 +3589,20 @@
             renderFichasTab();
           });
 
-          on('refresh-jpegs-btn', 'click', () => {
-            generateSheetJpegs(getCurrentSheet());
+          on('refresh-jpegs-btn', 'click', async () => {
+            await generateSheetJpegs(getCurrentSheet());
             showToast('Imagens JPEG atualizadas!');
           });
 
-          on('download-card-jpeg-btn', 'click', () => {
-            const img = $('preview-card-jpeg');
-            if (!img?.src) return;
-            const a = document.createElement('a');
-            a.href = img.src;
-            a.download = `${(getCurrentSheet()?.name || 'cartao').toLowerCase().replace(/\s+/g, '-')}-cartao.jpg`;
-            a.click();
-          });
-
-          on('download-sheet-jpeg-btn', 'click', () => {
-            const img = $('preview-sheet-jpeg');
-            if (!img?.src) return;
-            const a = document.createElement('a');
-            a.href = img.src;
-            a.download = `${(getCurrentSheet()?.name || 'ficha').toLowerCase().replace(/\s+/g, '-')}-ficha.jpg`;
-            a.click();
-          });
+          for (const kind of ['card','sheet','inventory']) {
+            on('download-'+kind+'-jpeg-btn','click',async()=>{
+              const sheet=getCurrentSheet(); if(!sheet)return;
+              await generateSheetJpegs(sheet,kind);
+              if(getCurrentSheet()?.id!==sheet.id)return;
+              const img=$('preview-'+kind+'-jpeg'); if(!img?.getAttribute('src'))return;
+              const a=document.createElement('a');a.href=img.src;a.download=(sheet.name||'personagem')+'-'+kind+'.jpg';a.click();
+            });
+          }
 
           on('export-sheet-json-btn', 'click', () => {
             const sheet = getCurrentSheet();

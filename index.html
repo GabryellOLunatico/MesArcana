@@ -156,14 +156,46 @@
       .scene-popup-card { width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; background-color: var(--bg-surface); border: 2px solid var(--accent-gold); border-radius: var(--radius-xl); padding: 1.35rem; }
       .scene-popup-image { width: 100%; max-height: 390px; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--border-muted); background-color: var(--bg-void); }
       .arena-shell {box-shadow:0 12px 40px #0006} .arena-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px} .arena-side{display:grid;align-content:start;gap:8px} .arena-turn{border:3px solid #34d399!important;box-shadow:0 0 16px #34d399} @media(max-width:800px){.arena-layout{grid-template-columns:1fr}} .arena-side button{white-space:normal} 
-    </style>
+    @keyframes sessionPulse {50%{opacity:.65}} .session-pulse{animation:sessionPulse 1.8s infinite} @media(prefers-reduced-motion:reduce){.session-pulse{animation:none}}
+</style>
     <style id="tailwind-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.col-span-full{grid-column:1/-1}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-0{margin-bottom:0}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0{margin-top:0}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-14{height:3.5rem}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[210px\]{min-width:210px}.max-w-2xl{max-width:42rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-\[\#27272e\]{--tw-border-opacity:1;border-color:rgb(39 39 46/var(--tw-border-opacity,1))}.border-\[\#32323c\]{--tw-border-opacity:1;border-color:rgb(50 50 60/var(--tw-border-opacity,1))}.border-\[\#8b5cf6\]{--tw-border-opacity:1;border-color:rgb(139 92 246/var(--tw-border-opacity,1))}.border-\[\#8c7328\]{--tw-border-opacity:1;border-color:rgb(140 115 40/var(--tw-border-opacity,1))}.border-\[\#d4af37\]{--tw-border-opacity:1;border-color:rgb(212 175 55/var(--tw-border-opacity,1))}.bg-\[\#09090b\]{--tw-bg-opacity:1;background-color:rgb(9 9 11/var(--tw-bg-opacity,1))}.bg-\[\#18181d\]{--tw-bg-opacity:1;background-color:rgb(24 24 29/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pr-3{padding-right:.75rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:.05em}.text-\[\#7a7a86\]{--tw-text-opacity:1;color:rgb(122 122 134/var(--tw-text-opacity,1))}.text-\[\#b394ff\]{--tw-text-opacity:1;color:rgb(179 148 255/var(--tw-text-opacity,1))}.text-\[\#b4b4be\]{--tw-text-opacity:1;color:rgb(180 180 190/var(--tw-text-opacity,1))}.text-\[\#d4af37\]{--tw-text-opacity:1;color:rgb(212 175 55/var(--tw-text-opacity,1))}.text-\[\#f4f4f6\]{--tw-text-opacity:1;color:rgb(244 244 246/var(--tw-text-opacity,1))}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-end{align-items:flex-end}.sm\:items-center{align-items:center}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:col-span-3{grid-column:span 3/span 3}.md\:col-span-4{grid-column:span 4/span 4}.md\:col-span-6{grid-column:span 6/span 6}.md\:w-72{width:18rem}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}@media (min-width:1280px){.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}}</style>
   <style id="arcana-store-style">
 #skin-modal.store-page{padding:0;background:var(--bg-void);align-items:stretch;justify-content:stretch;overflow:auto}
 #skin-modal.store-page .modal-panel{width:100%;max-width:none;max-height:none;min-height:100%;border:0;border-radius:0;padding:clamp(16px,4vw,48px) max(16px,calc((100vw - 1180px)/2));background:radial-gradient(ellipse at 80% 0,#241a35 0,transparent 45%),var(--bg-void);overflow:visible}
 .store-hero{display:none}.store-page .store-hero{display:block;padding:24px;border:1px solid var(--border-gold);border-radius:18px;background:var(--bg-abyss);margin:20px 0}.store-hero img{width:min(100%,650px);height:auto;margin:auto}.store-hero p{color:var(--text-secondary);text-align:center;margin-top:12px}.store-page #skin-title{color:var(--accent-gold);font-size:clamp(22px,4vw,36px)}
 .store-page #skin-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;margin-top:24px}.store-page #skin-list>*{margin:0;border-color:var(--border-gold);padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(155deg,var(--bg-elevated),var(--bg-surface));box-shadow:0 8px 24px #0005}.store-page #skin-list strong{font-family:var(--font-display);font-size:19px;color:var(--accent-gold)}.store-page #skin-list p{color:var(--text-secondary);line-height:1.6;flex:1}.store-page #skin-list .btn{margin:0!important;width:100%}.store-page #skin-list .btn:last-child{border-color:var(--border-gold)}.store-die{display:none}.store-page .store-die{display:grid;place-items:center;height:130px;background:radial-gradient(ellipse,#30223e, #111115 70%);border-radius:10px;border:1px solid var(--border-muted)}.store-die svg{width:104px;height:104px;filter:drop-shadow(0 6px 8px #0009)}
-</style></head>
+</style>
+<script>
+(() => {
+ let pending = false;
+ function arcDialog(message, opts={}) {
+  if(pending) return Promise.resolve(null);
+  pending=true;
+  return new Promise(resolve=>{
+   const d=document.createElement('dialog'); d.className='arc-dialog';
+   const h=document.createElement('h2');h.textContent=opts.input?'MesArcana • Informação':'MesArcana • Confirmação';d.append(h);
+   const p=document.createElement('p');p.textContent=message;d.append(p);
+   let input; if(opts.input){input=document.createElement('input');input.value=opts.value||'';input.setAttribute('aria-label',message);d.append(input);}
+   const actions=document.createElement('div');actions.className='arc-dialog-actions';d.append(actions);
+   const previous=document.activeElement;
+   const finish=v=>{d.close();d.remove();pending=false;previous?.focus?.();resolve(v);};
+   const button=(label,v,primary=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className=primary?'arc-dialog-primary':'arc-dialog-secondary';b.onclick=()=>finish(typeof v==='function'?v():v);actions.append(b);return b;};
+   const cancel=button(opts.cancel||'Cancelar',opts.input||opts.third?null:false);
+   if(opts.third){cancel.onclick=()=>finish(false);button('Voltar',null);}
+   const ok=button(opts.ok||'Confirmar',()=>opts.input?input.value:true,true);
+   d.addEventListener('cancel',e=>{e.preventDefault();finish(opts.input||opts.third?null:false);});
+   if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok.click();}});
+   (document.fullscreenElement||document.body).append(d);d.showModal();(input||cancel).focus();
+  });
+ }
+ window.arcConfirm=(message,ok,cancel,third)=>arcDialog(message,{ok,cancel,third});
+ window.arcPrompt=(message,value='')=>arcDialog(message,{input:true,value});
+})();
+</script>
+<style>
+.arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
+</style>
+</head>
   <body>
     <header class="site-header">
       <div class="container-main header-inner">
@@ -256,6 +288,7 @@
               <button type="button" class="chip" data-mesa-filter="today">Hoje (Alerta)</button>
               <button type="button" class="chip" data-mesa-filter="scheduled">Agendadas</button>
               <button type="button" class="chip" data-mesa-filter="started">Em Sessão</button>
+              <button type="button" class="chip" data-mesa-filter="ended">Encerradas</button>
             </div>
             <div class="w-full md:w-72">
               <input type="search" id="mesa-search-input" class="input" placeholder="Buscar mesa por nome, modelo ou tema..." />
@@ -1444,7 +1477,7 @@
                 }
                 if (!data || !data.name) return;
                 const mId = docSnap.id;
-                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','updatedAt','activityAt','healing'];
+                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','sessionStatus','updatedAt','activityAt','healing'];
                 Object.keys(data).forEach(k => { if (!publicKeys.includes(k)) delete data[k]; });
                 remoteIds.add(mId);
                 if (!snap.metadata.fromCache) cloudSyncedIds.add(mId);
@@ -1458,10 +1491,10 @@
                     prev.time !== data.time ||
                     prev.model !== data.model ||
                     prev.theme !== data.theme ||
-                    Boolean(prev.started) !== Boolean(data.started) ||
+                    Boolean(prev.started) !== Boolean(data.started) || prev.sessionStatus !== data.sessionStatus ||
                     (data.ownerUid && prev.ownerUid !== data.ownerUid)
                   ) {
-                    state.mesas[idx] = { ...prev, ...data, notes: data.ownerUid === currentUserUid() ? (prev.notes || '') : '', id: mId, cloudPublished: true };
+                    state.mesas[idx] = { ...prev, ...data, sessionStatus: data.sessionStatus || '', notes: data.ownerUid === currentUserUid() ? (prev.notes || '') : '', id: mId, cloudPublished: true };
                     changed = true;
                   }
                 } else {
@@ -1475,7 +1508,7 @@
                     notes: '',
                     gmName: data.gmName || 'Mestre',
                     ownerUid: data.ownerUid || '',
-                    started: Boolean(data.started), activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
+                    started: Boolean(data.started), sessionStatus: data.sessionStatus || '', activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
                   });
                   changed = true;
                 }
@@ -1576,7 +1609,7 @@
                 date: mesa.date || getTodayIso(),
                 time: mesa.time || '20:00',
                     gmName: state.registration.name || state.gm.name || 'Mestre',
-                started: Boolean(mesa.started),
+                started: Boolean(mesa.started), sessionStatus: mesa.started ? 'active' : (mesa.sessionStatus || 'scheduled'),
                 ownerUid: uid,
                 updatedAt: Date.now(), healing: mesa.healing || {enabled:false,short:50,long:100}, activityAt: serverTimestamp()
               },
@@ -1621,7 +1654,8 @@
             const arena = parts[0].data() || null;
             const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null};
             const progress = arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto;
-            const backup = progress && confirm('Salvar o progresso em Campanhas recuperáveis antes de excluir? Cancelar exclui sem backup.');
+            const backup = progress && await arcConfirm('Salvar o progresso em Campanhas recuperáveis antes de excluir?', 'Salvar e excluir', 'Excluir sem backup', true);
+            if (backup === null) return false;
             if (currentUserUid() !== uid) throw Error('Conta alterada durante a exclusão.');
             const refs = [...parts.slice(0,3).filter(x=>x.exists()).map(x=>x.ref),...parts.slice(3).flatMap(x=>x.docs.map(d=>d.ref))];
             if (refs.length + 1 + Number(Boolean(backup)) > 500) throw Error('Mesa grande demais para exclusão atômica.');
@@ -2141,7 +2175,7 @@
             theme: mesa.theme,
             date: mesa.date,
             time: mesa.time,
-            started: Boolean(mesa.started),
+            started: Boolean(mesa.started), sessionStatus: mesa.started ? 'active' : (mesa.sessionStatus || 'scheduled'),
             gmName: mesa.gmName || state.gm.name || state.registration.name || 'Mestre',
             ...(db ? {} : arenaPayload())
           };
@@ -2180,7 +2214,7 @@
             existing.theme = data.theme || existing.theme;
             existing.date = data.date || existing.date;
             existing.time = data.time || existing.time;
-            existing.started = Boolean(data.started || existing.started);
+            if (!existing.cloudPublished) { existing.started = Boolean(data.started); existing.sessionStatus = data.sessionStatus || ''; }
           } else {
             state.mesas.unshift({
               id: mesaId,
@@ -2193,7 +2227,7 @@
               participantRole: 'Jogador',
               participating: true,
               notes: '',
-              started: Boolean(data.started), activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
+              started: Boolean(data.started), sessionStatus: data.sessionStatus || '', activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
             });
           }
           if (isGoogleAuthenticated() && !needsPermission(mesaId)) {
@@ -2705,7 +2739,7 @@
           on('initiative-open','click',requestInitiativeRoll);
           box.querySelectorAll('[data-arena-token]').forEach(b=>b.onclick=()=>{state.arena.selectedTokenId=b.dataset.arenaToken;renderSessionLaunchBox();});
           requestInitiativeRoll();
-          on('new-monster','click',()=>{const name=prompt('Nome do monstro');if(!name)return;spawnMonsterTokenOnArena({name,hp:10,ac:10,cr:'1/4',sigil:name.slice(0,2),color:'#f87171'});});
+          on('new-monster','click',async()=>{const name=await arcPrompt('Nome do monstro');if(!name)return;spawnMonsterTokenOnArena({name,hp:10,ac:10,cr:'1/4',sigil:name.slice(0,2),color:'#f87171'});});
           on('add-hero','click',()=>{const sh=getCurrentSheet();if(!sh)return;const id='hero-'+sh.id; const existing=state.arena.tokens.find(t=>t.id===id);if(existing){existing.avatarUrl=sh.avatarDataUrl||'';existing.name=sh.name;commitArena();return;}state.arena.tokens.push({id,name:sh.name,isMonster:false,nx:.5,ny:.5,sigil:sh.name.slice(0,2),avatarUrl:sh.avatarDataUrl||'',hpLabel:sh.hpCurr+'/'+sh.hpMax,ac:sh.ac});state.arena.selectedTokenId=id;commitArena();});
           on('monster-ac','change',e=>{selectedTok.ac=Number(e.target.value)||10;saveState();});
           on('monster-attacks','change',e=>{selectedTok.attacks=e.target.value;saveState();});
@@ -2726,17 +2760,19 @@
             const mid = state.activeSessionMesaId;
             const m = state.mesas.find(x => x.id === mid);
             if (owner && m && db) {
-              if (!confirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.')) return;
+              if (!await arcConfirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.', 'Salvar e finalizar')) return;
+              if (state.activeSessionMesaId !== mid || !isOwnerOf(mid)) return;
               clearTimeout(arenaTimer);
               const uid = currentUserUid();
               try {
                 const batch = writeBatch(db);
                 batch.set(doc(db,...mesaPath(mid,'arenaPrivada','monstros')), {tokens: state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,hpLabel:t.hpLabel||'',ac:t.ac||10,attacks:t.attacks||''}))});
                 batch.set(arenaRef(mid), {...arenaPayload(),ownerUid:uid,updatedAt:Date.now()});
-                batch.update(doc(db,...mesaPath(mid)), {started:false,updatedAt:Date.now(),activityAt:serverTimestamp()});
+                batch.update(doc(db,...mesaPath(mid)), {started:false,sessionStatus:'ended',updatedAt:Date.now(),activityAt:serverTimestamp()});
                 await batch.commit();
                 if (currentUserUid() !== uid || state.activeSessionMesaId !== mid) return;
                 m.started = false;
+                m.sessionStatus = 'ended';
                 m.updatedAt = Date.now();
               } catch (err) { reportCloudError(err); showToast('Não foi possível salvar a sessão. A arena permanece aberta.'); return; }
             }
@@ -2867,8 +2903,8 @@
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
           const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
-          const date=prompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
-          const time=prompt('Novo horário (HH:MM)','20:00'); if(!time)return;
+          const date=await arcPrompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
+          const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00-03:00`)<Date.now()) throw Error('Agendamento inválido');
           const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
@@ -2882,9 +2918,17 @@
           const imp=document.createElement('button');imp.className='btn';imp.textContent='Importar JSON';imp.onclick=()=>$('recover-import').click();box.append(imp);
           const snap=await getDocs(userCol(uid,'campanhas'));if(uid!==currentUserUid())return;
           for(const d of snap.docs){const row=document.createElement('div');row.className='surface-card p-2';row.textContent=d.data().name+' ';
-            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(confirm('Excluir backup definitivamente?')){await deleteDoc(d.ref);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
+            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await deleteDoc(d.ref);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
         }
 
+        function mesaStatus(m) {
+          if (archivedMesa(m)) return ['Arquivada','badge-violet'];
+          if (m.started) return ['Em andamento','badge-emerald'];
+          if (m.sessionStatus === 'ended') return ['Sessão encerrada','badge-crimson'];
+          const days = Math.round((Date.parse(m.date+'T00:00:00Z')-Date.parse(getTodayIso()+'T00:00:00Z'))/86400000);
+          if (days > 0) return ['Agendada · '+days+' dia(s)','badge-gold'];
+          return [days === 0 ? 'Aguardando início' : 'Aguardando reagendamento','badge-amber'];
+        }
         function renderMesas() {
           renderSessionLaunchBox();
           const grid = $('mesas-grid');
@@ -2895,8 +2939,9 @@
           const filtered = state.mesas.filter((m) => {
             if (archivedMesa(m)) return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
-            if (state.mesaFilter === 'scheduled' && m.started) return false;
+            if (state.mesaFilter === 'scheduled' && (m.started || m.sessionStatus === 'ended')) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
+            if (state.mesaFilter === 'ended' && (m.started || m.sessionStatus !== 'ended')) return false;
             if (q) {
               const hay = `${m.name} ${m.model} ${m.theme}`.toLowerCase();
               if (!hay.includes(q)) return false;
@@ -2919,11 +2964,11 @@
             .map((m) => {
               const isToday = m.date === today;
               return `
-                <article class="mesa-card ${isToday ? 'today-alert' : ''} ${m.started ? 'in-session' : ''}">
+                <article class="mesa-card ${isToday && !m.started && m.sessionStatus !== 'ended' ? 'today-alert' : ''} ${m.started ? 'in-session' : ''}">
                   <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="badge ${m.started ? 'badge-emerald' : isToday ? 'badge-crimson' : 'badge-gold'}">
-                        ${m.started ? 'Em Sessão' : isToday ? 'Hoje' : 'Agendada'}
+                      <span class="badge ${mesaStatus(m)[1]} ${m.started ? 'session-pulse' : ''}">
+                        ${mesaStatus(m)[0]}
                       </span>
                       <span class="badge badge-violet">${escapeHtml(m.theme)}</span>
                     </div>
@@ -3263,7 +3308,7 @@ const mid=state.activeSessionMesaId;const key=uid&&mid&&(isOwnerOf(mid)||myReq()
 function refreshSkinPanel(){if($('skin-modal')?.classList.contains('open'))renderSkinList();}
 function openSkinPanel(tab='skins'){if(tab==='builder'&&!elite())return;skinSync();skinTab=tab;$('skin-modal').classList.add('open');renderSkinList();}
 function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin-modal').classList.toggle('store-page',skinTab==='loja');$('skin-admin').hidden=!(elite()&&skinTab==='builder');$('skin-admin').style.display=elite()&&skinTab==='builder'?'':'none';$('skin-title').textContent=skinTab==='builder'?'Publicar dados • Elite Builder':skinTab==='loja'?'Loja Arcana':'Minhas skins';$('skin-shop').hidden=skinTab!=='skins';$('skin-mine').hidden=skinTab!=='loja';$('skin-account').textContent=elite()?'Elite Builder':skinUid?'Seu inventário • UID: '+skinUid:'Entre com Google para equipar skins.';const add=(title,desc,actions,p)=>{const row=document.createElement('div');row.className='surface-card p-3 space-y-2';const t=document.createElement('strong');t.textContent=title;const d=document.createElement('p');d.className='text-xs';d.textContent=desc;if(skinTab==='loja'){const art=document.createElement('div');art.className='store-die';const color=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'#d4af37';const body=color(p?.body),edge=color(p?.edge),num=color(p?.ink);art.innerHTML=`<svg viewBox="0 0 100 100" aria-label="Ilustração de D20"><path d="M50 5 91 29 91 71 50 95 9 71 9 29Z" fill="${body}" stroke="${edge}" stroke-width="2"/><path d="M50 5 25 38 75 38Z M9 29 25 38 9 71Z M91 29 75 38 91 71Z M25 38 50 78 75 38Z" fill="#fff" fill-opacity=".13" stroke="${edge}"/><path d="M9 71 50 78 50 95Z M91 71 50 78 50 95Z" fill="#000" fill-opacity=".3" stroke="${edge}"/><text x="50" y="56" text-anchor="middle" fill="${num}" font-size="19" font-weight="bold">20</text></svg>`;row.append(art);}row.append(t,d);for(const [label,fn] of actions){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.style.marginRight='6px';b.onclick=()=>Promise.resolve().then(fn).catch(skinError);row.append(b);}box.append(row);};
-const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&!owned&&skinTab!=='builder')continue;if(skinTab==='builder'&&!elite())continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);if(elite()&&skinTab==='builder'){actions.push(['Editar JSON',()=>{$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;}],[item.active?'Retirar':'Republicar',()=>updateDoc(doc(db,...skinRoot(),id),{active:!item.active})],['Conceder licença',async()=>{const uid=prompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]);}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Retirada':''),actions,p);}}
+const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&!owned&&skinTab!=='builder')continue;if(skinTab==='builder'&&!elite())continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);if(elite()&&skinTab==='builder'){actions.push(['Editar JSON',()=>{$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;}],[item.active?'Retirar':'Republicar',()=>updateDoc(doc(db,...skinRoot(),id),{active:!item.active})],['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]);}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Retirada':''),actions,p);}}
 function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn">Minhas skins</button><button id="skin-shop" class="btn">Loja</button></div><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Preços informativos. Licenças pagas concedidas manualmente.</p></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>modal.classList.remove('open'));for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-test','click',()=>{try{if(!elite())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!elite())return;const p=cleanSkin(JSON.parse($('skin-json').value));await setDoc(doc(db,...skinRoot(),p.slug),{skin:p,active:true});showToast('Skin publicada.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.textContent='Loja Arcana';b.onclick=()=>openSkinPanel('loja');nav.append(b);const publish=document.createElement('button');publish.id='elite-publish-nav';publish.className='nav-tab-btn';publish.textContent='Publicar dados';publish.style.display='none';publish.onclick=()=>{if(elite())openSkinPanel('builder');};nav.append(publish);}setInterval(skinSync,1500);}
 function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,uid=currentUserUid();if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado'))return;const skinId=skinOwned.has(equippedSkin)?equippedSkin:'padrao';setDoc(doc(db,...mesaPath(mid,'skinRolls',uid)),{skinId,label:String(label).slice(0,120),sides,raw,mod,nonce:crypto.randomUUID(),at:serverTimestamp()}).catch(e=>console.warn('Rolagem compartilhada',e));}
 
@@ -3425,7 +3470,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
             const hp=document.createElement('div');hp.className='surface-card p-2';hp.textContent=`PV ${sheet.hpCurr}/${sheet.hpMax} `;
             const config=state.mesas.find(m=>m.id===state.activeSessionMesaId)?.healing;
             for(const [label,mode] of [['Dano','damage'],['Curar','heal'],...(config?.enabled?[['Descanso curto','short'],['Descanso longo','long']]:[])]){
-              const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=()=>{let n;if(mode==='short'||mode==='long')n=Math.ceil((sheet.hpMax-sheet.hpCurr)*config[mode]/100);else{const v=prompt('Quantidade de PV');if(v===null)return;n=Number(v);if(!Number.isInteger(n)||n<0)return;}if(mode==='damage'){const absorbed=Math.min(sheet.hpTemp||0,n);sheet.hpTemp=(sheet.hpTemp||0)-absorbed;sheet.hpCurr=Math.max(0,sheet.hpCurr-n+absorbed);}else sheet.hpCurr=Math.min(sheet.hpMax,sheet.hpCurr+n);saveState();renderFloatingDiceCard();};hp.append(b);
+              const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{let n;if(mode==='short'||mode==='long')n=Math.ceil((sheet.hpMax-sheet.hpCurr)*config[mode]/100);else{const v=await arcPrompt('Quantidade de PV');if(v===null)return;n=Number(v);if(!Number.isInteger(n)||n<0)return;}if(mode==='damage'){const absorbed=Math.min(sheet.hpTemp||0,n);sheet.hpTemp=(sheet.hpTemp||0)-absorbed;sheet.hpCurr=Math.max(0,sheet.hpCurr-n+absorbed);}else sheet.hpCurr=Math.min(sheet.hpMax,sheet.hpCurr+n);saveState();renderFloatingDiceCard();};hp.append(b);
             }card.append(hp);
           }
           on('collapse-dice-card-btn' , 'click', () => {
@@ -3607,7 +3652,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
         function bindEvents() {
           on('recover-open','click',()=>showRecoveries().catch(reportCloudError));
           on('recover-import','change',async e=>{try{if(e.target.files[0])await restoreCampaign(JSON.parse(await e.target.files[0].text()));}catch(err){showToast(err.message);}finally{e.target.value='';}});
-          on('heal-config','click',async()=>{const m=state.mesas.find(x=>x.id===state.activeSessionMesaId);if(!m||!isOwnerOf(m.id))return showToast('Abra sua mesa primeiro.');const enabled=confirm('Ativar cura por descanso? Cancelar desativa.');let short=50,long=100;if(enabled){const a=prompt('Percentual de PV perdidos recuperado no descanso curto','50'),b=prompt('Percentual no descanso longo','100');if(a===null||b===null)return;short=Number(a);long=Number(b);if(![short,long].every(x=>Number.isFinite(x)&&x>=0&&x<=100))return showToast('Percentual inválido');}m.healing={enabled,short,long};await publishMesaToCloud(m);renderFloatingDiceCard();});
+          on('heal-config','click',async()=>{const m=state.mesas.find(x=>x.id===state.activeSessionMesaId);if(!m||!isOwnerOf(m.id))return showToast('Abra sua mesa primeiro.');const enabled=await arcConfirm('Ativar cura por descanso?', 'Ativar', 'Desativar', true);if(enabled===null)return;let short=50,long=100;if(enabled){const a=await arcPrompt('Percentual de PV perdidos recuperado no descanso curto','50'),b=await arcPrompt('Percentual no descanso longo','100');if(a===null||b===null)return;short=Number(a);long=Number(b);if(![short,long].every(x=>Number.isFinite(x)&&x>=0&&x<=100))return showToast('Percentual inválido');}m.healing={enabled,short,long};await publishMesaToCloud(m);renderFloatingDiceCard();});
           setInterval(()=>{renderMesas();if(!isGoogleAuthenticated())$('recover-list')?.replaceChildren();},30000);
           on('brand-home-btn' , 'click', () => setActiveTab('mesas'));
           document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -3675,13 +3720,14 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
               _notesEdited: true,
               gmName: state.registration.name || state.gm.name || 'Mestre',
               ownerUid: uid,
-              started: false
+              started: false, sessionStatus: 'scheduled'
             };
 
             if (existingId) {
               const idx = state.mesas.findIndex((m) => m.id === existingId);
               if (idx >= 0) {
                 payload.started = Boolean(state.mesas[idx].started);
+                payload.sessionStatus = payload.started ? 'active' : 'scheduled';
                 payload.ownerUid = state.mesas[idx].ownerUid || uid;
                 state.mesas[idx] = { ...state.mesas[idx], ...payload };
               }
@@ -3909,7 +3955,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
             const c = state.chronicles.find(x => x.id === id);
             if (!c) return;
             if (edit) { openChronicleEditor(c); return; }
-            if (!confirm(`Excluir a crônica "${c.title}"? Esta ação não pode ser desfeita.`)) return;
+            if (!await arcConfirm(`Excluir a crônica "${c.title}"? Esta ação não pode ser desfeita.`)) return;
             const mine = us;
             const uid = currentUserUid();
             if (!mine || !mine.ready.cronicas || !db) { showToast('Aguarde a sincronização da conta.'); return; }
@@ -3996,8 +4042,9 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
               if (targetMesa) {
                 if (expiredMesa(targetMesa)) return showToast("Mesa expirada.");
                 if (isOwnerOf(mesaId)) {
-                  targetMesa.started = true;
-                  publishMesaToCloud(targetMesa);
+                  const previous = {...targetMesa};
+                  targetMesa.started = true; targetMesa.sessionStatus = 'active';
+                  if (!await publishMesaToCloud(targetMesa)) { Object.assign(targetMesa,previous); refreshMesas(); return; }
                 }
                 state.activeSessionMesaId = targetMesa.id;
                 applyRemoteArena(targetMesa.id);
@@ -4038,7 +4085,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
                 showToast('Você não pode excluir mesas pertencentes a outra conta.');
                 return;
               }
-              if (deletingMesas.has(id) || !confirm('Excluir definitivamente esta mesa?')) return;
+              if (deletingMesas.has(id) || !await arcConfirm('Excluir definitivamente esta mesa?')) return;
               delMesaBtn.disabled = true;
               const uid = currentUserUid();
               const ok = await removeMesaFromCloud(id);

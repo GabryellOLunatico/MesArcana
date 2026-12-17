@@ -2351,7 +2351,7 @@
           const heroDate = $('hero-date-badge');
           if (heroDate) heroDate.textContent = `Data: ${formatDateBr(today)}`;
 
-          const todayMesas = state.mesas.filter((m) => m.date === today);
+          const todayMesas = state.mesas.filter((m) => m.date === today && !archivedMesa(m));
           const pill = $('nav-alert-count');
           if (pill) {
             pill.textContent = String(todayMesas.length);
@@ -2380,7 +2380,7 @@
                 <div class="flex flex-wrap gap-2">
                   ${
                     isGoogleAuthenticated()
-                      ? `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
+                      ? `${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
                          ${isOwnerOf(m.id) ? `<button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>` : ''}`
                       : `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${escapeHtml(m.id)}">🔒 Entrar com Google</button>`
                   }
@@ -2722,9 +2722,27 @@
             saveState();
             renderSessionLaunchBox();
           });
-          on('close-session-arena-btn', 'click', () => {
+          on('close-session-arena-btn', 'click', async () => {
+            const mid = state.activeSessionMesaId;
+            const m = state.mesas.find(x => x.id === mid);
+            if (owner && m && db) {
+              if (!confirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.')) return;
+              clearTimeout(arenaTimer);
+              const uid = currentUserUid();
+              try {
+                const batch = writeBatch(db);
+                batch.set(doc(db,...mesaPath(mid,'arenaPrivada','monstros')), {tokens: state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,hpLabel:t.hpLabel||'',ac:t.ac||10,attacks:t.attacks||''}))});
+                batch.set(arenaRef(mid), {...arenaPayload(),ownerUid:uid,updatedAt:Date.now()});
+                batch.update(doc(db,...mesaPath(mid)), {started:false,updatedAt:Date.now(),activityAt:serverTimestamp()});
+                await batch.commit();
+                if (currentUserUid() !== uid || state.activeSessionMesaId !== mid) return;
+                m.started = false;
+                m.updatedAt = Date.now();
+              } catch (err) { reportCloudError(err); showToast('Não foi possível salvar a sessão. A arena permanece aberta.'); return; }
+            }
             state.activeSessionMesaId = null;
-            renderSessionLaunchBox();
+            persistLocal();
+            refreshMesas();
           });
           bindImagePaste('arena-bg-file-input', async (ev) => {
             if (!owner) return;
@@ -2837,6 +2855,14 @@
 
         // Suspensão temporária da expiração automática durante o diagnóstico.
         function expiredMesa(m) { return false; }
+        // Arquivamento visual, sem exclusão nem novos campos no Firestore.
+        function archivedMesa(m, now = Date.now()) {
+          if (!m || m.started) return false;
+          const scheduled = Date.parse(`${m.date}T${m.time}:00-03:00`);
+          const activity = m.activityAt?.toMillis?.() || (m.activityAt?.seconds ? m.activityAt.seconds * 1000 : 0);
+          const dates = [scheduled, activity, Number(m.updatedAt)].filter(v => Number.isFinite(v) && v > 0);
+          return dates.length > 0 && now - Math.max(...dates) >= 30 * 86400000;
+        }
         async function cleanupExpired() { }
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
@@ -2867,7 +2893,7 @@
           const q = (state.mesaSearch || '').toLowerCase().trim();
 
           const filtered = state.mesas.filter((m) => {
-            if (expiredMesa(m)) return false;
+            if (archivedMesa(m)) return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
             if (state.mesaFilter === 'scheduled' && m.started) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
@@ -3465,7 +3491,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
                                 <span class="text-xs text-[#b4b4be] block">${escapeHtml(formatDateBr(m.date))} às ${escapeHtml(m.time)} • ${escapeHtml(m.model)}</span>
                               </div>
                               <div class="flex flex-wrap gap-2">
-                                <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>
+                                ${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
                                 <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
                               </div>
                             </div>
@@ -3992,6 +4018,12 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
               return;
             }
 
+            const restoreMesaBtn = e.target.closest('[data-restore-mesa]');
+            if (restoreMesaBtn) {
+              const id = restoreMesaBtn.getAttribute('data-restore-mesa');
+              if (isOwnerOf(id)) await openMesaModal(id);
+              return;
+            }
             const editMesaBtn = e.target.closest('[data-edit-mesa]');
             if (editMesaBtn) {
               openMesaModal(editMesaBtn.getAttribute('data-edit-mesa'));

@@ -164,7 +164,34 @@
 #skin-modal.store-page .modal-panel{width:100%;max-width:none;max-height:none;min-height:100%;border:0;border-radius:0;padding:clamp(16px,4vw,48px) max(16px,calc((100vw - 1180px)/2));background:radial-gradient(ellipse at 80% 0,#241a35 0,transparent 45%),var(--bg-void);overflow:visible}
 .store-hero{display:none}.store-page .store-hero{display:block;padding:24px;border:1px solid var(--border-gold);border-radius:18px;background:var(--bg-abyss);margin:20px 0}.store-hero img{width:min(100%,650px);height:auto;margin:auto}.store-hero p{color:var(--text-secondary);text-align:center;margin-top:12px}.store-page #skin-title{color:var(--accent-gold);font-size:clamp(22px,4vw,36px)}
 .store-page #skin-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;margin-top:24px}.store-page #skin-list>*{margin:0;border-color:var(--border-gold);padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(155deg,var(--bg-elevated),var(--bg-surface));box-shadow:0 8px 24px #0005}.store-page #skin-list strong{font-family:var(--font-display);font-size:19px;color:var(--accent-gold)}.store-page #skin-list p{color:var(--text-secondary);line-height:1.6;flex:1}.store-page #skin-list .btn{margin:0!important;width:100%}.store-page #skin-list .btn:last-child{border-color:var(--border-gold)}.store-die{display:none}.store-page .store-die{display:grid;place-items:center;height:130px;background:radial-gradient(ellipse,#30223e, #111115 70%);border-radius:10px;border:1px solid var(--border-muted)}.store-die svg{width:104px;height:104px;filter:drop-shadow(0 6px 8px #0009)}
-</style></head>
+</style><style>
+/* MesArcana: encaixe responsivo das prévias na loja e inventário */
+.store-page .store-die.collection-preview {
+  height:auto; min-height:0; width:100%; box-sizing:border-box;
+  grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
+  padding:8px; place-items:stretch;
+}
+.store-page .collection-preview .collection-die {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  width:100%; min-width:0; margin:0; padding:3px; box-sizing:border-box;
+  border:1px solid var(--border-muted); border-radius:6px; overflow:hidden;
+}
+.store-page .collection-preview .collection-die canvas {
+  display:block; width:100%; max-width:100%; height:auto; aspect-ratio:640/460;
+  object-fit:contain; flex:none;
+}
+.store-page .collection-preview .collection-die span {
+  display:block; text-align:center; line-height:1.3; overflow-wrap:anywhere;
+}
+.store-page .collection-preview .collection-die:last-child {grid-column:span 2;}
+</style>
+<style>
+body.arena-expanded {overflow:hidden}
+body.arena-expanded .arena-shell {position:fixed;inset:0;z-index:9000;overflow:auto;border-radius:0;background:#09090b;padding:12px;overscroll-behavior:contain}
+body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 220px);min-height:240px;max-height:none}
+@media(max-width:800px){body.arena-expanded .arena-canvas-frame{height:calc(100dvh - 260px)}}
+</style>
+</head>
   <body>
     <header class="site-header">
       <div class="container-main header-inner">
@@ -2402,6 +2429,18 @@
           return img;
         }
 
+        let arenaView = {mesa:null, z:1, x:0, y:0};
+        function arenaCamera() {
+          if(arenaView.mesa!==state.activeSessionMesaId) arenaView={mesa:state.activeSessionMesaId,z:1,x:0,y:0};
+          return arenaView;
+        }
+        function arenaZoom(canvas, factor, x, y) {
+          const v=arenaCamera(), r=canvas.getBoundingClientRect();
+          x=x??r.width/2; y=y??r.height/2;
+          const z=Math.max(.5,Math.min(5,v.z*factor));
+          v.x=x-(x-v.x)*z/v.z; v.y=y-(y-v.y)*z/v.z; v.z=z;
+          drawArenaCanvas();
+        }
         function drawArenaCanvas() {
           const canvas = $('arena-64-canvas');
           if (!canvas) return;
@@ -2422,6 +2461,8 @@
 
           ctx.fillStyle = '#0d0d12';
           ctx.fillRect(0, 0, w, h);
+          const view=arenaCamera(); ctx.translate(view.x,view.y); ctx.scale(view.z,view.z);
+          ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
 
           if (state.arena.terrainImage) {
             const bgImg = getCachedImage(state.arena.terrainImage);
@@ -2594,7 +2635,7 @@
                         </label>`
                       : ''
                   }
-                  <button type="button" id="close-session-arena-btn" class="btn btn-danger btn-sm">Fechar Arena</button>
+                  <button type="button" id="arena-fullscreen" class="btn btn-sm" aria-pressed="false">Tela cheia</button><button type="button" id="close-session-arena-btn" class="btn btn-danger btn-sm">Fechar Arena</button>
                 </div>
               </div>
 
@@ -2610,7 +2651,11 @@
               ${state.arena.mode==='scene' ? `<div class="arena-canvas-frame"><img style="width:100%;height:100%;object-fit:contain" src="${escapeHtml(state.arena.scene||'')}" alt="Cenário"></div>` : ''}
               <!-- Canvas -->
               <div class="arena-canvas-frame" style="${state.arena.mode==='scene'?'display:none':''}">
-                <canvas id="arena-64-canvas"></canvas><button type="button" id="arena-fullscreen" class="btn btn-sm" style="position:absolute;top:8px;right:8px;z-index:5">Tela cheia</button>
+                <canvas id="arena-64-canvas"></canvas>
+                <div style="position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:6">
+                <button id="arena-zoom-out" class="btn btn-sm" title="Afastar">−</button>
+                <button id="arena-zoom-in" class="btn btn-sm" title="Aproximar">+</button>
+                <button id="arena-center" class="btn btn-sm">Centralizar</button></div>
                 <div id="arena-roll-toast" class="arena-roll-toast" style="display: none;"></div>
               </div>
 
@@ -2705,7 +2750,7 @@
           box.querySelectorAll('[data-arena-token]').forEach(b=>b.onclick=()=>{state.arena.selectedTokenId=b.dataset.arenaToken;renderSessionLaunchBox();});
           requestInitiativeRoll();
           on('new-monster','click',()=>{const name=prompt('Nome do monstro');if(!name)return;spawnMonsterTokenOnArena({name,hp:10,ac:10,cr:'1/4',sigil:name.slice(0,2),color:'#f87171'});});
-          on('arena-fullscreen','click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('arena-64-canvas').parentElement.requestFullscreen();}catch(e){showToast('Tela cheia indisponível neste navegador.');}});on('add-hero','click', ()=>{const sh=getCurrentSheet();if(!sh)return;const id='hero-'+sh.id; const existing=state.arena.tokens.find(t=>t.id===id);if(existing){existing.avatarUrl=sh.avatarDataUrl||'';existing.name=sh.name;commitArena();return;}state.arena.tokens.push({id,name:sh.name,isMonster:false,nx:.5,ny:.5,sigil:sh.name.slice(0,2),avatarUrl:sh.avatarDataUrl||'',hpLabel:sh.hpCurr+'/'+sh.hpMax,ac:sh.ac});state.arena.selectedTokenId=id;commitArena();});
+          on('arena-fullscreen','click',()=>window.toggleArenaExpanded());on('add-hero','click', ()=>{const sh=getCurrentSheet();if(!sh)return;const id='hero-'+sh.id; const existing=state.arena.tokens.find(t=>t.id===id);if(existing){existing.avatarUrl=sh.avatarDataUrl||'';existing.name=sh.name;commitArena();return;}state.arena.tokens.push({id,name:sh.name,isMonster:false,nx:.5,ny:.5,sigil:sh.name.slice(0,2),avatarUrl:sh.avatarDataUrl||'',hpLabel:sh.hpCurr+'/'+sh.hpMax,ac:sh.ac});state.arena.selectedTokenId=id;commitArena();});
           on('monster-ac','change',e=>{selectedTok.ac=Number(e.target.value)||10;saveState();});
           on('monster-attacks','change',e=>{selectedTok.attacks=e.target.value;saveState();});
           on('scene-toggle','click',()=>{state.arena.mode=state.arena.mode==='scene'?'arena':'scene';commitArena();});
@@ -2784,49 +2829,38 @@
             });
           }
 
-          // Pointer dragging on canvas (somente o proprietário da mesa move tokens sincronizados)
+          // Camera local; somente o mestre altera tokens compartilhados.
           const canvas = $('arena-64-canvas');
-          if (canvas && owner) {
-            let draggingToken = null;
-            canvas.addEventListener('pointerdown', (ev) => {
-              const rect = canvas.getBoundingClientRect();
-              const px = ev.clientX - rect.left;
-              const py = ev.clientY - rect.top;
-              let hit = null;
-              for (let i = state.arena.tokens.length - 1; i >= 0; i -= 1) {
-                const t = state.arena.tokens[i];
-                const tx = (t.nx ?? 0.5) * rect.width;
-                const ty = (t.ny ?? 0.5) * rect.height;
-                if (Math.hypot(px - tx, py - ty) <= 32) {
-                  hit = t;
-                  break;
-                }
-              }
-              if (hit) {
-                draggingToken = hit;
-                arenaDragging = true;
-                state.arena.selectedTokenId = hit.id;
-                canvas.setPointerCapture(ev.pointerId);
-                drawArenaCanvas();
-              }
+          if(canvas){
+            let drag=null;
+            on('arena-zoom-in','click',()=>arenaZoom(canvas,1.25));
+            on('arena-zoom-out','click',()=>arenaZoom(canvas,.8));
+            on('arena-center','click',()=>{Object.assign(arenaCamera(),{z:1,x:0,y:0});drawArenaCanvas();});
+            canvas.addEventListener('wheel',ev=>{ev.preventDefault();const r=canvas.getBoundingClientRect();arenaZoom(canvas,Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top);},{passive:false});
+            canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
+            canvas.addEventListener('pointerdown',ev=>{
+              if(drag || ![0,1,2].includes(ev.button))return;
+              const r=canvas.getBoundingClientRect(),v=arenaCamera();
+              const x=(ev.clientX-r.left-v.x)/v.z,y=(ev.clientY-r.top-v.y)/v.z;
+              const radius=Math.max(20,Math.min(28,Math.round(r.width*.032)));
+              const token=owner&&ev.button===0&&!ev.shiftKey?[...state.arena.tokens].reverse().find(t=>Math.hypot(x-(t.nx??.5)*r.width,y-(t.ny??.5)*r.height)<=radius):null;
+              drag={id:ev.pointerId,token,x:ev.clientX,y:ev.clientY};
+              if(token){arenaDragging=true;state.arena.selectedTokenId=token.id;}
+              canvas.setPointerCapture(ev.pointerId);drawArenaCanvas();
             });
-            canvas.addEventListener('pointermove', (ev) => {
-              if (!draggingToken) return;
-              const rect = canvas.getBoundingClientRect();
-              const nx = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
-              const ny = Math.max(0.06, Math.min(0.92, (ev.clientY - rect.top) / rect.height));
-              draggingToken.nx = Number(nx.toFixed(3));
-              draggingToken.ny = Number(ny.toFixed(3));
-              drawArenaCanvas();
+            canvas.addEventListener('pointermove',ev=>{
+              if(!drag||drag.id!==ev.pointerId)return;
+              const r=canvas.getBoundingClientRect(),v=arenaCamera();
+              if(drag.token){
+                drag.token.nx=Math.max(.05,Math.min(.95,(ev.clientX-r.left-v.x)/v.z/r.width));
+                drag.token.ny=Math.max(.06,Math.min(.92,(ev.clientY-r.top-v.y)/v.z/r.height));
+              }else{v.x+=ev.clientX-drag.x;v.y+=ev.clientY-drag.y;}
+              drag.x=ev.clientX;drag.y=ev.clientY;drawArenaCanvas();
             });
-            canvas.addEventListener('pointerup', () => {
-              if (draggingToken) {
-                draggingToken = null;
-                arenaDragging = false;
-                saveState();
-                renderSessionLaunchBox();
-              }
-            });
+            const finish=ev=>{if(!drag||drag.id!==ev.pointerId)return;const token=drag.token;drag=null;if(token){arenaDragging=false;saveState();renderSessionLaunchBox();}};
+            canvas.addEventListener('pointerup',finish);
+            canvas.addEventListener('pointercancel',finish);
+            canvas.addEventListener('lostpointercapture',finish);
           }
 
           requestAnimationFrame(drawArenaCanvas);
@@ -3275,7 +3309,9 @@ async function reloadSkinInventory(){
   refreshSkinPanel();
  }catch(e){if(ticket===skinRefreshTicket&&currentUserUid()===uid)skinError(e);}
 }
-function skinSync(){const publish=$('elite-publish-nav');if(publish)publish.style.display=elite()?'':'none';const uid=isGoogleAuthenticated()?currentUserUid():'';if(!db)return;if(skinUid!==uid||!skinUnsubs.length){skinUnsubs.forEach(f=>f());skinUnsubs=[];skinUid=uid;skinOwned=new Set();equippedSkin='padrao';skinPreview=null;skinCatalog=new Map();$('skin-modal')?.classList.remove('open');skinUnsubs.push(onSnapshot(collection(db,...skinRoot()),s=>{skinCatalog=new Map(s.docs.map(d=>[d.id,d.data()]));refreshSkinPanel();},skinError));if(uid){skinUnsubs.push(onSnapshot(collection(db,...skinUser(uid,'skinLicenses')),s=>{skinOwned=new Set(s.docs.map(d=>d.id));refreshSkinPanel();},skinError));skinUnsubs.push(onSnapshot(doc(db,...skinUser(uid,'skinSettings','current')),s=>{equippedSkin=s.data()?.skinId||'padrao';refreshSkinPanel();},skinError));}}
+let skinCatalogOnline=false;
+function updateSkinNav(){const ready=skinCatalogOnline&&navigator.onLine;for(const id of ["skin-nav-shop","skin-nav-inventory"]){const el=$(id);if(el)el.style.display=ready?"":"none";}const notice=$("skin-nav-offline");if(notice)notice.style.display=ready?"none":"";}
+function skinSync(){updateSkinNav();const publish=$('elite-publish-nav');if(publish)publish.style.display=elite()?'':'none';const uid=isGoogleAuthenticated()?currentUserUid():'';if(!db)return;if(skinUid!==uid||!skinUnsubs.length){skinUnsubs.forEach(f=>f());skinUnsubs=[];skinUid=uid;skinOwned=new Set();equippedSkin='padrao';skinPreview=null;skinCatalog=new Map();skinCatalogOnline=false;updateSkinNav();$('skin-modal')?.classList.remove('open');skinUnsubs.push(onSnapshot(collection(db,...skinRoot()),{includeMetadataChanges:true},s=>{skinCatalogOnline=!s.metadata.fromCache;updateSkinNav();skinCatalog=new Map(s.docs.map(d=>[d.id,d.data()]));refreshSkinPanel();},e=>{skinCatalogOnline=false;updateSkinNav();skinError(e);}));if(uid){skinUnsubs.push(onSnapshot(collection(db,...skinUser(uid,'skinLicenses')),s=>{skinOwned=new Set(s.docs.map(d=>d.id));refreshSkinPanel();},skinError));skinUnsubs.push(onSnapshot(doc(db,...skinUser(uid,'skinSettings','current')),s=>{equippedSkin=s.data()?.skinId||'padrao';refreshSkinPanel();},skinError));}}
 const mid=state.activeSessionMesaId;const key=uid&&mid&&(isOwnerOf(mid)||myReq()[mid]==='aprovado')?uid+'/'+mid:'';if(key!==rollKey){rollUnsub?.();rollUnsub=null;rollKey=key;if(key){const since=Date.now();const seen=new Set();rollUnsub=onSnapshot(collection(db,...mesaPath(mid,'skinRolls')),s=>{for(const c of s.docChanges()){const r=c.doc.data();if(c.type==='removed'||c.doc.id===uid||!r.at||r.at.toMillis()<since||seen.has(r.nonce))continue;seen.add(r.nonce);if(seen.size>200)seen.delete(seen.values().next().value);animateArcaneDice(r.label,r.sides,r.raw,r.mod,r.skinId);}},e=>console.warn(e));}}}
 function refreshSkinPanel(){if($('skin-modal')?.classList.contains('open'))renderSkinList();}
 
@@ -3307,7 +3343,7 @@ async function buyArcaneSkin(id){
 }
 function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin-modal').classList.toggle('store-page',['loja','skins'].includes(skinTab));$('skin-admin').hidden=!(elite()&&skinTab==='builder');$('skin-admin').style.display=elite()&&skinTab==='builder'?'':'none';$('skin-title').textContent=skinTab==='builder'?'Publicar dados • Elite Builder':skinTab==='loja'?'Loja Arcana':'Inventário de dados';$('skin-shop').hidden=skinTab!=='skins';$('skin-mine').hidden=skinTab!=='loja';$('skin-modal').querySelector('.store-hero p').textContent=skinTab==='skins'?'Sua coleção de dados arcanos. Teste e equipe suas skins.':'Forje sua identidade. Compras reais via Mercado Pago; loja temporariamente restrita.';$('skin-account').textContent=elite()?'Elite Builder':skinUid?'Seu inventário • UID: '+skinUid:'Entre com Google para equipar skins.';const add=(title,desc,actions,p)=>{const row=document.createElement('div');row.className='surface-card p-3 space-y-2';const t=document.createElement('strong');t.textContent=title;const d=document.createElement('p');d.className='text-xs';d.textContent=desc;if(['loja','skins'].includes(skinTab)){const art=document.createElement('div');art.className='store-die';const skin=p||{...skinDefaults};art.classList.add('collection-preview');for(const sides of [4,6,8,10,12,20,100]){const tile=document.createElement('button');tile.type='button';tile.className='collection-die';tile.title='Testar D'+sides;const cv=document.createElement('canvas');cv.width=640;cv.height=460;const label=document.createElement('span');label.textContent='D'+sides;tile.append(cv,label);art.append(tile);try{renderMarSkin(cv,skin,sides,sides,true);}catch(e){console.warn('Prévia indisponível:',e);label.textContent='D'+sides+' • prévia indisponível';}tile.onclick=()=>animateArcaneDice(title,sides,1+Math.floor(Math.random()*sides),0,p?p.slug:'padrao');}row.append(art);}row.append(t,d);for(const [label,fn] of actions){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.style.marginRight='6px';b.onclick=()=>Promise.resolve().then(fn).catch(skinError);row.append(b);}box.append(row);};
 const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab==='skins')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);if(skinTab==='skins')for(const id of skinOwned){if(!skinCatalog.has(id))add(id,'Licença registrada. Skin ainda indisponível no catálogo.',[]);}for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(skinTab==='loja'&&!item.active)continue;if(skinTab==='builder'&&!elite())continue;let p;try{p=cleanSkin(item.skin);}catch(e){console.warn('Skin inválida:',id,e);if(owned&&skinTab==='skins')add(id,'Licença registrada. Dados da skin inválidos: '+e.message,[]);continue;}const actions=[['Testar dados',()=>{const n=Number(prompt('Escolha: 4, 6, 8, 10, 12, 20 ou 100','20'));if([4,6,8,10,12,20,100].includes(n))animateArcaneDice(p.name,n,1+Math.floor(Math.random()*n),0,id);}]];if(owned&&skinTab==='skins')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid&&!owned)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);if(skinTab==='loja'&&item.active&&p.price>0&&!owned)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(owned&&skinTab==='loja')actions.push(['No inventário',()=>openSkinPanel('skins')]);if(elite()&&skinTab==='builder'){actions.push(['Editar JSON',()=>{$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;}],[item.active?'Retirar':'Republicar',()=>updateDoc(doc(db,...skinRoot(),id),{active:!item.active})],['Conceder licença',async()=>{const uid=prompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]);}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Retirada':''),actions,p);}}
-function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><button id="skin-refresh" class="btn btn-sm">Atualizar inventário</button><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn">Inventário</button><button id="skin-shop" class="btn">Loja</button></div><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Licenças pagas são liberadas após confirmação pelo servidor.</p></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>modal.classList.remove('open'));on('skin-refresh','click',()=>reloadSkinInventory());for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();if(tab==='skins')reloadSkinInventory();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-test','click',()=>{try{if(!elite())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!elite())return;const p=cleanSkin(JSON.parse($('skin-json').value));const token=await cloudUser.getIdTokenResult(true);if(token.claims.email!=='gabryellpvp@gmail.com'||token.claims.email_verified!==true||token.signInProvider!=='google.com')throw Error('Entre novamente com a conta Google verificada do Elite Builder.');try{await setDoc(doc(db,...skinRoot(),p.slug),{skin:p,active:true});}catch(e){if(e.code==='permission-denied')throw Error('Publicação bloqueada pelo Firestore. Confira se as regras da Loja Arcana foram publicadas no projeto '+db.app.options.projectId+'.');throw e;}showToast('Skin publicada.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.textContent='Loja Arcana';b.onclick=()=>openSkinPanel('loja');nav.append(b);const inv=document.createElement('button');inv.className='nav-tab-btn';inv.textContent='Inventário';inv.onclick=()=>openSkinPanel('skins');nav.append(inv);const publish=document.createElement('button');publish.id='elite-publish-nav';publish.className='nav-tab-btn';publish.textContent='Publicar dados';publish.style.display='none';publish.onclick=()=>{if(elite())openSkinPanel('builder');};nav.append(publish);}setInterval(skinSync,1500);}
+function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><button id="skin-refresh" class="btn btn-sm">Atualizar inventário</button><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn">Inventário</button><button id="skin-shop" class="btn">Loja</button></div><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Licenças pagas são liberadas após confirmação pelo servidor.</p></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>modal.classList.remove('open'));on('skin-refresh','click',()=>reloadSkinInventory());for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();if(tab==='skins')reloadSkinInventory();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-test','click',()=>{try{if(!elite())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!elite())return;const p=cleanSkin(JSON.parse($('skin-json').value));const token=await cloudUser.getIdTokenResult(true);if(token.claims.email!=='gabryellpvp@gmail.com'||token.claims.email_verified!==true||token.signInProvider!=='google.com')throw Error('Entre novamente com a conta Google verificada do Elite Builder.');try{await setDoc(doc(db,...skinRoot(),p.slug),{skin:p,active:true});}catch(e){if(e.code==='permission-denied')throw Error('Publicação bloqueada pelo Firestore. Confira se as regras da Loja Arcana foram publicadas no projeto '+db.app.options.projectId+'.');throw e;}showToast('Skin publicada.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.id='skin-nav-shop';b.style.display='none';b.textContent='Loja Arcana';b.onclick=()=>openSkinPanel('loja');nav.append(b);const inv=document.createElement('button');inv.className='nav-tab-btn';inv.id='skin-nav-inventory';inv.style.display='none';inv.textContent='Inventário';inv.onclick=()=>openSkinPanel('skins');nav.append(inv);const notice=document.createElement('span');notice.id='skin-nav-offline';notice.textContent='Loja Offline';notice.setAttribute('role','status');notice.style.cssText='color:#ef7777;font-size:12px;font-weight:600;white-space:nowrap;align-self:center;padding:4px 8px';nav.append(notice);window.addEventListener('online',updateSkinNav);window.addEventListener('offline',updateSkinNav);updateSkinNav();const publish=document.createElement('button');publish.id='elite-publish-nav';publish.className='nav-tab-btn';publish.textContent='Publicar dados';publish.style.display='none';publish.onclick=()=>{if(elite())openSkinPanel('builder');};nav.append(publish);}setInterval(skinSync,1500);}
 function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,uid=currentUserUid();if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado'))return;const skinId=skinOwned.has(equippedSkin)?equippedSkin:'padrao';setDoc(doc(db,...mesaPath(mid,'skinRolls',uid)),{skinId,label:String(label).slice(0,120),sides,raw,mod,nonce:crypto.randomUUID(),at:serverTimestamp()}).catch(e=>console.warn('Rolagem compartilhada',e));}
 
         let arcaneDiceAnimation = 0;
@@ -4237,5 +4273,14 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
         }
       })();
     </script>
-  </body>
+  <script>
+(()=> {
+ const sync=()=>{const shell=document.querySelector('.arena-shell');if(!shell)document.body.classList.remove('arena-expanded');const b=document.getElementById('arena-fullscreen');if(b){const active=document.body.classList.contains('arena-expanded');const label=active?'Sair da tela cheia':'Tela cheia';if(b.textContent!==label)b.textContent=label;b.setAttribute('aria-pressed',String(active));}};
+ window.toggleArenaExpanded=()=>{document.body.classList.toggle('arena-expanded');sync();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('arena-expanded'))window.toggleArenaExpanded();});
+ new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
+ // Avoid mutation loops: only update text when it changes.
+})();
+</script>
+</body>
 </html>

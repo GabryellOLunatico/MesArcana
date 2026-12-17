@@ -799,8 +799,8 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
           return `Falha na nuvem (${c || (err && err.message) || 'erro desconhecido'}).`;
         }
 
-        function reportCloudError(err) {
-          console.warn('MesArcana nuvem:', err);
+        function reportCloudError(err, context = 'operação não identificada') {
+          console.warn('MesArcana nuvem:', context, err);
           const msg = cloudErrorMessage(err);
           setCloudStatus('error', msg);
           if (msg !== lastCloudToast) {
@@ -893,7 +893,7 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
               refreshMesas();
               if (playersModalMesaId === mesaId) renderPlayersModal();
             },
-            reportCloudError
+            (err) => reportCloudError(err, `pedidos do mestre: ${mesaId}`)
           );
         }
 
@@ -906,7 +906,7 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
               if (currentUserUid() !== uid || !accessWatch.arena[mesaId]) return;
               if (snap.exists()) applyRemoteArena(mesaId, snap.data());
             },
-            reportCloudError
+            (err) => reportCloudError(err, `arena: ${mesaId}`)
           );
         }
 
@@ -940,7 +940,7 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
               applyAccessGate();
               refreshMesas();
             },
-            reportCloudError
+            (err) => reportCloudError(err, `pedido do jogador: ${mesaId}`)
           );
         }
 
@@ -1507,11 +1507,12 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
                 }
               });
 
-              const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
+              const fromCache = Boolean(snap.metadata && (snap.metadata.fromCache || snap.metadata.hasPendingWrites));
               if (!fromCache) {
                 const beforeLen = state.mesas.length;
                 state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
                 if (state.mesas.length !== beforeLen) changed = true;
+                for (const id of cloudSyncedIds) if (!remoteIds.has(id)) cloudSyncedIds.delete(id);
 
                 if (isGoogleAuthenticated()) {
                   setCloudStatus('online', `Conectado como ${state.registration.email || state.registration.name}: mesas e fichas sincronizando.`);
@@ -1528,7 +1529,7 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
                 refreshMesas();
               }
             },
-            (err) => reportCloudError(err)
+            (err) => { mesasUnsub = null; reportCloudError(err, "lista pública de mesas"); }
           );
         }
 
@@ -2868,35 +2869,9 @@ body.arena-expanded .arena-canvas-frame {aspect-ratio:auto;height:calc(100dvh - 
         document.addEventListener('keydown',e=>{if(e.key==='Delete' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && state.activeSessionMesaId && isOwnerOf(state.activeSessionMesaId)) $('remove-token')?.click();});
 
 
-        function expiredMesa(m) {
-          const scheduled=Date.parse(`${m.date}T${m.time}:00-03:00`);
-          const last=m.activityAt?.toMillis?.() || (m.activityAt?.seconds ? m.activityAt.seconds*1000 : Number(m.updatedAt)||scheduled);
-          return Number.isFinite(scheduled) && Date.now() >= (m.started ? Math.max(scheduled,last) : scheduled)+3600000;
-        }
-        let cleanupBusy=false;
-        async function cleanupExpired() {
-          if(cleanupBusy || !db || !isGoogleAuthenticated()) return;
-          cleanupBusy=true; const uid=currentUserUid();
-          try {
-            for(const m of state.mesas.filter(x=>x.ownerUid===uid && x.cloudPublished && !deletingMesas.has(x.id) && expiredMesa(x))) {
-              if(currentUserUid()!==uid) break;
-              const ref=doc(db,...mesaPath(m.id)); const fresh=await getDocFromServer(ref);
-              if(!fresh.exists() || !expiredMesa(fresh.data())) continue;
-              const parts=await Promise.all([getDocFromServer(arenaRef(m.id)),getDocFromServer(doc(db,...mesaPath(m.id,'arenaPrivada','monstros'))),getDocFromServer(doc(db,...mesaPath(m.id,'anotacoesMestre','principal'))),getDocs(collection(db,...mesaPath(m.id,'pedidos'))),getDocs(collection(db,...mesaPath(m.id,'iniciativas')))]);
-              const again=await getDocFromServer(ref); if(!again.exists() || !expiredMesa(again.data()) || currentUserUid()!==uid) continue;
-              const batch=writeBatch(db); const data=fresh.data(); const arena=parts[0].data()||null;
-              const archive={mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null};
-              if(data.started && (arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto)) {
-                batch.set(userDoc(uid,'campanhas',m.id),{json:JSON.stringify(archive),name:data.name,updatedAt:Date.now()});
-              }
-              for(const part of parts.slice(0,3)) batch.delete(part.ref);
-              for(const part of parts.slice(3)) for(const d of part.docs) batch.delete(d.ref);
-              batch.delete(ref); await batch.commit();
-              if(state.activeSessionMesaId===m.id) state.activeSessionMesaId=null;
-              state.mesas=state.mesas.filter(x=>x.id!==m.id); persistLocal(); refreshMesas();
-            }
-          } catch(e){reportCloudError(e);} finally {cleanupBusy=false;}
-        }
+        // Hotfix: mesas permanecem disponíveis até exclusão explícita pelo mestre.
+        function expiredMesa(m) { return false; }
+        async function cleanupExpired() { /* Exclusão automática suspensa. */ }
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
           const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
@@ -3687,7 +3662,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
           on('recover-open','click',()=>showRecoveries().catch(reportCloudError));
           on('recover-import','change',async e=>{try{if(e.target.files[0])await restoreCampaign(JSON.parse(await e.target.files[0].text()));}catch(err){showToast(err.message);}finally{e.target.value='';}});
           on('heal-config','click',async()=>{const m=state.mesas.find(x=>x.id===state.activeSessionMesaId);if(!m||!isOwnerOf(m.id))return showToast('Abra sua mesa primeiro.');const enabled=confirm('Ativar cura por descanso? Cancelar desativa.');let short=50,long=100;if(enabled){const a=prompt('Percentual de PV perdidos recuperado no descanso curto','50'),b=prompt('Percentual no descanso longo','100');if(a===null||b===null)return;short=Number(a);long=Number(b);if(![short,long].every(x=>Number.isFinite(x)&&x>=0&&x<=100))return showToast('Percentual inválido');}m.healing={enabled,short,long};await publishMesaToCloud(m);renderFloatingDiceCard();});
-          setInterval(()=>{renderMesas();cleanupExpired();if(!isGoogleAuthenticated())$('recover-list')?.replaceChildren();},30000);
+          setInterval(()=>{renderMesas();if(!isGoogleAuthenticated())$('recover-list')?.replaceChildren();},30000);
           on('brand-home-btn' , 'click', () => setActiveTab('mesas'));
           document.querySelectorAll('[data-tab]').forEach((btn) => {
             btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-tab')));

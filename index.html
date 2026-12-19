@@ -1697,7 +1697,7 @@
         function scheduleArenaPush() {
           const mesaId = state.activeSessionMesaId;
           const lm = state.mesas.find((m) => m.id === mesaId);
-          if (!db || !isGoogleAuthenticated() || !mesaId || deletingMesas.has(mesaId) || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished || expiredMesa(lm)) return;
+          if (document.querySelector('iframe[data-v21]') || !db || !isGoogleAuthenticated() || !mesaId || deletingMesas.has(mesaId) || !isOwnerOf(mesaId) || !lm || !lm.cloudPublished || expiredMesa(lm)) return;
           clearTimeout(arenaTimer);
           const uid = currentUserUid();
           arenaTimer = setTimeout(async () => {
@@ -2575,6 +2575,7 @@
 
         let initiativePromptKey = '';
         function requestInitiativeRoll() {
+          if(document.querySelector("iframe[data-v21]")) return;
           const m=state.activeSessionMesaId, i=state.arena.initiative, uid=currentUserUid();
           if(!m || !i?.pending?.includes(uid) || isOwnerOf(m) || !i.id) return;
           const key=m+':'+i.id+':'+uid;
@@ -2589,185 +2590,35 @@
         function renderSessionLaunchBox() {
           const box = $('active-session-launch-box');
           if (!box) return;
-          const activeMesa = state.mesas.find((m) => m.id === state.activeSessionMesaId);
-          if (!activeMesa || !isGoogleAuthenticated()) {
-            box.style.display = 'none';
-            box.innerHTML = '';
-            return;
-          }
-
-          const owner = isOwnerOf(activeMesa.id);
-          state.arena.tokens = state.arena.tokens.filter(t => !['tok-hero-1','tok-mon-1'].includes(t.id));
-          const selectedTok =
-            state.arena.tokens.find((t) => t.id === state.arena.selectedTokenId) ||
-            state.arena.tokens[0] ||
-            null;
-          const crData = selectedTok && selectedTok.isMonster
-            ? DMG_CR_TABLE.find((r) => r.cr === selectedTok.cr) || DMG_CR_TABLE[2]
-            : null;
-
-          box.style.display = 'block';
-          box.innerHTML = `
-            <div class="arena-shell space-y-4">
-              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="badge badge-emerald">Sessão Ativa</span>
-                    <span class="badge badge-gold mono">${escapeHtml(formatDateBr(activeMesa.date))} • ${escapeHtml(activeMesa.time)}</span>
-                    <span class="badge ${owner ? 'badge-gold' : 'badge-violet'}">${owner ? 'Mestre (Proprietário)' : 'Jogador Aprovado'}</span>
-                  </div>
-                  <h3 class="text-xl font-bold">${escapeHtml(activeMesa.name)}</h3>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  ${owner ? `<button type="button" id="arena-share-invite-btn" class="btn btn-violet btn-sm">Convidar Jogadores</button>` : ''}
-                  <button type="button" id="arena-toggle-grid-btn" class="btn btn-sm">${state.arena.showGrid ? 'Ocultar Grade' : 'Mostrar Grade'}</button>
-                  ${
-                    owner
-                      ? `<label class="btn btn-sm cursor-pointer">
-                          Mapa de Fundo
-                          <input type="file" id="arena-bg-file-input" accept="image/*" class="hidden" />
-                        </label>`
-                      : ''
-                  }
-                  <button type="button" id="close-session-arena-btn" class="btn btn-danger btn-sm">Fechar Arena</button>
-                </div>
-              </div>
-
-              ${
-                owner
-                  ? `<div class="surface-elevated p-3 flex flex-wrap gap-2"><button id="new-monster" class="btn">Gerenciar monstros: adicionar</button><button id="remove-token" class="btn btn-danger">🗑 Remover token</button><button id="add-hero" class="btn">Adicionar ficha</button><button id="scene-toggle" class="btn">${state.arena.mode==='scene'?'Arena':'Cenário'}</button><label class="btn">Imagem do cenário<input id="scene-file" type="file" accept="image/*" class="hidden"></label><button id="init-start" class="btn">Iniciar iniciativa</button><button id="init-collect" class="btn">Receber rolagens</button><button id="init-prev" class="btn">Anterior</button><button id="init-next" class="btn">Próximo turno</button><button id="init-end" class="btn">Encerrar combate</button></div>`
-                  : `<div class="surface-elevated p-3 text-xs text-[#b4b4be]">
-                      Você está conectado como jogador aprovado nesta mesa. O Mestre controla o mapa, os monstros e os tokens em tempo real.
-                    </div>`
-              }
-
-              <div class="arena-layout"><div><div id="initiative-status" class="surface-elevated p-2">Rodada ${state.arena.initiative?.round||0} • ${state.arena.initiative?.pending?.length||0} aguardando • ${escapeHtml((state.arena.initiative?.order||[]).map((t,i)=>(i===state.arena.initiative.index?'▶ ':'')+t.name+' '+t.total).join(' | '))}</div>
-              ${state.arena.mode==='scene' ? `<div class="arena-canvas-frame"><img style="width:100%;height:100%;object-fit:contain" src="${escapeHtml(state.arena.scene||'')}" alt="Cenário"></div>` : ''}
-              <!-- Canvas -->
-              <div class="arena-canvas-frame" style="${state.arena.mode==='scene'?'display:none':''}">
-                <canvas id="arena-64-canvas"></canvas>
-                <div id="arena-roll-toast" class="arena-roll-toast" style="display: none;"></div>
-              </div>
-
-              </div><aside class="arena-side surface-elevated p-3"><h3>Participantes</h3>${state.arena.tokens.map(t=>`<button class="btn" data-arena-token="${escapeHtml(t.id)}">${escapeHtml(t.name)}</button>`).join('') || '<p>Tabuleiro vazio</p>'}${!owner?'<button class="btn" id="initiative-open">Rolar iniciativa</button>':''}<label>Ficha em jogo<select id="arena-sheet" class="select">${state.sheets.map(sh=>`<option value="${escapeHtml(sh.id)}" ${sh.id===state.activeSheetId?'selected':''}>${escapeHtml(sh.name)}</option>`).join('')}</select></label></aside></div>
-              <!-- Selected Token / Monster Configurator (Apenas Proprietário) -->
-              ${
-                owner && selectedTok
-                  ? `
-                <div class="surface-elevated p-4 space-y-3 border border-[#8c7328]">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span class="badge ${selectedTok.isMonster ? 'badge-crimson' : 'badge-gold'} mb-1">
-                        ${selectedTok.isMonster ? 'Monstro Selecionado • Guia do Mestre D&D 5e (p. 274)' : 'Token Selecionado'}
-                      </span>
-                      <h4 class="text-base font-bold">${escapeHtml(selectedTok.name)}</h4>
-                    </div>
-                    <button type="button" id="delete-selected-token-btn" class="btn btn-danger btn-sm">Remover Token</button>
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                    <div class="md:col-span-3">
-                      <label class="field-label" for="tok-edit-name">Nome da Criatura</label>
-                      <input type="text" id="tok-edit-name" class="input" value="${escapeHtml(selectedTok.name)}" />
-                    </div>
-
-                    ${
-                      selectedTok.isMonster
-                        ? `
-                      <div class="md:col-span-3">
-                        <label class="field-label" for="tok-edit-cr">Nível de Desafio (ND • Guia do Mestre)</label>
-                        <select id="tok-edit-cr" class="select mono">
-                          ${DMG_CR_TABLE.map(
-                            (row) => `
-                            <option value="${row.cr}" ${row.cr === selectedTok.cr ? 'selected' : ''}>
-                              ND ${row.cr} (${row.xp.toLocaleString('pt-BR')} XP • CA ${row.ac} • PV ${row.hp})
-                            </option>
-                          `
-                          ).join('')}
-                        </select>
-                      </div>
-                    `
-                        : ''
-                    }
-
-                    <div class="${selectedTok.isMonster ? 'md:col-span-2' : 'md:col-span-3'}">
-                      <label class="field-label" for="tok-edit-hp">PV (Atual/Máx)</label>
-                      <input type="text" id="tok-edit-hp" class="input mono" value="${escapeHtml(selectedTok.hpLabel)}" />
-                      ${selectedTok.isMonster ? `<label>CA<input id="monster-ac" class="input" type="number" value="${selectedTok.ac||10}"></label><label>Ataques<textarea id="monster-attacks" class="textarea">${escapeHtml(selectedTok.attacks||'')}</textarea></label>` : ''}
-                    </div>
-
-                    <div class="${selectedTok.isMonster ? 'md:col-span-4' : 'hidden'}">
-                      <label class="field-label" for="tok-edit-avatar-url">Imagem do Monstro / Token (URL ou Arquivo)</label>
-                      <div class="flex gap-2">
-                        <input type="url" id="tok-edit-avatar-url" class="input text-xs" placeholder="https://imagem-do-goblin.jpg" value="${escapeHtml(
-                          selectedTok.avatarUrl && selectedTok.avatarUrl.startsWith('http') ? selectedTok.avatarUrl : ''
-                        )}" />
-                        <label class="btn btn-sm cursor-pointer shrink-0">
-                          Foto
-                          <input type="file" id="tok-edit-avatar-file" accept="image/*" class="hidden" />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  ${
-                    crData
-                      ? `
-                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-[#32323c] text-xs">
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">ND Oficial</span><strong class="mono text-[#d4af37]">ND ${crData.cr}</strong></div>
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">XP</span><strong class="mono">${crData.xp.toLocaleString('pt-BR')} XP</strong></div>
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">Bônus Prof.</span><strong class="mono">+${crData.prof}</strong></div>
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">CA Sugerida</span><strong class="mono">${crData.ac}</strong></div>
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">Dano / Rodada</span><strong class="mono">${crData.dmg}</strong></div>
-                      <div class="p-2 rounded bg-[#09090b]"><span class="text-[#7a7a86] block">CD / Ataque</span><strong class="mono">CD ${crData.dc} / +${crData.atk}</strong></div>
-                    </div>
-                  `
-                      : ''
-                  }
-                </div>
-              `
-                  : ''
-              }
-            </div>
-          `;
-
-          // Wire arena buttons
-          const commitArena = () => {saveState();renderSessionLaunchBox();renderFloatingDiceCard();};
-          const removeToken = () => {if(!owner)return; const id=state.arena.selectedTokenId;state.arena.tokens=state.arena.tokens.filter(t=>t.id!==id);if(state.arena.initiative){const i=state.arena.initiative;i.order=i.order.filter(t=>t.id!==id);i.index=Math.min(i.index,Math.max(0,i.order.length-1));}state.arena.selectedTokenId=null;commitArena();};
-          on('remove-token','click',removeToken);
-          on('arena-sheet','change',e=>{state.activeSheetId=e.target.value;persistLocal();renderFloatingDiceCard();});
-          on('initiative-open','click',requestInitiativeRoll);
-          box.querySelectorAll('[data-arena-token]').forEach(b=>b.onclick=()=>{state.arena.selectedTokenId=b.dataset.arenaToken;renderSessionLaunchBox();});
-          requestInitiativeRoll();
-          on('new-monster','click',async()=>{const name=await arcPrompt('Nome do monstro');if(!name)return;spawnMonsterTokenOnArena({name,hp:10,ac:10,cr:'1/4',sigil:name.slice(0,2),color:'#f87171'});});
-          on('add-hero','click',()=>{const sh=getCurrentSheet();if(!sh)return;const id='hero-'+sh.id; const existing=state.arena.tokens.find(t=>t.id===id);if(existing){existing.avatarUrl=sh.avatarDataUrl||'';existing.name=sh.name;commitArena();return;}state.arena.tokens.push({id,name:sh.name,isMonster:false,nx:.5,ny:.5,sigil:sh.name.slice(0,2),avatarUrl:sh.avatarDataUrl||'',hpLabel:sh.hpCurr+'/'+sh.hpMax,ac:sh.ac});state.arena.selectedTokenId=id;commitArena();});
-          on('monster-ac','change',e=>{selectedTok.ac=Number(e.target.value)||10;saveState();});
-          on('monster-attacks','change',e=>{selectedTok.attacks=e.target.value;saveState();});
-          on('scene-toggle','click',()=>{state.arena.mode=state.arena.mode==='scene'?'arena':'scene';commitArena();});
-          bindImagePaste('scene-file', async e=>{const image=await readImage(e.target.files?.[0],800);if(!image)return showToast('Imagem inválida ou muito grande.');if(image.length>300000)return showToast('Imagem muito grande. Escolha uma menor.');state.arena.scene=image;state.arena.mode='scene';commitArena();});
-          on('init-start','click',()=>{state.arena.initiative={id:crypto.randomUUID(),index:0,round:1,pending:(pedidosByMesa[activeMesa.id]||[]).filter(p=>p.status==='aprovado').map(p=>p.uid),order:state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,name:t.name,total:1+Math.floor(Math.random()*20)})).sort((a,b)=>b.total-a.total)};commitArena();});
-          on('init-collect','click',async()=>{const i=state.arena.initiative;if(!owner||!i)return;try{const snap=await getDocs(collection(db,...mesaPath(activeMesa.id,'iniciativas')));if(state.arena.initiative!==i)return;snap.forEach(d=>{const x=d.data();if(x.roundId===i.id&&i.pending.includes(d.id)){i.order.push({id:d.id,name:x.name,total:x.total});i.pending=i.pending.filter(u=>u!==d.id);}});i.order.sort((a,b)=>b.total-a.total);commitArena();}catch(e){showToast('Falha ao receber rolagens');}});
-          on('init-prev','click',()=>{const i=state.arena.initiative;if(!i?.order.length)return;if(i.index===0){if(i.round===1)return;i.round--;i.index=i.order.length-1;}else i.index--;commitArena();});
-          on('init-next','click',()=>{const i=state.arena.initiative;if(!i?.order.length||i.pending?.length)return;i.index=(i.index+1)%i.order.length;if(!i.index)i.round++;commitArena();});
-          on('init-end','click',()=>{state.arena.initiative=null;commitArena();});
-          on('arena-share-invite-btn', 'click', () => shareMesaInviteLink(activeMesa));
-          on('arena-toggle-grid-btn', 'click', () => {
-            if(!owner)return;state.arena.showGrid = !state.arena.showGrid;
-            saveState();
-            renderSessionLaunchBox();
-          });
+          const activeMesa = state.mesas.find(m => m.id === state.activeSessionMesaId);
+          const owner = !!activeMesa && isOwnerOf(activeMesa.id);
+          if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { box.style.display='none'; box.innerHTML=''; return; }
+          const key = currentUserUid()+':'+activeMesa.id+':'+owner;
+          if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
+          box.style.display='block';
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?'<button id="v21-add-sheet" class="btn">Adicionar ficha selecionada</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':''}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre':'Jogador aprovado'} • versão de integração local; sincronização V21 ainda não disponível.</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
+          const frame=box.querySelector('iframe'); frame.dataset.key=key;
+          const storage='mesarcana.v21:'+key;
+          const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
+          const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
+          frame.addEventListener('load',()=>send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data:owner?read():null}));
+          frame.src='arena.html';
+          on('v21-full','click',()=>frame.requestFullscreen?.());
+          on('v21-add-sheet','click',()=>{const sh=getCurrentSheet();if(sh&&owner)send({t:'host:addSheet',sheet:sh});});
+          on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
             const mid = state.activeSessionMesaId;
             const m = state.mesas.find(x => x.id === mid);
             if (owner && m && db) {
               if (!await arcConfirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.', 'Salvar e finalizar')) return;
               if (state.activeSessionMesaId !== mid || !isOwnerOf(mid)) return;
+              send({t:'host:flush'});
+              await new Promise(resolve=>setTimeout(resolve,150));
               clearTimeout(arenaTimer);
               const uid = currentUserUid();
               try {
                 const batch = writeBatch(db);
-                batch.set(doc(db,...mesaPath(mid,'arenaPrivada','monstros')), {tokens: state.arena.tokens.filter(t=>t.isMonster).map(t=>({id:t.id,hpLabel:t.hpLabel||'',ac:t.ac||10,attacks:t.attacks||''}))});
-                batch.set(arenaRef(mid), {...arenaPayload(),ownerUid:uid,updatedAt:Date.now()});
+                // V21 local: preserve the previous cloud arena rather than overwrite it with stale data.
                 batch.update(doc(db,...mesaPath(mid)), {started:false,sessionStatus:'ended',updatedAt:Date.now(),activityAt:serverTimestamp()});
                 await batch.commit();
                 if (currentUserUid() !== uid || state.activeSessionMesaId !== mid) return;
@@ -2780,116 +2631,17 @@
             persistLocal();
             refreshMesas();
           });
-          bindImagePaste('arena-bg-file-input', async (ev) => {
-            if (!owner) return;
-            const url = await readImage(ev.target.files?.[0], 800);
-            if (!url || url.length>300000) return showToast('Imagem muito grande');
-            state.arena.terrainImage = url;
-            saveState();
-            drawArenaCanvas();
-            showToast('Mapa de fundo atualizado!');
-          });
-
-          box.querySelectorAll('[data-spawn-monster-idx]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const idx = Number(btn.getAttribute('data-spawn-monster-idx'));
-              if (MONSTER_PRESETS[idx]) spawnMonsterTokenOnArena(MONSTER_PRESETS[idx]);
-            });
-          });
-
-          if (owner && selectedTok) {
-            on('tok-edit-name', 'input', (ev) => {
-              selectedTok.name = ev.target.value || 'Criatura';
-              selectedTok.sigil = selectedTok.name.slice(0, 2).toUpperCase();
-              saveState();
-              drawArenaCanvas();
-            });
-            on('tok-edit-cr', 'change', (ev) => {
-              const newCr = ev.target.value;
-              const row = DMG_CR_TABLE.find((r) => r.cr === newCr);
-              if (row) {
-                selectedTok.cr = row.cr;
-                selectedTok.ac = row.ac;
-                selectedTok.hpLabel = `${row.hp}/${row.hp}`;
-                saveState();
-                renderSessionLaunchBox();
-                showToast(`${selectedTok.name} atualizado para ND ${row.cr} (PV ${row.hp}, CA ${row.ac})!`);
-              }
-            });
-            on('tok-edit-hp', 'input', (ev) => {
-              selectedTok.hpLabel = ev.target.value;
-              saveState();
-              drawArenaCanvas();
-            });
-            on('tok-edit-avatar-url', 'change', (ev) => {
-              selectedTok.avatarUrl = ev.target.value.trim();
-              saveState();
-              drawArenaCanvas();
-            });
-            bindImagePaste('tok-edit-avatar-file', async (ev) => {
-              const url = await readImage(ev.target.files?.[0], 256);
-              if (!url) return showToast('Imagem inválida ou muito grande.');
-              selectedTok.avatarUrl = url;
-              saveState();
-              drawArenaCanvas();
-              showToast(`Imagem de ${selectedTok.name} atualizada!`);
-            });
-            on('delete-selected-token-btn', 'click', () => {
-              state.arena.selectedTokenId=selectedTok.id;removeToken();
-            });
-          }
-
-          // Pointer dragging on canvas (somente o proprietário da mesa move tokens sincronizados)
-          const canvas = $('arena-64-canvas');
-          if (canvas && owner) {
-            let draggingToken = null;
-            canvas.addEventListener('pointerdown', (ev) => {
-              const rect = canvas.getBoundingClientRect();
-              const px = ev.clientX - rect.left;
-              const py = ev.clientY - rect.top;
-              let hit = null;
-              for (let i = state.arena.tokens.length - 1; i >= 0; i -= 1) {
-                const t = state.arena.tokens[i];
-                const tx = (t.nx ?? 0.5) * rect.width;
-                const ty = (t.ny ?? 0.5) * rect.height;
-                if (Math.hypot(px - tx, py - ty) <= 32) {
-                  hit = t;
-                  break;
-                }
-              }
-              if (hit) {
-                draggingToken = hit;
-                arenaDragging = true;
-                state.arena.selectedTokenId = hit.id;
-                canvas.setPointerCapture(ev.pointerId);
-                drawArenaCanvas();
-              }
-            });
-            canvas.addEventListener('pointermove', (ev) => {
-              if (!draggingToken) return;
-              const rect = canvas.getBoundingClientRect();
-              const nx = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
-              const ny = Math.max(0.06, Math.min(0.92, (ev.clientY - rect.top) / rect.height));
-              draggingToken.nx = Number(nx.toFixed(3));
-              draggingToken.ny = Number(ny.toFixed(3));
-              drawArenaCanvas();
-            });
-            canvas.addEventListener('pointerup', () => {
-              if (draggingToken) {
-                draggingToken = null;
-                arenaDragging = false;
-                saveState();
-                renderSessionLaunchBox();
-              }
-            });
-          }
-
-          requestAnimationFrame(drawArenaCanvas);
         }
-        document.addEventListener('keydown',e=>{if(e.key==='Delete' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && state.activeSessionMesaId && isOwnerOf(state.activeSessionMesaId)) $('remove-token')?.click();});
+        window.addEventListener('message',e=>{
+          const frame=document.querySelector('iframe[data-v21]');
+          if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
+          const mid=state.activeSessionMesaId, m=state.mesas.find(x=>x.id===mid);
+          if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
+          if(e.data?.t==='v18:save'&&typeof e.data.data==='string'){
+            try{JSON.parse(e.data.data);localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',e.data.data)}catch(err){showToast('Não foi possível salvar a Arena V21 localmente.');}
+          }
+        });
 
-
-        // Suspensão temporária da expiração automática durante o diagnóstico.
         function expiredMesa(m) { return false; }
         // Arquivamento visual, sem exclusão nem novos campos no Firestore.
         function archivedMesa(m, now = Date.now()) {

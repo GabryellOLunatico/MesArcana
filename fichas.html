@@ -73,7 +73,7 @@ img,svg{-webkit-user-drag:none}
 </head>
 <body>
 <header>
-  <div class="row"><a href="index.html" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Fichas</h1></div>
+  <div class="row"><a href="index.html" id="back-link" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Fichas</h1></div>
   <div class="row">
     <select id="sheet-select" style="min-width:220px;width:auto" aria-label="Ficha ativa"></select>
     <button id="btn-new" class="pri">+ Nova</button>
@@ -391,7 +391,9 @@ let activeId = null;
 let db = null, auth = null, user = null;
 let unsub = null;
 let cloudReady = false;
-const pending = new Map();
+const pending = new Map();   // id -> timer da gravação agendada
+const dirty = new Map();     // id -> ficha com alteração ainda não gravada
+const inflight = new Set();  // gravações em andamento
 
 const isGoogle = (u) => Boolean(u && !u.isAnonymous && u.providerData?.some(p => p.providerId === 'google.com'));
 const current = () => sheets.find(s => s.id === activeId) || null;
@@ -418,19 +420,37 @@ function scheduleSave(sheet) {
   sheet.updatedAt = Date.now();
   schedulePreview();
   if (!user) { saveGuest(); return; }
+  dirty.set(sheet.id, sheet);
   clearTimeout(pending.get(sheet.id));
-  pending.set(sheet.id, setTimeout(() => pushSheet(sheet), 700));
+  pending.set(sheet.id, setTimeout(() => { pending.delete(sheet.id); pushSheet(sheet); }, 700));
 }
 async function pushSheet(sheet) {
-  if (!db || !user) return;
-  try {
-    const payload = { json: JSON.stringify(sheet), updatedAt: sheet.updatedAt, name: String(sheet.name || '') };
-    await setDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'fichas', sheet.id), payload);
-  } catch (e) {
-    setCloud('err', 'Erro ao salvar');
-    toast('Não foi possível salvar na nuvem: ' + (e.code || e.message));
-  }
+  if (!db || !user) return false;
+  dirty.delete(sheet.id);
+  const job = (async () => {
+    try {
+      const payload = { json: JSON.stringify(sheet), updatedAt: sheet.updatedAt, name: String(sheet.name || '') };
+      await setDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'fichas', sheet.id), payload);
+      return true;
+    } catch (e) {
+      if (!dirty.has(sheet.id)) dirty.set(sheet.id, sheet);
+      setCloud('err', 'Erro ao salvar');
+      toast('Não foi possível salvar na nuvem: ' + (e.code || e.message));
+      return false;
+    }
+  })();
+  inflight.add(job);
+  try { return await job; } finally { inflight.delete(job); }
 }
+/* grava agora tudo o que ainda está pendente (usado antes de sair da página ou da conta) */
+async function flushSaves() {
+  for (const [, t] of pending) clearTimeout(t);
+  pending.clear();
+  const jobs = [...dirty.values()].map((sh) => pushSheet(sh));
+  const res = await Promise.all([...jobs, ...inflight]);
+  return res.every((r) => r !== false);
+}
+const hasUnsaved = () => !!user && (dirty.size > 0 || inflight.size > 0 || pending.size > 0);
 async function removeSheet(id) {
   if (!user || !db) return;
   try { await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'fichas', id)); }
@@ -855,7 +875,7 @@ $('btn-dup').addEventListener('click', () => {
 $('btn-del').addEventListener('click', async () => {
   const c = current(); if (!c) return;
   if (!confirm(`Excluir a ficha "${c.name}"? Isso não pode ser desfeito.`)) return;
-  clearTimeout(pending.get(c.id));
+  clearTimeout(pending.get(c.id)); pending.delete(c.id); dirty.delete(c.id);
   sheets = sheets.filter(s => s.id !== c.id);
   if (!sheets.length) sheets = [newSheet()];
   activeId = sheets[0].id;
@@ -891,9 +911,22 @@ $('btn-login').addEventListener('click', async () => {
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') toast('Falha no login: ' + (e.code || e.message)); }
 });
 $('btn-logout').addEventListener('click', async () => {
-  for (const [, t] of pending) clearTimeout(t);
-  pending.clear();
+  if (hasUnsaved()) {
+    toast('Salvando antes de sair…');
+    if (!(await flushSaves())) { toast('A última alteração não foi salva. Confira a conexão e tente sair de novo.'); return; }
+  }
   try { await signOut(auth); } catch (_) {}
+});
+/* voltar às mesas só depois de gravar a última alteração */
+$('back-link').addEventListener('click', async (e) => {
+  if (!hasUnsaved()) return;
+  e.preventDefault();
+  const a = e.currentTarget, label = a.textContent;
+  a.textContent = 'Salvando…'; a.style.pointerEvents = 'none';
+  const ok = await Promise.race([flushSaves(), new Promise((r) => setTimeout(() => r('tempo'), 8000))]);
+  if (ok === true) { location.href = a.href; return; }
+  a.textContent = label; a.style.pointerEvents = '';
+  toast(ok === 'tempo' ? 'A gravação está demorando. Confira a conexão e tente de novo.' : 'A última alteração não foi salva. Confira a conexão e tente de novo.');
 });
 
 /* ============================================================
@@ -923,7 +956,10 @@ try {
   setCloud('err', 'Sem nuvem');
   loadGuest(); renderAll();
 }
-window.addEventListener('beforeunload', () => { if (!user) saveGuest(); });
+window.addEventListener('beforeunload', (e) => {
+  if (!user) { saveGuest(); return; }
+  if (hasUnsaved()) { flushSaves(); e.preventDefault(); e.returnValue = ''; } // o navegador pergunta antes de fechar
+});
 </script>
 </body>
 </html>

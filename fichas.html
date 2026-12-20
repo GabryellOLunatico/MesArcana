@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MesArcana | Fichas</title>
+<style>
+:root{--bg:#0e0c0f;--abyss:#151217;--surface:#1c1820;--elev:#2a2230;--line:#3a3040;--gold:#c9a45c;--gold2:#e8cc86;--violet:#8a7090;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--tx:#efe9df;--tx2:#b8aeb8;--tx3:#938898}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Inter,system-ui,sans-serif}
+h1,h3{font-family:Cinzel,Georgia,serif;margin:0}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--abyss);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;color:var(--gold2)}
+main{max-width:1320px;margin:0 auto;padding:12px 16px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.layout{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1080px){.layout{grid-template-columns:minmax(0,1fr) 380px}.side{position:sticky;top:12px;align-self:start}}
+.col{display:grid;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.card h3{font-size:12px;color:var(--gold);margin:0 0 8px;letter-spacing:.06em;text-transform:uppercase}
+label.f{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gold2);margin-bottom:2px}
+label.f,.card h3,.attr b{background:linear-gradient(100deg,#f7e6ad 0%,#e2c07a 40%,#b8874a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;width:fit-content}
+.stat label.f,.attr b{margin-left:auto;margin-right:auto}
+input,select,textarea{width:100%;background:var(--abyss);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+input[type=checkbox]{width:auto;accent-color:var(--gold);margin:0}
+textarea{min-height:150px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);border-color:transparent}
+button{background:var(--elev);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.pri{background:var(--gold);color:#141106;border-color:var(--gold);font-weight:700}
+button.dng{border-color:var(--bad);color:var(--bad)}
+button.ico{display:inline-flex;align-items:center;gap:6px}
+button.ico svg{color:var(--gold2)}
+button.tab.on{border-color:var(--gold);color:var(--gold)}
+.badge{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.on-c{color:var(--ok);border-color:var(--ok)}.off-c{color:var(--warn);border-color:var(--warn)}.err-c{color:var(--bad);border-color:var(--bad)}
+.ident{display:grid;gap:10px;grid-template-columns:72px minmax(0,1fr);align-items:start}
+.idf{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+.avatar{width:72px;height:72px;border-radius:10px;border:1px dashed var(--line);background:var(--abyss) center/cover no-repeat;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-size:11px;text-align:center}
+.stats{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+.stat{background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:center}
+.stat label.f{margin:0 auto}
+.stat input{text-align:center;padding:2px 4px;font:700 16px 'JetBrains Mono',monospace;background:transparent;border-color:transparent}
+.stat input::-webkit-inner-spin-button,.stat input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stat input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.stat .v{font:700 16px 'JetBrains Mono',monospace;color:var(--gold2);padding:3px 0}
+.attrs{display:grid;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:620px){.attrs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.attr{text-align:center;background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:6px 4px}
+.attr b{display:block;font-size:10px;color:var(--tx2);letter-spacing:.06em}
+.attr .m{display:block;font:700 20px 'JetBrains Mono',monospace;color:var(--gold2);line-height:1.2}
+.attr input[type=number]{text-align:center;padding:1px 2px;font-size:12px;width:56px}
+.attr .sv{display:flex;gap:4px;justify-content:center;align-items:center;margin-top:5px;font-size:11px;color:var(--tx3);cursor:pointer}
+.attr .sv span{color:var(--tx);font-family:'JetBrains Mono',monospace}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:14px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid #2a2330;font-size:13px}
+.srow label{display:flex;gap:6px;align-items:center;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow small{color:var(--tx3);font-size:10px}
+.srow button{padding:0 8px;font:700 12px 'JetBrains Mono',monospace;color:var(--gold);min-width:40px}
+.mono{font-family:'JetBrains Mono',monospace}
+.small{font-size:11px;color:var(--tx3)}
+.rolls{max-height:90px;overflow:auto;font-size:12px;color:var(--tx2);margin-top:6px}
+.rolls div:first-child{color:var(--gold);font-weight:700}
+.dice button{padding:3px 8px}
+.preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--elev);border:1px solid var(--gold);padding:8px 16px;border-radius:8px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>MesArcana · Fichas</h1>
+  <div class="row">
+    <select id="sheet-select" style="min-width:220px;width:auto" aria-label="Ficha ativa"></select>
+    <button id="btn-new" class="pri">+ Nova</button>
+    <button id="btn-random" class="ico" title="Nova ficha com raça, classe e atributos sorteados"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 2 7.5 9.5h9zM7.5 9.5 12 17l4.5-7.5M3 7l4.5 2.5M21 7l-4.5 2.5M3 17l4.5-7.5M21 17l-4.5-7.5M12 17v5M3 17l9 0 9 0"/></svg>Aleatória</button>
+    <button id="btn-dup">Duplicar</button>
+    <button id="btn-export">Exportar JSON</button>
+    <label class="badge" style="cursor:pointer;padding:5px 10px">Importar JSON<input id="file-import" type="file" accept=".json,application/json" hidden></label>
+    <button id="btn-del" class="dng">Excluir</button>
+  </div>
+  <div class="row">
+    <span id="cloud" class="badge off-c">Conectando…</span>
+    <span id="who" class="small"></span>
+    <button id="btn-login" class="pri">Entrar com Google</button>
+    <button id="btn-logout" hidden>Sair</button>
+  </div>
+</header>
+
+<main>
+  <p id="note" class="small" style="margin:0 0 10px"></p>
+  <div id="editor" class="layout">
+    <div class="col">
+      <section class="card">
+        <div class="ident">
+          <label class="avatar" id="avatar" title="Trocar retrato">Retrato<input id="f-avatar" type="file" accept="image/*" hidden></label>
+          <div class="idf">
+          <div><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
+          <div><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
+          <div><label class="f" for="f-system">Sistema</label><select id="f-system"></select></div>
+          <div><label class="f" for="f-race">Raça</label><select id="f-race"></select></div>
+          <div><label class="f" for="f-class">Classe</label><select id="f-class"></select></div>
+          <div><label class="f" for="f-level">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
+          <div><label class="f" for="f-bg">Antecedente</label><input id="f-bg" maxlength="80"></div>
+          <div><label class="f" for="f-align">Tendência</label><input id="f-align" maxlength="60"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="stats">
+          <div class="stat"><label class="f" for="f-ac">CA</label><input id="f-ac" type="number" min="1" max="40"></div>
+          <div class="stat"><label class="f" for="f-hp">PV atual</label><input id="f-hp" type="number"></div>
+          <div class="stat"><label class="f" for="f-hpmax">PV máx.</label><input id="f-hpmax" type="number" min="1"></div>
+          <div class="stat"><label class="f" for="f-hptemp">PV temp.</label><input id="f-hptemp" type="number" min="0"></div>
+          <div class="stat"><label class="f">Iniciativa</label><div id="v-init" class="v"></div></div>
+          <div class="stat"><label class="f">Proficiência</label><div id="v-prof" class="v"></div></div>
+          <div class="stat"><label class="f">Dado de vida</label><div id="v-hd" class="v"></div></div>
+          <div class="stat"><label class="f">Perc. passiva</label><div id="v-pp" class="v"></div></div>
+          <div class="stat" style="grid-column:span 2"><label class="f" for="f-speed">Deslocamento</label><input id="f-speed" maxlength="40" style="font-size:13px"></div>
+        </div>
+        <div class="row" style="margin-top:8px;justify-content:space-between">
+          <span class="small">Atributo e proficiência mudam os totais na hora. PV e CA só mudam se você pedir.</span>
+          <button id="btn-recalc">Recalcular PV e CA pela classe</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Atributos e salvaguardas</h3>
+        <div id="abilities" class="attrs"></div>
+      </section>
+
+      <section class="card">
+        <h3>Perícias</h3>
+        <div id="skills" class="skills"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="margin-bottom:8px">
+          <button class="tab on" data-tt="attacks">Ataques</button>
+          <button class="tab" data-tt="features">Características</button>
+          <button class="tab" data-tt="traits">Traços</button>
+          <button class="tab" data-tt="inventory">Inventário</button>
+        </div>
+        <textarea id="f-text" aria-label="Texto da aba selecionada"></textarea>
+        <div id="coins-row" hidden style="margin-top:6px"><label class="f" for="f-coins">Moedas</label><input id="f-coins" maxlength="200"></div>
+      </section>
+    </div>
+
+    <aside class="col side">
+      <section class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <div class="row">
+            <button class="tab on" data-pv="card">Cartão</button>
+            <button class="tab" data-pv="sheet">Ficha</button>
+            <button class="tab" data-pv="inventory">Inventário</button>
+          </div>
+          <button id="btn-jpeg" title="Baixar a prévia em JPEG">Baixar JPEG</button>
+        </div>
+        <img id="preview" class="preview" alt="Prévia da ficha em JPEG">
+      </section>
+      <section class="card">
+        <h3>Rolador</h3>
+        <div class="row dice">
+          <button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button>
+          <button data-d="12">d12</button><button data-d="20" class="pri">d20</button><button data-d="100">d100</button>
+          <input id="r-bonus" type="number" value="0" style="width:64px" aria-label="Bônus">
+        </div>
+        <div id="rolls" class="rolls"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+/* ============================================================
+   CONFIGURAÇÃO (mesmo projeto e mesmo appId do index.html)
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCIyfdwVe-xkfiDmhTjAjp8cEPEukEt3lg',
+  authDomain: 'mesarcana.firebaseapp.com',
+  projectId: 'mesarcana',
+  storageBucket: 'mesarcana.firebasestorage.app',
+  messagingSenderId: '374152376059',
+  appId: '1:374152376059:web:e266c0f997d650516a0a5e'
+};
+const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+const DEFAULT_SYSTEM = 'dnd5e-2014';
+const GUEST_KEY = 'mesarcana_fichas_guest';
+
+/* ============================================================
+   SISTEMAS: cada sistema define atributos, perícias, listas e
+   fórmulas. Outro sistema = nova entrada em SYSTEMS, mesmo formato.
+   ============================================================ */
+const SYSTEMS = {};
+SYSTEMS['dnd5e-2014'] = {
+  id: 'dnd5e-2014',
+  label: 'D&D 5e (2014)',
+  levelMin: 1, levelMax: 20,
+  abilities: [
+    { key: 'str', label: 'FOR', full: 'Força' },
+    { key: 'dex', label: 'DES', full: 'Destreza' },
+    { key: 'con', label: 'CON', full: 'Constituição' },
+    { key: 'int', label: 'INT', full: 'Inteligência' },
+    { key: 'wis', label: 'SAB', full: 'Sabedoria' },
+    { key: 'cha', label: 'CAR', full: 'Carisma' }
+  ],
+  abilityMin: 1, abilityMax: 30,
+  skills: [
+    { key: 'acrobatics', label: 'Acrobacia', ability: 'dex' },
+    { key: 'animal_handling', label: 'Adestramento', ability: 'wis' },
+    { key: 'arcana', label: 'Arcanismo', ability: 'int' },
+    { key: 'athletics', label: 'Atletismo', ability: 'str' },
+    { key: 'performance', label: 'Atuação', ability: 'cha' },
+    { key: 'deception', label: 'Enganação', ability: 'cha' },
+    { key: 'stealth', label: 'Furtividade', ability: 'dex' },
+    { key: 'history', label: 'História', ability: 'int' },
+    { key: 'intimidation', label: 'Intimidação', ability: 'cha' },
+    { key: 'insight', label: 'Intuição', ability: 'wis' },
+    { key: 'investigation', label: 'Investigação', ability: 'int' },
+    { key: 'medicine', label: 'Medicina', ability: 'wis' },
+    { key: 'nature', label: 'Natureza', ability: 'int' },
+    { key: 'perception', label: 'Percepção', ability: 'wis' },
+    { key: 'persuasion', label: 'Persuasão', ability: 'cha' },
+    { key: 'sleight_of_hand', label: 'Prestidigitação', ability: 'dex' },
+    { key: 'religion', label: 'Religião', ability: 'int' },
+    { key: 'survival', label: 'Sobrevivência', ability: 'wis' }
+  ],
+  classes: [
+    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16 },
+    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13 },
+    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11 },
+    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15 },
+    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16 },
+    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13 },
+    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13 },
+    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12 },
+    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13 },
+    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11 },
+    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
+    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 }
+  ],
+  races: [
+    { name: 'Humano', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
+    { name: 'Elfo', speed: '9m (30 pés)', bonuses: { dex: 2 } },
+    { name: 'Anão', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
+    { name: 'Halfling', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
+    { name: 'Draconato', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
+    { name: 'Gnomo', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
+    { name: 'Meio-Elfo', speed: '9m (30 pés)', bonuses: { cha: 2, dex: 1, con: 1 } },
+    { name: 'Meio-Orc', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
+    { name: 'Tiefling', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } }
+  ],
+  baseAbilities: { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 },
+  defaultSkillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
+
+  /* --- ficha aleatória: raça e classe sorteadas, nível 1,
+         atributos 4d6 tirando o menor, na ordem, + bônus da raça --- */
+  randomize(sheet) {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const d6 = () => 1 + Math.floor(Math.random() * 6);
+    const race = pick(this.races), cls = pick(this.classes);
+    const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
+    sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
+    this.abilities.forEach(a => {
+      const dice = [d6(), d6(), d6(), d6()].sort((x, y) => y - x);
+      const bonus = race.bonuses?.[a.key] || 0;
+      const total = Math.min(this.abilityMax, dice[0] + dice[1] + dice[2] + bonus);
+      sheet.abilities[a.key] = total;
+      log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
+    });
+    sheet.saveProfs = [...cls.saves];
+    sheet.ac = this.startAc(sheet);
+    sheet.hpMax = sheet.hpCurr = Math.max(1, this.startHp(sheet));
+    sheet.hpTemp = 0;
+    return log;
+  },
+
+  /* --- fórmulas (idênticas às do index.html) --- */
+  mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
+  profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
+  initiative(sheet) { return this.mod(sheet.abilities.dex); },
+  hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
+  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con); },
+  levelHp(sheet) {
+    const d = this.hitDieOf(sheet), con = this.mod(sheet.abilities.con);
+    return Math.max(1, d + con + (sheet.level - 1) * Math.max(1, Math.floor(d / 2) + 1 + con));
+  },
+  startAc(sheet) {
+    const cls = this.classes.find(c => c.name === sheet.className) || this.classes[1];
+    return Math.max(10 + this.mod(sheet.abilities.dex), cls.baseAc);
+  },
+  saveTotal(sheet, key) {
+    return this.mod(sheet.abilities[key]) + ((sheet.saveProfs || []).includes(key) ? this.profBonus(sheet.level) : 0);
+  },
+  skillTotal(sheet, sk) {
+    return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) : 0);
+  },
+  passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
+};
+
+const sys = (sheet) => SYSTEMS[sheet?.system] || SYSTEMS[DEFAULT_SYSTEM];
+const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
+
+/* ============================================================
+   FICHA: criação e saneamento (mesmos campos do index.html,
+   mais o campo "system"; ficha sem ele = D&D 5e 2014)
+   ============================================================ */
+function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Guerreiro', systemId = DEFAULT_SYSTEM) {
+  const S = SYSTEMS[systemId];
+  const cls = S.classes.find(c => c.name === className) || S.classes[0];
+  const race = S.races.find(r => r.name === raceName) || S.races[0];
+  const s = {
+    id: `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    system: systemId,
+    name, race: race.name, className: cls.name, level: 1,
+    background: '', alignment: '', playerName: '', avatarDataUrl: '',
+    abilities: { ...S.baseAbilities }, ac: 10, speed: race.speed,
+    hpMax: 1, hpCurr: 1, hpTemp: 0,
+    saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
+    attacks: '', features: '', traits: '', inventory: '', coins: ''
+  };
+  s.ac = S.startAc(s);
+  s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
+  return s;
+}
+
+function sanitize(raw, fallbackId) {
+  if (!raw || typeof raw !== 'object') return null;
+  const systemId = SYSTEMS[raw.system] ? raw.system : DEFAULT_SYSTEM;
+  const S = SYSTEMS[systemId];
+  const base = newSheet('Novo Personagem', 'Humano', 'Guerreiro', systemId);
+  const ab = {};
+  S.abilities.forEach(({ key }) => {
+    const n = Number(raw.abilities?.[key]);
+    ab[key] = Number.isFinite(n) ? Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))) : base.abilities[key];
+  });
+  return {
+    ...base,
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
+    system: systemId,
+    name: String(raw.name ?? base.name).slice(0, 80),
+    race: String(raw.race ?? base.race).slice(0, 50),
+    className: String(raw.className ?? base.className).slice(0, 50),
+    level: Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1)),
+    background: String(raw.background ?? '').slice(0, 80),
+    alignment: String(raw.alignment ?? '').slice(0, 60),
+    playerName: String(raw.playerName ?? '').slice(0, 80),
+    avatarDataUrl: typeof raw.avatarDataUrl === 'string' && raw.avatarDataUrl.startsWith('data:image/') ? raw.avatarDataUrl : '',
+    abilities: ab,
+    ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
+    speed: String(raw.speed ?? base.speed).slice(0, 40),
+    hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
+    hpCurr: Number.isFinite(Number(raw.hpCurr)) ? Number(raw.hpCurr) : base.hpCurr,
+    hpTemp: Math.max(0, Number(raw.hpTemp) || 0),
+    saveProfs: Array.isArray(raw.saveProfs) ? raw.saveProfs.filter(k => S.abilities.some(a => a.key === k)) : base.saveProfs,
+    skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter(k => S.skills.some(s => s.key === k)) : base.skillProfs,
+    attacks: String(raw.attacks ?? '').slice(0, 1000),
+    features: String(raw.features ?? '').slice(0, 2000),
+    traits: String(raw.traits ?? '').slice(0, 500),
+    inventory: String(raw.inventory ?? '').slice(0, 3000),
+    coins: String(raw.coins ?? '').slice(0, 200),
+    updatedAt: Number(raw.updatedAt) || 0
+  };
+}
+
+/* ============================================================
+   ESTADO, ARMAZENAMENTO E NUVEM
+   Nuvem: artifacts/{APP_ID}/users/{uid}/fichas/{id}
+   campos { json, updatedAt, name } (igual ao index.html)
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+let sheets = [];
+let activeId = null;
+let db = null, auth = null, user = null;
+let unsub = null;
+let cloudReady = false;
+const pending = new Map();
+
+const isGoogle = (u) => Boolean(u && !u.isAnonymous && u.providerData?.some(p => p.providerId === 'google.com'));
+const current = () => sheets.find(s => s.id === activeId) || null;
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = 'none'), 3200);
+}
+function setCloud(kind, text) { const el = $('cloud'); el.className = 'badge ' + kind + '-c'; el.textContent = text; }
+
+function saveGuest() { try { sessionStorage.setItem(GUEST_KEY, JSON.stringify({ sheets, activeId })); } catch (_) {} }
+function loadGuest() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(GUEST_KEY) || 'null');
+    if (p && Array.isArray(p.sheets)) {
+      sheets = p.sheets.map((s, i) => sanitize(s, `sheet-g-${i}-${Date.now()}`)).filter(Boolean);
+      activeId = sheets.some(s => s.id === p.activeId) ? p.activeId : sheets[0]?.id || null;
+    }
+  } catch (_) {}
+  if (!sheets.length) { sheets = [newSheet()]; activeId = sheets[0].id; }
+}
+
+function scheduleSave(sheet) {
+  sheet.updatedAt = Date.now();
+  schedulePreview();
+  if (!user) { saveGuest(); return; }
+  clearTimeout(pending.get(sheet.id));
+  pending.set(sheet.id, setTimeout(() => pushSheet(sheet), 700));
+}
+async function pushSheet(sheet) {
+  if (!db || !user) return;
+  try {
+    const payload = { json: JSON.stringify(sheet), updatedAt: sheet.updatedAt, name: String(sheet.name || '') };
+    await setDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'fichas', sheet.id), payload);
+  } catch (e) {
+    setCloud('err', 'Erro ao salvar');
+    toast('Não foi possível salvar na nuvem: ' + (e.code || e.message));
+  }
+}
+async function removeSheet(id) {
+  if (!user || !db) return;
+  try { await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'fichas', id)); }
+  catch (e) { toast('Falha ao excluir na nuvem: ' + (e.code || e.message)); }
+}
+
+function startCloudListener() {
+  stopCloudListener();
+  const mine = user.uid;
+  cloudReady = false;
+  unsub = onSnapshot(collection(db, 'artifacts', APP_ID, 'users', mine, 'fichas'), (snap) => {
+    if (!user || user.uid !== mine) return;
+    const incoming = new Map();
+    snap.forEach(d => {
+      try {
+        const it = sanitize(JSON.parse(d.data().json), d.id);
+        if (it && it.id === d.id) { it.updatedAt = d.data().updatedAt || 0; incoming.set(d.id, it); }
+      } catch (_) {}
+    });
+    if (!cloudReady) {
+      cloudReady = true;
+      if (incoming.size) {
+        sheets = [...incoming.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        if (!sheets.some(s => s.id === activeId)) activeId = sheets[0].id;
+      } else {
+        sheets.forEach(s => scheduleSave(s));
+      }
+    } else {
+      snap.docChanges().forEach(ch => {
+        const id = ch.doc.id;
+        if (ch.type === 'removed') {
+          sheets = sheets.filter(s => s.id !== id);
+          if (activeId === id) activeId = sheets[0]?.id || null;
+          return;
+        }
+        const it = incoming.get(id); if (!it) return;
+        const i = sheets.findIndex(s => s.id === id);
+        if (i < 0) sheets.push(it);
+        else if ((sheets[i].updatedAt || 0) < it.updatedAt) sheets[i] = it;
+      });
+      if (!sheets.length) { const n = newSheet(); sheets = [n]; activeId = n.id; }
+    }
+    renderAll(true);
+    setCloud('on', 'Google Online');
+  }, (e) => { setCloud('err', 'Erro'); toast('Erro na nuvem: ' + (e.code || e.message)); });
+}
+function stopCloudListener() { if (unsub) { unsub(); unsub = null; } }
+
+/* ============================================================
+   INTERFACE
+   A estrutura (atributos, perícias) é montada uma vez por sistema;
+   depois só os valores são atualizados, para não perder o foco.
+   ============================================================ */
+let builtFor = null;
+let textTab = 'attacks';
+const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000 };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function fillSelect(el, items, value) {
+  el.innerHTML = items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  el.value = value;
+}
+const focused = (el) => document.activeElement === el;
+const setVal = (el, v) => { if (!focused(el)) el.value = v; };
+
+function buildStructure(S) {
+  $('abilities').innerHTML = S.abilities.map(a => `
+    <div class="attr"><b>${a.label}</b><span class="m" data-mod="${a.key}"></span>
+      <input type="number" class="mono" min="${S.abilityMin}" max="${S.abilityMax}" data-ab="${a.key}" aria-label="${a.full}">
+      <label class="sv" title="Proficiência em salvaguarda de ${a.full}"><input type="checkbox" data-save="${a.key}">salv. <span data-savev="${a.key}"></span></label>
+    </div>`).join('');
+  $('skills').innerHTML = S.skills.map(k => {
+    const ab = S.abilities.find(a => a.key === k.ability)?.label || '';
+    return `<div class="srow"><label><input type="checkbox" data-skill="${k.key}">${k.label} <small>${ab}</small></label>
+      <button data-roll="${k.key}" title="Rolar ${k.label}"></button></div>`;
+  }).join('');
+  builtFor = S.id;
+}
+
+function renderCalc(sheet) {
+  const S = sys(sheet);
+  if (builtFor !== S.id) buildStructure(S);
+  $('v-prof').textContent = '+' + S.profBonus(sheet.level);
+  $('v-init').textContent = fmt(S.initiative(sheet));
+  $('v-hd').textContent = sheet.level + 'd' + S.hitDieOf(sheet);
+  $('v-pp').textContent = S.passivePerception(sheet);
+  S.abilities.forEach(a => {
+    document.querySelector(`[data-mod="${a.key}"]`).textContent = fmt(S.mod(sheet.abilities[a.key]));
+    setVal(document.querySelector(`[data-ab="${a.key}"]`), sheet.abilities[a.key]);
+    document.querySelector(`[data-save="${a.key}"]`).checked = (sheet.saveProfs || []).includes(a.key);
+    document.querySelector(`[data-savev="${a.key}"]`).textContent = fmt(S.saveTotal(sheet, a.key));
+  });
+  S.skills.forEach(k => {
+    document.querySelector(`[data-skill="${k.key}"]`).checked = (sheet.skillProfs || []).includes(k.key);
+    document.querySelector(`[data-roll="${k.key}"]`).textContent = fmt(S.skillTotal(sheet, k));
+  });
+}
+
+function renderAvatar(sheet) {
+  const a = $('avatar');
+  a.style.backgroundImage = sheet.avatarDataUrl ? `url("${sheet.avatarDataUrl}")` : '';
+  a.firstChild.textContent = sheet.avatarDataUrl ? '' : 'Retrato';
+}
+
+function renderText(sheet) {
+  const t = $('f-text');
+  t.maxLength = TEXT_MAX[textTab];
+  setVal(t, sheet[textTab] || '');
+  t.placeholder = { attacks: 'Ex.: Espada longa +5, 1d8+3 cortante', features: 'Habilidades de classe, talentos…', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha' }[textTab];
+  $('coins-row').hidden = textTab !== 'inventory';
+  document.querySelectorAll('[data-tt]').forEach(b => b.classList.toggle('on', b.dataset.tt === textTab));
+}
+
+function renderFields(sheet) {
+  const S = sys(sheet);
+  fillSelect($('f-system'), Object.values(SYSTEMS).map(x => [x.id, x.label]), sheet.system);
+  fillSelect($('f-race'), S.races.map(r => [r.name, r.name]), sheet.race);
+  fillSelect($('f-class'), S.classes.map(c => [c.name, c.name]), sheet.className);
+  const map = { 'f-name': 'name', 'f-player': 'playerName', 'f-bg': 'background', 'f-align': 'alignment', 'f-speed': 'speed',
+    'f-level': 'level', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
+  for (const [id, key] of Object.entries(map)) setVal($(id), sheet[key] ?? '');
+  $('f-level').min = S.levelMin; $('f-level').max = S.levelMax;
+  renderAvatar(sheet);
+  renderText(sheet);
+}
+
+function renderSwitcher() {
+  $('sheet-select').innerHTML = sheets.map(s =>
+    `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (Nv ${s.level} ${esc(s.className)})</option>`).join('');
+}
+
+function renderAll() {
+  const sheet = current();
+  renderSwitcher();
+  $('editor').style.display = sheet ? '' : 'none';
+  $('note').textContent = user
+    ? 'Salvando na sua conta Google. As fichas são as mesmas do hub principal.'
+    : 'Modo visitante: as fichas ficam só nesta aba. Entre com o Google para salvar na nuvem.';
+  if (!sheet) return;
+  renderFields(sheet);
+  renderCalc(sheet);
+  schedulePreview();
+}
+
+function edit(fn) {
+  const sheet = current(); if (!sheet) return;
+  fn(sheet);
+  scheduleSave(sheet);
+  renderSwitcher();
+  renderCalc(sheet);
+}
+
+/* ============================================================
+   PRÉVIAS EM JPEG (cartão, ficha, inventário)
+   ============================================================ */
+let previewKind = 'card';
+let previewTimer = null;
+const avatarCache = new Map();
+
+function loadImage(src) {
+  if (!src) return Promise.resolve(null);
+  if (avatarCache.has(src)) return avatarCache.get(src);
+  const p = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  avatarCache.set(src, p);
+  return p;
+}
+
+async function drawPreview(sheet, kind) {
+  const S = sys(sheet);
+  const W = 820, PAD = 32;
+  const c = document.createElement('canvas');
+  c.width = W;
+  let ctx = c.getContext('2d');
+  const font = (size, w = '') => `${w} ${size}px Georgia, serif`.trim();
+  const sans = (size, w = '') => `${w} ${size}px Arial, sans-serif`.trim();
+
+  const wrap = (txt, width, f) => {
+    ctx.font = f; const out = [];
+    for (const par of String(txt || '').split('\n')) {
+      let line = '';
+      for (const word of par.split(' ')) {
+        const t = line ? line + ' ' + word : word;
+        if (ctx.measureText(t).width > width && line) { out.push(line); line = word; } else line = t;
+      }
+      out.push(line);
+    }
+    return out;
+  };
+  const text = (v, x, y, color = '#efe9df', f = sans(18), align = 'left', max) => {
+    ctx.fillStyle = color; ctx.font = f; ctx.textAlign = align; ctx.fillText(String(v), x, y, max); ctx.textAlign = 'left';
+  };
+  const begin = (h, title) => {
+    c.height = h; ctx = c.getContext('2d');
+    ctx.fillStyle = '#151217'; ctx.fillRect(0, 0, W, h);
+    ctx.strokeStyle = '#c9a45c'; ctx.lineWidth = 3; ctx.strokeRect(12, 12, W - 24, h - 24);
+    ctx.strokeStyle = '#4a3c2a'; ctx.lineWidth = 1; ctx.strokeRect(20, 20, W - 40, h - 40);
+    text(title, PAD, 54, '#c9a45c', font(14, 'bold'));
+  };
+  const box = (x, y, w, h, label, value) => {
+    ctx.fillStyle = '#1c1820'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#3a3040'; ctx.strokeRect(x, y, w, h);
+    text(label, x + w / 2, y + 20, '#938898', sans(12, 'bold'), 'center');
+    text(value, x + w / 2, y + h - 14, '#c9a45c', sans(26, 'bold'), 'center');
+  };
+  const heading = (t, y) => { text(t, PAD, y, '#c9a45c', font(20, 'bold')); ctx.fillStyle = '#4a3c2a'; ctx.fillRect(PAD, y + 8, W - PAD * 2, 1); };
+  const sub = `${sheet.race} · ${sheet.className} · Nível ${sheet.level}`;
+
+  if (kind === 'card') {
+    begin(470, 'MESARCANA · CARTÃO DE PERSONAGEM');
+    const img = await loadImage(sheet.avatarDataUrl);
+    const ax = PAD, ay = 76, as = 170;
+    ctx.fillStyle = '#1c1820'; ctx.fillRect(ax, ay, as, as);
+    if (img) {
+      const s = Math.max(as / img.width, as / img.height), w = img.width * s, h = img.height * s;
+      ctx.save(); ctx.beginPath(); ctx.rect(ax, ay, as, as); ctx.clip();
+      ctx.drawImage(img, ax + (as - w) / 2, ay + (as - h) / 2, w, h); ctx.restore();
+    } else text((sheet.name || '?').trim().charAt(0).toUpperCase(), ax + as / 2, ay + as / 2 + 30, '#654f66', font(90, 'bold'), 'center');
+    ctx.strokeStyle = '#c9a45c'; ctx.strokeRect(ax, ay, as, as);
+    const tx = ax + as + 24, tw = W - tx - PAD;
+    text(sheet.name || 'Personagem', tx, 118, '#efe9df', font(36, 'bold'), 'left', tw);
+    text(sub, tx, 150, '#b8aeb8', sans(18), 'left', tw);
+    if (sheet.playerName) text('Jogador: ' + sheet.playerName, tx, 176, '#938898', sans(15), 'left', tw);
+    const bw = (tw - 30) / 4;
+    [['CA', sheet.ac], ['PV', `${sheet.hpCurr}/${sheet.hpMax}`], ['INICIATIVA', fmt(S.initiative(sheet))], ['PROF.', '+' + S.profBonus(sheet.level)]]
+      .forEach(([l, v], i) => box(tx + i * (bw + 10), 192, bw, 58, l, v));
+    const aw = (W - PAD * 2 - 50) / 6;
+    S.abilities.forEach((a, i) => {
+      const x = PAD + i * (aw + 10), y = 280;
+      ctx.fillStyle = '#1c1820'; ctx.fillRect(x, y, aw, 104); ctx.strokeStyle = '#3a3040'; ctx.strokeRect(x, y, aw, 104);
+      text(a.label, x + aw / 2, y + 24, '#b8aeb8', sans(14, 'bold'), 'center');
+      text(fmt(S.mod(sheet.abilities[a.key])), x + aw / 2, y + 64, '#c9a45c', sans(32, 'bold'), 'center');
+      text(sheet.abilities[a.key], x + aw / 2, y + 90, '#938898', sans(15), 'center');
+    });
+    text(`Deslocamento ${sheet.speed}  ·  Percepção passiva ${S.passivePerception(sheet)}  ·  Dado de vida ${sheet.level}d${S.hitDieOf(sheet)}`,
+      W / 2, 420, '#b8aeb8', sans(15), 'center', W - PAD * 2);
+  } else if (kind === 'sheet') {
+    const half = Math.ceil(S.skills.length / 2);
+    const featLines = wrap(sheet.features || '—', W - PAD * 2, sans(16)).slice(0, 14);
+    const attLines = wrap(sheet.attacks || '—', W - PAD * 2, sans(16)).slice(0, 10);
+    const h = 300 + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40;
+    begin(h, 'MESARCANA · FICHA');
+    text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
+    text(sub + (sheet.background ? ' · ' + sheet.background : '') + (sheet.alignment ? ' · ' + sheet.alignment : ''), PAD, 120, '#b8aeb8', sans(16), 'left', W - PAD * 2);
+    const aw = (W - PAD * 2 - 50) / 6;
+    S.abilities.forEach((a, i) => {
+      const x = PAD + i * (aw + 10), y = 140, prof = (sheet.saveProfs || []).includes(a.key);
+      ctx.fillStyle = '#1c1820'; ctx.fillRect(x, y, aw, 116); ctx.strokeStyle = prof ? '#c9a45c' : '#3a3040'; ctx.strokeRect(x, y, aw, 116);
+      text(a.label, x + aw / 2, y + 22, '#b8aeb8', sans(13, 'bold'), 'center');
+      text(fmt(S.mod(sheet.abilities[a.key])), x + aw / 2, y + 58, '#c9a45c', sans(28, 'bold'), 'center');
+      text(sheet.abilities[a.key], x + aw / 2, y + 80, '#938898', sans(14), 'center');
+      text((prof ? '● ' : '○ ') + 'salv. ' + fmt(S.saveTotal(sheet, a.key)), x + aw / 2, y + 104, prof ? '#efe9df' : '#938898', sans(13), 'center');
+    });
+    heading(`Perícias  (proficiência +${S.profBonus(sheet.level)})`, 292);
+    S.skills.forEach((k, i) => {
+      const col = i < half ? 0 : 1, row = i % half, x = PAD + col * (W - PAD * 2) / 2, y = 324 + row * 26;
+      const prof = (sheet.skillProfs || []).includes(k.key);
+      text((prof ? '● ' : '○ ') + k.label, x, y, prof ? '#efe9df' : '#b8aeb8', sans(16));
+      text(fmt(S.skillTotal(sheet, k)), x + (W - PAD * 2) / 2 - 30, y, '#c9a45c', sans(16, 'bold'), 'right');
+    });
+    let y = 324 + half * 26 + 34;
+    heading('Ataques', y); y += 34;
+    attLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+    y += 24; heading('Características', y); y += 34;
+    featLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+  } else {
+    const inv = wrap(sheet.inventory || '—', W - PAD * 2, sans(17)).slice(0, 40);
+    const tr = wrap(sheet.traits || '—', W - PAD * 2, sans(16)).slice(0, 10);
+    const h = 170 + inv.length * 24 + 60 + 70 + tr.length * 22 + 40;
+    begin(h, 'MESARCANA · INVENTÁRIO');
+    text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
+    text(sub, PAD, 120, '#b8aeb8', sans(16));
+    let y = 160;
+    heading('Itens', y); y += 34;
+    inv.forEach(l => { text(l, PAD, y, '#efe9df', sans(17)); y += 24; });
+    y += 20; heading('Moedas', y); y += 34;
+    text(sheet.coins || '—', PAD, y, '#c9a45c', sans(18, 'bold'), 'left', W - PAD * 2); y += 46;
+    heading('Traços', y); y += 34;
+    tr.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+  }
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const sheet = current(); if (!sheet) return;
+    try { $('preview').src = await drawPreview(sheet, previewKind); } catch (_) {}
+  }, 350);
+}
+
+/* ---------- eventos ---------- */
+const bind = (id, key, num) => $(id).addEventListener('input', (e) => edit(s => { s[key] = num ? Number(e.target.value) || 0 : e.target.value; }));
+bind('f-name', 'name'); bind('f-player', 'playerName'); bind('f-bg', 'background'); bind('f-align', 'alignment'); bind('f-speed', 'speed');
+bind('f-ac', 'ac', true); bind('f-hpmax', 'hpMax', true); bind('f-hp', 'hpCurr', true); bind('f-hptemp', 'hpTemp', true);
+bind('f-coins', 'coins');
+$('f-text').addEventListener('input', (e) => edit(s => { s[textTab] = e.target.value.slice(0, TEXT_MAX[textTab]); }));
+document.querySelectorAll('[data-tt]').forEach(b => b.addEventListener('click', () => {
+  textTab = b.dataset.tt; const s = current(); if (s) { $('f-text').value = s[textTab] || ''; renderText(s); }
+}));
+document.querySelectorAll('[data-pv]').forEach(b => b.addEventListener('click', () => {
+  previewKind = b.dataset.pv;
+  document.querySelectorAll('[data-pv]').forEach(x => x.classList.toggle('on', x === b));
+  schedulePreview();
+}));
+$('btn-jpeg').addEventListener('click', async () => {
+  const s = current(); if (!s) return;
+  const a = document.createElement('a');
+  a.href = await drawPreview(s, previewKind);
+  a.download = `${(s.name || 'ficha').replace(/[^\w\-]+/g, '_')}_${previewKind}.jpg`;
+  a.click();
+});
+$('f-level').addEventListener('input', (e) => edit(s => { const S = sys(s); s.level = Math.max(S.levelMin, Math.min(S.levelMax, Number(e.target.value) || 1)); }));
+$('f-race').addEventListener('change', (e) => edit(s => {
+  s.race = e.target.value; const r = sys(s).races.find(x => x.name === s.race);
+  if (r) { s.speed = r.speed; $('f-speed').value = r.speed; }
+}));
+$('f-class').addEventListener('change', (e) => edit(s => {
+  s.className = e.target.value; const c = sys(s).classes.find(x => x.name === s.className);
+  if (c) s.saveProfs = [...c.saves];
+}));
+$('f-system').addEventListener('change', (e) => {
+  const sheet = current(); if (!sheet || !SYSTEMS[e.target.value]) return;
+  if (!confirm('Trocar o sistema reinicia raça, classe e atributos desta ficha. Continuar?')) { e.target.value = sheet.system; return; }
+  const fresh = newSheet(sheet.name, '', '', e.target.value);
+  Object.assign(sheet, { ...fresh, id: sheet.id, name: sheet.name, playerName: sheet.playerName, avatarDataUrl: sheet.avatarDataUrl });
+  scheduleSave(sheet); renderAll();
+});
+$('abilities').addEventListener('input', (e) => {
+  const k = e.target.dataset.ab; if (!k) return;
+  edit(s => { const S = sys(s); const n = Number(e.target.value); if (Number.isFinite(n) && e.target.value !== '') s.abilities[k] = Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))); });
+});
+$('abilities').addEventListener('change', (e) => {
+  const k = e.target.dataset.save; if (!k) return;
+  edit(s => { const set = new Set(s.saveProfs || []); e.target.checked ? set.add(k) : set.delete(k); s.saveProfs = [...set]; });
+});
+$('skills').addEventListener('change', (e) => {
+  const k = e.target.dataset.skill; if (!k) return;
+  edit(s => { const set = new Set(s.skillProfs || []); e.target.checked ? set.add(k) : set.delete(k); s.skillProfs = [...set]; });
+});
+$('btn-recalc').addEventListener('click', () => {
+  edit(s => { const S = sys(s); s.ac = S.startAc(s); s.hpMax = S.levelHp(s); s.hpCurr = s.hpMax; });
+  renderAll(); toast('PV e CA recalculados pela classe e pelo nível.');
+});
+$('f-avatar').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = await loadImage(url); URL.revokeObjectURL(url); avatarCache.delete(url);
+  if (!img) return toast('Imagem inválida.');
+  const c = document.createElement('canvas'), side = 256, s = Math.max(side / img.width, side / img.height);
+  c.width = c.height = side;
+  c.getContext('2d').drawImage(img, (side - img.width * s) / 2, (side - img.height * s) / 2, img.width * s, img.height * s);
+  edit(sh => { sh.avatarDataUrl = c.toDataURL('image/jpeg', 0.82); });
+  renderAvatar(current());
+});
+
+/* rolador */
+function logRoll(t) {
+  const d = document.createElement('div'); d.textContent = t; $('rolls').prepend(d);
+  while ($('rolls').children.length > 20) $('rolls').lastChild.remove();
+}
+document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+  const sides = Number(b.dataset.d), bonus = Number($('r-bonus').value) || 0;
+  const r = 1 + Math.floor(Math.random() * sides);
+  logRoll(`d${sides}: ${r}${bonus ? ` ${fmt(bonus)} = ${r + bonus}` : ''}`);
+}));
+$('skills').addEventListener('click', (e) => {
+  const k = e.target.closest('[data-roll]')?.dataset.roll; if (!k) return;
+  const sheet = current(), S = sys(sheet), sk = S.skills.find(x => x.key === k);
+  const r = 1 + Math.floor(Math.random() * 20), t = S.skillTotal(sheet, sk);
+  logRoll(`${sk.label}: d20 ${r} ${fmt(t)} = ${r + t}`);
+});
+
+/* seleção e gerenciamento */
+$('sheet-select').addEventListener('change', (e) => { activeId = e.target.value; if (!user) saveGuest(); renderAll(); });
+$('btn-new').addEventListener('click', () => { const s = newSheet(); sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll(); });
+$('btn-random').addEventListener('click', () => {
+  const s = newSheet('Aventureiro Sorteado');
+  const log = sys(s).randomize(s);
+  sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll();
+  log.slice().reverse().forEach(logRoll);
+  toast(`${s.race} ${s.className} sorteado. As rolagens estão no rolador.`);
+});
+$('btn-dup').addEventListener('click', () => {
+  const c = current(); if (!c) return;
+  const s = sanitize(JSON.parse(JSON.stringify(c)), 'x');
+  s.id = `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`; s.name = (c.name + ' (cópia)').slice(0, 80);
+  sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll();
+});
+$('btn-del').addEventListener('click', async () => {
+  const c = current(); if (!c) return;
+  if (!confirm(`Excluir a ficha "${c.name}"? Isso não pode ser desfeito.`)) return;
+  clearTimeout(pending.get(c.id));
+  sheets = sheets.filter(s => s.id !== c.id);
+  if (!sheets.length) sheets = [newSheet()];
+  activeId = sheets[0].id;
+  if (user) await removeSheet(c.id); else saveGuest();
+  renderAll();
+});
+$('btn-export').addEventListener('click', () => {
+  const c = current(); if (!c) return;
+  const blob = new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (c.name || 'ficha').replace(/[^\w\-]+/g, '_') + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('file-import').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const raw = JSON.parse(await f.text());
+    const list = Array.isArray(raw) ? raw : raw.sheets || [raw];
+    let n = 0;
+    list.forEach((r, i) => {
+      const s = sanitize(r, `sheet-imp-${i}-${Date.now()}`); if (!s) return;
+      if (sheets.some(x => x.id === s.id)) s.id = `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      sheets.unshift(s); activeId = s.id; scheduleSave(s); n++;
+    });
+    renderAll(); toast(n + ' ficha(s) importada(s).');
+  } catch (_) { toast('Arquivo inválido.'); }
+});
+
+/* login */
+$('btn-login').addEventListener('click', async () => {
+  if (!auth) return;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') toast('Falha no login: ' + (e.code || e.message)); }
+});
+$('btn-logout').addEventListener('click', async () => {
+  for (const [, t] of pending) clearTimeout(t);
+  pending.clear();
+  try { await signOut(auth); } catch (_) {}
+});
+
+/* ============================================================
+   INICIALIZAÇÃO
+   ============================================================ */
+try {
+  const app = initializeApp(FIREBASE_CONFIG);
+  auth = getAuth(app); db = getFirestore(app);
+  onAuthStateChanged(auth, (u) => {
+    stopCloudListener();
+    if (isGoogle(u)) {
+      user = u;
+      $('btn-login').hidden = true; $('btn-logout').hidden = false;
+      $('who').textContent = u.displayName || u.email || '';
+      setCloud('off', 'Sincronizando…');
+      startCloudListener();
+    } else {
+      user = null; cloudReady = false;
+      $('btn-login').hidden = false; $('btn-logout').hidden = true;
+      $('who').textContent = '';
+      sheets = []; activeId = null; loadGuest();
+      setCloud('off', 'Visitante');
+      renderAll();
+    }
+  });
+} catch (e) {
+  setCloud('err', 'Sem nuvem');
+  loadGuest(); renderAll();
+}
+window.addEventListener('beforeunload', () => { if (!user) saveGuest(); });
+</script>
+</body>
+</html>

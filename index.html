@@ -2596,25 +2596,32 @@
           const key = currentUserUid()+':'+activeMesa.id+':'+owner;
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?'<button id="v21-add-sheet" class="btn">Adicionar ficha selecionada</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':''}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre':'Jogador aprovado'} • sincronização experimental • jogadores em modo observação.</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?'<button id="v21-add-sheet" class="btn">Adicionar ficha selecionada</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':'<button id="v21-join" class="btn btn-primary">Entrar com minha ficha</button>'}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
           const storage='mesarcana.v21:'+key;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
-          let unsub=()=>{}, sceneUnsub=()=>{};
+          let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{};
           frame.addEventListener('load',async()=>{
             const mid=activeMesa.id;
             let data=owner?read():null;
             if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err);showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
-            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data});
+            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid()});
+            if(db&&owner){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
+              snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
+                if(!first&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;let a=null;try{a=JSON.parse(d.json)}catch(_e){}if(a)send({t:'host:action',uid:ch.doc.id,a});}
+                deleteDoc(ch.doc.ref).catch(()=>{});});
+              if(!snap.metadata.fromCache)first=false;},reportCloudError);}
             if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},reportCloudError);
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},reportCloudError);}
           });
-          const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
+          const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
           on('v21-full','click',()=>frame.requestFullscreen?.());
           on('v21-add-sheet','click',()=>{const sh=getCurrentSheet();if(sh&&owner)send({t:'host:addSheet',sheet:sh});});
+          on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
+            const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err);showToast('Não foi possível enviar a ficha.');}});
           on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
             const mid = state.activeSessionMesaId;
@@ -2644,18 +2651,24 @@
           });
         }
         let v21Pending=Promise.resolve();
+        function v21Act(mid,a){const uid=currentUserUid();if(!db||!uid)return Promise.reject(Error('Sem conexão com a nuvem.'));
+          const json=JSON.stringify(a);if(json.length>20000)return Promise.reject(Error('Jogada grande demais.'));
+          return setDoc(doc(db,...mesaPath(mid,'arenaV21acoes',uid)),{json,seq:Date.now(),at:serverTimestamp()});}
         window.addEventListener('message',e=>{
           const frame=document.querySelector('iframe[data-v21]');
           if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
           const mid=state.activeSessionMesaId, m=state.mesas.find(x=>x.id===mid);
-          if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
           const d=e.data||{};
+          if(m&&isGoogleAuthenticated()&&!isOwnerOf(mid)&&d.t==='v18:action'&&d.a&&typeof d.a==='object'){
+            v21Act(mid,d.a).catch(err=>{reportCloudError(err);showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
+          if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
           if(d.t==='v18:save'&&typeof d.data==='string'){
             try{const full=JSON.parse(d.data);localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
               if(!db)return;
               const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
               const map=new Map(visible.map(({n},j)=>[n,j]));
-              const pub={v:1,units:visible.map(({u})=>({id18:u.id18,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,color:u.color,attributes:{},attacks:[],skills:[],effects:[],buffs:[],classInfo:{},defaultAttack:0})),walls:full.walls,tex:full.tex,phase:full.phase,round:full.round,active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+              const hero=u=>u.team==='herois';
+              const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,phase:full.phase,round:full.round,active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
               const json=JSON.stringify(pub);if(new TextEncoder().encode(d.data).length>950000||new TextEncoder().encode(json).length>950000)throw Error('Arena excede limite de armazenamento');
               v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err);showToast('Falha na sincronização V21.');});
             }catch(err){showToast('Não foi possível salvar Arena V21.');}

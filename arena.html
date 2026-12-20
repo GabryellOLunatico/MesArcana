@@ -374,6 +374,8 @@ button.on18{border-color:#f3d59a!important;box-shadow:0 0 10px #e6c486aa!importa
 #fog18 polygon{fill:#07050b;opacity:.88}
 .gm18[hidden],.gm18.hidden{display:none!important}
 #cutplay18 .frame{max-width:min(860px,92vw)}#cutm18 img,#cutm18 video{max-width:100%;max-height:50vh;display:block;margin:0 auto 14px;border:1px solid #6d5632}#cutplay18 button:disabled{opacity:.5;cursor:default}#cut18 .up18{display:block;font-size:11px}#cut18 .up18 input{width:100%;margin-top:3px;font-size:11px}
+body.myturn21 #endturn{animation:myturn21 1.3s ease-in-out infinite}
+@keyframes myturn21{0%,100%{box-shadow:0 0 0 0 rgba(232,204,134,.75)}50%{box-shadow:0 0 0 12px rgba(232,204,134,0)}}
 </style></head>
 <body>
 <svg id="map" viewBox="0 0 1100 720" aria-label="Tabuleiro hexagonal"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
@@ -433,11 +435,11 @@ let phase='idle',editorMode=false;
 let turnOrder=units.map((_,i)=>i), moveDelay=360, tab=0,notes='',effectSeq=0;
 let rollLog=[],rollCount=0,initiativeResults={};
 let camera={x:0,y:0,w:MAP_W,h:MAP_H},cameraAnim=0,zoom=1,immersiveState=null;
-let hostedRole21='Jogador';
+let hostedRole21='Jogador',remote21=null,pending21=false,myUid21='';
 const master=()=>window.parent!==window?hostedRole21==='Mestre':$('role').value==='Mestre', alive=u=>u.hp>0;
 const teamsAlive=()=>new Set(units.filter(u=>alive(u)&&(!u.hidden16||turnOrder.includes(units.indexOf(u))&&phase==='combat')).map(u=>u.team)).size;
 const combatOver=()=>phase==='combat'&&(!(encounter18?.members??turnOrder).some(i=>units[i].team==='inimigos'&&alive(units[i])&&!units[i].hidden16)||!players18().some(i=>eligible18(i)||units[i].stable18));
-const canControl=i=>units[i]&&!units[i].removed18&&(master()?units[i].team!=='herois':i===player18);
+const canControl=i=>!!units[i]&&!units[i].removed18&&(window.HOSTED18?(master()?(units[i].team!=='herois'||remote21===i):(!pending21&&!!myUid21&&units[i].owner18===myUid21)):(master()?units[i].team!=='herois':i===player18));
 const canAct=i=>!busy&&!editorMode&&i!==null&&units[i]&&alive(units[i])&&canControl(i)&&(phase==='idle'||phase==='combat'&&!combatOver()&&(i===active||master()&&units[i].hidden16&&!turnOrder.includes(i))&&!units[i].skip18&&!units[i].blocked18);
 const viewing=()=>selected??(master()?active:player18);
 const canAttack=i=>phase==='combat'&&canAct(i)&&units[i].attacksLeft>0;
@@ -1329,7 +1331,7 @@ function saveNewSkill18(i){
 function surprise18(i){if(!master()||phase==='combat')return;units[i].surpriseNext18=!units[i].surpriseNext18;profile18(i);msg('Surpresa atualizada para a próxima iniciativa.')}
 function profile18(i){
  const u=units[i];if(!u||!visibleUnit(i))return;
- dialog18('Perfil · '+u.name,'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+u.xp18.toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+
+ dialog18('Perfil · '+u.name,'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+
  (master()&&u.team==='inimigos'?'<button onclick="profileEdit18('+i+')">Editar ficha</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button>':'')+
  (master()&&u.team==='inimigos'?'<button onclick="enemy18('+i+')">Editar ND</button><button onclick="selectEnemy18('+i+')">Controlar no mapa</button>':'')+
  (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':''));
@@ -1423,7 +1425,7 @@ loadPresets=function(){
  const d=JSON.parse(raw);
  if(Array.isArray(d.units)&&d.units.length>=2){
   const good=d.units.every(u=>space18(u)&&typeof u.name==='string'&&Array.isArray(u.attacks)&&u.attacks.length);
-  if(good)units.splice(0,units.length,...d.units.map(u=>({...u,attack:u.attacks[u.defaultAttack]??u.attacks[0],effects:[],left:u.speed,attacksLeft:0,react18:0,bonusLeft18:0})));
+  if(good)units.splice(0,units.length,...d.units.map(u=>({...u,attack:u.attacks[u.defaultAttack]??u.attacks[0],effects:u.effects||[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
  }
  serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
  if(Array.isArray(d.walls)){const walls=new Set(d.walls);for(const[k,c]of cells)c.wall=walls.has(k)}if(d.tex)for(const[k,t]of Object.entries(d.tex))if(cells.has(k)){const[a,b]=String(t).split('|');cells.get(k).tex=a;if(b)cells.get(k).anim=b}
@@ -1465,7 +1467,7 @@ pick=function(i,fromParty=false){
 };
 renderContext=function(){
  baseContext18();const i=viewing(),u=units[i];
- if(tab===0)$('context').insertAdjacentHTML('beforeend','<p>Proficiência '+signed(prof18(u))+' · Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+u.xp18.toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p><button onclick="profile18('+i+')">Abrir perfil</button>');
+ if(tab===0)$('context').insertAdjacentHTML('beforeend','<p>Proficiência '+signed(prof18(u))+' · Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p><button onclick="profile18('+i+')">Abrir perfil</button>');
  if(tab===7&&master())$('context').insertAdjacentHTML('afterbegin','<div class="block stack"><h4>Arena V17</h4><button onclick="enemy18()">Bestiário / novo inimigo</button><button onclick="playerNew18()">Adicionar jogador</button><button onclick="reviewTests18()">Testes solicitados</button><button onclick="xpPanel18()">Experiência</button></div>');
 };
 const indicators18=update13;
@@ -1501,7 +1503,7 @@ showDice14=function(){
 
 $('tabs').innerHTML=tabs.map((t,i)=>'<button onclick="showTab('+i+')"><span class="symbol" aria-hidden="true">'+icons[i]+'</span>'+t+'</button>').join('');
 if(typeof window!=='undefined'){setupGestures();window.addEventListener('resize',layoutDock);$('roll-history').addEventListener('toggle',layoutDock);if(typeof ResizeObserver!=='undefined')(()=>{const ro=new ResizeObserver(layoutDock);ro.observe($('mini'));ro.observe($('actions'))})()}
-if(window.parent===window)loadPresets();showTab(0);draw();syncDock();renderHistory();if(innerWidth<=650){$('char').classList.add('hidden');const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,1.5,false);syncDock()}
+if(window.parent===window)loadPresets();else units.forEach((u,i)=>{u.id18??='default'+i;u.level18??=1;u.xp18??=0;u.cover18??=0;u.react18??=0;u.bonusLeft18??=0});showTab(0);draw();syncDock();renderHistory();if(innerWidth<=650){$('char').classList.add('hidden');const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,1.5,false);syncDock()}
 
 
 /* ===== V18 · ajustes de revisão ===== */
@@ -1693,34 +1695,130 @@ draw();
 /* ===== ponte com o painel principal (ativa só quando embutida no site) ===== */
 (function(){
  if(window.parent===window||window.name!=='arena-v18')return;
- window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='';
+ window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='';
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
- const snap=()=>JSON.stringify({v:1,units:units.map(serialize18),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
- const flush=()=>{if(role!=='Mestre'||applying)return;const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
+ const snap=()=>JSON.stringify({v:1,event18:event21,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const flush=()=>{if(role!=='Mestre'||applying)return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(flush,2500);
  const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;
-  if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:[],left:u.speed,attacksLeft:0,react18:0,bonusLeft18:0})));
+  if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
   serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
   const w=new Set(d.walls||[]);for(const[k,c]of cells){c.wall=w.has(k);delete c.tex;delete c.anim}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
-  turnOrder=units.map((_,i)=>i);active=0;player18=0;last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
- const addSheet=sh=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
-  let u=units.find(x=>x.id18===id);const spd=Math.max(1,Math.round((sh.speed||30)/5));
+  turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
+ const addSheet=(sh,owner)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
+  let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
+  const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
   const base={name:sh.name,className:(sh.className||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:sh.ac,speed:spd,left:spd,level18:sh.level||1,attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
-  if(u){Object.assign(u,base);msg('Ficha de '+sh.name+' atualizada na arena.')}
+  if(owner)base.owner18=owner;
+  if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);msg('Ficha de '+sh.name+' atualizada na arena.')}
   else{const c=spawnCell18('herois');if(!c){msg('Sem espaço livre para o token.');return}
    units.push({...base,team:'herois',q:c.q,r:c.r,color:'#51406f',skills:[],prepared:null,attacks:[{name:'Ataque básico',attribute:'forca',range:1.5,dice:1,sides:6,bonus:0}],defaultAttack:0,buffs:[],classInfo:{description:'',features:'',proficiencies:''},id18:id,xp18:0,cover18:0,attack:null,effects:[],attacksLeft:0,react18:0,bonusLeft18:0});
    const n=units[units.length-1];n.attack=n.attacks[0];msg(sh.name+' entrou na arena.')}
   savePresets();draw()};
  renameTable18=function(){};
+
+ /* ===== MODO ONLINE: cada jogador controla o próprio token =====
+    O jogador escolhe e confirma; a jogada vai para o mestre, que confere
+    dono e vez, executa (dados rolados na tela do mestre) e publica. Sem desfazer. */
+ const sleep21=ms=>new Promise(r=>setTimeout(r,ms));
+ const ask21=(title,text,yes)=>{dialog18(title,'<p style="margin:0 0 12px">'+esc(text)+'</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="yes21" style="font-weight:700">Confirmar</button></div>');$('yes21').onclick=()=>{$('dialog18').close();yes()}};
+ const send21=a=>{pending21=true;resetSelection();post({t:'v18:action',a});msg('Jogada enviada. Aguardando a mesa…');draw();clearTimeout(pendT21);pendT21=setTimeout(()=>{if(pending21){pending21=false;msg('A mesa não respondeu. Confira se o mestre está com a arena aberta e tente de novo.');draw()}},15000)};
+ const done21=(uid,text,own=false)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own};savePresets()};
+ const run21=async(uid,a)=>{
+  if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
+  if(a.type==='join'){addSheet(a.sheet,uid);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
+  const i=units.findIndex(u=>u.id18===a.unit&&u.owner18===uid&&!u.removed18);
+  if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
+  for(let k=0;busy&&k<100;k++)await sleep21(150);
+  if(busy||editorMode)return done21(uid,'A mesa está ocupada agora. Tente de novo em instantes.',true);
+  if(phase==='initiative')return done21(uid,'Aguarde o fim da iniciativa.',true);
+  if(phase==='combat'&&active!==i)return done21(uid,'Ainda não é a sua vez.',true);
+  remote21=i;
+  try{
+   if(a.type==='move'){
+    selectMode('move',i);target=String(a.to||'');
+    if(!paths().get(target)?.length){resetSelection();return done21(uid,'Movimento recusado: essa casa está fora do alcance.',true)}
+    await move();resetSelection();done21(uid,units[i].name+' se moveu.');
+   }else if(a.type==='attack'){
+    if(phase!=='combat')return done21(uid,'Ataques só durante o combate.',true);
+    const j=units.findIndex(u=>u.id18===a.target&&!u.removed18);
+    if(j<0||!canAttack(i)||!validEnemy(i,j))return done21(uid,'Ataque recusado: alvo inválido ou sem ação sobrando.',true);
+    selected=i;target=null;actionMode='attack';attackMode=true;skillIndex=null;
+    attackChoice=Number.isInteger(a.choice)&&units[i].attacks[a.choice]?a.choice:units[i].defaultAttack;attackTarget=j;
+    if(!inRange(i,j)){resetAttackSelection();return done21(uid,'Ataque recusado: alvo fora do alcance.',true)}
+    const ex=$('extra'),old=ex.value;ex.value='0';
+    try{rollAttack()}finally{ex.value=old}
+    done21(uid,$('attack-result').textContent.replace(/\n+/g,' · '));
+   }else if(a.type==='end'){
+    resetSelection();const who=units[i].name;next();done21(uid,'Turno de '+who+' encerrado.');
+   }
+  }finally{remote21=null;draw()}
+ };
+ const applyPlayer21=(str,init)=>{
+  const keep={mode:actionMode,target,attack:attackMode,tgt:attackTarget!==null?units[attackTarget]?.id18:null,choice:attackChoice};
+  apply(str);
+  let d={};try{d=JSON.parse(str)||{}}catch(e){}
+  const me=units.findIndex(u=>u.owner18===myUid21&&!u.removed18);
+  document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));
+  const ev=d.event18;let said=false,mine=false;
+  if(ev&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true}}
+  if(init||mine){pending21=false;clearTimeout(pendT21)}
+  if(pending21){draw();return}
+  if(me<0){const t='Você ainda não tem token. No painel da mesa, clique em "Entrar com minha ficha".';if(init)setTimeout(()=>msg(t),60);else if(!said)msg(t);return}
+  player18=me;
+  if(init)setTimeout(()=>{if(!(phase==='combat'&&active===me))msg('Você controla '+units[me].name+'. Na sua vez, as casas acendem e o botão de passar a vez pisca.')},60);
+  if(!canAct(me))return;
+  const turn=phase+':'+round+':'+active;
+  if(phase==='combat'&&active===me&&turn!==lastTurn21){lastTurn21=turn;try{playSound('turn')}catch(e){}if(!said)msg('Sua vez! As casas acesas mostram até onde você anda. Para atacar, clique num inimigo.')}
+  const j=keep.tgt?units.findIndex(u=>u.id18===keep.tgt):-1;
+  if(keep.attack&&j>=0&&canAttack(me)){selected=me;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=keep.choice;attackTarget=j}
+  else{selectMode('move',me);if(keep.mode==='move'&&keep.target&&paths().get(keep.target)?.length)target=keep.target}
+  draw();
+ };
+ const baseMove21=move,baseRoll21=rollAttack,baseNext21=next,baseAction21=action18,baseStart21=startAttack;
+ move=async function(){
+  if(role==='Mestre')return baseMove21.apply(this,arguments);
+  if(!canAct(selected)||actionMode!=='move'||attackMode)return;
+  const route=paths().get(target);if(!route?.length)return msg('Escolha uma casa acesa.');
+  const u=units[selected],to=target;
+  ask21('Confirmar movimento',u.name+' vai andar '+route.length+(route.length===1?' casa':' casas')+'. Depois de confirmar, não dá para voltar atrás.',()=>send21({type:'move',unit:u.id18,to}));
+ };
+ rollAttack=function(){
+  if(role==='Mestre')return baseRoll21.apply(this,arguments);
+  if(!attackMode||!canAttack(selected)||!inRange(selected,attackTarget))return msg('Escolha um inimigo aceso dentro do alcance.');
+  const u=units[selected],t=units[attackTarget],atk=currentAttack(u),c=attackChoice;
+  ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c})});
+ };
+ next=function(){
+  if(role==='Mestre')return baseNext21.apply(this,arguments);
+  if(phase!=='combat'||busy||!canControl(active))return;
+  const u=units[active];
+  ask21('Passar a vez','Encerrar o turno de '+u.name+'? O movimento e a ação que sobraram serão perdidos.',()=>send21({type:'end',unit:u.id18}));
+ };
+ action18=function(k){
+  if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
+  msg('Na mesa online, por enquanto: mover, atacar e passar a vez. Peça ao mestre para as outras ações.');
+ };
+ startAttack=function(skill=null,preset=null){
+  if(role!=='Mestre'&&skill!==null)return msg('Habilidades ainda não funcionam na mesa online. Use um ataque ou peça ao mestre.');
+  return baseStart21.apply(this,arguments);
+ };
+ for(const name of ['prepareAttack','useBuff','openBuff','showPreparation','spell18','hide16','search18','ambush16']){
+  const f=window[name];if(typeof f!=='function')continue;
+  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
+ }
+
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
-  if(d.t==='host:init'){role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();apply(d.data);draw()}
-  else if(d.t==='host:data'&&role!=='Mestre')apply(d.data);
+  if(d.t==='host:init'){role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre')apply(d.data);else applyPlayer21(d.data,true);draw()}
+  else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
+  else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a;q21=q21.then(()=>run21(uid,act)).catch(err=>console.warn('MesArcana: jogada remota',err))}
+  else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
   else if(d.t==='host:addSheet')addSheet(d.sheet);
-  else if(d.t==='host:flush')flush();
+  else if(d.t==='host:flush'){last='';flush();}
   else if(d.t==='host:scene'&&role!=='Mestre'){try{openScene18(d.scene,false)}catch(err){}}});
  post({t:'v18:ready'});
 })();

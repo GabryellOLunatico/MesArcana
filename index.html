@@ -157,6 +157,11 @@
       .scene-popup-image { width: 100%; max-height: 390px; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--border-muted); background-color: var(--bg-void); }
       .arena-shell {box-shadow:0 12px 40px #0006} .arena-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px} .arena-side{display:grid;align-content:start;gap:8px} .arena-turn{border:3px solid #34d399!important;box-shadow:0 0 16px #34d399} @media(max-width:800px){.arena-layout{grid-template-columns:1fr}} .arena-side button{white-space:normal} 
     @keyframes sessionPulse {50%{opacity:.65}} .session-pulse{animation:sessionPulse 1.8s infinite} @media(prefers-reduced-motion:reduce){.session-pulse{animation:none}}
+
+/* página sólida: nada de selecionar texto como num documento; campos de digitar continuam normais */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 </style>
     <style id="tailwind-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.col-span-full{grid-column:1/-1}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-0{margin-bottom:0}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0{margin-top:0}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-14{height:3.5rem}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[210px\]{min-width:210px}.max-w-2xl{max-width:42rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-\[\#27272e\]{--tw-border-opacity:1;border-color:rgb(39 39 46/var(--tw-border-opacity,1))}.border-\[\#32323c\]{--tw-border-opacity:1;border-color:rgb(50 50 60/var(--tw-border-opacity,1))}.border-\[\#8b5cf6\]{--tw-border-opacity:1;border-color:rgb(139 92 246/var(--tw-border-opacity,1))}.border-\[\#8c7328\]{--tw-border-opacity:1;border-color:rgb(140 115 40/var(--tw-border-opacity,1))}.border-\[\#d4af37\]{--tw-border-opacity:1;border-color:rgb(212 175 55/var(--tw-border-opacity,1))}.bg-\[\#09090b\]{--tw-bg-opacity:1;background-color:rgb(9 9 11/var(--tw-bg-opacity,1))}.bg-\[\#18181d\]{--tw-bg-opacity:1;background-color:rgb(24 24 29/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pr-3{padding-right:.75rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:.05em}.text-\[\#7a7a86\]{--tw-text-opacity:1;color:rgb(122 122 134/var(--tw-text-opacity,1))}.text-\[\#b394ff\]{--tw-text-opacity:1;color:rgb(179 148 255/var(--tw-text-opacity,1))}.text-\[\#b4b4be\]{--tw-text-opacity:1;color:rgb(180 180 190/var(--tw-text-opacity,1))}.text-\[\#d4af37\]{--tw-text-opacity:1;color:rgb(212 175 55/var(--tw-text-opacity,1))}.text-\[\#f4f4f6\]{--tw-text-opacity:1;color:rgb(244 244 246/var(--tw-text-opacity,1))}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-end{align-items:flex-end}.sm\:items-center{align-items:center}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:col-span-3{grid-column:span 3/span 3}.md\:col-span-4{grid-column:span 4/span 4}.md\:col-span-6{grid-column:span 6/span 6}.md\:w-72{width:18rem}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}@media (min-width:1280px){.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}}</style>
   <style id="arcana-store-style">
@@ -209,22 +214,22 @@
 
         <nav class="nav-cluster" aria-label="Navegação principal do workspace">
           <button type="button" class="nav-tab-btn active" data-tab="mesas">Mesas</button>
-          <button type="button" class="nav-tab-btn" data-tab="fichas">Fichas</button>
+          <a class="nav-tab-btn" href="fichas.html">Fichas</a>
           <button type="button" class="nav-tab-btn" data-tab="mestre">
             <span>Perfil do Mestre</span>
             <span id="nav-alert-count" class="alert-counter-pill" style="display: none;">0</span>
           </button>
-          <button type="button" class="nav-tab-btn" data-tab="arquivo">Busca / Arquivo</button>
+          <button type="button" class="nav-tab-btn" data-tab="arquivo">Livros</button>
           <a href="#cronicas-da-mesa" class="nav-tab-btn">Crônicas da Mesa</a>
         </nav>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="cloud-status" class="badge badge-amber mono" title="Conectando à nuvem…">☁ Conectando…</button>
           <button type="button" id="open-registration-btn" class="btn btn-sm">
             <span id="header-reg-badge" class="badge badge-amber mono">Sem Cadastro</span>
             <span id="header-reg-label">Registrar no Site</span>
           </button>
-          <button type="button" id="open-rules-btn" class="btn btn-sm">Regras &amp; Cerco</button>
+          <button type="button" id="open-rules-btn" class="btn btn-sm">Regras</button>
           <button type="button" id="header-new-mesa-btn" class="btn btn-primary btn-sm">+ Criar Mesa</button>
         </div>
       </div>
@@ -254,7 +259,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button type="button" class="btn btn-primary" data-tab="mesas">Explorar Mesas</button>
-            <button type="button" class="btn" data-tab="fichas">Abrir Fichas D&amp;D 5e</button>
+            <a class="btn" href="fichas.html">Fichas</a>
             <button type="button" class="btn btn-violet" data-tab="mestre">Perfil do Mestre</button>
           </div>
         </div>
@@ -299,220 +304,7 @@
         </section>
 
         
-        <section id="panel-fichas" class="workspace-panel" aria-labelledby="fichas-heading">
-          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
-            <div>
-              <span class="badge badge-violet mb-1.5">Ficha Completa D&amp;D 5e • Cálculo Automático</span>
-              <h2 id="fichas-heading" class="text-2xl font-bold">Criador de Ficha, Cartão &amp; Talentos</h2>
-              <p class="text-sm text-[#b4b4be] mt-1">
-                Cálculo automático de modificadores, PV, CA, bônus de proficiência, salvaguardas, todas as 18 perícias (incluindo Persuasão) e prévias em JPEG.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="new-sheet-btn" class="btn btn-primary btn-sm">+ Nova Ficha</button>
-              <button type="button" id="duplicate-sheet-btn" class="btn btn-sm">Duplicar Atual</button>
-              <button type="button" id="export-sheet-json-btn" class="btn btn-sm">Exportar JSON</button>
-              <label class="btn btn-sm cursor-pointer">
-                Importar JSON
-                <input type="file" id="import-sheet-json-input" accept=".json,application/json" class="hidden" />
-              </label>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" class="chip active" data-sheet-view="sheet">Ficha &amp; JPEG</button>
-              <button type="button" class="chip" data-sheet-view="roster">Minhas Fichas</button>
-              <button type="button" class="chip" data-sheet-view="roller">Rolador Rápido</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <label for="sheet-switcher-select" class="text-xs font-semibold uppercase text-[#7a7a86]">Ficha Ativa:</label>
-              <select id="sheet-switcher-select" class="select w-auto min-w-[210px]"></select>
-            </div>
-          </div>
-
-          
-          <div id="sheet-subview-sheet" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div class="xl:col-span-8 space-y-5">
-              <div id="sheet-empty-state" class="surface-card p-6 text-center space-y-3" style="display: none;">
-                <span class="badge badge-violet">Slot Vazio</span>
-                <h3 class="text-lg font-bold">Nenhuma ficha criada ainda</h3>
-                <button type="button" id="empty-create-sheet-btn" class="btn btn-primary">+ Criar Minha Primeira Ficha</button>
-              </div>
-
-              <div id="sheet-editor-card" class="r20-sheet-paper space-y-5">
-                <div class="r20-header-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div class="flex items-center gap-3">
-                    <img id="cs-avatar-thumb" src="" alt="Retrato do Personagem" class="w-14 h-14 rounded-lg object-cover border border-[#8c7328] bg-[#09090b]" style="display: none;" />
-                    <div>
-                      <span class="badge badge-gold mb-1">D&amp;D 5e • Cálculo Automático Ativo</span>
-                      <h3 id="sheet-header-title" class="text-xl font-bold">Ficha do Personagem</h3>
-                      <p id="sheet-header-subtitle" class="text-xs text-[#b4b4be] mt-0.5">Raça • Classe • Nível</p>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <label class="btn btn-sm cursor-pointer">
-                      Foto Retrato
-                      <input type="file" id="cs-avatar-file-input" accept="image/*" class="hidden" />
-                    </label>
-                    <button type="button" id="recalc-sheet-stats-btn" class="btn btn-sm">Recalcular PV &amp; CA</button>
-                    <button type="button" id="delete-sheet-btn" class="btn btn-danger btn-sm">Excluir</button>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div class="lg:col-span-2">
-                    <label class="field-label" for="cs-name">Nome do Personagem</label>
-                    <input type="text" id="cs-name" class="input" placeholder="Ex.: Vespera Nocturne" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-race">Raça</label>
-                    <select id="cs-race" class="select"></select>
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-class">Classe / Profissão</label>
-                    <select id="cs-class" class="select"></select>
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-level">Nível</label>
-                    <input type="number" id="cs-level" class="input mono" min="1" max="20" value="1" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-background">Antecedente</label>
-                    <input type="text" id="cs-background" class="input" placeholder="Acólito, Soldado, Sábio..." />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-alignment">Alinhamento</label>
-                    <input type="text" id="cs-alignment" class="input" placeholder="Leal e Neutro..." />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-player">Jogador(a)</label>
-                    <input type="text" id="cs-player" class="input" placeholder="Seu nome" />
-                  </div>
-                </div>
-
-                
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="field-label mb-0">Atributos Básicos (Altere os valores para cálculo imediato)</span>
-                    <span id="cs-prof-badge" class="badge badge-gold mono">Proficiência: +2</span>
-                  </div>
-                  <div id="cs-abilities-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
-                </div>
-
-                
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div class="r20-combat-shield">
-                    <label class="field-label" for="cs-ac">Classe de Armadura</label>
-                    <input type="number" id="cs-ac" class="input mono text-center font-bold text-base" min="1" max="40" value="12" />
-                  </div>
-                  <div class="r20-combat-shield">
-                    <span class="field-label">Iniciativa</span>
-                    <div id="cs-initiative-val" class="mono text-xl font-bold text-[#d4af37] py-1.5">+0</div>
-                  </div>
-                  <div class="r20-combat-shield">
-                    <label class="field-label" for="cs-speed">Deslocamento</label>
-                    <input type="text" id="cs-speed" class="input mono text-center font-bold" value="9m (30 pés)" />
-                  </div>
-                  <div class="r20-combat-shield">
-                    <span class="field-label">Dado de Vida</span>
-                    <div id="cs-hitdie-val" class="mono text-lg font-bold text-[#b394ff] py-1.5">1d8</div>
-                  </div>
-                </div>
-
-                
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="field-label" for="cs-hp-max">PV Máximos</label>
-                    <input type="number" id="cs-hp-max" class="input mono" min="1" value="10" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-hp-curr">PV Atuais</label>
-                    <input type="number" id="cs-hp-curr" class="input mono" value="10" />
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-hp-temp">PV Temporários</label>
-                    <input type="number" id="cs-hp-temp" class="input mono" min="0" value="0" />
-                  </div>
-                </div>
-
-                
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div class="lg:col-span-5 space-y-2">
-                    <span class="field-label">Salvaguardas (Marque Proficiência)</span>
-                    <div id="cs-saves-list" class="space-y-1.5"></div>
-                  </div>
-                  <div class="lg:col-span-7 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="field-label mb-0">Todas as 18 Perícias D&amp;D 5e (Incluindo Persuasão)</span>
-                      <span class="text-[11px] text-[#7a7a86]">Clique no dado para rolar</span>
-                    </div>
-                    <div id="cs-skills-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
-                  </div>
-                </div>
-
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label class="field-label" for="cs-attacks">Ataques &amp; Conjuração</label>
-                    <textarea id="cs-attacks" class="textarea" maxlength="1000"></textarea>
-                  </div>
-                  <div>
-                    <label class="field-label" for="cs-features">Características, Talentos &amp; Aspectos</label>
-                    <textarea id="cs-features" class="textarea" maxlength="2000"></textarea>
-                  </div><div><label class="field-label" for="cs-traits">Traços de personalidade</label><textarea id="cs-traits" class="textarea" maxlength="500"></textarea></div><div><label class="field-label" for="cs-inventory">Inventário e equipamentos</label><textarea id="cs-inventory" class="textarea" maxlength="3000"></textarea></div><div><label class="field-label" for="cs-coins">Moedas</label><input id="cs-coins" class="input" maxlength="200" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            
-            <div class="xl:col-span-4 space-y-4">
-              <div class="surface-card p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                  <span class="badge badge-gold">Exportação Visual</span>
-                  <button type="button" id="refresh-jpegs-btn" class="btn btn-sm">Atualizar JPEGs</button>
-                </div>
-                <h3 class="text-base font-bold">Três cartas em JPEG</h3>
-                <p class="text-xs text-[#b4b4be]">
-                  Gere as três cartas quando desejar. Cada imagem tem download independente.
-                </p>
-
-                <div class="jpeg-preview-frame">
-                  <div class="w-full flex items-center justify-between">
-                    <span class="text-xs font-semibold text-[#d4af37]">1. Cartão de Personagem</span>
-                    <button type="button" id="download-card-jpeg-btn" class="btn btn-primary btn-sm">Baixar Cartão</button>
-                  </div>
-                  <img id="preview-card-jpeg" class="jpeg-preview-img" alt="Prévia Cartão JPEG" />
-                </div>
-
-                <div class="jpeg-preview-frame">
-                  <div class="w-full flex items-center justify-between">
-                    <span class="text-xs font-semibold text-[#b394ff]">2. Perícias e salvaguardas</span>
-                    <button type="button" id="download-sheet-jpeg-btn" class="btn btn-violet btn-sm">Baixar Ficha</button>
-                  </div>
-                  <img id="preview-sheet-jpeg" class="jpeg-preview-img" alt="Prévia Ficha JPEG" />
-                </div>
-                <div class="jpeg-preview-frame"><div class="w-full flex items-center justify-between"><span class="text-xs font-semibold text-[#d4af37]">3. Características e inventário</span><button type="button" id="download-inventory-jpeg-btn" class="btn btn-sm">Baixar</button></div><img id="preview-inventory-jpeg" class="jpeg-preview-img" alt="Prévia de características e inventário" /></div>
-              </div>
-            </div>
-          </div>
-
-          
-          <div id="sheet-subview-roster" style="display: none;">
-            <div id="sheets-roster-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-          </div>
-
-          
-          <div id="sheet-subview-roller" style="display: none;">
-            <div class="surface-card p-5 max-w-2xl space-y-4">
-              <h3 class="text-lg font-bold">Rolador Vinculado à Ficha Ativa</h3>
-              <p class="text-xs text-[#b4b4be]">Selecione um atributo ou dado abaixo para rolar com os modificadores calculados automaticamente.</p>
-              <div class="flex flex-wrap gap-2" id="quick-roller-buttons"></div>
-              <div id="quick-roller-history" class="space-y-2 pt-2 border-t border-[#27272e]"></div>
-            </div>
-          </div>
-        </section>
+        <!-- A aba antiga de fichas foi substituída pela página fichas.html. -->
 
         
         <section id="panel-mestre" class="workspace-panel" aria-labelledby="mestre-heading">
@@ -555,7 +347,7 @@
             <span class="badge badge-gold mb-1.5">Registros de Campanha</span>
             <h2 class="text-2xl font-bold">Crônicas da Mesa</h2>
             <p class="text-sm text-[#b4b4be] mt-1">
-              Diário das sessões, acontecimentos marcantes e registros vinculados às mesas.
+              Diário das sessões e acontecimentos marcantes. As crônicas são públicas: toda a comunidade lê.
             </p>
           </div>
           <button type="button" id="new-chronicle-btn" class="btn btn-primary">+ Nova Crônica</button>
@@ -679,7 +471,7 @@
         <form id="chronicle-form" class="space-y-3">
           <div>
             <label class="field-label" for="cron-title">Título da Crônica</label>
-            <input type="text" id="cron-title" class="input" required placeholder="Ex.: Capítulo I — O Sino de Ferro" />
+            <input type="text" id="cron-title" class="input" required maxlength="120" placeholder="Ex.: Capítulo I — O Sino de Ferro" />
           </div>
           <div>
             <label class="field-label" for="cron-mesa">Mesa Vinculada</label>
@@ -687,7 +479,7 @@
           </div>
           <div>
             <label class="field-label" for="cron-summary">Relato da Sessão</label>
-            <textarea id="cron-summary" class="textarea" required placeholder="O que aconteceu nesta sessão..."></textarea>
+            <textarea id="cron-summary" class="textarea" required maxlength="8000" placeholder="O que aconteceu nesta sessão..."></textarea>
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" class="btn" data-close-modal="chronicle-modal">Cancelar</button>
@@ -806,7 +598,7 @@
 
         function reportCloudError(err, context = 'operação não identificada') {
           console.warn('MesArcana nuvem [' + context + ']:', err);
-          const msg = cloudErrorMessage(err);
+          const msg = cloudErrorMessage(err) + (context !== 'operação não identificada' ? ' [' + context + ']' : '');
           setCloudStatus('error', msg);
           if (msg !== lastCloudToast) {
             lastCloudToast = msg;
@@ -997,7 +789,7 @@
             watchMyRequest(mesaId);
             refreshMesas();
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'pedir acesso');
           }
         }
 
@@ -1013,7 +805,7 @@
               refreshMesas();
             }
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'sair da mesa');
           }
         }
 
@@ -1025,7 +817,7 @@
           try {
             await updateDoc(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() });
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'aprovar ou recusar jogador');
           }
         }
 
@@ -1113,7 +905,7 @@
         const userCol = (uid, name) => collection(db, 'artifacts', appId, 'users', uid, name);
 
         function syncError(err) {
-          reportCloudError(err);
+          reportCloudError(err, 'sincronizar fichas e crônicas');
         }
 
         function refreshPersonalUI() {
@@ -1553,8 +1345,9 @@
             auth = getAuth(app);
             setCloudStatus('connecting');
 
-            // Inicia imediatamente a leitura pública das mesas (sem login anônimo)
+            // Inicia imediatamente a leitura pública das mesas e das crônicas (sem login)
             startPublicMesasListener();
+            startPublicChronicles();
 
             // Observa apenas login/logout real do Google (sem signInAnonymously automático)
             onAuthStateChanged(auth, (user) => {
@@ -1568,7 +1361,7 @@
               }
             });
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'iniciar nuvem');
           }
         }
 
@@ -1627,7 +1420,7 @@
             }
             return true;
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'publicar mesa');
             return false;
           }
         }
@@ -1666,7 +1459,7 @@
             await batch.commit();
             return true;
           } catch (err) {
-            reportCloudError(err);
+            reportCloudError(err, 'excluir mesa');
             showToast('Não foi possível excluir a mesa. Confira a conexão e as regras do Firebase.');
             return false;
           } finally { deletingMesas.delete(mesaId); }
@@ -1924,7 +1717,7 @@
           syncOwner: null,
           myRequests: {},
           diceCard: {
-            collapsed: false,
+            collapsed: window.innerWidth <= 640, // no celular começa recolhida; a escolha salva do usuário prevalece
             selectedAttr: 'none',
             dieSides: 20,
             extraBonus: 0,
@@ -2019,6 +1812,9 @@
             skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter((k) => SKILLS.some((s) => s.key === k)) : base.skillProfs,
             attacks: String(raw.attacks ?? '').slice(0, 1000),
             features: String(raw.features ?? '').slice(0, 2000), traits: String(raw.traits ?? '').slice(0, 500), inventory: String(raw.inventory ?? '').slice(0, 3000), coins: String(raw.coins ?? '').slice(0, 200),
+            system: typeof raw.system === 'string' ? raw.system.slice(0, 40) : undefined,
+            xp: Math.max(0, Math.floor(Number(raw.xp) || 0)),
+            buffs: String(raw.buffs ?? '').slice(0, 1000),
             updatedAt: Number(raw.updatedAt) || 0
           };
         }
@@ -2344,7 +2140,7 @@
 
         /* ── NAVIGATION & ORIENTATION LOCK ── */
         function setActiveTab(tabName) {
-          const valid = ['mesas', 'fichas', 'mestre', 'arquivo'];
+          const valid = ['mesas', 'mestre', 'arquivo'];
           const target = valid.includes(tabName) ? tabName : 'mesas';
           state.activeTab = target;
           savedActiveTab = target;
@@ -2358,7 +2154,6 @@
           });
 
           if (target === 'mesas') renderMesas();
-          if (target === 'fichas') renderFichasTab();
           if (target === 'mestre') renderGmProfileTab();
           if (target === 'arquivo') renderArchiveTab();
           persistLocal();
@@ -2596,7 +2391,8 @@
           const key = currentUserUid()+':'+activeMesa.id+':'+owner;
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?'<button id="v21-add-sheet" class="btn">Adicionar ficha selecionada</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':'<button id="v21-join" class="btn btn-primary">Entrar com minha ficha</button>'}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
+          const pickHtml='<select id="v21-sheet-pick" class="select w-auto" aria-label="Ficha para adicionar à arena">'+(state.sheets||[]).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===state.activeSheetId?' selected':'')+'>'+escapeHtml(x.name||'Sem nome')+'</option>').join('')+'</select>';
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':''}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
           const storage='mesarcana.v21:'+key;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
@@ -2605,23 +2401,25 @@
           frame.addEventListener('load',async()=>{
             const mid=activeMesa.id;
             let data=owner?read():null;
-            if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err);showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
+            if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
             send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid()});
             if(db&&owner){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
               snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
-                if(!first&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;let a=null;try{a=JSON.parse(d.json)}catch(_e){}if(a)send({t:'host:action',uid:ch.doc.id,a});}
+                let a=null;try{a=JSON.parse(d.json)}catch(_e){}
+                // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha nunca é
+                if(a&&(!first||a.type==='join')&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a});}
                 deleteDoc(ch.doc.ref).catch(()=>{});});
-              if(!snap.metadata.fromCache)first=false;},reportCloudError);}
-            if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},reportCloudError);
-            let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},reportCloudError);}
+              if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
+            if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},err=>reportCloudError(err,'ler arena (público)'));
+            let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
           const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
           on('v21-full','click',()=>frame.requestFullscreen?.());
-          on('v21-add-sheet','click',()=>{const sh=getCurrentSheet();if(sh&&owner)send({t:'host:addSheet',sheet:sh});});
+          on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)send({t:'host:addSheet',sheet:sh});});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
-            const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err);showToast('Não foi possível enviar a ficha.');}});
+            const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
           on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
             const mid = state.activeSessionMesaId;
@@ -2643,7 +2441,7 @@
                 m.started = false;
                 m.sessionStatus = 'ended';
                 m.updatedAt = Date.now();
-              } catch (err) { reportCloudError(err); showToast('Não foi possível salvar a sessão. A arena permanece aberta.'); return; }
+              } catch (err) { reportCloudError(err, 'fechar arena'); showToast('Não foi possível salvar a sessão. A arena permanece aberta.'); return; }
             }
             state.activeSessionMesaId = null;
             persistLocal();
@@ -2659,8 +2457,17 @@
           if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return;
           const mid=state.activeSessionMesaId, m=state.mesas.find(x=>x.id===mid);
           const d=e.data||{};
+          const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
+          if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
+            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,level:x.level,active:x.id===state.activeSheetId}))});return;}
+          if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
+            const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
+            if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}
+            if(isOwnerOf(mid)){reply({t:'host:addSheet',sheet:sh});return;}
+            const {avatarDataUrl,...lite}=sh;
+            v21Act(mid,{type:'join',sheet:lite}).then(()=>reply({t:'host:joinSent',name:sh.name})).catch(err=>{reportCloudError(err,'entrar com ficha');reply({t:'host:joinFail',text:'Não foi possível enviar a ficha: '+cloudErrorMessage(err)});});return;}
           if(m&&isGoogleAuthenticated()&&!isOwnerOf(mid)&&d.t==='v18:action'&&d.a&&typeof d.a==='object'){
-            v21Act(mid,d.a).catch(err=>{reportCloudError(err);showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
+            v21Act(mid,d.a).catch(err=>{reportCloudError(err,'enviar jogada');showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
           if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
           if(d.t==='v18:save'&&typeof d.data==='string'){
             try{const full=JSON.parse(d.data);localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
@@ -2670,9 +2477,9 @@
               const hero=u=>u.team==='herois';
               const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,phase:full.phase,round:full.round,active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
               const json=JSON.stringify(pub);if(new TextEncoder().encode(d.data).length>950000||new TextEncoder().encode(json).length>950000)throw Error('Arena excede limite de armazenamento');
-              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err);showToast('Falha na sincronização V21.');});
+              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
             }catch(err){showToast('Não foi possível salvar Arena V21.');}
-          }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(reportCloudError);else showToast('Cena grande demais para compartilhar.');}
+          }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(err=>reportCloudError(err,'salvar cena'));else showToast('Cena grande demais para compartilhar.');}
         });
 
         function expiredMesa(m) { return false; }
@@ -2796,7 +2603,7 @@
               const snap = await getDoc(doc(db, ...mesaPath(existing.id, 'anotacoesMestre', 'principal')));
               if (currentUserUid() !== uid) return;
               if (snap.exists()) notes = snap.data().texto || '';
-            } catch (err) { reportCloudError(err); return; }
+            } catch (err) { reportCloudError(err, 'abrir mesa'); return; }
           }
           $('mesa-form-notes').value = notes;
           if (title) title.textContent = existing ? 'Editar Mesa' : 'Criar Nova Mesa';
@@ -2805,6 +2612,7 @@
 
         /* ── D&D 5e CHARACTER SHEET (AUTO-CALCULATION + PERSUASÃO + JPEG EXPORT) ── */
         function renderFichasTab() {
+          if (!$('panel-fichas')) return;
           const switcher = $('sheet-switcher-select');
           if (switcher) {
             switcher.innerHTML = state.sheets
@@ -2864,6 +2672,7 @@
         }
 
         function updateCalculatedSheetFields(sheet) {
+          if (!$('panel-fichas')) return;
           if (!sheet) return;
           const prof = calcProfBonus(sheet.level);
           const dexMod = calcMod(sheet.abilities.dex);
@@ -2926,6 +2735,7 @@
           for (const id of ['card','sheet','inventory']) $('preview-'+id+'-jpeg')?.removeAttribute('src');
         }
         async function generateSheetJpegs(sheet, only = null) {
+          if (!$('panel-fichas')) return;
           if (!sheet) return;
           const prof = calcProfBonus(sheet.level), mod = k => calcMod(sheet.abilities[k]);
           const canvas = document.createElement('canvas'); canvas.width = 820;
@@ -2963,6 +2773,7 @@
         }
 
         function renderSheetRoster() {
+          if (!$('panel-fichas')) return;
           const grid = $('sheets-roster-grid');
           if (!grid) return;
           grid.innerHTML = state.sheets
@@ -2983,6 +2794,7 @@
         }
 
         function renderQuickRoller() {
+          if (!$('panel-fichas')) return;
           const btns = $('quick-roller-buttons');
           const sheet = getCurrentSheet();
           if (!btns || !sheet) return;
@@ -3408,7 +3220,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
         let editingChronicle = null;
         function openChronicleEditor(c = null) {
           if (!requireGoogleLogin('gerenciar crônicas')) return;
-          editingChronicle = c ? { id: c.id, uid: currentUserUid() } : null;
+          editingChronicle = c ? { id: c.id, uid: currentUserUid(), isPublic: !!c._public } : null;
           $('chronicle-form').reset();
           $('chronicle-modal-title').textContent = c ? 'Editar Crônica da Mesa' : 'Registrar Crônica da Mesa';
           if (c) {
@@ -3419,38 +3231,88 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
           $('chronicle-modal').classList.add('open');
         }
 
+        /* ── CRÔNICAS PÚBLICAS: todo mundo lê; só o autor edita ou apaga ── */
+        let publicChronicles = [];
+        let chroniclesUnsub = null;
+        const cronRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'cronicas', id);
+        function startPublicChronicles() {
+          if (!db || chroniclesUnsub) return;
+          chroniclesUnsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), (snap) => {
+            publicChronicles = snap.docs.map((d) => ({ ...d.data(), id: d.id, _public: true }))
+              .sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0));
+            renderChronicles();
+          }, (err) => reportCloudError(err, 'ler crônicas'));
+        }
+        function findChronicle(key) {
+          const id = String(key || '').slice(2);
+          if (String(key).startsWith('p:')) return publicChronicles.find((x) => x.id === id) || null;
+          const c = (state.chronicles || []).find((x) => x.id === id);
+          return c ? { ...c, _public: false } : null;
+        }
+        async function removePrivateChronicle(id) {
+          const mine = us, uid = currentUserUid();
+          if (!mine || !mine.ready.cronicas || !db) throw Error('Aguarde a sincronização da conta.');
+          await deleteDoc(userDoc(uid, 'cronicas', id));
+          if (us !== mine || currentUserUid() !== uid) return;
+          state.chronicles = state.chronicles.filter((x) => x.id !== id);
+          delete mine.sigs.cronicas[id];
+          persistLocal();
+        }
+        async function publishChronicle(fields, publicId = null, oldPrivate = null) {
+          const uid = currentUserUid();
+          if (!db || !uid) throw Error('Sem conexão com a nuvem.');
+          const id = publicId || ('cron-' + uid.slice(0, 6) + '-' + Date.now().toString(36));
+          const prev = publicId ? publicChronicles.find((x) => x.id === publicId) : null;
+          await setDoc(cronRef(id), {
+            title: String(fields.title).slice(0, 120),
+            mesa: String(fields.mesa || 'Campanha').slice(0, 120),
+            summary: String(fields.summary).slice(0, 8000),
+            date: String(prev?.date || oldPrivate?.date || formatDateBr(getTodayIso())).slice(0, 20),
+            authorUid: uid,
+            authorName: String(state.registration.name || 'Aventureiro').slice(0, 80),
+            updatedAt: Date.now()
+          });
+          if (oldPrivate) await removePrivateChronicle(oldPrivate.id);
+        }
+
         function renderChronicles() {
           const grid = $('chronicles-grid');
           if (!grid) return;
-          if (!state.chronicles || state.chronicles.length === 0) {
+          const uid = currentUserUid();
+          const old = isGoogleAuthenticated() ? (state.chronicles || []).map((c) => ({ ...c, _public: false })) : [];
+          const list = [...publicChronicles, ...old];
+          if (!list.length) {
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center">
-                <p class="text-sm text-[#b4b4be]">Nenhuma crônica registrada ainda. ${
+                <p class="text-sm text-[#b4b4be]">Nenhuma crônica publicada ainda. ${
                   isGoogleAuthenticated()
                     ? 'Clique em <strong>+ Nova Crônica</strong> para começar.'
-                    : 'Entre com sua conta Google para registrar crônicas permanentes.'
+                    : 'Entre com sua conta Google para publicar crônicas.'
                 }</p>
               </div>
             `;
             return;
           }
-          grid.innerHTML = state.chronicles
-            .map(
-              (c) => `
+          grid.innerHTML = list
+            .map((c) => {
+              const mine = c._public ? (!!uid && c.authorUid === uid) : true;
+              const key = (c._public ? 'p:' : 'u:') + c.id;
+              return `
               <article class="chronicle-card space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="badge badge-gold">${escapeHtml(c.mesa || 'Campanha')}</span>
-                  <span class="mono text-xs text-[#7a7a86]">${escapeHtml(c.date)}</span>
+                  <span class="mono text-xs text-[#7a7a86]">${escapeHtml(c.date || '')}</span>
                 </div>
                 <h3 class="text-lg font-bold">${escapeHtml(c.title)}</h3>
-                <p class="text-sm text-[#b4b4be]">${escapeHtml(c.summary)}</p>
-                ${isGoogleAuthenticated() ? `<div class="flex flex-wrap gap-2 pt-2">
-                  <button type="button" class="btn btn-sm" data-edit-chronicle="${escapeHtml(c.id)}">Editar</button>
-                  <button type="button" class="btn btn-sm" data-delete-chronicle="${escapeHtml(c.id)}">Excluir</button>
+                <p class="text-sm text-[#b4b4be]" style="white-space:pre-line">${escapeHtml(c.summary)}</p>
+                <p class="text-xs text-[#7a7a86]">${c._public ? 'por ' + escapeHtml(c.authorName || 'Aventureiro') : 'Crônica antiga: só você vê. Publique para a comunidade ler.'}</p>
+                ${mine ? `<div class="flex flex-wrap gap-2 pt-2">
+                  ${c._public ? '' : `<button type="button" class="btn btn-sm btn-primary" data-publish-chronicle="${escapeHtml(key)}">Publicar</button>`}
+                  <button type="button" class="btn btn-sm" data-edit-chronicle="${escapeHtml(key)}">Editar</button>
+                  <button type="button" class="btn btn-sm" data-delete-chronicle="${escapeHtml(key)}">Excluir</button>
                 </div>` : ''}
-              </article>
-            `
-            )
+              </article>`;
+            })
             .join('');
         }
 
@@ -3753,32 +3615,33 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
           // Chronicles (somente usuários autenticados gravam no Firestore)
           on('new-chronicle-btn', 'click', () => openChronicleEditor());
           on('chronicles-grid', 'click', async (ev) => {
-            const edit = ev.target.closest('[data-edit-chronicle]');
-            const del = ev.target.closest('[data-delete-chronicle]');
-            if (!edit && !del) return;
+            const btn = ev.target.closest('[data-edit-chronicle],[data-delete-chronicle],[data-publish-chronicle]');
+            if (!btn) return;
             if (!requireGoogleLogin('gerenciar crônicas')) return;
-            const id = (edit || del).getAttribute(edit ? 'data-edit-chronicle' : 'data-delete-chronicle');
-            const c = state.chronicles.find(x => x.id === id);
+            const key = btn.getAttribute('data-edit-chronicle') || btn.getAttribute('data-delete-chronicle') || btn.getAttribute('data-publish-chronicle');
+            const c = findChronicle(key);
             if (!c) return;
-            if (edit) { openChronicleEditor(c); return; }
+            if (c._public && c.authorUid !== currentUserUid()) { showToast('Só o autor pode alterar esta crônica.'); return; }
+            if (btn.hasAttribute('data-edit-chronicle')) { openChronicleEditor(c); return; }
+            if (btn.hasAttribute('data-publish-chronicle')) {
+              btn.disabled = true;
+              try { await publishChronicle({ title: c.title, mesa: c.mesa, summary: c.summary }, null, c); renderChronicles(); renderArchiveTab(); showToast('Crônica publicada!'); }
+              catch (e) { reportCloudError(e, 'publicar crônica'); showToast('Não foi possível publicar a crônica.'); }
+              finally { btn.disabled = false; }
+              return;
+            }
             if (!await arcConfirm(`Excluir a crônica "${c.title}"? Esta ação não pode ser desfeita.`)) return;
-            const mine = us;
-            const uid = currentUserUid();
-            if (!mine || !mine.ready.cronicas || !db) { showToast('Aguarde a sincronização da conta.'); return; }
-            del.disabled = true;
+            btn.disabled = true;
             try {
-              await deleteDoc(userDoc(uid, 'cronicas', id));
-              if (us !== mine || currentUserUid() !== uid) return;
-              state.chronicles = state.chronicles.filter(x => x.id !== id);
-              delete mine.sigs.cronicas[id];
-              persistLocal();
+              if (c._public) await deleteDoc(cronRef(c.id));
+              else await removePrivateChronicle(c.id);
               renderChronicles();
               renderArchiveTab();
               showToast('Crônica excluída!');
-            } catch (e) { syncError(e); showToast('Não foi possível excluir a crônica.'); }
-            finally { del.disabled = false; }
+            } catch (e) { reportCloudError(e, 'excluir crônica'); showToast('Não foi possível excluir a crônica.'); }
+            finally { btn.disabled = false; }
           });
-          on('chronicle-form', 'submit', (ev) => {
+          on('chronicle-form', 'submit', async (ev) => {
             ev.preventDefault();
             if (!requireGoogleLogin('salvar crônicas')) return;
             const title = $('cron-title').value.trim();
@@ -3786,20 +3649,19 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
             if (!title || !summary) { showToast('Preencha o título e o relato.'); return; }
             const fields = { title, mesa: $('cron-mesa').value.trim() || 'Campanha', summary };
             const editing = editingChronicle;
-            if (editing) {
-              if (editing.uid !== currentUserUid()) { showToast('A conta foi alterada. Reabra a crônica.'); return; }
-              const i = state.chronicles.findIndex(x => x.id === editing.id);
-              if (i < 0) { showToast('Crônica não encontrada.'); return; }
-              state.chronicles[i] = { ...state.chronicles[i], ...fields, updatedAt: Date.now() };
-            } else {
-              state.chronicles.unshift({ id: `cron-${Date.now()}`, ...fields, date: formatDateBr(getTodayIso()) });
-            }
-            editingChronicle = null;
-            saveState();
-            renderChronicles();
-            renderArchiveTab();
-            $('chronicle-modal').classList.remove('open');
-            showToast(editing ? 'Crônica editada!' : 'Crônica registrada!');
+            if (editing && editing.uid !== currentUserUid()) { showToast('A conta foi alterada. Reabra a crônica.'); return; }
+            const btn = ev.submitter; if (btn) btn.disabled = true;
+            try {
+              if (editing && editing.isPublic) await publishChronicle(fields, editing.id);
+              else if (editing) await publishChronicle(fields, null, (state.chronicles || []).find((x) => x.id === editing.id) || null);
+              else await publishChronicle(fields);
+              editingChronicle = null;
+              $('chronicle-modal').classList.remove('open');
+              renderChronicles();
+              renderArchiveTab();
+              showToast(editing ? 'Crônica atualizada e pública!' : 'Crônica publicada!');
+            } catch (e) { reportCloudError(e, 'publicar crônica'); showToast('Não foi possível publicar a crônica.'); }
+            finally { if (btn) btn.disabled = false; }
           });
 
           on('archive-search-input', 'input', () => renderArchiveTab());

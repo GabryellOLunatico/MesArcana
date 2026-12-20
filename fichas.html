@@ -64,11 +64,16 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .dice button{padding:3px 8px}
 .preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--elev);border:1px solid var(--gold);padding:8px 16px;border-radius:8px;display:none;z-index:9}
+
+/* página sólida: nada de selecionar texto como num documento; campos de digitar continuam normais */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 </style>
 </head>
 <body>
 <header>
-  <h1>MesArcana · Fichas</h1>
+  <div class="row"><a href="index.html" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Fichas</h1></div>
   <div class="row">
     <select id="sheet-select" style="min-width:220px;width:auto" aria-label="Ficha ativa"></select>
     <button id="btn-new" class="pri">+ Nova</button>
@@ -92,7 +97,7 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
     <div class="col">
       <section class="card">
         <div class="ident">
-          <label class="avatar" id="avatar" title="Trocar retrato">Retrato<input id="f-avatar" type="file" accept="image/*" hidden></label>
+          <label class="avatar" id="avatar" title="Clique, arraste uma imagem ou cole com Ctrl+V">Retrato<input id="f-avatar" type="file" accept="image/*" hidden></label>
           <div class="idf">
           <div><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
           <div><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
@@ -100,6 +105,7 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
           <div><label class="f" for="f-race">Raça</label><select id="f-race"></select></div>
           <div><label class="f" for="f-class">Classe</label><select id="f-class"></select></div>
           <div><label class="f" for="f-level">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
+          <div><label class="f" for="f-xp">XP</label><input id="f-xp" type="number" min="0" step="1"><small id="xp-next" class="small" style="display:block;margin-top:2px"></small></div>
           <div><label class="f" for="f-bg">Antecedente</label><input id="f-bg" maxlength="80"></div>
           <div><label class="f" for="f-align">Tendência</label><input id="f-align" maxlength="60"></div>
           </div>
@@ -130,7 +136,7 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
       </section>
 
       <section class="card">
-        <h3>Perícias</h3>
+        <h3>Proficiências</h3>
         <div id="skills" class="skills"></div>
       </section>
 
@@ -140,6 +146,7 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
           <button class="tab" data-tt="features">Características</button>
           <button class="tab" data-tt="traits">Traços</button>
           <button class="tab" data-tt="inventory">Inventário</button>
+          <button class="tab" data-tt="buffs">Buffs</button>
         </div>
         <textarea id="f-text" aria-label="Texto da aba selecionada"></textarea>
         <div id="coins-row" hidden style="margin-top:6px"><label class="f" for="f-coins">Moedas</label><input id="f-coins" maxlength="200"></div>
@@ -255,6 +262,8 @@ SYSTEMS['dnd5e-2014'] = {
     { name: 'Meio-Orc', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
     { name: 'Tiefling', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } }
   ],
+  // XP total necessário para cada nível (1 a 20), Livro do Jogador 2014
+  xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000],
   baseAbilities: { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 },
   defaultSkillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
 
@@ -300,6 +309,7 @@ SYSTEMS['dnd5e-2014'] = {
   skillTotal(sheet, sk) {
     return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) : 0);
   },
+  levelForXp(xp) { let lv = 1; this.xpTable.forEach((t, i) => { if ((Number(xp) || 0) >= t) lv = i + 1; }); return lv; },
   passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
 };
 
@@ -317,12 +327,12 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
   const s = {
     id: `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     system: systemId,
-    name, race: race.name, className: cls.name, level: 1,
+    name, race: race.name, className: cls.name, level: 1, xp: 0,
     background: '', alignment: '', playerName: '', avatarDataUrl: '',
     abilities: { ...S.baseAbilities }, ac: 10, speed: race.speed,
     hpMax: 1, hpCurr: 1, hpTemp: 0,
     saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
-    attacks: '', features: '', traits: '', inventory: '', coins: ''
+    attacks: '', features: '', traits: '', inventory: '', coins: '', buffs: ''
   };
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
@@ -347,6 +357,7 @@ function sanitize(raw, fallbackId) {
     race: String(raw.race ?? base.race).slice(0, 50),
     className: String(raw.className ?? base.className).slice(0, 50),
     level: Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1)),
+    xp: Math.max(0, Math.floor(Number(raw.xp) || 0)),
     background: String(raw.background ?? '').slice(0, 80),
     alignment: String(raw.alignment ?? '').slice(0, 60),
     playerName: String(raw.playerName ?? '').slice(0, 80),
@@ -364,6 +375,7 @@ function sanitize(raw, fallbackId) {
     traits: String(raw.traits ?? '').slice(0, 500),
     inventory: String(raw.inventory ?? '').slice(0, 3000),
     coins: String(raw.coins ?? '').slice(0, 200),
+    buffs: String(raw.buffs ?? '').slice(0, 1000),
     updatedAt: Number(raw.updatedAt) || 0
   };
 }
@@ -474,7 +486,7 @@ function stopCloudListener() { if (unsub) { unsub(); unsub = null; } }
    ============================================================ */
 let builtFor = null;
 let textTab = 'attacks';
-const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000 };
+const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000, buffs: 1000 };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function fillSelect(el, items, value) {
@@ -505,6 +517,12 @@ function renderCalc(sheet) {
   $('v-init').textContent = fmt(S.initiative(sheet));
   $('v-hd').textContent = sheet.level + 'd' + S.hitDieOf(sheet);
   $('v-pp').textContent = S.passivePerception(sheet);
+  if (S.xpTable) {
+    const can = S.levelForXp(sheet.xp), next = S.xpTable[sheet.level];
+    const el = $('xp-next');
+    if (can > sheet.level) { el.textContent = 'XP suficiente para o nível ' + can + '!'; el.style.color = 'var(--gold2)'; }
+    else { el.textContent = next !== undefined ? 'Próximo nível: ' + next.toLocaleString('pt-BR') + ' XP' : 'Nível máximo'; el.style.color = ''; }
+  }
   S.abilities.forEach(a => {
     document.querySelector(`[data-mod="${a.key}"]`).textContent = fmt(S.mod(sheet.abilities[a.key]));
     setVal(document.querySelector(`[data-ab="${a.key}"]`), sheet.abilities[a.key]);
@@ -527,7 +545,7 @@ function renderText(sheet) {
   const t = $('f-text');
   t.maxLength = TEXT_MAX[textTab];
   setVal(t, sheet[textTab] || '');
-  t.placeholder = { attacks: 'Ex.: Espada longa +5, 1d8+3 cortante', features: 'Habilidades de classe, talentos…', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha' }[textTab];
+  t.placeholder = { attacks: 'Ex.: Espada longa +5, 1d8+3 cortante', features: 'Habilidades de classe, talentos…', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha', buffs: 'Um buff por linha. Ex.: Bênção: +1d4 em ataques e salvaguardas (1 min)' }[textTab];
   $('coins-row').hidden = textTab !== 'inventory';
   document.querySelectorAll('[data-tt]').forEach(b => b.classList.toggle('on', b.dataset.tt === textTab));
 }
@@ -538,7 +556,7 @@ function renderFields(sheet) {
   fillSelect($('f-race'), S.races.map(r => [r.name, r.name]), sheet.race);
   fillSelect($('f-class'), S.classes.map(c => [c.name, c.name]), sheet.className);
   const map = { 'f-name': 'name', 'f-player': 'playerName', 'f-bg': 'background', 'f-align': 'alignment', 'f-speed': 'speed',
-    'f-level': 'level', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
+    'f-level': 'level', 'f-xp': 'xp', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
   for (const [id, key] of Object.entries(map)) setVal($(id), sheet[key] ?? '');
   $('f-level').min = S.levelMin; $('f-level').max = S.levelMax;
   renderAvatar(sheet);
@@ -652,13 +670,14 @@ async function drawPreview(sheet, kind) {
       text(fmt(S.mod(sheet.abilities[a.key])), x + aw / 2, y + 64, '#c9a45c', sans(32, 'bold'), 'center');
       text(sheet.abilities[a.key], x + aw / 2, y + 90, '#938898', sans(15), 'center');
     });
-    text(`Deslocamento ${sheet.speed}  ·  Percepção passiva ${S.passivePerception(sheet)}  ·  Dado de vida ${sheet.level}d${S.hitDieOf(sheet)}`,
+    text(`Deslocamento ${sheet.speed}  ·  Percepção passiva ${S.passivePerception(sheet)}  ·  Dado de vida ${sheet.level}d${S.hitDieOf(sheet)}  ·  XP ${(sheet.xp || 0).toLocaleString('pt-BR')}`,
       W / 2, 420, '#b8aeb8', sans(15), 'center', W - PAD * 2);
   } else if (kind === 'sheet') {
     const half = Math.ceil(S.skills.length / 2);
     const featLines = wrap(sheet.features || '—', W - PAD * 2, sans(16)).slice(0, 14);
     const attLines = wrap(sheet.attacks || '—', W - PAD * 2, sans(16)).slice(0, 10);
-    const h = 300 + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40;
+    const buffLines = sheet.buffs ? wrap(sheet.buffs, W - PAD * 2, sans(16)).slice(0, 8) : [];
+    const h = 300 + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (buffLines.length ? 58 + buffLines.length * 22 : 0);
     begin(h, 'MESARCANA · FICHA');
     text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
     text(sub + (sheet.background ? ' · ' + sheet.background : '') + (sheet.alignment ? ' · ' + sheet.alignment : ''), PAD, 120, '#b8aeb8', sans(16), 'left', W - PAD * 2);
@@ -671,7 +690,7 @@ async function drawPreview(sheet, kind) {
       text(sheet.abilities[a.key], x + aw / 2, y + 80, '#938898', sans(14), 'center');
       text((prof ? '● ' : '○ ') + 'salv. ' + fmt(S.saveTotal(sheet, a.key)), x + aw / 2, y + 104, prof ? '#efe9df' : '#938898', sans(13), 'center');
     });
-    heading(`Perícias  (proficiência +${S.profBonus(sheet.level)})`, 292);
+    heading(`Proficiências  (bônus +${S.profBonus(sheet.level)})`, 292);
     S.skills.forEach((k, i) => {
       const col = i < half ? 0 : 1, row = i % half, x = PAD + col * (W - PAD * 2) / 2, y = 324 + row * 26;
       const prof = (sheet.skillProfs || []).includes(k.key);
@@ -683,6 +702,7 @@ async function drawPreview(sheet, kind) {
     attLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
     y += 24; heading('Características', y); y += 34;
     featLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+    if (buffLines.length) { y += 24; heading('Buffs', y); y += 34; buffLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
   } else {
     const inv = wrap(sheet.inventory || '—', W - PAD * 2, sans(17)).slice(0, 40);
     const tr = wrap(sheet.traits || '—', W - PAD * 2, sans(16)).slice(0, 10);
@@ -714,6 +734,7 @@ const bind = (id, key, num) => $(id).addEventListener('input', (e) => edit(s => 
 bind('f-name', 'name'); bind('f-player', 'playerName'); bind('f-bg', 'background'); bind('f-align', 'alignment'); bind('f-speed', 'speed');
 bind('f-ac', 'ac', true); bind('f-hpmax', 'hpMax', true); bind('f-hp', 'hpCurr', true); bind('f-hptemp', 'hpTemp', true);
 bind('f-coins', 'coins');
+$('f-xp').addEventListener('input', (e) => edit(s => { s.xp = Math.max(0, Math.floor(Number(e.target.value) || 0)); }));
 $('f-text').addEventListener('input', (e) => edit(s => { s[textTab] = e.target.value.slice(0, TEXT_MAX[textTab]); }));
 document.querySelectorAll('[data-tt]').forEach(b => b.addEventListener('click', () => {
   textTab = b.dataset.tt; const s = current(); if (s) { $('f-text').value = s[textTab] || ''; renderText(s); }
@@ -762,16 +783,40 @@ $('btn-recalc').addEventListener('click', () => {
   edit(s => { const S = sys(s); s.ac = S.startAc(s); s.hpMax = S.levelHp(s); s.hpCurr = s.hpMax; });
   renderAll(); toast('PV e CA recalculados pela classe e pelo nível.');
 });
-$('f-avatar').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const url = URL.createObjectURL(f);
-  const img = await loadImage(url); URL.revokeObjectURL(url); avatarCache.delete(url);
-  if (!img) return toast('Imagem inválida.');
-  const c = document.createElement('canvas'), side = 256, s = Math.max(side / img.width, side / img.height);
+/* retrato: lê o arquivo direto (sem endereço blob, que alguns visualizadores bloqueiam),
+   recorta em quadrado 256×256 e guarda como JPEG na ficha */
+const readAsDataUrl = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+async function decodeImage(f) {
+  try { if (window.createImageBitmap) return await createImageBitmap(f); } catch (_) {}
+  try {
+    const src = await readAsDataUrl(f);
+    return await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  } catch (_) { return null; }
+}
+async function setPortrait(f) {
+  if (!f) return;
+  if (!current()) return toast('Crie ou selecione uma ficha primeiro.');
+  if (f.type && !f.type.startsWith('image/')) return toast('Esse arquivo não é uma imagem. Use JPG, PNG ou WEBP.');
+  if (f.size > 25 * 1024 * 1024) return toast('Imagem grande demais (máximo 25 MB).');
+  const img = await decodeImage(f);
+  const w = img?.width, h = img?.height;
+  if (!img || !w || !h) return toast(/heic|heif/i.test(f.type + f.name) ? 'O navegador não abre fotos HEIC do iPhone. Salve como JPG ou PNG e tente de novo.' : 'Não consegui abrir essa imagem. Tente um JPG ou PNG.');
+  const c = document.createElement('canvas'), side = 256, s = Math.max(side / w, side / h);
   c.width = c.height = side;
-  c.getContext('2d').drawImage(img, (side - img.width * s) / 2, (side - img.height * s) / 2, img.width * s, img.height * s);
+  c.getContext('2d').drawImage(img, (side - w * s) / 2, (side - h * s) / 2, w * s, h * s);
+  img.close?.();
   edit(sh => { sh.avatarDataUrl = c.toDataURL('image/jpeg', 0.82); });
   renderAvatar(current());
+  toast('Retrato atualizado.');
+}
+$('f-avatar').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; setPortrait(f).catch(() => toast('Não consegui carregar o retrato.')); });
+['dragenter', 'dragover'].forEach(ev => $('avatar').addEventListener(ev, (e) => { e.preventDefault(); $('avatar').style.borderColor = 'var(--gold2)'; }));
+['dragleave', 'drop'].forEach(ev => $('avatar').addEventListener(ev, () => { $('avatar').style.borderColor = ''; }));
+$('avatar').addEventListener('drop', (e) => { e.preventDefault(); setPortrait(e.dataTransfer?.files?.[0]); });
+document.addEventListener('paste', (e) => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) { e.preventDefault(); setPortrait(item.getAsFile()); }
 });
 
 /* rolador */

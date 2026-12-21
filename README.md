@@ -1,2 +1,118 @@
 # MesArcana
-site de rpg de mesa fanservice
+
+Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publicado no GitHub Pages.
+
+## Publicar
+
+O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
+
+1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `.nojekyll` e a pasta `mar/`.
+
+Para atualizar, basta enviar um novo `index.html` (commit no `main`).
+
+## Sincronização online (Firebase)
+
+Em `index.html`, procure `COLE_AQUI` (bloco `FIREBASE_CONFIG`) e cole a config do seu projeto Firebase.
+
+No console do Firebase:
+- **Authentication → Sign-in method**: ative *Anônimo* (convidados) e *Google* (login com Gmail; informe um e-mail de suporte).
+- **Authentication → Settings → Authorized domains**: adicione `gabryellolunatico.github.io`.
+- **Firestore → Regras** (mesas, permissão para jogar e dados privados de cada conta). **Troque as regras antigas por estas**:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Mesas: todos veem a lista; só o Mestre (dono) altera.
+    match /artifacts/{appId}/public/data/mesas/{mesaId} {
+      function logado() { return request.auth != null; }
+      function mesaAtual() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)); }
+      function souMestre() { return logado() && mesaAtual().data.ownerUid == request.auth.uid; }
+      function souAprovado() {
+        return logado()
+          && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(request.auth.uid))
+          && get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(request.auth.uid)).data.status == 'aprovado';
+      }
+
+      allow read: if logado();
+      allow create: if logado() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if logado() && resource.data.ownerUid == request.auth.uid;
+
+      // Pedidos para participar: o jogador cria o próprio (sempre "pendente"); só o Mestre decide.
+      match /pedidos/{userId} {
+        allow read: if logado() && (request.auth.uid == userId || souMestre());
+        allow create: if logado() && request.auth.uid == userId && request.resource.data.status == 'pendente';
+        allow update: if souMestre() || (logado() && request.auth.uid == userId && resource.data.status == 'recusado' && request.resource.data.status == 'pendente');
+        allow delete: if souMestre() || (logado() && request.auth.uid == userId);
+      }
+
+      // Arena: só o Mestre e os jogadores aprovados leem; só o Mestre grava.
+      match /arena/{docId} {
+        allow read: if souMestre() || souAprovado();
+        allow write: if souMestre();
+      }
+    }
+
+    // Perfil, fichas e crônicas: só o dono da conta lê e escreve.
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+Sem a config do Firebase o site funciona normalmente, só que sem sincronização entre aparelhos e sem permissão de jogadores (tudo fica local).
+
+## Registro com Google (Gmail)
+
+O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google**. É opcional:
+
+- Sem login, a pessoa joga como convidado (anônimo) e vê as mesas e a arena normalmente.
+- Com login, as mesas ficam ligadas à conta e o Mestre pode mestrar de qualquer aparelho. Quem já tinha mesas como convidado mantém todas ao entrar.
+- Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear o login do Google. Nesse caso, abra o link no Chrome/Safari.
+
+## Logo e imagens
+
+O emblema do cabeçalho, o banner e o ícone da aba estão **embutidos dentro do `index.html`**: aparecem em qualquer hospedagem, mesmo se você subir só esse arquivo.
+
+A pasta `mar/` tem `og.jpg`, a imagem de prévia ao colar o link no WhatsApp/Discord. Esses apps exigem endereço completo, por isso a tag `og:image` do `index.html` aponta para `https://gabryellolunatico.github.io/MesArcana/mar/og.jpg`. Se o endereço do site mudar, atualize essa tag.
+
+## Banco de dados dos jogadores
+
+Quem entra com Google tem o **perfil, as fichas e as crônicas** salvos no Firestore, em `artifacts/{appId}/users/{uid}/`:
+
+- `fichas/{id}` e `cronicas/{id}`: um documento por ficha/crônica (JSON), com data da última alteração.
+- Documento `users/{uid}`: nome, papel (Mestre/Jogador) e nome de Mestre.
+
+Como funciona:
+- Salva sozinho (cerca de 1 segundo depois de editar) e atualiza os outros aparelhos da mesma conta em tempo real.
+- Ao entrar num aparelho novo, as fichas da conta aparecem e a ficha padrão automática some.
+- Os dados locais de convidado são levados para a conta no primeiro login.
+- Ao **sair**, os dados da conta são apagados daquele aparelho (para não vazar num celular compartilhado). Eles continuam na nuvem. Antes de sair, o site confirma que tudo foi salvo.
+- Convidados (sem login) ficam só no navegador, sem banco.
+- Se o site mostrar "Sem permissão para salvar na nuvem", as regras acima ainda não foram publicadas.
+
+## Indicador de nuvem (se os jogadores não veem a mesa)
+
+No cabeçalho há um selo ☁ que mostra a conexão. Toque nele para ver o detalhe e forçar o reenvio das mesas pendentes.
+
+| Selo | Significado | O que fazer |
+|---|---|---|
+| ☁ Online (verde) | Conectado: mesas e fichas sincronizam | Nada |
+| ☁ Conectando… (amarelo) | Ainda entrando | Aguarde alguns segundos |
+| ☁ Sem nuvem (amarelo) | O `FIREBASE_CONFIG` do `index.html` ainda tem `COLE_AQUI` | Cole a config do Firebase |
+| ☁ Erro (vermelho) | Passe o mouse/toque: o motivo aparece (regras, login Anônimo desativado, domínio não autorizado, sem internet…) | Siga a mensagem |
+
+O site só diz "Mesa publicada! Os jogadores já podem vê-la" quando a nuvem confirmou a gravação. Se a mesa foi criada sem conexão, ela fica salva no aparelho e é enviada sozinha quando a nuvem conectar.
+
+## Permissão para jogar
+
+Os jogadores veem as mesas na lista, mas **só entram na arena depois que o Mestre aprovar**:
+
+1. O jogador toca em **🙋 Pedir para participar** (precisa ter cadastrado o nome).
+2. O Mestre recebe um aviso e, no cartão da mesa, o botão **Jogadores (N novos)** abre a lista com **Aprovar**, **Recusar** e **Remover**.
+3. Aprovado, o jogador vê **Entrar na Arena** e passa a receber a arena em tempo real. Se o Mestre o remover, ele sai da sessão na hora.
+
+Valem as regras do banco acima, não só a tela: a arena fica num documento (`mesas/{id}/arena/atual`) que só o Mestre e os aprovados conseguem ler. O link de convite com a nuvem ativa não leva mais a arena junto; ele só aponta a mesa, e o jogador ainda precisa pedir. Jogadores veem o nome de quem pede; contas Google aparecem como verificadas.

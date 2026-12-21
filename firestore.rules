@@ -1,0 +1,251 @@
+rules_version = '2';
+
+// =====================================================================
+//  MesArcana — Regras de segurança do Cloud Firestore
+// ---------------------------------------------------------------------
+//  Todos os dados do site ficam em /artifacts/{appId}/...
+//  (appId = __app_id ou 'default-app-id').
+//
+//  Visão geral:
+//   • public/data/mesas          → todos leem; só o Mestre (ownerUid) altera.
+//       ├ pedidos/{uid}          → o jogador pede; o Mestre aprova/recusa.
+//       ├ arena/atual            → Mestre escreve; Mestre + aprovados leem.
+//       ├ arenaPrivada/*         → só o Mestre.
+//       ├ anotacoesMestre/*      → só o Mestre.
+//       ├ iniciativas/{uid}      → jogador aprovado escreve a sua; Mestre lê/apaga.
+//       ├ arenaV21/private       → só o Mestre.
+//       ├ arenaV21/public|scene  → Mestre escreve; Mestre + aprovados leem.
+//       ├ arenaV21acoes/{uid}    → jogador aprovado escreve a sua; Mestre lê/apaga.
+//       └ skinRolls/{uid}        → cada um escreve a sua; Mestre + aprovados leem.
+//   • public/data/cronicas       → todos leem; só o autor altera.
+//   • public/data/skins          → todos leem; Elite Builder / builders publicam.
+//   • builders/{uid}             → o próprio lê; só o Elite Builder concede.
+//   • users/{uid}/**             → exclusivo do dono da conta
+//       └ skinLicenses           → dono só resgata skin gratuita (ou a que criou);
+//                                  licenças pagas vêm do servidor (Admin SDK).
+//   • Qualquer outro caminho     → negado.
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Funções gerais ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    // O site exige conta Google para mesas, pedidos, arena e crônicas.
+    function isGoogle() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    // Mesmo critério do index.html (função elite()).
+    function isElite() {
+      return isGoogle()
+        && request.auth.token.get('email', '') == 'gabryellpvp@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+    function data() {
+      return request.resource.data;
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ---------- Funções das mesas ----------
+    function mesaDoc(appId, mesaId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId);
+    }
+    // Usa get() (estado atual) e getAfter() (estado após um batch), para funcionar
+    // tanto ao apagar a mesa num batch quanto ao criá-la junto com as subcoleções.
+    function isMesaOwner(appId, mesaId) {
+      return isGoogle() && (
+        (exists(mesaDoc(appId, mesaId)) && get(mesaDoc(appId, mesaId)).data.ownerUid == me())
+        || (existsAfter(mesaDoc(appId, mesaId)) && getAfter(mesaDoc(appId, mesaId)).data.ownerUid == me())
+      );
+    }
+    function pedidoDoc(appId, mesaId, uid) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(uid);
+    }
+    function isApproved(appId, mesaId) {
+      return isGoogle()
+        && exists(pedidoDoc(appId, mesaId, me()))
+        && get(pedidoDoc(appId, mesaId, me())).data.status == 'aprovado';
+    }
+    function isMember(appId, mesaId) {
+      return isMesaOwner(appId, mesaId) || isApproved(appId, mesaId);
+    }
+
+    // ---------- Funções das skins ----------
+    function skinDoc(appId, skinId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/skins/$(skinId);
+    }
+    function isBuilder(appId) {
+      return isElite() || (
+        isGoogle()
+        && exists(/databases/$(database)/documents/artifacts/$(appId)/builders/$(me()))
+        && get(/databases/$(database)/documents/artifacts/$(appId)/builders/$(me())).data.active == true
+      );
+    }
+
+    match /artifacts/{appId} {
+
+      // =============== MESAS (quadro público) ===============
+      match /public/data/mesas/{mesaId} {
+        allow read: if true;
+        allow create: if isGoogle()
+          && data().ownerUid == me()
+          && data().name is string && data().name.size() > 0 && data().name.size() <= 200;
+        allow update: if isGoogle()
+          && resource.data.ownerUid == me()
+          && data().ownerUid == me();
+        allow delete: if isGoogle() && resource.data.ownerUid == me();
+
+        // Pedido de entrada: o id do documento é o uid do jogador.
+        match /pedidos/{uid} {
+          allow read: if isGoogle() && (uid == me() || isMesaOwner(appId, mesaId));
+
+          // Jogador cria o próprio pedido sempre como "pendente".
+          allow create: if isGoogle() && uid == me()
+            && data().uid == me()
+            && data().status == 'pendente';
+
+          allow update: if isGoogle() && (
+            // Jogador recusado pode pedir de novo (volta para "pendente").
+            (uid == me()
+              && resource.data.status == 'recusado'
+              && data().uid == me()
+              && data().status == 'pendente')
+            ||
+            // Mestre só muda status/decidedAt.
+            (isMesaOwner(appId, mesaId)
+              && changedOnly(['status', 'decidedAt'])
+              && data().status in ['pendente', 'aprovado', 'recusado'])
+          );
+
+          // Jogador sai da mesa; Mestre remove o pedido (ou apaga a mesa).
+          allow delete: if isGoogle() && (uid == me() || isMesaOwner(appId, mesaId));
+        }
+
+        // Arena antiga (tokens/cenário públicos).
+        match /arena/{docId} {
+          allow read: if isMember(appId, mesaId);
+          allow write: if isMesaOwner(appId, mesaId);
+        }
+
+        // Vida/CA/ataques dos monstros: segredo do Mestre.
+        match /arenaPrivada/{docId} {
+          allow read, write: if isMesaOwner(appId, mesaId);
+        }
+
+        // Anotações do Mestre.
+        match /anotacoesMestre/{docId} {
+          allow read, write: if isMesaOwner(appId, mesaId);
+        }
+
+        // Iniciativa: cada jogador aprovado grava a sua.
+        match /iniciativas/{uid} {
+          allow read: if (isGoogle() && uid == me()) || isMesaOwner(appId, mesaId);
+          allow create, update: if isGoogle() && uid == me()
+            && isMember(appId, mesaId)
+            && data().uid == me()
+            && data().total is number;
+          allow delete: if (isGoogle() && uid == me()) || isMesaOwner(appId, mesaId);
+        }
+
+        // Arena V21: 'private' (estado completo) só para o Mestre;
+        // 'public' e 'scene' são lidos pelos jogadores aprovados.
+        match /arenaV21/{docId} {
+          allow read: if isMesaOwner(appId, mesaId)
+            || (docId in ['public', 'scene'] && isApproved(appId, mesaId));
+          allow write: if isMesaOwner(appId, mesaId);
+        }
+
+        // Jogadas da Arena V21: cada jogador grava a sua; o Mestre consome e apaga.
+        match /arenaV21acoes/{uid} {
+          allow read: if isMesaOwner(appId, mesaId) || (isGoogle() && uid == me());
+          allow create, update: if isGoogle() && uid == me()
+            && isMember(appId, mesaId)
+            && data().json is string && data().json.size() <= 20000;
+          allow delete: if isMesaOwner(appId, mesaId) || (isGoogle() && uid == me());
+        }
+
+        // Rolagens de dados compartilhadas com skin.
+        match /skinRolls/{uid} {
+          allow read: if isMember(appId, mesaId);
+          allow write: if isGoogle() && uid == me() && isMember(appId, mesaId);
+          allow delete: if isMesaOwner(appId, mesaId);
+        }
+      }
+
+      // =============== CRÔNICAS PÚBLICAS ===============
+      match /public/data/cronicas/{cronId} {
+        allow read: if true;
+        allow create: if isGoogle()
+          && data().authorUid == me()
+          && data().summary is string && data().summary.size() <= 8000;
+        allow update: if isGoogle()
+          && resource.data.authorUid == me()
+          && data().authorUid == me()
+          && data().summary is string && data().summary.size() <= 8000;
+        allow delete: if isGoogle() && resource.data.authorUid == me();
+      }
+
+      // =============== CATÁLOGO DE SKINS ===============
+      match /public/data/skins/{skinId} {
+        allow read: if true;
+        // Builder publica uma coleção nova em seu próprio nome.
+        allow create: if isBuilder(appId)
+          && data().creatorUid == me()
+          && data().active == true
+          && data().skin.slug == skinId;
+        // Elite edita tudo; builder só a própria coleção (sem trocar o criador).
+        allow update: if isElite() || (
+          isBuilder(appId)
+          && resource.data.creatorUid == me()
+          && data().creatorUid == me()
+          && changedOnly(['skin', 'active'])
+        );
+        allow delete: if isElite();
+      }
+
+      // =============== BUILDERS ===============
+      match /builders/{uid} {
+        allow read: if (signedIn() && uid == me()) || isElite();
+        allow write: if isElite();
+      }
+
+      // =============== DADOS PESSOAIS ===============
+      // Perfil (users/{uid}), fichas, crônicas privadas, campanhas, skinSettings…
+      match /users/{uid} {
+        allow read, write: if signedIn() && uid == me();
+
+        match /{sub}/{docId} {
+          allow read, write: if signedIn() && uid == me() && sub != 'skinLicenses';
+        }
+
+        // Licenças de skin: o dono lê; só pode criar a própria se a skin for
+        // gratuita e ativa, ou se ele mesmo a criou. Licenças pagas são gravadas
+        // pelo servidor de pagamento (Admin SDK, que ignora estas regras).
+        match /skinLicenses/{skinId} {
+          allow read: if (signedIn() && uid == me()) || isElite();
+          allow create: if isElite() || (
+            isGoogle() && uid == me()
+            && data().skinId == skinId
+            && (
+              (exists(skinDoc(appId, skinId))
+                && get(skinDoc(appId, skinId)).data.active == true
+                && get(skinDoc(appId, skinId)).data.skin.price == 0)
+              || (existsAfter(skinDoc(appId, skinId))
+                && getAfter(skinDoc(appId, skinId)).data.creatorUid == me())
+            )
+          );
+          allow update, delete: if isElite();
+        }
+      }
+    }
+
+    // Tudo o que não foi liberado acima é negado.
+  }
+}

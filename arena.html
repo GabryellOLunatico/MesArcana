@@ -390,22 +390,46 @@ body.myturn21 #endturn{animation:myturn21 1.3s ease-in-out infinite}
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,svg{-webkit-user-drag:none}
+
+/* V22 · camada de clareza: rótulos visíveis, próximo passo e custo de cada botão */
+header .utility .ulab22{font-size:11px;margin-left:5px;letter-spacing:.04em}
+header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important;gap:0}
+@media(max-width:900px){header .utility .ulab22{display:none}header .utility button:has(.ulab22){padding:0!important}}
+.mode18:disabled{cursor:default;border-style:dashed;opacity:.9}
+.sum22{display:block;font-size:11px;opacity:.7;margin-left:14px}
+#guide22{margin:0 0 8px;padding:7px 9px;border:1px solid rgba(232,204,134,.35);border-radius:8px;background:rgba(232,204,134,.07);font-size:12.5px;line-height:1.35;color:#f3e2b8}
+#guide22:empty{display:none}
+#guide22 b{color:#ffe3a1}
+#guide22 .steps22{display:flex;gap:4px;margin-bottom:5px}
+#guide22 .steps22 span{flex:1;text-align:center;padding:2px 4px;border-radius:999px;border:1px solid rgba(232,204,134,.35);font-size:11px;opacity:.75}
+#guide22 .steps22 span.done{opacity:.55;text-decoration:line-through}
+#guide22 .steps22 span.now{opacity:1;background:#e8cc86;color:#2a1d12;font-weight:700;border-color:#e8cc86}
+.command .cost22{display:block;font-size:9.5px;line-height:1.1;opacity:.7;margin-top:1px;font-style:italic}
+#endturn.ring-end22{background:radial-gradient(circle,#5b8a4f,#2f4d2a)!important;color:#f4ffe9!important}
+#endturn.ring-act22{background:radial-gradient(circle,#8a3d3d,#4d2020)!important;color:#fff1e6!important}
+#endturn.ring-move22{background:radial-gradient(circle,#9a6a2e,#4d3416)!important;color:#fff6e2!important}
+#pass22{display:block;margin:6px auto 0;padding:3px 10px;font-size:11px;border-radius:999px;border:1px solid #96774d;background:transparent;color:#e8cc86;cursor:pointer}
+#pass22[hidden]{display:none}
+#dialog18 .choice22{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#dialog18:has(.choice22) #close18{display:none}
+.ribbon .medallion.gm .med-label{font-size:8px;letter-spacing:.02em;white-space:nowrap}
+#dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
 </style></head>
 <body>
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro hexagonal"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
 <header>
  <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V18</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
- <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Chat" aria-label="Chat">💬<i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉</button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶</button></div>
+ <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
 </header>
 <nav class="ribbon" aria-label="Painéis da arena">
  <button class="medallion" data-panel="char" onclick="toggle('char')" title="Ficha do personagem" aria-label="Ficha do personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3.1"/><path d="M8 10.5h8l-1 4.2 4 4.5H5l4-4.5Z"/><path d="M5.5 22h13"/></svg></span><span class="med-label">Ficha</span></button>
  <button class="medallion" data-panel="dice" onclick="toggle('dice')" title="Carta de dados" aria-label="Carta de dados"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><g fill="currentColor" stroke="none"><circle cx="8" cy="8" r="1.45"/><circle cx="16" cy="8" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8" cy="16" r="1.45"/><circle cx="16" cy="16" r="1.45"/></g></svg></span><span class="med-label">Dados</span></button>
  <button class="medallion" data-panel="actions" onclick="toggle('actions')" title="Comandos e personagem" aria-label="Comandos e personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><path d="M12 2 9 6v8h6V6Z"/><path d="M7.8 14h8.4M12 14v6M10 20h4"/></g></svg></span><span class="med-label">Ações</span></button>
  <button class="medallion" data-panel="mini" onclick="toggle('mini')" title="Minimapa" aria-label="Minimapa"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z"/><path d="M9 3v16M15 5v16"/></svg></span><span class="med-label">Mapa</span></button>
-<button class="medallion gm hidden" onclick="startCombat()" title="Iniciativa"><svg width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#e6c486" stroke-width="1.5"><path d="M15 2 27 9 27 21 15 28 3 21 3 9Z M15 2 8 17 22 17 15 2 M3 9 8 17 3 21 M27 9 22 17 27 21 M8 17 15 28 22 17"/></svg><span class="med-label">INT</span></button><button class="medallion gm hidden" onclick="toggleEditor()" title="Editar mapa">▦<span class="med-label">Edit Map</span></button></nav><div id="turn14"></div>
+<button class="medallion gm hidden" onclick="startCombat()" title="Iniciar combate: todos rolam iniciativa" aria-label="Iniciar combate"><svg width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="#e6c486" stroke-width="1.5"><path d="M15 2 27 9 27 21 15 28 3 21 3 9Z M15 2 8 17 22 17 15 2 M3 9 8 17 3 21 M27 9 22 17 27 21 M8 17 15 28 22 17"/></svg><span class="med-label">Combate</span></button><button class="medallion gm hidden" onclick="toggleEditor()" title="Colocar ou tirar barreiras do mapa" aria-label="Editar mapa">▦<span class="med-label">Barreiras</span></button></nav><div id="turn14"></div>
 <section id="char" class="panel">
- <h3 class="panel-title"><span class="cap">Ficha do personagem</span><button class="close" onclick="toggle('char')" title="Ocultar ficha" aria-label="Ocultar ficha">×</button></h3><div id="link21" class="link21" hidden><select id="sheet-sel21" aria-label="Escolher ficha"></select><button type="button" id="link-btn21">Vincular ficha</button></div><div id="best21" class="link21" hidden><button type="button" id="best-btn21" style="flex:1 1 0;min-width:0">Puxar ficha</button><button type="button" id="img-btn21" style="flex:1 1 0;min-width:0">Trocar imagem</button><input type="file" id="img-file21" accept="image/*" hidden></div><div id="rm21" class="link21" hidden><button type="button" id="rm-btn21" class="danger18" style="flex:1">Remover token</button></div><div id="tabs"></div><div id="context"></div>
+ <h3 class="panel-title"><span class="cap">Ficha do personagem</span><button class="close" onclick="toggle('char')" title="Ocultar ficha" aria-label="Ocultar ficha">×</button></h3><div id="link21" class="link21" hidden><select id="sheet-sel21" aria-label="Escolher ficha"></select><button type="button" id="link-btn21">Vincular ficha</button></div><div id="best21" class="link21" hidden><button type="button" id="best-btn21" style="flex:1 1 0;min-width:0" title="Copiar atributos de uma criatura pronta do bestiário">Ficha do bestiário</button><button type="button" id="img-btn21" style="flex:1 1 0;min-width:0">Trocar imagem</button><input type="file" id="img-file21" accept="image/*" hidden></div><div id="rm21" class="link21" hidden><button type="button" id="rm-btn21" class="danger18" style="flex:1">Remover token</button></div><div id="tabs"></div><div id="context"></div>
 </section>
 <div id="party" aria-label="Participantes e ordem do turno"></div>
 <section id="dice" class="panel hidden">
@@ -425,8 +449,8 @@ img,svg{-webkit-user-drag:none}
    <button class="command" id="prepare-command" onclick="showPreparation()"><span class="symbol">⛨</span>Preparar</button>
  </div><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
  <div class="command-body">
-  <div><div id="stats"></div><details><summary>Ações e regras V17</summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><div id="attack-choice-wrap" class="field"><label for="attack-choice">Ataque da ficha</label><select id="attack-choice" onchange="chooseAttack(this.value)"></select></div><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
-  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Finalizar<br>turno</button></div><p id="life"></p></div>
+  <div><div id="guide22" aria-live="polite"></div><div id="stats"></div><details><summary>Outras ações <small class="sum22">correr, esquivar, ajudar, passar turno…</small></summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><div id="attack-choice-wrap" class="field"><label for="attack-choice">Ataque da ficha</label><select id="attack-choice" onchange="chooseAttack(this.value)"></select></div><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
+  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Finalizar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
  </div>
  <div class="scale">1 hex = 1,5 m · obstáculos bloqueiam passagem</div>
 </section>
@@ -1204,7 +1228,7 @@ move=async function(){
  }
  }finally{busy=false;draw();finish16()}
 };
-const commandsList18=[['dash','Disparar'],['disengage','Desengajar'],['dodge','Esquivar'],['help','Ajudar'],['hide','Esconder-se / revelar'],['search','Procurar'],['ambush','Emboscada'],['spell','Conjurar magia'],['object','Interagir'],['use','Usar objeto'],['extra','Ação adicional'],['next','Passar turno']];
+const commandsList18=[['dash','Disparada (correr)'],['disengage','Desengajar'],['dodge','Esquivar'],['help','Ajudar'],['hide','Esconder-se / revelar'],['search','Procurar'],['ambush','Emboscada'],['spell','Conjurar magia'],['object','Interagir'],['use','Usar objeto'],['extra','Ação adicional'],['next','Passar turno']];
 function commands18(){
  $('commands18').innerHTML=commandsList18.map(([k,n])=>'<button onclick="action18(\''+k+'\')">'+n+'</button>').join('');
 }
@@ -1581,7 +1605,7 @@ editHex=function(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
  savePresets();draw()};
 // hook de atualização
 const update13b=update13;update13=function(){update13b.apply(this,arguments);
- const m=$('mode18');m.textContent=sessionMode18==='sessao'?'EM SESSÃO':'PREPARAÇÃO';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?'Alternar modo da mesa':'Modo da mesa';
+ const m=$('mode18');m.textContent=sessionMode18==='sessao'?'● MESA EM SESSÃO':'○ MESA EM PREPARAÇÃO';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?(sessionMode18==='sessao'?'Clique para voltar a mesa para preparação':'Clique para colocar a mesa em sessão'):'Estado da mesa (só o mestre muda)';
  const r=$('req18');if(master()){r.hidden=!joinReq18.length;r.textContent='Solicitações ('+joinReq18.length+')'}else{const any=units.some(u=>u.team==='herois'&&u.removed18);r.hidden=!any;r.textContent='Solicitar entrada'}
  if(!editorMode)leaveEdit18();renderChat18()};
 draw();
@@ -1817,7 +1841,7 @@ function srdList21(q){
 }
 function srd21(i=-1){
  if(!master()||busy)return;srdTarget21=i;const u=units[i];
- dialog18(u?'Puxar ficha para '+u.name:'Bestiário','<p style="margin:0 0 8px">'+(u?'O token recebe CA, PV, deslocamento, atributos e ataques da criatura. A posição continua a mesma.':'A criatura entra no mapa como inimigo.')+' Nomes em inglês, como no SRD.</p><input id="srdq21" placeholder="Buscar: goblin, dragon, ND 1/4…" autocomplete="off" style="width:100%;margin:0 0 8px" oninput="srdList21(this.value)"><div id="srdlist21" style="max-height:50vh;overflow:auto"></div><p class="subtle" style="font-size:10px">Conteúdo do SRD 5.1, licença CC-BY-4.0, Wizards of the Coast.</p><div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
+ dialog18(u?'Usar ficha do bestiário em '+u.name:'Bestiário','<p style="margin:0 0 8px">'+(u?'O token recebe CA, PV, deslocamento, atributos e ataques da criatura. A posição continua a mesma.':'A criatura entra no mapa como inimigo.')+' Nomes em inglês, como no SRD.</p><input id="srdq21" placeholder="Buscar: goblin, dragon, ND 1/4…" autocomplete="off" style="width:100%;margin:0 0 8px" oninput="srdList21(this.value)"><div id="srdlist21" style="max-height:50vh;overflow:auto"></div><p class="subtle" style="font-size:10px">Conteúdo do SRD 5.1, licença CC-BY-4.0, Wizards of the Coast.</p><div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
  srdList21('');setTimeout(()=>{try{$('srdq21').focus()}catch(e){}},50);
 }
 function srdApply21(u,m){
@@ -2067,6 +2091,70 @@ playCut18=function(){if(!master())return;const c=cutscenes18[cutSel18];if(!c)ret
 showCut18=function(){$('cutx18').textContent=cutFrames18[cutPos18]||'';$('cutn18').hidden=cutFrames18.length<2;$('cutn18').textContent=cutPos18>=cutFrames18.length-1?'Concluir':'Avançar ▸'};
 closeCut18=function(){const b=$('cutc18');if(b&&b.disabled)return;clearInterval(cutLockTimer18);$('cutplay18').classList.add('hidden');const v=$('cutm18').querySelector('video');if(v)v.pause();$('cutm18').innerHTML=''};
 function clearMedia18(){if(!master())return;curMedia18=null;$('cutfile18').value='';renderMediaInfo18()}
+
+/* V22 · camada de clareza
+   Vieses e heurísticas aplicados:
+   - Reconhecimento em vez de memória: o botão grande diz exatamente o que vai fazer agora.
+   - Efeito padrão / próximo passo: uma linha diz ao jogador o que fazer em seguida.
+   - Gradiente de objetivo: Mover → Agir → Finalizar marca o progresso do turno.
+   - Aversão à perda: encerrar o turno cedo mostra o que será perdido e destaca "continuar".
+   - Botões desabilitados explicam o porquê (evita "o botão está quebrado"). */
+const myTurn22=()=>phase==='combat'&&!combatOver()&&canControl(active)&&alive(units[active]);
+function ringState22(){
+ if(actionMode==='move'&&target&&paths().get(target)?.length)return['move22','➤','Confirmar movimento','Move até o hexágono marcado'];
+ if(attackMode){const t=units[attackTarget];return inRange(selected,attackTarget)?['act22','⚔','Rolar ataque','Rola o ataque contra '+(t?t.name:'o alvo')]:['act22','⚔','Escolha o alvo','Clique em um inimigo dentro do alcance'];}
+ if(armed)return['','⚄','Rolar dados','Rola os dados selecionados'];
+ if(readyEnd())return['end22','➜','Finalizar turno','Passa a vez para o próximo da iniciativa'];
+ if(!$('dice').classList.contains('hidden')&&phase!=='initiative')return['','⚄','Lançar dados','Rola os dados escolhidos na carta de dados'];
+ return['','⚄','Abrir dados','Mostra a carta de dados'];
+}
+function why22(){
+ const ph=phase,u=units[active];
+ const tip=(id,cost,reason)=>{const b=$(id);if(!b)return;if(!b.querySelector('.cost22'))b.insertAdjacentHTML('beforeend','<small class="cost22"></small>');b.querySelector('.cost22').textContent=cost;b.title=b.disabled&&reason?reason:cost[0].toUpperCase()+cost.slice(1);};
+ const turnMsg=ph!=='combat'?'Só durante o combate (o mestre inicia)':!canControl(active)?'Aguarde o seu turno':'';
+ tip('move-command',ph==='combat'?'gasta deslocamento':'livre',busy?'Aguarde a animação terminar':turnMsg||'Sem deslocamento restante neste turno');
+ tip('attack-command','gasta 1 ação',turnMsg||'Você já usou a sua ação neste turno');
+ tip('buff-command','efeito da ficha','Aguarde a animação terminar');
+ tip('prepare-command','guarda p/ reação',turnMsg||'Sem ação para preparar');
+}
+function guide22(){
+ const g=$('guide22');if(!g)return;let h='';
+ if(editorMode)h='<b>Editor de mapa:</b> clique num hexágono vazio para pôr ou tirar uma barreira.';
+ else if(phase==='initiative')h='<b>Iniciativa:</b> role o D20 na janela aberta para entrar na ordem do combate.';
+ else if(phase==='idle')h=master()?'<b>Fora de combate.</b> Quando quiser lutar, toque em <b>Combate</b> no topo.':'<b>Fora de combate:</b> você pode <b>Mover</b> livremente. Ataques liberam quando o mestre iniciar o combate.';
+ else if(combatOver())h='<b>Combate encerrado.</b>';
+ else if(myTurn22()){
+  const u=units[active],moved=u.left<u.speed,acted=!u.attacksLeft,end=readyEnd();
+  const st=(t,d,now)=>'<span class="'+(d?'done':now?'now':'')+'">'+t+'</span>';
+  h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!moved||u.left>0&&!acted)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Finalizar',false,end)+'</div>';
+  h+=end?'Você usou tudo. Toque em <b>Finalizar turno</b>.':'<b>Seu turno, '+esc(u.name)+'.</b> Restam '+u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões')+' e '+meter(u.left*METERS_PER_HEX)+' de movimento.';
+ }else h='<b>Aguarde:</b> turno de '+esc(units[active]?.name||'outro participante')+'.';
+ if(g.innerHTML!==h)g.innerHTML=h;
+}
+function clarity22(){
+ try{
+  const b=$('endturn');
+  if(b&&phase==='combat'||b&&phase==='idle'){
+   const[cls,ico,txt,sub]=ringState22();
+   const html='<span class="turn-arrow">'+ico+'</span>'+txt;
+   if(b.innerHTML!==html)b.innerHTML=html;
+   b.classList.remove('ring-end22','ring-act22','ring-move22');if(cls)b.classList.add('ring-'+cls.replace('22','')+'22');
+   b.title=b.disabled?(phase!=='combat'?'Disponível durante o combate':'Aguarde o seu turno'):sub;
+  }
+  const p=$('pass22');if(p)p.hidden=!(myTurn22()&&!readyEnd()&&!busy);
+  why22();guide22();
+ }catch(e){console.warn('clarity22',e)}
+}
+function pass22(){
+ if(!myTurn22())return;const u=units[active],left=[];
+ if(u.attacksLeft>0)left.push(u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões'));
+ if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' de movimento');
+ if(!left.length)return action18('next');
+ dialog18('Encerrar o turno agora?','<p style="margin:0">Você ainda tem <b>'+left.join(' e ')+'</b>. Se encerrar agora, isso é perdido nesta rodada.</p><div class="choice22"><button type="button" onclick="close18();action18(\'next\')">Encerrar mesmo assim</button><button type="button" class="keep22" autofocus onclick="close18()">Continuar meu turno</button></div>');
+}
+{const d22=draw;draw=function(){const r=d22.apply(this,arguments);clarity22();return r};
+ const u22=update13;update13=function(){const r=u22.apply(this,arguments);clarity22();return r};
+ setTimeout(clarity22,0);}
 </script>
 </body>
 </html>

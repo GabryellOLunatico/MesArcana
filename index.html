@@ -228,6 +228,8 @@ img,svg{-webkit-user-drag:none}
 <style>
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
+<link rel="stylesheet" href="ornamentos.css">
+<script src="ornamentos.js"></script>
 </head>
   <body>
     <header class="site-header">
@@ -257,6 +259,7 @@ img,svg{-webkit-user-drag:none}
             <span id="header-reg-badge" class="badge badge-amber mono">Sem Cadastro</span>
             <span id="header-reg-label">Registrar no Site</span>
           </button>
+          <span data-som="btn btn-sm" data-som-rotulo="som-rotulo"></span>
           <button type="button" id="open-rules-btn" class="btn btn-sm">Regras</button>
           <button type="button" id="header-new-mesa-btn" class="btn btn-primary btn-sm">+ Criar Mesa</button>
         </div>
@@ -3020,6 +3023,7 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
         let arcaneDiceAnimation = 0;
         setTimeout(initSkinUI,0);document.addEventListener('click',e=>{if(e.target.closest('#skin-switch-btn'))openSkinPanel('skins');});
         function animateArcaneDice(label, sides, raw, mod, skinId = skinOwned.has(equippedSkin)?equippedSkin:'padrao') {
+          window.MesaSom?.dado(sides, raw, 1.4);
           const selected=skinId==='preview'&&elite()?skinPreview:skinCatalog.get(skinId)?.skin;
           if(selected){try{const p=cleanSkin(selected);document.getElementById('arcane-dice-overlay')?.remove();++arcaneDiceAnimation;const overlay=document.createElement('div');overlay.id='arcane-dice-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:grid;place-items:center;background:#0005';const box=document.createElement('div');box.style.cssText='width:min(420px,90vw);text-align:center';const cv=document.createElement('canvas');cv.width=640;cv.height=460;cv.style.width='100%';const cap=document.createElement('div');cap.className='surface-card p-3';box.append(cv,cap);overlay.append(box);document.body.append(overlay);renderMarSkin(cv,p,sides,raw);setTimeout(()=>{cap.textContent=label+' • D'+sides+': '+raw+' '+formatMod(mod)+' = '+(raw+mod);},1750);setTimeout(()=>overlay.remove(),4800);return;}catch(e){console.warn(e);}}
 

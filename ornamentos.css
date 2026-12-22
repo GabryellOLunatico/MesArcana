@@ -1,0 +1,148 @@
+/* MesArcana · ornamentos dourados e animações, usados por index.html, fichas.html e arena.html.
+   Os desenhos são SVG embutido. Os sons ficam em ornamentos.js. */
+:root {
+  --orn-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f7e6ad'/%3E%3Cstop offset='.5' stop-color='%23d4af37'/%3E%3Cstop offset='1' stop-color='%238c6a2a'/%3E%3C/linearGradient%3E%3Cg transform='translate(0 0) scale(1 1)' fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath d='M2 42V15Q2 2 15 2H42' stroke-width='1.6'/%3E%3Cpath d='M7 30V19C7 12 12 7 19 7H30' stroke-width='.9'/%3E%3Cpath d='M7 30c0 4 6 4 6 0s-4-3-4-1M30 7c4 0 4 6 0 6s-3-4-1-4' stroke-width='1'/%3E%3Cpath d='M10 10c4 1 8 4 10 10M10 10c1 4 4 8 10 10' stroke-width='1'/%3E%3Cpath d='m10 6 4 4-4 4-4-4Z' fill='url(%23g)' stroke='none'/%3E%3Ccircle cx='21' cy='21' r='1.4' fill='%23e8cc86' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f7e6ad'/%3E%3Cstop offset='.5' stop-color='%23d4af37'/%3E%3Cstop offset='1' stop-color='%238c6a2a'/%3E%3C/linearGradient%3E%3Cg transform='translate(44 0) scale(-1 1)' fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath d='M2 42V15Q2 2 15 2H42' stroke-width='1.6'/%3E%3Cpath d='M7 30V19C7 12 12 7 19 7H30' stroke-width='.9'/%3E%3Cpath d='M7 30c0 4 6 4 6 0s-4-3-4-1M30 7c4 0 4 6 0 6s-3-4-1-4' stroke-width='1'/%3E%3Cpath d='M10 10c4 1 8 4 10 10M10 10c1 4 4 8 10 10' stroke-width='1'/%3E%3Cpath d='m10 6 4 4-4 4-4-4Z' fill='url(%23g)' stroke='none'/%3E%3Ccircle cx='21' cy='21' r='1.4' fill='%23e8cc86' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f7e6ad'/%3E%3Cstop offset='.5' stop-color='%23d4af37'/%3E%3Cstop offset='1' stop-color='%238c6a2a'/%3E%3C/linearGradient%3E%3Cg transform='translate(0 44) scale(1 -1)' fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath d='M2 42V15Q2 2 15 2H42' stroke-width='1.6'/%3E%3Cpath d='M7 30V19C7 12 12 7 19 7H30' stroke-width='.9'/%3E%3Cpath d='M7 30c0 4 6 4 6 0s-4-3-4-1M30 7c4 0 4 6 0 6s-3-4-1-4' stroke-width='1'/%3E%3Cpath d='M10 10c4 1 8 4 10 10M10 10c1 4 4 8 10 10' stroke-width='1'/%3E%3Cpath d='m10 6 4 4-4 4-4-4Z' fill='url(%23g)' stroke='none'/%3E%3Ccircle cx='21' cy='21' r='1.4' fill='%23e8cc86' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f7e6ad'/%3E%3Cstop offset='.5' stop-color='%23d4af37'/%3E%3Cstop offset='1' stop-color='%238c6a2a'/%3E%3C/linearGradient%3E%3Cg transform='translate(44 44) scale(-1 -1)' fill='none' stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath d='M2 42V15Q2 2 15 2H42' stroke-width='1.6'/%3E%3Cpath d='M7 30V19C7 12 12 7 19 7H30' stroke-width='.9'/%3E%3Cpath d='M7 30c0 4 6 4 6 0s-4-3-4-1M30 7c4 0 4 6 0 6s-3-4-1-4' stroke-width='1'/%3E%3Cpath d='M10 10c4 1 8 4 10 10M10 10c1 4 4 8 10 10' stroke-width='1'/%3E%3Cpath d='m10 6 4 4-4 4-4-4Z' fill='url(%23g)' stroke='none'/%3E%3Ccircle cx='21' cy='21' r='1.4' fill='%23e8cc86' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-divisor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 14'%3E%3ClinearGradient id='l'%3E%3Cstop stop-color='%23e8cc86'/%3E%3Cstop offset='1' stop-color='%23d4af37' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='m7 1 6 6-6 6-6-6Z' fill='none' stroke='%23e8cc86'/%3E%3Cpath d='m7 4 3 3-3 3-3-3Z' fill='%23e8cc86'/%3E%3Cpath d='M17 7c5-7 12-6 12-1 0 4-6 4-5 0M17 7c5 7 12 6 12 1' fill='none' stroke='%23d4af37'/%3E%3Cpath d='M31 6.4H260v1.2H31Z' fill='url(%23l)'/%3E%3Cpath d='m52 4 3 3-3 3-3-3Z' fill='%23d4af37'/%3E%3C/svg%3E");
+  --orn-gema: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23f7e6ad'/%3E%3Cstop offset='.5' stop-color='%23d4af37'/%3E%3Cstop offset='1' stop-color='%238c6a2a'/%3E%3C/linearGradient%3E%3Cg fill='none' stroke='url(%23g)'%3E%3Cpath d='m60 1 8 8-8 8-8-8Z' fill='%231a1420' stroke-width='1.4'/%3E%3Cpath d='M50 9C42 0 30 2 31 8c1 5 8 4 7 0M50 9c-8 9-20 7-19 1M70 9c8-9 20-7 19-1-1 5-8 4-7 0M70 9c8 9 20 7 19 1'/%3E%3C/g%3E%3Cpath d='m60 5 4 4-4 4-4-4Z' fill='%23f3d674'/%3E%3Cpath d='M0 9 28 8v2ZM120 9 92 8v2Z' fill='%23d4af37'/%3E%3C/svg%3E");
+  --orn-sigilo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23d4af37' stroke-width='1.3'%3E%3Ccircle cx='200' cy='200' r='190'/%3E%3Ccircle cx='200' cy='200' r='164'/%3E%3Ccircle cx='200' cy='200' r='120' stroke-width='2'/%3E%3Ccircle cx='200' cy='200' r='114'/%3E%3Ccircle cx='200' cy='200' r='46'/%3E%3Cpath d='M200 14V34' transform='rotate(0 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(5 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(10 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(15 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(20 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(25 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(30 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(35 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(40 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(45 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(50 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(55 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(60 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(65 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(70 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(75 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(80 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(85 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(90 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(95 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(100 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(105 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(110 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(115 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(120 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(125 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(130 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(135 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(140 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(145 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(150 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(155 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(160 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(165 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(170 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(175 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(180 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(185 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(190 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(195 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(200 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(205 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(210 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(215 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(220 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(225 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(230 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(235 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(240 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(245 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(250 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(255 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(260 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(265 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(270 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(275 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(280 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(285 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(290 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(295 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(300 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(305 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(310 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(315 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(320 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(325 200 200)'/%3E%3Cpath d='M200 14V34' transform='rotate(330 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(335 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(340 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(345 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(350 200 200)'/%3E%3Cpath d='M200 18V26' transform='rotate(355 200 200)'/%3E%3Cg stroke-width='2' stroke='%23e8cc86'%3E%3Cg transform='rotate(0 200 200) translate(200 58)'%3E%3Cpath d='M-6 9V-9L6 0-6 5'/%3E%3C/g%3E%3Cg transform='rotate(45 200 200) translate(200 58)'%3E%3Cpath d='M0 9V-9M-7-4 0-9 7-4'/%3E%3C/g%3E%3Cg transform='rotate(90 200 200) translate(200 58)'%3E%3Cpath d='M-6-9 6 9M6-9-6 9'/%3E%3C/g%3E%3Cg transform='rotate(135 200 200) translate(200 58)'%3E%3Cpath d='M-6 9V-9H6M-6 0H4'/%3E%3C/g%3E%3Cg transform='rotate(180 200 200) translate(200 58)'%3E%3Cpath d='M0-9 7 0 0 9-7 0Z'/%3E%3C/g%3E%3Cg transform='rotate(225 200 200) translate(200 58)'%3E%3Cpath d='M-6 9V-9L6 9V-9'/%3E%3C/g%3E%3Cg transform='rotate(270 200 200) translate(200 58)'%3E%3Cpath d='M0 9V-9M-6 0 6-5'/%3E%3C/g%3E%3Cg transform='rotate(315 200 200) translate(200 58)'%3E%3Cpath d='M-6-9V0L6 0V9'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M200.0 86.0L280.6 280.6L86.0 200.0L280.6 119.4L200.0 314.0L119.4 119.4L314.0 200.0L119.4 280.6Z'/%3E%3Cpath d='M200.0 154.0L239.8 223.0L160.2 223.0ZM200.0 246.0L160.2 177.0L239.8 177.0Z'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-ouro: linear-gradient(180deg, #f3dc92 0%, #d9b44a 45%, #b98d2f 100%);
+  --orn-brilho: linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, .6) 50%, transparent 58%);
+}
+
+/* ── Cantos filigranados ── */
+.mesa-card, .chronicle-card, .arena-shell, .modal-panel, .scene-popup-card, .arc-dialog,
+.floating-dice-card:not(.collapsed), .fichas-orn .card {
+  background-image: var(--orn-tl), var(--orn-tr), var(--orn-bl), var(--orn-br);
+  background-position: left 4px top 4px, right 4px top 4px, left 4px bottom 4px, right 4px bottom 4px;
+  background-repeat: no-repeat;
+  background-size: 30px 30px;
+}
+.mesa-card:not(.today-alert):not(.in-session), .chronicle-card, .modal-panel, .fichas-orn .card { border-color: #6b5626; }
+.modal-panel, .scene-popup-card, .arc-dialog { background-size: 34px 34px; }
+
+/* ── Cabeçalhos ── */
+.site-header, .fichas-orn > header { border-bottom: 1px solid #8c7328; }
+.site-header::after, .fichas-orn > header::after {
+  content: ""; position: absolute; left: 50%; bottom: -9px; width: 120px; height: 18px;
+  transform: translateX(-50%); background: var(--orn-gema) center / contain no-repeat; pointer-events: none;
+}
+.fichas-orn > header { position: relative; }
+.nav-tab-btn { position: relative; }
+.nav-tab-btn.active::after {
+  content: ""; position: absolute; left: 50%; bottom: -4px; width: 7px; height: 7px;
+  background: #e8cc86; transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 8px #d4af37;
+}
+
+/* ── Hero e títulos ── */
+.hero-section { position: relative; overflow: hidden; }
+.hero-section > * { position: relative; z-index: 1; }
+.hero-section::before {
+  content: ""; position: absolute; display: none; top: 24px; width: 350px; height: 350px;
+  right: max(24px, calc((100vw - 1240px) / 2 + 24px));
+  background: var(--orn-sigilo) center / contain no-repeat; opacity: .38;
+  animation: orn-girar 160s linear infinite;
+}
+@media (min-width: 1240px) { .hero-section::before { display: block; } }
+.hero-section h1 {
+  background: linear-gradient(100deg, #fbf3d8 0%, #ecd08a 45%, #c99b4a 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.workspace-panel h2.text-2xl::after, .chronicles-bottom-section h2.text-2xl::after {
+  content: ""; display: block; width: min(260px, 100%); height: 14px; margin-top: 6px;
+  background: var(--orn-divisor) left center / 260px 14px no-repeat;
+}
+
+/* ── Botões ── */
+.btn, .chip, .nav-tab-btn, .go-d20-btn, .fichas-orn button, .fichas-orn a.badge, .fichas-orn label.badge {
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .2s ease, transform .12s ease;
+}
+.btn:hover, .chip:hover, .fichas-orn button:hover { border-color: #b8923d; box-shadow: 0 0 12px rgba(212, 175, 55, .2); }
+.btn-primary, .go-d20-btn, .fichas-orn button.pri {
+  background-image: var(--orn-brilho), var(--orn-ouro);
+  background-size: 260% 100%, 100% 100%; background-position: 130% 0, 0 0; background-repeat: no-repeat;
+  border-color: #f0d68a; box-shadow: inset 0 0 0 1px rgba(90, 62, 12, .35), 0 2px 8px rgba(0, 0, 0, .35);
+}
+.btn-primary:hover, .go-d20-btn:hover, .fichas-orn button.pri:hover {
+  border-color: #fff0bd; box-shadow: inset 0 0 0 1px rgba(90, 62, 12, .35), 0 0 18px rgba(232, 196, 92, .45);
+  animation: orn-brilho .7s ease-out;
+}
+.btn:active:not(:disabled), .chip:active, .nav-tab-btn:active, .fichas-orn button:active:not(:disabled) { transform: scale(.96); }
+.go-d20-btn:hover { transform: rotate(-6deg) scale(1.05); }
+.go-d20-btn:active { transform: rotate(14deg) scale(.94); }
+
+/* ── Cartões ── */
+.mesa-card, .chronicle-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+@media (hover: hover) {
+  .mesa-card:hover, .chronicle-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 0 16px rgba(212, 175, 55, .14); }
+  .mesa-card:not(.today-alert):not(.in-session):hover, .chronicle-card:hover { border-color: #b8923d; }
+}
+
+/* ── Entradas ── */
+.workspace-panel.active { animation: orn-surgir .28s ease-out; }
+.modal-overlay.open, .scene-popup-overlay.open { animation: orn-aparecer .18s ease-out; }
+.modal-overlay.open > .modal-panel, .scene-popup-overlay.open > .scene-popup-card { animation: orn-abrir .26s cubic-bezier(.2, .9, .3, 1.15); }
+.toast-banner.visible { animation: orn-surgir .24s ease-out; }
+
+/* ── Fichas ── */
+.fichas-orn .card { padding: 14px 16px; background-size: 24px 24px; background-position: left 3px top 3px, right 3px top 3px, left 3px bottom 3px, right 3px bottom 3px; }
+.fichas-orn .stat, .fichas-orn .attr { transition: border-color .2s ease, box-shadow .2s ease; }
+.fichas-orn .stat:hover, .fichas-orn .stat:focus-within,
+.fichas-orn .attr:hover, .fichas-orn .attr:focus-within { border-color: #b8923d; box-shadow: inset 0 0 12px rgba(212, 175, 55, .12); }
+.fichas-orn .rolls > div:first-child { animation: orn-rolagem .5s ease-out; }
+
+/* ── Arena ── */
+.arena-orn .panel::before, .arena-orn .panel::after {
+  left: 3px; right: 3px; width: auto; height: 24px; border: 0; background-repeat: no-repeat; background-size: 24px 24px;
+}
+.arena-orn .panel::before { background-image: var(--orn-tl), var(--orn-tr); background-position: left top, right top; }
+.arena-orn .panel::after { background-image: var(--orn-bl), var(--orn-br); background-position: left bottom, right bottom; }
+/* No minimapa o texto encosta na borda: cantos menores. */
+.arena-orn #mini::before, .arena-orn #mini::after { height: 14px; background-size: 14px 14px; }
+.arena-orn button { transition: border-color .16s ease, box-shadow .2s ease, transform .12s ease; }
+.arena-orn button:hover:not(:disabled) { box-shadow: 0 0 12px rgba(232, 204, 134, .35); }
+.arena-orn .medallion:hover:not(:disabled) { transform: translateY(-2px); }
+.arena-orn button:active:not(:disabled) { transform: scale(.95); }
+.arena-orn .die17:hover:not(:disabled) > span { animation: orn-dado .5s ease-in-out; }
+.arena-orn .panel:not(.hidden) { animation: orn-aparecer .2s ease-out; }
+.arena-orn dialog[open] { animation: orn-abrir .22s ease-out; }
+
+/* ── Botão de som e faíscas (criados por ornamentos.js) ── */
+.som-btn svg { display: block; width: 16px; height: 16px; flex: none; }
+.som-btn[aria-pressed="false"] { opacity: .65; }
+.fichas-orn .som-btn { display: inline-flex; align-items: center; gap: 6px; }
+.arena-orn .som-btn { display: inline-flex; align-items: center; justify-content: center; }
+/* No celular o topo da arena não tem espaço: o som fica em Config., na ficha. */
+@media (max-width: 650px) { .arena-orn .som-btn { display: none; } }
+.orn-faisca {
+  position: fixed; z-index: 2147483001; width: 5px; height: 5px; margin: -2.5px; pointer-events: none;
+  background: #f3d674; box-shadow: 0 0 6px #d4af37; animation: orn-faisca .5s ease-out forwards;
+}
+
+@keyframes orn-girar { to { transform: rotate(360deg); } }
+@keyframes orn-brilho { from { background-position: 130% 0, 0 0; } to { background-position: -30% 0, 0 0; } }
+@keyframes orn-aparecer { from { opacity: 0; } }
+@keyframes orn-surgir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes orn-abrir { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes orn-rolagem { from { opacity: 0; transform: translateX(-10px); text-shadow: 0 0 12px #f3d674; } }
+@keyframes orn-dado { 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg); } }
+@keyframes orn-faisca {
+  from { transform: rotate(45deg) scale(1); opacity: 1; }
+  to { transform: translate(var(--fx-x), var(--fx-y)) rotate(225deg) scale(.2); opacity: 0; }
+}
+
+/* Sem movimento: preferência do aparelho ou "Animações" desligado na arena. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-section::before, .btn, .chip, .nav-tab-btn, .go-d20-btn, .mesa-card, .chronicle-card,
+  .workspace-panel, .modal-overlay, .modal-overlay > .modal-panel, .scene-popup-overlay, .scene-popup-overlay > .scene-popup-card,
+  .toast-banner, .fichas-orn *, .arena-orn button, .arena-orn .die17 > span, .arena-orn .panel, .arena-orn dialog {
+    animation: none !important; transition: none !important;
+  }
+  .btn:active, .chip:active, .nav-tab-btn:active, .go-d20-btn:hover, .go-d20-btn:active, .mesa-card:hover, .chronicle-card:hover,
+  .fichas-orn button:active, .arena-orn button:active, .arena-orn .medallion:hover { transform: none !important; }
+}
+.sem-anim .arena-orn button, .sem-anim .arena-orn .die17 > span, .sem-anim .arena-orn .panel, .sem-anim .arena-orn dialog {
+  animation: none !important; transition: none !important;
+}

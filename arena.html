@@ -1010,7 +1010,10 @@ setup(raw);if(staticPreview){rolling=null;angles=[0,0,0];}requestAnimationFrame(
 const skinDefaults={"materialAccent": "#ffd078", "materialGradient": "none", "materialEnd": "#a96eff", "material": "metal", "body": "#25202e", "gradientMode": "none", "gradientColor": "#813bc4", "gradientMiddle": "#354bb0", "gradientStop": 50.0, "gradientAngle": 45.0, "gradientStrength": 100.0, "ink": "#eac779", "inkGradient": "none", "inkEnd": "#fff5ce", "edge": "#100c15", "edgeGradient": "none", "edgeEnd": "#b18aef", "roughness": 30.0, "textureStrength": 65.0, "shine": 65.0, "light": 65.0, "opacity": 100.0, "crystalTips": 75.0, "bevel": 9.0, "effect": "none", "effectColor": "#ff5420", "effectColor2": "#ffd66b", "effectGradient": "linear", "effectStrength": 75.0, "name": "Obsidiana", "slug": "obsidiana", "rarity": "Comum", "description": "", "price": 0.0};
 
 let diceQueue14=[],diceRunning14=false;
-function queueDice14(title,trace,total,detail){diceQueue14.push({title,trace:[...trace],total,detail});if(!diceRunning14)showDice14();}
+// Skins equipadas no hub (enviadas por index.html). A skin é de quem rola: a do jogador nas jogadas remotas, a de quem está nesta tela nas demais.
+let hubSkin21=null,remoteSkin21=null;
+const rollSkin21=()=>(remote21===null?hubSkin21:remoteSkin21)||skinDefaults;
+function queueDice14(title,trace,total,detail){diceQueue14.push({title,trace:[...trace],total,detail,skin:rollSkin21()});if(!diceRunning14)showDice14();}
 function showDice14(){const e=diceQueue14.shift(),box=$('dice-show14');if(!e){diceRunning14=false;box.classList.add('hidden');return;}diceRunning14=true;box.classList.remove('hidden');box.querySelector('h3').textContent=e.title;const tray=box.querySelector('.tray14');tray.replaceChildren();box.querySelector('p').textContent='Rolando…';for(const d of e.trace){const item=document.createElement('div'),cv=document.createElement('canvas'),label=document.createElement('b');cv.width=640;cv.height=460;item.append(cv,label);tray.append(item);label.textContent='D'+d.s; if([4,6,8,10,12,20,100].includes(d.s))renderMarSkin(cv,skinDefaults,d.s,d.n);else cv.hidden=true;setTimeout(()=>label.textContent='D'+d.s+': '+d.n,1800);}setTimeout(()=>{box.querySelector('p').textContent=e.detail+' | Total: '+e.total;},1900);setTimeout(showDice14,3700);}
 
 const oldUpdate14=update13;
@@ -1511,7 +1514,7 @@ showDice14=function(){
   if(idx>=e.trace.length){p.textContent='Total: '+e.total;box.title=e.detail;setTimeout(showDice14,reducedMotion()?400:1350);return}
   const d=e.trace[idx++],el=document.createElement('div'),cv=document.createElement('canvas'),b=document.createElement('b');
   b.textContent='D'+d.s+': '+d.n+(d.used18?' ✓':'');if(d.used18)b.className='chosen18';cv.width=640;cv.height=460;cv.dataset.medal17="true";el.append(cv,b);tray.replaceChildren(el);p.textContent='Dado '+idx+'/'+e.trace.length;
-  if([4,6,8,10,12,20,100].includes(d.s))renderMarSkin(cv,skinDefaults,d.s,d.n, reducedMotion()||e.trace.length>10);else cv.hidden=true;
+  if([4,6,8,10,12,20,100].includes(d.s))renderMarSkin(cv,e.skin,d.s,d.n, reducedMotion()||e.trace.length>10);else cv.hidden=true;
   setTimeout(step,reducedMotion()?110:e.trace.length>10?135:960);
  };step();
 };
@@ -2019,7 +2022,8 @@ syncRm21();
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
   if(d.t==='host:init'){window.__init21=true;role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre')apply(d.data);else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
-  else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a;q21=q21.then(()=>run21(uid,act)).catch(err=>console.warn('MesArcana: jogada remota',err))}
+  else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
+  else if(d.t==='host:skin')hubSkin21=d.skin||null;
   else if(d.t==='host:sheets'){sheets21=Array.isArray(d.sheets)?d.sheets:[];fillSel21();if(pickWanted21&&role!=='Mestre'){pickWanted21=false;pickSheet21(sheets21)}}
   else if(d.t==='host:joinSent'&&role!=='Mestre'){if(!units.some(u=>u.owner18===myUid21&&!u.removed18))msg((d.name||'Sua ficha')+' foi enviada. O token aparece assim que o mestre estiver com a arena aberta.')}
   else if(d.t==='host:joinFail'&&role!=='Mestre'){joinWait21=false;clearTimeout(joinT21);showJoin21();msg(d.text||'Não foi possível enviar a ficha.')}

@@ -163,6 +163,34 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,svg{-webkit-user-drag:none}
 </style>
+    <style id="prep-style">
+      .prep-panel { max-width: 860px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+      .prep-head, .prep-foot { padding: 1rem 1.25rem; background-color: var(--bg-abyss); }
+      .prep-head { border-bottom: 1px solid var(--border-subtle); }
+      .prep-foot { border-top: 1px solid var(--border-subtle); }
+      .prep-scroll { padding: 1.25rem; overflow-y: auto; flex: 1; min-height: 0; }
+      .prep-section { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.8rem 0.9rem; }
+      .prep-section summary { cursor: pointer; font-weight: 700; }
+      .prep-section[open] summary { margin-bottom: 0.7rem; }
+      .prep-item { display: flex; align-items: flex-start; gap: 0.6rem; }
+      .prep-item + .prep-item { border-top: 1px solid var(--border-subtle); padding-top: 0.65rem; }
+      .prep-item.is-done .prep-fields { opacity: 0.5; }
+      .prep-fields { flex: 1; min-width: 0; display: grid; gap: 0.5rem; }
+      .prep-check { width: 1.15rem; height: 1.15rem; margin-top: 0.6rem; flex: none; accent-color: var(--accent-gold); }
+      .prep-monster { display: grid; grid-template-columns: minmax(0, 1fr) 4.4rem 5rem 4.4rem 5rem auto; gap: 0.45rem; align-items: end; }
+      .prep-monster .input, .prep-monster .select { padding-left: 0.5rem; padding-right: 0.35rem; }
+      #active-session-launch-box { scroll-margin-top: 8rem; }
+      .prep-party { display: grid; grid-template-columns: 7rem 8rem minmax(0, 1fr); gap: 0.6rem; align-items: end; }
+      @media (max-width: 640px) {
+        #prep-modal { padding: 0; }
+        .prep-panel { max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }
+        .prep-monster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .prep-monster .prep-name { grid-column: 1 / -1; }
+        .prep-monster .btn { grid-column: 1 / -1; }
+        .prep-party { grid-template-columns: 1fr 1fr; }
+        .prep-party p { grid-column: 1 / -1; }
+      }
+    </style>
     <style id="tailwind-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!container{width:100%!important}.container{width:100%}@media (min-width:640px){.\!container{max-width:640px!important}.container{max-width:640px}}@media (min-width:768px){.\!container{max-width:768px!important}.container{max-width:768px}}@media (min-width:1024px){.\!container{max-width:1024px!important}.container{max-width:1024px}}@media (min-width:1280px){.\!container{max-width:1280px!important}.container{max-width:1280px}}@media (min-width:1536px){.\!container{max-width:1536px!important}.container{max-width:1536px}}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.col-span-full{grid-column:1/-1}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-0{margin-bottom:0}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0{margin-top:0}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.\!grid{display:grid!important}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-14{height:3.5rem}.w-10{width:2.5rem}.w-14{width:3.5rem}.w-20{width:5rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[210px\]{min-width:210px}.max-w-2xl{max-width:42rem}.flex-1{flex:1 1 0%}.flex-shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-\[\#27272e\]{--tw-border-opacity:1;border-color:rgb(39 39 46/var(--tw-border-opacity,1))}.border-\[\#32323c\]{--tw-border-opacity:1;border-color:rgb(50 50 60/var(--tw-border-opacity,1))}.border-\[\#8b5cf6\]{--tw-border-opacity:1;border-color:rgb(139 92 246/var(--tw-border-opacity,1))}.border-\[\#8c7328\]{--tw-border-opacity:1;border-color:rgb(140 115 40/var(--tw-border-opacity,1))}.border-\[\#d4af37\]{--tw-border-opacity:1;border-color:rgb(212 175 55/var(--tw-border-opacity,1))}.bg-\[\#09090b\]{--tw-bg-opacity:1;background-color:rgb(9 9 11/var(--tw-bg-opacity,1))}.bg-\[\#18181d\]{--tw-bg-opacity:1;background-color:rgb(24 24 29/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:.5rem;padding-right:.5rem}.py-0{padding-top:0;padding-bottom:0}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.pr-3{padding-right:.75rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:.05em}.text-\[\#7a7a86\]{--tw-text-opacity:1;color:rgb(122 122 134/var(--tw-text-opacity,1))}.text-\[\#b394ff\]{--tw-text-opacity:1;color:rgb(179 148 255/var(--tw-text-opacity,1))}.text-\[\#b4b4be\]{--tw-text-opacity:1;color:rgb(180 180 190/var(--tw-text-opacity,1))}.text-\[\#d4af37\]{--tw-text-opacity:1;color:rgb(212 175 55/var(--tw-text-opacity,1))}.text-\[\#f4f4f6\]{--tw-text-opacity:1;color:rgb(244 244 246/var(--tw-text-opacity,1))}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-end{align-items:flex-end}.sm\:items-center{align-items:center}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:col-span-3{grid-column:span 3/span 3}.md\:col-span-4{grid-column:span 4/span 4}.md\:col-span-6{grid-column:span 6/span 6}.md\:w-72{width:18rem}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}@media (min-width:1280px){.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}}</style>
   <style id="arcana-store-style">
 #skin-modal.store-page{padding:0;background:var(--bg-void);align-items:stretch;justify-content:stretch;overflow:auto}
@@ -412,6 +440,25 @@ img,svg{-webkit-user-drag:none}
           <button type="button" class="btn btn-sm" data-close-modal="players-modal">✕</button>
         </div>
         <div id="players-list" class="space-y-3"></div>
+      </div>
+    </div>
+
+    
+    <div id="prep-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="prep-title">
+      <div class="modal-panel prep-panel">
+        <div class="prep-head flex items-center justify-between gap-3">
+          <div>
+            <h3 id="prep-title" class="text-lg font-bold">Preparar sessão</h3>
+            <p id="prep-when" class="text-xs text-[#b4b4be]"></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="prep-status" class="badge" role="status"></span>
+            <button type="button" class="btn btn-sm" data-close-modal="prep-modal" aria-label="Fechar">✕</button>
+          </div>
+        </div>
+        <div id="prep-body" class="prep-scroll space-y-4"></div>
+        <div id="prep-footer" class="prep-foot flex flex-wrap items-center justify-between gap-2"></div>
+        <datalist id="prep-bestiary"></datalist>
       </div>
     </div>
 
@@ -821,6 +868,19 @@ img,svg{-webkit-user-drag:none}
           }
         }
 
+        // Antes da sessão o Mestre só prepara; "Iniciar Sessão" aparece dentro da arena em preparação.
+        function mesaOpenButtonHtml(m) {
+          const id = escapeHtml(m.id);
+          return isOwnerOf(m.id) && !m.started
+            ? `<button type="button" class="btn btn-primary btn-sm" data-prep-mesa="${id}">Preparar Sessão</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Abrir Arena'}</button>`;
+        }
+
+        const ownerMesaButtonsHtml = (id, pend) => `
+          <button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>
+          <button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>
+          <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>`;
+
         function mesaActionsHtml(m) {
           const id = escapeHtml(m.id);
           if (!isGoogleAuthenticated()) {
@@ -840,13 +900,17 @@ img,svg{-webkit-user-drag:none}
                 <button type="button" class="btn btn-sm" data-request-mesa="${id}">Pedir de novo</button>`;
             return `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${id}">🙋 Pedir para participar</button>`;
           }
+          if (isOwnerOf(m.id) && !m.started) {
+            const waiting = (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length;
+            return `${mesaOpenButtonHtml(m)}
+              <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
+              ${ownerMesaButtonsHtml(id, waiting)}`;
+          }
           const owner = isOwnerOf(m.id);
           const pend = owner ? (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length : 0;
           return `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar / Iniciar Sessão'}</button>
             <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
-            ${owner ? `<button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>` : ''}
-            ${owner ? `<button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>` : ''}
-            ${owner ? `<button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>` : ''}`;
+            ${owner ? `<button type="button" class="btn btn-sm" data-prep-mesa="${id}">Roteiro</button>${ownerMesaButtonsHtml(id, pend)}` : ''}`;
         }
 
         function openPlayersModal(mesaId) {
@@ -941,6 +1005,10 @@ img,svg{-webkit-user-drag:none}
           state.gm = { name: 'Mestre da Vigília' };
           state.myRequests = {};
           state.activeSessionMesaId = null;
+          prepArenaMesaId = null;
+          prepArenaQueue = [];
+          prep = null;
+          $('prep-modal')?.classList.remove('open');
           state.syncOwner = null;
         }
 
@@ -1441,16 +1509,17 @@ img,svg{-webkit-user-drag:none}
               getDocFromServer(arenaRef(mesaId)),
               getDocFromServer(doc(db,...mesaPath(mesaId,'arenaPrivada','monstros'))),
               getDocFromServer(doc(db,...mesaPath(mesaId,'anotacoesMestre','principal'))),
+              getDocFromServer(prepRef(mesaId)),
               getDocsFromServer(collection(db,...mesaPath(mesaId,'pedidos'))),
               getDocsFromServer(collection(db,...mesaPath(mesaId,'iniciativas')))
             ]);
             const arena = parts[0].data() || null;
-            const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null};
-            const progress = arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto;
+            const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null};
+            const progress = arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep;
             const backup = progress && await arcConfirm('Salvar o progresso em Campanhas recuperáveis antes de excluir?', 'Salvar e excluir', 'Excluir sem backup', true);
             if (backup === null) return false;
             if (currentUserUid() !== uid) throw Error('Conta alterada durante a exclusão.');
-            const refs = [...parts.slice(0,3).filter(x=>x.exists()).map(x=>x.ref),...parts.slice(3).flatMap(x=>x.docs.map(d=>d.ref))];
+            const refs = [...parts.slice(0,4).filter(x=>x.exists()).map(x=>x.ref),...parts.slice(4).flatMap(x=>x.docs.map(d=>d.ref))];
             if (refs.length + 1 + Number(Boolean(backup)) > 500) throw Error('Mesa grande demais para exclusão atômica.');
             const batch = writeBatch(db);
             if (backup) batch.set(userDoc(uid,'campanhas',mesaId),{json:JSON.stringify(archive),name:data.name,updatedAt:Date.now()});
@@ -2202,14 +2271,16 @@ img,svg{-webkit-user-drag:none}
                   <div class="font-bold text-sm text-[#f4f4f6]">${escapeHtml(m.name)} — ${escapeHtml(m.model)}</div>
                   <div class="text-xs text-[#b4b4be]">${
                     isGoogleAuthenticated()
-                      ? 'Clique em Abrir Arena para entrar no combate ou compartilhar o convite com os jogadores.'
+                      ? isOwnerOf(m.id) && !m.started
+                        ? 'Clique em Preparar Sessão para montar o roteiro e a arena. Você inicia a sessão de dentro da arena.'
+                        : 'Entre na arena para participar da sessão.'
                       : 'Faça login com o Google para solicitar participação ou abrir a arena desta sessão.'
                   }</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   ${
                     isGoogleAuthenticated()
-                      ? `${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
+                      ? `${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : mesaOpenButtonHtml(m)}
                          ${isOwnerOf(m.id) ? `<button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>` : ''}`
                       : `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${escapeHtml(m.id)}">🔒 Entrar com Google</button>`
                   }
@@ -2388,13 +2459,15 @@ img,svg{-webkit-user-drag:none}
           const activeMesa = state.mesas.find(m => m.id === state.activeSessionMesaId);
           const owner = !!activeMesa && isOwnerOf(activeMesa.id);
           if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { box.style.display='none'; box.innerHTML=''; return; }
-          const key = currentUserUid()+':'+activeMesa.id+':'+owner;
+          const preparing = owner && prepArenaMesaId === activeMesa.id;
+          const storageKey = currentUserUid()+':'+activeMesa.id+':'+owner;
+          const key = storageKey+(preparing?':prep':'');
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
           const pickHtml='<select id="v21-sheet-pick" class="select w-auto" aria-label="Ficha para adicionar à arena">'+(state.sheets||[]).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===state.activeSheetId?' selected':'')+'>'+escapeHtml(x.name||'Sem nome')+'</option>').join('')+'</select>';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — Arena V21</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>':''}<button id="v21-full" class="btn">Tela cheia</button><button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button></div></div><p class="text-xs">${owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):''}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}</div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
-          const storage='mesarcana.v21:'+key;
+          const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
           let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{};
@@ -2403,8 +2476,14 @@ img,svg{-webkit-user-drag:none}
             let data=owner?read():null;
             if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
-            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid()});
-            if(db&&owner){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
+            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):''});
+            frame.dataset.ready='1';
+            if(owner){
+              // ao vivo: publica já o que foi montado em preparação
+              if(!preparing)send({t:'host:flush'});
+              prepArenaQueue=prepArenaQueue.filter(x=>{if(x.mid===mid)postEncounter(frame,x);return x.mid!==mid;});
+            }
+            if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
               snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
                 let a=null;try{a=JSON.parse(d.json)}catch(_e){}
                 // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha nunca é
@@ -2420,6 +2499,7 @@ img,svg{-webkit-user-drag:none}
           on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)send({t:'host:addSheet',sheet:sh});});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
             const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
+          on('close-prep-arena-btn','click',closePrepArena);
           on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
             const mid = state.activeSessionMesaId;
@@ -2427,9 +2507,7 @@ img,svg{-webkit-user-drag:none}
             if (owner && m && db) {
               if (!await arcConfirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.', 'Salvar e finalizar')) return;
               if (state.activeSessionMesaId !== mid || !isOwnerOf(mid)) return;
-              send({t:'host:flush'});
-              await new Promise(resolve=>setTimeout(resolve,300));
-              try{await v21Pending;}catch(err){showToast('Falha ao salvar Arena V21.');return;}
+              try{await flushV21();}catch(err){showToast('Falha ao salvar Arena V21.');return;}
               clearTimeout(arenaTimer);
               const uid = currentUserUid();
               try {
@@ -2469,6 +2547,9 @@ img,svg{-webkit-user-drag:none}
           if(m&&isGoogleAuthenticated()&&!isOwnerOf(mid)&&d.t==='v18:action'&&d.a&&typeof d.a==='object'){
             v21Act(mid,d.a).catch(err=>{reportCloudError(err,'enviar jogada');showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
           if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
+          const preparing=prepArenaMesaId===mid;
+          if(d.t==='v18:monstersAdded'){onEncounterPlaced(d);return;}
+          if(preparing&&d.t==='v18:scene'){showToast('Arena em preparação: só você viu a cena.');return;}
           if(d.t==='v18:save'&&typeof d.data==='string'){
             try{const full=JSON.parse(d.data);localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
               if(!db)return;
@@ -2477,7 +2558,7 @@ img,svg{-webkit-user-drag:none}
               const hero=u=>u.team==='herois';
               const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
               const json=JSON.stringify(pub);if(new TextEncoder().encode(d.data).length>950000||new TextEncoder().encode(json).length>950000)throw Error('Arena excede limite de armazenamento');
-              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
+              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});if(!preparing)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
             }catch(err){showToast('Não foi possível salvar Arena V21.');}
           }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(err=>reportCloudError(err,'salvar cena'));else showToast('Cena grande demais para compartilhar.');}
         });
@@ -2502,6 +2583,7 @@ img,svg{-webkit-user-drag:none}
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
           if(a.privateArena) batch.set(doc(db,...mesaPath(id,'arenaPrivada','monstros')),a.privateArena);
           if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
+          if(typeof a.prep?.json==='string') batch.set(prepRef(id),{json:a.prep.json,ownerUid:uid,updatedAt:Date.now()});
           await batch.commit(); showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
         }
         async function showRecoveries(){
@@ -2933,7 +3015,7 @@ async function buyArcaneSkin(id){
 function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin-modal').classList.toggle('store-page',skinTab==='loja');$('skin-admin').hidden=!(canBuild()&&skinTab==='builder');$('skin-admin').style.display=canBuild()&&skinTab==='builder'?'':'none';$('skin-title').textContent=skinTab==='builder'?'Publicar dados • Elite Builder':skinTab==='loja'?'Loja Arcana':'Minhas skins';$('skin-shop').hidden=skinTab!=='skins';$('skin-mine').hidden=skinTab!=='loja';$('skin-account').textContent=elite()?'Elite Builder':skinUid?'Seu inventário • UID: '+skinUid:'Entre com Google para equipar skins.';const add=(title,desc,actions,p)=>{const row=document.createElement('div');row.className='surface-card p-3 space-y-2';const t=document.createElement('strong');t.textContent=title;const d=document.createElement('p');d.className='text-xs';d.textContent=desc;let price=null;if(skinTab==='loja'){price=document.createElement('div');price.className='arcana-store-price';price.style.setProperty('color','#EAC779','important');price.style.setProperty('font-size','15.6px','important');price.style.setProperty('font-weight','700','important');price.textContent=p?('R$ '+p.price.toFixed(2).replace('.',',')):desc;d.textContent=p?p.rarity+desc.slice((p.rarity+' • R$ '+p.price.toFixed(2)).length):'';}if(skinTab==='loja'){const art=document.createElement('div');art.className='store-die';art.style.cssText='display:flex;flex-direction:column;align-items:center;height:auto';const cv=document.createElement('canvas');cv.width=640;cv.height=460;cv.style.cssText='width:100%;height:auto;max-width:300px';const select=document.createElement('select');select.className='input';select.setAttribute('aria-label','Tipo de dado de '+title);for(const n of [4,6,8,10,12,20,100])select.add(new Option('D'+n,String(n)));select.value='20';const preview=()=>{const next=document.createElement('canvas');next.width=640;next.height=460;next.style.cssText=cv.style.cssText;art.querySelector('canvas')?.replaceWith(next);const n=Number(select.value);renderMarSkin(next,p||{...skinDefaults,texture:''},n,n,true);};art.append(cv,select);row.append(art);select.onchange=preview;requestAnimationFrame(()=>{if(art.isConnected)preview();});}row.append(t);if(price)row.append(price);if(d.textContent)row.append(d);for(const [label,fn] of actions){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.style.marginRight='6px';b.onclick=()=>Promise.resolve().then(fn).catch(skinError);row.append(b);}box.append(row);};
 const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
 function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn">Minhas skins</button><button id="skin-shop" class="btn">Loja</button></div><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-new" class="btn">Nova coleção</button> <button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Compras pagas pelo Mercado Pago. Licenças liberadas após confirmação do pagamento.</p></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>modal.classList.remove('open'));for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-new','click',()=>{editingSkin=null;skinPreview=null;$('skin-json').value='';});on('skin-test','click',()=>{try{if(!canBuild())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!canBuild())return;const p=cleanSkin(JSON.parse($('skin-json').value));const uid=skinUid;if(!uid||uid!==currentUserUid())throw Error('Sessão inválida.');if(editingSkin&&editingSkin!==p.slug)throw Error('O identificador da coleção não pode mudar.');const ref=doc(db,...skinRoot(),p.slug),lic=doc(db,...skinUser(uid,'skinLicenses',p.slug));await runTransaction(db,async tx=>{const old=await tx.get(ref);const own=await tx.get(lic);if(old.exists()){const item=old.data();if(!canEdit(item))throw Error('Coleção de outro criador.');tx.update(ref,{skin:p});if(item.creatorUid===uid&&!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}else{tx.set(ref,{skin:p,active:true,creatorUid:uid});if(!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}});editingSkin=null;showToast('Coleção salva.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.textContent='Loja Arcana';b.onclick=()=>openSkinPanel('loja');nav.append(b);const publish=document.createElement('button');publish.id='elite-publish-nav';publish.className='nav-tab-btn';publish.textContent='Publicar dados';publish.style.display='none';publish.onclick=()=>{if(canBuild())openSkinPanel('builder');};nav.append(publish);}setInterval(skinSync,1500);}
-function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,uid=currentUserUid();if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado'))return;const skinId=skinOwned.has(equippedSkin)?equippedSkin:'padrao';setDoc(doc(db,...mesaPath(mid,'skinRolls',uid)),{skinId,label:String(label).slice(0,120),sides,raw,mod,nonce:crypto.randomUUID(),at:serverTimestamp()}).catch(e=>console.warn('Rolagem compartilhada',e));}
+function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,uid=currentUserUid();if(mid&&mid===prepArenaMesaId)return;if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado'))return;const skinId=skinOwned.has(equippedSkin)?equippedSkin:'padrao';setDoc(doc(db,...mesaPath(mid,'skinRolls',uid)),{skinId,label:String(label).slice(0,120),sides,raw,mod,nonce:crypto.randomUUID(),at:serverTimestamp()}).catch(e=>console.warn('Rolagem compartilhada',e));}
 
         let arcaneDiceAnimation = 0;
         setTimeout(initSkinUI,0);document.addEventListener('click',e=>{if(e.target.closest('#skin-switch-btn'))openSkinPanel('skins');});
@@ -3126,6 +3208,485 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
         }
 
         /* ── GM PROFILE, ARCHIVE & CHRONICLES ── */
+        /* ── PREPARAÇÃO DA SESSÃO (só o Mestre vê) ──
+           O roteiro fica em mesas/{id}/anotacoesMestre/preparacao, que as regras do Firestore
+           liberam só para o dono da mesa. Cada edição também guarda um rascunho neste aparelho
+           até a nuvem confirmar. */
+        const PREP_CHECKLIST = [
+          'Confirmar data e presença com os jogadores',
+          'Reler o resumo da última sessão',
+          'Revisar as fichas dos personagens',
+          'Montar o mapa e os tokens na arena',
+          'Separar músicas e imagens das cenas'
+        ];
+        // XP por personagem (Fácil, Médio, Difícil, Mortal) nos níveis 1 a 20: Guia do Mestre 5e, p. 82.
+        const PREP_XP = [
+          [25, 50, 75, 100], [50, 100, 150, 200], [75, 150, 225, 400], [125, 250, 375, 500], [250, 500, 750, 1100],
+          [300, 600, 900, 1400], [350, 750, 1100, 1700], [450, 900, 1400, 2100], [550, 1100, 1600, 2400], [600, 1200, 1900, 2800],
+          [800, 1600, 2400, 3600], [1000, 2000, 3000, 4500], [1100, 2200, 3400, 5100], [1250, 2500, 3800, 5700], [1400, 2800, 4300, 6400],
+          [1600, 3200, 4800, 7200], [2000, 3900, 5900, 8800], [2100, 4200, 6300, 9500], [2400, 4900, 7300, 10900], [2800, 5700, 8500, 12700]
+        ];
+        const PREP_MAX_BYTES = 900000;
+        let prep = null; // roteiro aberto: { mid, uid, data, dirty, timer }
+        let prepArenaMesaId = null; // mesa com a arena aberta em preparação, invisível aos jogadores
+        let prepArenaQueue = []; // encontros esperando a arena terminar de abrir
+        let prepBestiary = [];
+
+        const prepId = () => Math.random().toString(36).slice(2, 10);
+        const prepRef = (mesaId) => doc(db, ...mesaPath(mesaId, 'anotacoesMestre', 'preparacao'));
+        const prepDraftKey = (p) => `mesarcana.prep:${p.uid}:${p.mid}`;
+        const prepInt = (v, min, max, fallback) => {
+          const n = Math.trunc(Number(v));
+          return v !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+        };
+        const prepRemember = (p, value) => {
+          try {
+            if (value) localStorage.setItem(prepDraftKey(p), value);
+            else localStorage.removeItem(prepDraftKey(p));
+          } catch (_e) { /* sem espaço ou bloqueado: a nuvem continua valendo */ }
+        };
+
+        function sanitizePrep(raw, defaultPlayers = 4) {
+          const src = raw && typeof raw === 'object' ? raw : {};
+          const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+          const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object').slice(0, 100) : []);
+          return {
+            resumo: text(src.resumo, 8000),
+            abertura: text(src.abertura, 8000),
+            tesouros: text(src.tesouros, 8000),
+            grupo: { qtd: prepInt(src.grupo?.qtd, 1, 12, defaultPlayers), nivel: prepInt(src.grupo?.nivel, 1, 20, 1) },
+            cenas: list(src.cenas).map((x) => ({ id: prepId(), titulo: text(x.titulo, 120), texto: text(x.texto, 4000), feito: Boolean(x.feito) })),
+            npcs: list(src.npcs).map((x) => ({ id: prepId(), nome: text(x.nome, 120), nota: text(x.nota, 2000) })),
+            pistas: list(src.pistas).map((x) => ({ id: prepId(), texto: text(x.texto, 1000), feito: Boolean(x.feito) })),
+            encontros: list(src.encontros).map((x) => ({
+              id: prepId(),
+              nome: text(x.nome, 120),
+              naArena: Boolean(x.naArena),
+              monstros: list(x.monstros).slice(0, 20).map((m) => ({
+                id: prepId(),
+                nome: text(m.nome, 60),
+                nd: DMG_CR_TABLE.some((r) => r.cr === m.nd) ? m.nd : '1/4',
+                qtd: prepInt(m.qtd, 1, 20, 1),
+                ca: prepInt(m.ca, 1, 50, 13),
+                pv: prepInt(m.pv, 1, 5000, 10)
+              }))
+            })),
+            checklist: Array.isArray(src.checklist)
+              ? list(src.checklist).map((x) => ({ id: prepId(), texto: text(x.texto, 200), feito: Boolean(x.feito) }))
+              : PREP_CHECKLIST.map((texto) => ({ id: prepId(), texto, feito: false }))
+          };
+        }
+
+        function encounterDifficulty(enc, grupo) {
+          const count = enc.monstros.reduce((n, m) => n + m.qtd, 0);
+          const xp = enc.monstros.reduce((n, m) => n + m.qtd * (DMG_CR_TABLE.find((r) => r.cr === m.nd)?.xp || 0), 0);
+          if (!count) return { label: 'Sem monstros', badge: '', xp: 0, adjusted: 0 };
+          // Multiplicador por quantidade; grupos pequenos sobem um degrau e grupos grandes descem um.
+          const steps = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
+          let step = count === 1 ? 1 : count === 2 ? 2 : count <= 6 ? 3 : count <= 10 ? 4 : count <= 14 ? 5 : 6;
+          if (grupo.qtd < 3) step += 1;
+          else if (grupo.qtd > 5) step -= 1;
+          const adjusted = Math.round(xp * steps[step]);
+          const reached = PREP_XP[grupo.nivel - 1].filter((limit) => adjusted >= limit * grupo.qtd).length;
+          const [label, badge] = [['Trivial', ''], ['Fácil', 'badge-emerald'], ['Médio', 'badge-gold'], ['Difícil', 'badge-amber'], ['Mortal', 'badge-crimson']][reached];
+          return { label, badge, xp, adjusted };
+        }
+
+        function setPrepStatus(kind) {
+          const el = $('prep-status');
+          if (!el) return;
+          const [cls, label] = {
+            loading: ['badge-amber', 'Carregando…'],
+            saving: ['badge-amber', 'Salvando…'],
+            saved: ['badge-emerald', '✓ Salvo'],
+            error: ['badge-crimson', 'Só neste aparelho'],
+            big: ['badge-crimson', 'Grande demais para salvar']
+          }[kind];
+          el.className = `badge ${cls}`;
+          el.textContent = label;
+          el.title = kind === 'error' ? 'A nuvem não confirmou. O rascunho está guardado neste aparelho.' : '';
+        }
+
+        async function savePrep(p) {
+          clearTimeout(p.timer);
+          if (!p.dirty || !db || currentUserUid() !== p.uid || !isOwnerOf(p.mid)) return;
+          const current = () => prep === p;
+          const json = JSON.stringify(p.data);
+          if (new TextEncoder().encode(json).length > PREP_MAX_BYTES) {
+            if (current()) setPrepStatus('big');
+            return;
+          }
+          p.dirty = false;
+          try {
+            await setDoc(prepRef(p.mid), { json, ownerUid: p.uid, updatedAt: Date.now() });
+            if (!p.dirty) {
+              prepRemember(p, null);
+              if (current()) setPrepStatus('saved');
+            }
+          } catch (err) {
+            p.dirty = true;
+            if (current()) setPrepStatus('error');
+            reportCloudError(err, 'salvar preparação');
+          }
+        }
+
+        function touchPrep() {
+          const p = prep;
+          if (!p) return;
+          p.dirty = true;
+          prepRemember(p, JSON.stringify({ at: Date.now(), data: p.data }));
+          setPrepStatus('saving');
+          updatePrepSummary();
+          clearTimeout(p.timer);
+          p.timer = setTimeout(() => savePrep(p), 800);
+        }
+
+        async function openPrepModal(mesaId) {
+          if (!requireGoogleLogin('preparar a sessão')) return;
+          const uid = currentUserUid();
+          const mesa = state.mesas.find((m) => m.id === mesaId);
+          if (!mesa || !isOwnerOf(mesaId)) return showToast('Apenas o proprietário da mesa pode preparar a sessão.');
+          if (!db) return showToast('Sem conexão com o Firebase no momento.');
+          if (prep) savePrep(prep);
+          prep = null;
+          $('prep-title').textContent = `Preparar sessão: ${mesa.name}`;
+          $('prep-when').textContent = `${formatDateBr(mesa.date)} às ${mesa.time} • só você vê esta tela`;
+          $('prep-body').innerHTML = '';
+          $('prep-footer').innerHTML = '';
+          setPrepStatus('loading');
+          $('prep-modal').dataset.mesa = mesaId;
+          $('prep-modal').classList.add('open');
+          loadPrepBestiary();
+          let cloud = null;
+          try {
+            const snap = await getDoc(prepRef(mesaId));
+            if (snap.exists()) cloud = snap.data();
+          } catch (err) {
+            // Sem ler a nuvem não dá para editar: salvar por cima apagaria o roteiro que está lá.
+            if ($('prep-modal').dataset.mesa !== mesaId) return;
+            reportCloudError(err, 'abrir preparação');
+            $('prep-modal').classList.remove('open');
+            return;
+          }
+          if (currentUserUid() !== uid || $('prep-modal').dataset.mesa !== mesaId) return;
+          const next = { mid: mesaId, uid, data: null, dirty: false, timer: null };
+          let raw = null;
+          let draft = null;
+          try { raw = JSON.parse(cloud?.json || 'null'); } catch (_e) { /* roteiro ilegível: começa vazio */ }
+          try { draft = JSON.parse(localStorage.getItem(prepDraftKey(next)) || 'null'); } catch (_e) { /* sem rascunho */ }
+          const recovered = Boolean(draft?.data && draft.at > (cloud?.updatedAt || 0));
+          const approved = (pedidosByMesa[mesaId] || []).filter((x) => x.status === 'aprovado').length;
+          next.data = sanitizePrep(recovered ? draft.data : raw, approved || 4);
+          prep = next;
+          renderPrep();
+          setPrepStatus('saved');
+          if (recovered) touchPrep();
+        }
+
+        function closePrepModal() {
+          $('prep-modal')?.classList.remove('open');
+          if (prep) savePrep(prep);
+        }
+
+        // Os nomes do bestiário vêm da própria arena, para não manter duas listas.
+        async function loadPrepBestiary() {
+          if (prepBestiary.length) return;
+          try {
+            const html = await (await fetch('arena.html')).text();
+            const found = html.match(/^const SRD21=(\[.*\]);\s*$/m);
+            prepBestiary = found ? JSON.parse(found[1]).map((m) => ({ nome: m.n, nd: m.nd, ca: m.ca, pv: m.pv })) : [];
+          } catch (_e) { /* sem bestiário: o Mestre ainda cria monstros por nome e ND */ }
+          $('prep-bestiary').innerHTML = [...prepBestiary, ...MONSTER_PRESETS.map((m) => ({ nome: m.name, nd: m.cr, ca: m.ac, pv: m.hp }))]
+            .filter((m, i, all) => all.findIndex((x) => x.nome === m.nome) === i)
+            .map((m) => `<option value="${escapeHtml(m.nome)}">ND ${m.nd} • CA ${m.ca} • PV ${m.pv}</option>`)
+            .join('');
+        }
+
+        function findPrepMonster(nome) {
+          const wanted = nome.trim().toLowerCase();
+          const srd = prepBestiary.find((m) => m.nome.toLowerCase() === wanted);
+          if (srd) return srd;
+          const preset = MONSTER_PRESETS.find((m) => m.name.toLowerCase() === wanted);
+          return preset ? { nd: preset.cr, ca: preset.ac, pv: preset.hp } : null;
+        }
+
+        const PREP_LISTS = {
+          cenas: {
+            title: 'Cenas planejadas', add: '+ Cena', empty: 'O que deve acontecer, na ordem em que você imagina.',
+            blank: () => ({ titulo: '', texto: '', feito: false }),
+            row: (x) => `${prepCheck(x, 'Cena concluída')}
+              <div class="prep-fields">
+                <input class="input" data-key="titulo" maxlength="120" aria-label="Título da cena" placeholder="Ex.: Emboscada na ponte" value="${escapeHtml(x.titulo)}" />
+                <textarea class="textarea" data-key="texto" maxlength="4000" aria-label="Descrição da cena" placeholder="O que os jogadores veem, o que está em jogo, para onde a cena pode ir...">${escapeHtml(x.texto)}</textarea>
+              </div>`
+          },
+          npcs: {
+            title: 'Personagens do Mestre (NPCs)', add: '+ NPC', empty: 'Quem os jogadores podem encontrar.',
+            blank: () => ({ nome: '', nota: '' }),
+            row: (x) => `<div class="prep-fields">
+                <input class="input" data-key="nome" maxlength="120" aria-label="Nome do NPC" placeholder="Ex.: Madame Corvina, dona da taverna" value="${escapeHtml(x.nome)}" />
+                <textarea class="textarea" data-key="nota" maxlength="2000" aria-label="Notas do NPC" placeholder="O que quer, o que esconde, como fala...">${escapeHtml(x.nota)}</textarea>
+              </div>`
+          },
+          pistas: {
+            title: 'Pistas e segredos', add: '+ Pista', empty: 'Informações que os jogadores podem descobrir em qualquer cena.',
+            blank: () => ({ texto: '', feito: false }),
+            row: (x) => `${prepCheck(x, 'Pista revelada')}
+              <div class="prep-fields"><input class="input" data-key="texto" maxlength="1000" aria-label="Pista ou segredo" placeholder="Ex.: O brasão no punhal é da família do prefeito" value="${escapeHtml(x.texto)}" /></div>`
+          },
+          encontros: {
+            title: 'Encontros de combate', add: '+ Encontro', empty: 'Monte o combate, veja a dificuldade e mande os monstros para a arena.',
+            blank: () => ({ nome: '', naArena: false, monstros: [newPrepMonster()] }),
+            row: (x) => prepEncounterHtml(x)
+          },
+          checklist: {
+            title: 'Antes de começar', add: '+ Item', empty: 'Nada pendente.',
+            blank: () => ({ texto: '', feito: false }),
+            row: (x) => `${prepCheck(x, 'Item pronto')}
+              <div class="prep-fields"><input class="input" data-key="texto" maxlength="200" aria-label="Item da lista" placeholder="O que falta fazer" value="${escapeHtml(x.texto)}" /></div>`
+          }
+        };
+        const prepCheck = (x, label) => `<input type="checkbox" class="prep-check" data-key="feito" aria-label="${label}" title="${label}" ${x.feito ? 'checked' : ''} />`;
+        const newPrepMonster = () => ({ id: prepId(), nome: '', nd: '1/4', qtd: 1, ca: 13, pv: 42 });
+
+        function prepEncounterHtml(x) {
+          const monsters = x.monstros
+            .map(
+              (m) => `<div class="prep-monster" data-monster="${m.id}">
+                <label class="prep-name"><span class="field-label">Monstro</span><input class="input" list="prep-bestiary" data-key="nome" maxlength="60" placeholder="Nome ou bestiário" value="${escapeHtml(m.nome)}" /></label>
+                <label><span class="field-label">Qtd.</span><input class="input mono" type="number" min="1" max="20" data-key="qtd" value="${m.qtd}" /></label>
+                <label><span class="field-label">ND</span><select class="select mono" data-key="nd">${DMG_CR_TABLE.map((r) => `<option ${r.cr === m.nd ? 'selected' : ''}>${r.cr}</option>`).join('')}</select></label>
+                <label><span class="field-label">CA</span><input class="input mono" type="number" min="1" max="50" data-key="ca" value="${m.ca}" /></label>
+                <label><span class="field-label">PV</span><input class="input mono" type="number" min="1" max="5000" data-key="pv" value="${m.pv}" /></label>
+                <button type="button" class="btn btn-sm" data-prep="del-monster" aria-label="Remover monstro">✕</button>
+              </div>`
+            )
+            .join('');
+          return `<div class="prep-fields">
+              <input class="input" data-key="nome" maxlength="120" aria-label="Nome do encontro" placeholder="Ex.: Lobos na estrada" value="${escapeHtml(x.nome)}" />
+              ${monsters}
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="btn btn-sm" data-prep="add-monster">+ Monstro</button>
+                <span data-difficulty></span>
+                <button type="button" class="btn btn-violet btn-sm" data-prep="to-arena">${x.naArena ? '✓ Na arena • pôr de novo' : 'Pôr na arena, ocultos'}</button>
+              </div>
+            </div>`;
+        }
+
+        function renderPrepList(name) {
+          const box = document.querySelector(`#prep-body [data-list="${name}"]`);
+          if (!box || !prep) return;
+          const def = PREP_LISTS[name];
+          box.innerHTML = prep.data[name].length
+            ? prep.data[name]
+                .map(
+                  (x) => `<div class="prep-item ${x.feito ? 'is-done' : ''}" data-item="${x.id}">${def.row(x)}
+                    <button type="button" class="btn btn-sm" data-prep="del-item" aria-label="Remover">✕</button></div>`
+                )
+                .join('')
+            : `<p class="text-xs text-[#7a7a86]">${def.empty}</p>`;
+          updatePrepSummary();
+        }
+
+        function renderPrep() {
+          if (!prep) return;
+          const d = prep.data;
+          const area = (key, title, hint) => `
+            <div>
+              <label class="field-label" for="prep-${key}">${title}</label>
+              <textarea id="prep-${key}" class="textarea" data-root="${key}" maxlength="8000" placeholder="${hint}">${escapeHtml(d[key])}</textarea>
+            </div>`;
+          const section = (name, extra = '') => `
+            <details class="prep-section" ${name === 'checklist' ? '' : 'open'}>
+              <summary><span class="font-display">${PREP_LISTS[name].title}</span> <span class="badge mono" data-count="${name}"></span></summary>
+              <div class="space-y-2.5">${extra}<div class="space-y-2.5" data-list="${name}"></div>
+                <button type="button" class="btn btn-sm" data-prep="add-item" data-target="${name}">${PREP_LISTS[name].add}</button></div>
+            </details>`;
+          const players = (pedidosByMesa[prep.mid] || []).filter((x) => x.status === 'aprovado').map((x) => x.name).filter(Boolean);
+          const party = `<div class="prep-party">
+              <label><span class="field-label">Jogadores</span><input class="input mono" type="number" min="1" max="12" data-party="qtd" value="${d.grupo.qtd}" /></label>
+              <label><span class="field-label">Nível do grupo</span><input class="input mono" type="number" min="1" max="20" data-party="nivel" value="${d.grupo.nivel}" /></label>
+              <p class="text-xs text-[#7a7a86]">${players.length ? `Aprovados na mesa: ${escapeHtml(players.join(', '))}. ` : ''}A dificuldade segue o Guia do Mestre 5e.</p>
+            </div>`;
+          $('prep-body').innerHTML = `
+            ${area('resumo', 'Onde a história parou', 'O que aconteceu na última sessão e o que ficou em aberto...')}
+            ${area('abertura', 'Cena de abertura', 'O texto que você vai ler para começar a sessão...')}
+            ${section('cenas')}${section('npcs')}${section('pistas')}${section('encontros', party)}
+            ${area('tesouros', 'Tesouros e recompensas', 'Itens, moedas, favores, XP...')}
+            ${section('checklist')}`;
+          Object.keys(PREP_LISTS).forEach(renderPrepList);
+          renderPrepFooter();
+        }
+
+        function renderPrepFooter() {
+          const mesa = prep && state.mesas.find((m) => m.id === prep.mid);
+          if (!mesa) return;
+          const id = escapeHtml(mesa.id);
+          $('prep-footer').innerHTML = `
+            <button type="button" class="btn btn-sm" data-prep="clean">Limpar o que já passou</button>
+            <div class="flex flex-wrap gap-2">
+              ${mesa.started
+                ? `<button type="button" class="btn btn-primary" data-start-mesa="${id}">Entrar na Arena</button>`
+                : `<button type="button" class="btn btn-primary" data-prep="open-arena">${prepArenaMesaId === mesa.id ? 'Voltar à arena' : 'Entrar na arena para montar'}</button>`}
+            </div>`;
+        }
+
+        // Atualiza contadores e dificuldades sem recriar os campos, para não tirar o cursor de quem digita.
+        function updatePrepSummary() {
+          if (!prep) return;
+          Object.keys(PREP_LISTS).forEach((name) => {
+            const items = prep.data[name];
+            const el = document.querySelector(`#prep-body [data-count="${name}"]`);
+            if (el) el.textContent = items.some((x) => 'feito' in x) ? `${items.filter((x) => x.feito).length}/${items.length}` : items.length;
+          });
+          prep.data.encontros.forEach((enc) => {
+            const el = document.querySelector(`#prep-body [data-item="${enc.id}"] [data-difficulty]`);
+            if (!el) return;
+            const r = encounterDifficulty(enc, prep.data.grupo);
+            el.innerHTML = `<span class="badge ${r.badge}" title="XP ajustado pela quantidade: ${r.adjusted.toLocaleString('pt-BR')}">${r.label}${r.xp ? ` • ${r.xp.toLocaleString('pt-BR')} XP` : ''}</span>`;
+          });
+        }
+
+        function onPrepInput(e) {
+          if (!prep) return;
+          const el = e.target;
+          const d = prep.data;
+          if (el.dataset.root) d[el.dataset.root] = el.value;
+          else if (el.dataset.party) d.grupo[el.dataset.party] = prepInt(el.value, 1, el.dataset.party === 'qtd' ? 12 : 20, d.grupo[el.dataset.party]);
+          else if (el.dataset.key) {
+            const itemEl = el.closest('[data-item]');
+            const listName = el.closest('[data-list]')?.dataset.list;
+            const item = d[listName]?.find((x) => x.id === itemEl?.dataset.item);
+            if (!item) return;
+            const row = el.closest('[data-monster]');
+            if (row) {
+              const m = item.monstros.find((x) => x.id === row.dataset.monster);
+              if (!m) return;
+              const key = el.dataset.key;
+              if (key === 'nome' || key === 'nd') m[key] = el.value;
+              else m[key] = prepInt(el.value, 1, { qtd: 20, ca: 50, pv: 5000 }[key], m[key]);
+              const stats = key === 'nome' ? findPrepMonster(el.value) : null;
+              const byCr = key === 'nd' ? DMG_CR_TABLE.find((r) => r.cr === el.value) : null;
+              if (stats) Object.assign(m, { nd: stats.nd, ca: stats.ca, pv: stats.pv });
+              else if (byCr) Object.assign(m, { ca: byCr.ac, pv: byCr.hp });
+              if (stats || byCr) ['nd', 'ca', 'pv'].forEach((k) => { row.querySelector(`[data-key="${k}"]`).value = m[k]; });
+            } else if (el.type === 'checkbox') {
+              item.feito = el.checked;
+              itemEl.classList.toggle('is-done', el.checked);
+            } else item[el.dataset.key] = el.value;
+          } else return;
+          touchPrep();
+        }
+
+        async function onPrepClick(e) {
+          const btn = e.target.closest('[data-prep]');
+          if (!btn || !prep) return;
+          const p = prep;
+          const listName = btn.closest('[data-list]')?.dataset.list;
+          const itemId = btn.closest('[data-item]')?.dataset.item;
+          const item = listName ? p.data[listName].find((x) => x.id === itemId) : null;
+          const action = btn.dataset.prep;
+          if (action === 'open-arena') return openPrepArena(p.mid);
+          if (action === 'to-arena') return sendEncounterToArena(p, item);
+          if (action === 'clean') {
+            if (!(await arcConfirm('Remover cenas concluídas, pistas reveladas e encontros já usados? A lista "Antes de começar" volta a ficar desmarcada.', 'Limpar')) || prep !== p) return;
+            p.data.cenas = p.data.cenas.filter((x) => !x.feito);
+            p.data.pistas = p.data.pistas.filter((x) => !x.feito);
+            p.data.encontros = p.data.encontros.filter((x) => !x.naArena);
+            p.data.checklist.forEach((x) => { x.feito = false; });
+            ['cenas', 'pistas', 'encontros', 'checklist'].forEach(renderPrepList);
+          } else if (action === 'add-item') {
+            const name = btn.dataset.target;
+            if (p.data[name].length >= 100) return showToast('Limite de 100 itens nesta lista.');
+            const fresh = { id: prepId(), ...PREP_LISTS[name].blank() };
+            p.data[name].push(fresh);
+            renderPrepList(name);
+            document.querySelector(`#prep-body [data-item="${fresh.id}"] .input`)?.focus();
+          } else if (action === 'del-item') {
+            const filled = Object.entries(item).some(([k, v]) => typeof v === 'string' && k !== 'id' && v.trim()) || item.monstros?.some((m) => m.nome.trim());
+            if (filled && !(await arcConfirm('Remover este item do roteiro?', 'Remover'))) return;
+            if (prep !== p) return;
+            p.data[listName] = p.data[listName].filter((x) => x !== item);
+            renderPrepList(listName);
+          } else if (action === 'add-monster') {
+            if (item.monstros.length >= 20) return showToast('Limite de 20 tipos de monstro por encontro.');
+            item.monstros.push(newPrepMonster());
+            renderPrepList('encontros');
+          } else if (action === 'del-monster') {
+            const mid = btn.closest('[data-monster]').dataset.monster;
+            item.monstros = item.monstros.filter((m) => m.id !== mid);
+            renderPrepList('encontros');
+          }
+          touchPrep();
+        }
+
+        /* Arena em preparação: abre a mesma arena, mas só o estado privado é salvo.
+           Os jogadores continuam vendo o que viam antes até o Mestre iniciar a sessão. */
+        function openPrepArena(mesaId) {
+          const mesa = state.mesas.find((m) => m.id === mesaId);
+          if (!mesa || !isOwnerOf(mesaId)) return false;
+          const active = state.activeSessionMesaId;
+          if (active && active !== mesaId) {
+            showToast('Feche a arena da outra mesa antes de preparar esta.');
+            return false;
+          }
+          if (active !== mesaId) {
+            state.activeSessionMesaId = mesaId;
+            // Mesa já em sessão: a arena abre ao vivo, como no botão "Entrar na Arena".
+            prepArenaMesaId = mesa.started ? null : mesaId;
+            setActiveTab('mesas');
+            refreshMesas();
+          }
+          renderPrepFooter();
+          closePrepModal();
+          $('active-session-launch-box')?.scrollIntoView({ block: 'start' });
+          return true;
+        }
+
+        function sendEncounterToArena(p, enc) {
+          const monsters = enc.monstros.filter((m) => m.nome.trim()).map(({ nome, nd, qtd, ca, pv }) => ({ nome: nome.trim(), nd, qtd, ca, pv }));
+          if (!monsters.length) return showToast('Dê um nome a pelo menos um monstro do encontro.');
+          const entry = { mid: p.mid, id: enc.id, monsters };
+          const frame = document.querySelector('iframe[data-v21]');
+          if (state.activeSessionMesaId === p.mid && frame?.dataset.ready) return postEncounter(frame, entry);
+          prepArenaQueue.push(entry);
+          if (state.activeSessionMesaId !== p.mid && !openPrepArena(p.mid)) prepArenaQueue.pop();
+        }
+
+        function postEncounter(frame, { id, monsters }) {
+          frame.contentWindow?.postMessage({ t: 'host:addMonsters', id, monsters }, location.origin === 'null' ? '*' : location.origin);
+        }
+
+        function onEncounterPlaced({ id, added, missing }) {
+          if (!added) return showToast('Sem espaço livre no mapa para os monstros.');
+          showToast(`${added} monstro(s) na arena, ocultos dos jogadores.${missing ? ` Faltou espaço para ${missing}.` : ''}`);
+          const enc = prep?.data.encontros.find((x) => x.id === id);
+          if (!enc) return;
+          enc.naArena = true;
+          renderPrepList('encontros');
+          touchPrep();
+        }
+
+        // Pede o último estado à arena e espera a gravação terminar. Lança erro se a nuvem recusar.
+        async function flushV21() {
+          const frame = document.querySelector('iframe[data-v21]');
+          if (!frame) return;
+          frame.contentWindow?.postMessage({ t: 'host:flush' }, location.origin === 'null' ? '*' : location.origin);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          await v21Pending;
+        }
+
+        async function closePrepArena() {
+          const mid = prepArenaMesaId;
+          try { await flushV21(); } catch (err) { showToast('Falha ao salvar a arena. Ela continua aberta.'); return; }
+          if (prepArenaMesaId !== mid) return;
+          prepArenaMesaId = null;
+          state.activeSessionMesaId = null;
+          persistLocal();
+          refreshMesas();
+          showToast('Arena guardada. Os jogadores só verão quando você iniciar a sessão.');
+        }
+
         function renderGmProfileTab() {
           const el = $('gm-profile-content');
           if (!el) return;
@@ -3159,7 +3720,8 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
                                 <span class="text-xs text-[#b4b4be] block">${escapeHtml(formatDateBr(m.date))} às ${escapeHtml(m.time)} • ${escapeHtml(m.model)}</span>
                               </div>
                               <div class="flex flex-wrap gap-2">
-                                ${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
+                                ${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : mesaOpenButtonHtml(m)}
+                                ${m.started ? `<button type="button" class="btn btn-sm" data-prep-mesa="${escapeHtml(m.id)}">Roteiro</button>` : ''}
                                 <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
                               </div>
                             </div>
@@ -3674,6 +4236,9 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
             $('scene-popup-overlay')?.classList.remove('open');
           });
 
+          on('prep-modal', 'input', onPrepInput);
+          on('prep-modal', 'click', onPrepClick);
+
           // Delegated clicks & inputs
           document.addEventListener('click', async (e) => {
             const closeModal = e.target.closest('[data-close-modal]');
@@ -3715,9 +4280,14 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
               if (targetMesa) {
                 if (expiredMesa(targetMesa)) return showToast("Mesa expirada.");
                 if (isOwnerOf(mesaId)) {
+                  if (prepArenaMesaId === mesaId) {
+                    try { await flushV21(); } catch (err) { showToast('Falha ao salvar a arena. A sessão não foi iniciada.'); return; }
+                  }
                   const previous = {...targetMesa};
                   targetMesa.started = true; targetMesa.sessionStatus = 'active';
                   if (!await publishMesaToCloud(targetMesa)) { Object.assign(targetMesa,previous); refreshMesas(); return; }
+                  prepArenaMesaId = null;
+                  closePrepModal();
                 }
                 state.activeSessionMesaId = targetMesa.id;
                 applyRemoteArena(targetMesa.id);
@@ -3742,6 +4312,11 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
             if (restoreMesaBtn) {
               const id = restoreMesaBtn.getAttribute('data-restore-mesa');
               if (isOwnerOf(id)) await openMesaModal(id);
+              return;
+            }
+            const prepMesaBtn = e.target.closest('[data-prep-mesa]');
+            if (prepMesaBtn) {
+              openPrepModal(prepMesaBtn.getAttribute('data-prep-mesa'));
               return;
             }
             const editMesaBtn = e.target.closest('[data-edit-mesa]');

@@ -1940,6 +1940,32 @@ syncRm21();
   savePresets();draw()};
  renameTable18=function(){};
 
+ /* ===== modo de preparação: o painel principal decide se a mesa está em preparação ou em sessão ===== */
+ let hubMode21='';
+ const baseToggleMode21=toggleMode18,baseStartCombat21=startCombat;
+ toggleMode18=function(){if(!hubMode21)return baseToggleMode21.apply(this,arguments);msg(hubMode21==='preparacao'?'Só você vê esta arena. Use "Iniciar Sessão", acima da arena, para abrir aos jogadores.':'Mesa em sessão: os jogadores aprovados veem a arena.')};
+ startCombat=function(){if(hubMode21==='preparacao'&&phase==='idle')return msg('Arena em preparação. Inicie a sessão para começar o combate.');return baseStartCombat21.apply(this,arguments)};
+ // Encontros do roteiro entram ocultos. Nome e ND do bestiário SRD trazem a ficha completa; os outros usam a tabela por ND.
+ const addMonsters21=d=>{
+  let added=0,missing=0;
+  for(const m of (Array.isArray(d.monsters)?d.monsters:[]).slice(0,20)){
+   const name=safeName(m.nome||''),nd=ND18[m.nd]?String(m.nd):'1/4',qty=Math.min(20,Math.max(1,Math.trunc(+m.qtd)||1));if(!name)continue;
+   const srd=SRD21.find(x=>x.n.toLowerCase()===name.toLowerCase()&&x.nd===nd);
+   for(let k=1;k<=qty;k++){
+    const c=spawnCell18('inimigos');if(!c){missing++;continue}
+    const u=newUnit18(name,'inimigos',c);
+    if(srd)srdApply21(u,srd);
+    else{const v=[...ND18[nd]],[lo,hi]=String(v[4]).split('–').map(Number);u.nd18=nd;u.ndStats18=v;u.proficiency=v[0];u.weaponND18=true;
+     u.attacks=[{name:'Ataque da criatura',attribute:'forca',range:1.5,dice:1,sides:Math.max(1,(hi??lo)-lo+1),bonus:lo-1,fixedAttack:v[3],animation:'melee'}];u.attack=u.attacks[0]}
+    if(int18(+m.ca,1,50))u.ca=u.ndStats18[1]=+m.ca;
+    if(int18(+m.pv,1,5000))u.hp=u.max=u.ndStats18[2]=+m.pv;
+    if(qty>1)u.name=safeName(name.slice(0,56)+' '+k);
+    u.hidden16=true;u.detect18=[];units.push(u);added++;
+   }
+  }
+  savePresets();draw();post({t:'v18:monstersAdded',id:d.id,added,missing});
+ };
+
  /* ===== MODO ONLINE: cada jogador controla o próprio token =====
     O jogador escolhe e confirma; a jogada vai para o mestre, que confere
     dono e vez, executa (dados rolados na tela do mestre) e publica. Sem desfazer. */
@@ -2074,7 +2100,7 @@ syncRm21();
 
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
-  if(d.t==='host:init'){window.__init21=true;role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre')apply(d.data);else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
+  if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre')apply(d.data);else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
   else if(d.t==='host:skin')hubSkin21=d.skin||null;
@@ -2083,6 +2109,7 @@ syncRm21();
   else if(d.t==='host:joinFail'&&role!=='Mestre'){joinWait21=false;clearTimeout(joinT21);showJoin21();msg(d.text||'Não foi possível enviar a ficha.')}
   else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
   else if(d.t==='host:addSheet')addSheet(d.sheet);
+  else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);
   else if(d.t==='host:flush'){last='';flush();}
   else if(d.t==='host:scene'&&role!=='Mestre'){try{openScene18(d.scene,false)}catch(err){}}});
  post({t:'v18:ready'});

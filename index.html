@@ -868,6 +868,19 @@ img,svg{-webkit-user-drag:none}
           }
         }
 
+        // Antes da sessão o Mestre só prepara; "Iniciar Sessão" aparece dentro da arena em preparação.
+        function mesaOpenButtonHtml(m) {
+          const id = escapeHtml(m.id);
+          return isOwnerOf(m.id) && !m.started
+            ? `<button type="button" class="btn btn-primary btn-sm" data-prep-mesa="${id}">Preparar Sessão</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Abrir Arena'}</button>`;
+        }
+
+        const ownerMesaButtonsHtml = (id, pend) => `
+          <button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>
+          <button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>
+          <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>`;
+
         function mesaActionsHtml(m) {
           const id = escapeHtml(m.id);
           if (!isGoogleAuthenticated()) {
@@ -887,14 +900,17 @@ img,svg{-webkit-user-drag:none}
                 <button type="button" class="btn btn-sm" data-request-mesa="${id}">Pedir de novo</button>`;
             return `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${id}">🙋 Pedir para participar</button>`;
           }
+          if (isOwnerOf(m.id) && !m.started) {
+            const waiting = (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length;
+            return `${mesaOpenButtonHtml(m)}
+              <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
+              ${ownerMesaButtonsHtml(id, waiting)}`;
+          }
           const owner = isOwnerOf(m.id);
           const pend = owner ? (pedidosByMesa[m.id] || []).filter((p) => p.status === 'pendente').length : 0;
           return `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar / Iniciar Sessão'}</button>
             <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${id}">Convidar Jogadores</button>
-            ${owner ? `<button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>` : ''}
-            ${owner ? `<button type="button" class="btn btn-sm" data-prep-mesa="${id}">${m.started ? 'Roteiro' : 'Preparar Sessão'}</button>` : ''}
-            ${owner ? `<button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>` : ''}
-            ${owner ? `<button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>` : ''}`;
+            ${owner ? `<button type="button" class="btn btn-sm" data-prep-mesa="${id}">Roteiro</button>${ownerMesaButtonsHtml(id, pend)}` : ''}`;
         }
 
         function openPlayersModal(mesaId) {
@@ -2255,14 +2271,16 @@ img,svg{-webkit-user-drag:none}
                   <div class="font-bold text-sm text-[#f4f4f6]">${escapeHtml(m.name)} — ${escapeHtml(m.model)}</div>
                   <div class="text-xs text-[#b4b4be]">${
                     isGoogleAuthenticated()
-                      ? 'Clique em Abrir Arena para entrar no combate ou compartilhar o convite com os jogadores.'
+                      ? isOwnerOf(m.id) && !m.started
+                        ? 'Clique em Preparar Sessão para montar o roteiro e a arena. Você inicia a sessão de dentro da arena.'
+                        : 'Entre na arena para participar da sessão.'
                       : 'Faça login com o Google para solicitar participação ou abrir a arena desta sessão.'
                   }</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   ${
                     isGoogleAuthenticated()
-                      ? `${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
+                      ? `${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : mesaOpenButtonHtml(m)}
                          ${isOwnerOf(m.id) ? `<button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>` : ''}`
                       : `<button type="button" class="btn btn-primary btn-sm" data-request-mesa="${escapeHtml(m.id)}">🔒 Entrar com Google</button>`
                   }
@@ -3502,8 +3520,9 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
           $('prep-footer').innerHTML = `
             <button type="button" class="btn btn-sm" data-prep="clean">Limpar o que já passou</button>
             <div class="flex flex-wrap gap-2">
-              ${mesa.started ? '' : `<button type="button" class="btn btn-violet" data-prep="open-arena">${prepArenaMesaId === mesa.id ? 'Voltar à arena' : 'Montar arena em segredo'}</button>`}
-              <button type="button" class="btn btn-primary" data-start-mesa="${id}">${mesa.started ? 'Entrar na Arena' : 'Iniciar Sessão'}</button>
+              ${mesa.started
+                ? `<button type="button" class="btn btn-primary" data-start-mesa="${id}">Entrar na Arena</button>`
+                : `<button type="button" class="btn btn-primary" data-prep="open-arena">${prepArenaMesaId === mesa.id ? 'Voltar à arena' : 'Entrar na arena para montar'}</button>`}
             </div>`;
         }
 
@@ -3696,8 +3715,8 @@ function sendSkinRoll(label,sides,raw,mod){const mid=state.activeSessionMesaId,u
                                 <span class="text-xs text-[#b4b4be] block">${escapeHtml(formatDateBr(m.date))} às ${escapeHtml(m.time)} • ${escapeHtml(m.model)}</span>
                               </div>
                               <div class="flex flex-wrap gap-2">
-                                ${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : `<button type="button" class="btn btn-primary btn-sm" data-start-mesa="${escapeHtml(m.id)}">Abrir Arena</button>`}
-                                <button type="button" class="btn btn-sm" data-prep-mesa="${escapeHtml(m.id)}">${m.started ? 'Roteiro' : 'Preparar Sessão'}</button>
+                                ${archivedMesa(m) ? `<span class="badge badge-gold">Arquivada</span><button type="button" class="btn btn-primary btn-sm" data-restore-mesa="${escapeHtml(m.id)}">Restaurar / reagendar</button><button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${escapeHtml(m.id)}">Excluir</button>` : mesaOpenButtonHtml(m)}
+                                ${m.started ? `<button type="button" class="btn btn-sm" data-prep-mesa="${escapeHtml(m.id)}">Roteiro</button>` : ''}
                                 <button type="button" class="btn btn-violet btn-sm" data-share-mesa="${escapeHtml(m.id)}">Convidar Jogadores</button>
                               </div>
                             </div>

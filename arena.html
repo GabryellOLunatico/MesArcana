@@ -632,7 +632,7 @@ function renderInitiative(){
  const n=initiativeResults[i],ok=n!==undefined,can=canControl(i)&&!ok;
  return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>D20 '+signed(u.attributes.destreza??0)+' (DES) · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
  }).join('');
- $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. Neste protótipo local, alterne Jogador/Mestre no topo para testar cada participante.';
+ $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. '+(window.HOSTED18?'O combate começa quando todos rolarem.':'Neste protótipo local, alterne Jogador/Mestre no topo para testar cada participante.');
  $('initiative-cancel').classList.toggle('hidden',!master())
 }
 function rollParticipantInitiative(i){
@@ -1916,7 +1916,7 @@ syncRm21();
  if(window.parent===window||window.name!=='arena-v18')return;
  window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false;
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
- const snap=()=>JSON.stringify({v:1,event18:event21,board21,mats21,mat21:matMap21(),units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const snap=()=>JSON.stringify({v:1,event18:event21,board21,mats21,mat21:matMap21(),units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const flush=()=>{if(role!=='Mestre'||applying)return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(flush,2500);
@@ -1927,7 +1927,7 @@ syncRm21();
   const w=new Set(d.walls||[]);for(const[k,c]of cells){c.wall=w.has(k);delete c.tex;delete c.anim}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
-  turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
+  turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
  const addSheet=(sh,owner)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
   const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
@@ -1981,6 +1981,13 @@ syncRm21();
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
   for(let k=0;busy&&k<100;k++)await sleep21(150);
   if(busy||editorMode)return done21(uid,'A mesa está ocupada agora. Tente de novo em instantes.',true);
+  if(a.type==='initiative'){
+   if(phase!=='initiative')return done21(uid,'A iniciativa não está aberta agora.',true);
+   if(initiativeResults[i]!==undefined)return done21(uid,'Sua iniciativa já foi registrada: '+initiativeResults[i]+'.',true);
+   if(!alive(units[i])||units[i].hidden16)return done21(uid,'Seu token não participa desta iniciativa.',true);
+   remote21=i;try{baseInit21(i)}finally{remote21=null;draw()}
+   return done21(uid,'Iniciativa de '+units[i].name+': '+initiativeResults[i]+'.'+(phase==='combat'?' Combate iniciado. Primeiro turno: '+(units[active].hidden16?'inimigo':units[active].name)+'.':''));
+  }
   if(phase==='initiative')return done21(uid,'Aguarde o fim da iniciativa.',true);
   if(phase==='combat'&&active!==i)return done21(uid,'Ainda não é a sua vez.',true);
   remote21=i;
@@ -2027,7 +2034,12 @@ syncRm21();
   else{selectMode('move',me);if(keep.mode==='move'&&keep.target&&paths().get(keep.target)?.length)target=keep.target}
   draw();
  };
- const baseMove21=move,baseRoll21=rollAttack,baseNext21=next,baseAction21=action18,baseStart21=startAttack;
+ const baseMove21=move,baseRoll21=rollAttack,baseNext21=next,baseAction21=action18,baseStart21=startAttack,baseInit21=rollParticipantInitiative;
+ rollParticipantInitiative=function(i){
+  if(role==='Mestre')return baseInit21.apply(this,arguments);
+  if(phase!=='initiative'||!canControl(i)||!alive(units[i])||initiativeResults[i]!==undefined)return;
+  send21({type:'initiative',unit:units[i].id18});
+ };
  move=async function(){
   if(role==='Mestre')return baseMove21.apply(this,arguments);
   if(!canAct(selected)||actionMode!=='move'||attackMode)return;

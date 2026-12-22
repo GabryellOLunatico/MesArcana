@@ -311,7 +311,7 @@ header .turn-info{position:absolute;left:50%;top:50%;transform:translate(-50%,-5
 header .turn-info .pulse{flex:0 0 7px}
 header .turn-info #turn{min-width:0;overflow:hidden;text-overflow:ellipsis}
 header .utility{margin-left:auto;z-index:2}
-#dice-show14{--orb-size:clamp(108px,14vw,144px);position:fixed;top:calc(var(--bar) + 7px);left:50%;width:var(--orb-size);height:var(--orb-size);transform:translateX(-50%);box-sizing:border-box;border-radius:50%;padding:0;box-shadow:0 5px 22px #000a,inset 0 0 0 3px #231827;background:radial-gradient(circle at 50% 46%,#483452,#21172a 68%,#140f19 96%);overflow:visible}
+#dice-show14{--orb-size:clamp(150px,min(18vw,30dvh),230px);position:fixed;top:calc(var(--bar) + 7px);left:50%;width:var(--orb-size);height:var(--orb-size);transform:translateX(-50%);box-sizing:border-box;border-radius:50%;padding:0;box-shadow:0 5px 22px #000a,inset 0 0 0 3px #231827;background:radial-gradient(circle at 50% 46%,#483452,#21172a 68%,#140f19 96%);overflow:visible}
 #dice-show14:not(.hidden){animation:medal-drop17 .26s ease-out both}
 #dice-show14 h3{position:absolute;top:12%;left:15%;right:15%;margin:0;color:#f3d59a;font-size:clamp(10px,1vw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dice-show14 .tray14{position:absolute;inset:0;display:grid;place-items:center;max-height:none;overflow:visible}
@@ -320,6 +320,16 @@ header .utility{margin-left:auto;z-index:2}
 #dice-show14 .tray14 canvas[hidden]{display:none}
 #dice-show14 .tray14 b{position:absolute;top:73%;left:10%;right:10%;font-size:clamp(10px,1vw,12px)}
 #dice-show14 p{position:absolute;top:84%;left:10%;right:10%;margin:0;color:#f3d59a;font-size:clamp(9px,0.9vw,11px);white-space:nowrap}
+/* Dado grande: o canvas (640x460) passa da moldura para o dado, e não a margem, preencher o medalhão. Os textos ficam na placa abaixo. */
+#dice-show14 .tray14>div{width:140%;margin:0 -20%}
+#dice-show14 .tray14>div.magic22{width:150%;margin:0 -25%}
+#dice-show14 .tray14>div.pair22{width:110%;margin:0 -5%}
+#dice-show14:after{content:"";position:absolute;left:50%;top:calc(100% - 8px);width:max(100%,170px);height:62px;transform:translateX(-50%);box-sizing:border-box;border:1px solid #c4a66a;border-radius:8px;background:#1b1424f2;box-shadow:0 4px 14px #0009}
+#dice-show14 h3,#dice-show14 .tray14 b,#dice-show14 p{z-index:1;left:0;right:0;margin:0;line-height:1.2}
+#dice-show14 h3{top:calc(100% - 3px);font-size:12px}
+#dice-show14 .tray14 b{top:calc(100% + 13px);font-size:16px}
+#dice-show14 p{top:calc(100% + 34px);font-size:13px}
+@media(max-width:650px){#dice-show14{top:calc(var(--bar) + 66px)}}
 @keyframes medal-drop17{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:650px){header .turn-info{max-width:33vw}}
 @media(prefers-reduced-motion:reduce){#dice-show14:not(.hidden){animation:none}}
@@ -351,7 +361,7 @@ header .utility{margin-left:auto;z-index:2}
 #chatbtn18{position:relative}#chatdot18{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:#e06c5a}
 .admin18{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.admin18 button{margin:0}.admin18 .hl18{grid-column:1/-1;border-color:#f3d59a;background:linear-gradient(#7a5a2e,#47301a);color:#fff1cf;font-weight:700;box-shadow:0 0 12px #e6c48677}.admin18 .danger18{grid-column:1/-1;border-color:#a2514d;color:#f0b3ac}
 #chat18,#terrain18{position:fixed;z-index:30;background:#21182b;border:1px solid #96774d;box-shadow:0 6px 22px #000b;color:#f2d294;padding:10px;font-size:12px}
-#chat18{left:calc(50% + 92px);top:calc(var(--bar) + 7px);width:min(300px,calc(50vw - 100px));display:flex;flex-direction:column;gap:6px}#chat18.hidden,#terrain18.hidden{display:none}
+#chat18{left:calc(50% + 130px);top:calc(var(--bar) + 7px);width:min(300px,calc(50vw - 138px));display:flex;flex-direction:column;gap:6px}#chat18.hidden,#terrain18.hidden{display:none}
 #chat18 .log{height:200px;overflow:auto;background:#150f1c;padding:6px;border:1px solid #4a3a2c}#chat18 .log p{margin:0 0 5px;user-select:text}#chat18 .log p.priv{color:#c9a6e8}
 #chat18 input,#chat18 select{font-size:12px}
 #terrain18{left:12px;top:calc(var(--bar) + 60px);width:230px;max-height:calc(100dvh - var(--bar) - 72px);overflow:auto}#terrain18 h3{margin:0 0 6px;font-size:13px}#terrain18 .tools18{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}#terrain18 button{padding:7px 4px;border:1px solid #9b7a49;border-radius:6px;background:#261b32;color:#f3d59a;font-family:inherit;font-size:11px;cursor:pointer}#terrain18 button.sel{border-color:#f3d59a;background:#4b3556;box-shadow:0 0 8px #e6c48666}
@@ -414,13 +424,16 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18:has(.choice22) #close18{display:none}
 .ribbon .medallion.gm .med-label{font-size:8px;letter-spacing:.02em;white-space:nowrap}
 #dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
-</style></head>
-<body>
+</style>
+<link rel="stylesheet" href="ornamentos.css">
+<script src="ornamentos.js"></script>
+</head>
+<body class="arena-orn">
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
 <header>
  <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V18</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
- <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
+ <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
 </header>
 <nav class="ribbon" aria-label="Painéis da arena">
  <button class="medallion" data-panel="char" onclick="toggle('char')" title="Ficha do personagem" aria-label="Ficha do personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3.1"/><path d="M8 10.5h8l-1 4.2 4 4.5H5l4-4.5Z"/><path d="M5.5 22h13"/></svg></span><span class="med-label">Ficha</span></button>
@@ -869,12 +882,15 @@ function miniClick(event){const svg=$('miniSvg'),matrix=svg.getScreenCTM?.();if(
 function miniKey(e){const keys={ArrowLeft:[-90,0],ArrowRight:[90,0],ArrowUp:[0,-70],ArrowDown:[0,70]};if(!keys[e.key])return;e.preventDefault();const [dx,dy]=keys[e.key];focusCamera(camera.x+camera.w/2+dx,camera.y+camera.h/2+dy,Math.max(zoom,1.65))}
 function zoomMap(factor){focusCamera(camera.x+camera.w/2,camera.y+camera.h/2,zoom*factor)}
 function resetMap(){focusCamera(MAP_W/2,MAP_H/2,1)}
-function setSound(v){soundEnabled=!!v;savePresets();if(soundEnabled)playSound('roll')}
-function setVolume(v){soundVolume=Math.max(0,Math.min(100,Number(v)||0));const label=$('context').querySelector('label[for="sound-volume"]');if(label)label.textContent='Volume '+soundVolume+'%';savePresets()}
-function setAnimations(v){animationsEnabled=!!v;savePresets()}
+function setSound(v){soundEnabled=!!v;window.MesaSom?.definir({on:soundEnabled});savePresets();if(soundEnabled)playSound('roll')}
+function setVolume(v){soundVolume=Math.max(0,Math.min(100,Number(v)||0));window.MesaSom?.definir({vol:soundVolume});const label=$('context').querySelector('label[for="sound-volume"]');if(label)label.textContent='Volume '+soundVolume+'%';savePresets()}
+function setAnimations(v){animationsEnabled=!!v;applyAnimations();savePresets()}
+function applyAnimations(){document.documentElement.classList.toggle('sem-anim',!animationsEnabled)}
+const mesaSounds={roll:'dado',step:'passo',hit:'golpe',counter:'contra',miss:'esquiva',buff:'magia',turn:'turno',victory18:'vitoria'};
 const soundPatterns={roll:[[260,.06],[390,.055],[530,.06]],hit:[[165,.085],[95,.12]],miss:[[520,.07],[320,.12]],counter:[[150,.08],[100,.16]],buff:[[420,.075],[630,.1]],turn:[[350,.06],[530,.09]]};
 function playSound(kind){
  if(!soundEnabled||!soundVolume||typeof window==='undefined')return;
+ if(window.MesaSom?.tocar(mesaSounds[kind]??'dado'))return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
   audioCtx=audioCtx??new Audio();const seq=soundPatterns[kind]??soundPatterns.roll;
@@ -1553,7 +1569,7 @@ showDice14=function(){
   if(g!==medGen18)return;
   if(idx>=e.trace.length){p.textContent='Total: '+e.total;box.title=e.detail;setTimeout(showDice14,reducedMotion()?400:1350);return}
   const d=e.trace[idx++],el=document.createElement('div'),cv=document.createElement('canvas'),b=document.createElement('b');
-  b.textContent='D'+d.s+': '+d.n+(d.used18?' ✓':'');if(d.used18)b.className='chosen18';cv.width=640;cv.height=460;cv.dataset.medal17="true";el.append(cv,b);tray.replaceChildren(el);p.textContent='Dado '+idx+'/'+e.trace.length;
+  b.textContent='D'+d.s+': '+d.n+(d.used18?' ✓':'');if(d.used18)b.className='chosen18';cv.width=640;cv.height=460;cv.dataset.medal17="true";el.className=d.s===100?'pair22':e.skin?.effect==='magic'?'magic22':'';el.append(cv,b);tray.replaceChildren(el);p.textContent='Dado '+idx+'/'+e.trace.length;
   if([4,6,8,10,12,20,100].includes(d.s))renderMarSkin(cv,e.skin,d.s,d.n, reducedMotion()||e.trace.length>10);else cv.hidden=true;
   setTimeout(step,reducedMotion()?110:e.trace.length>10?135:960);
  };step();
@@ -2240,6 +2256,15 @@ function pass22(){
 {const d22=draw;draw=function(){const r=d22.apply(this,arguments);clarity22();return r};
  const u22=update13;update13=function(){const r=u22.apply(this,arguments);clarity22();return r};
  setTimeout(clarity22,0);}
+
+/* Sons do site: a preferência é uma só para hub, fichas e arena (ornamentos.js). */
+if(window.MesaSom){
+ // Quem já tinha ajustado o som na arena antes do ajuste único mantém a escolha.
+ if(!MesaSom.temPreferencia()&&(!soundEnabled||soundVolume!==35))MesaSom.definir({on:soundEnabled,vol:soundVolume});
+ const syncSound=p=>{soundEnabled=p.on;soundVolume=p.vol;const c=document.querySelector('#context input[onchange^="setSound"]'),v=$('sound-volume');if(c)c.checked=p.on;if(v&&v!==document.activeElement)v.value=p.vol};
+ syncSound(MesaSom.pref);MesaSom.aoMudar(syncSound);
+}
+applyAnimations();
 </script>
 </body>
 </html>

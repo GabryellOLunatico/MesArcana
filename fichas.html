@@ -70,8 +70,10 @@ html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img,svg{-webkit-user-drag:none}
 </style>
+<link rel="stylesheet" href="ornamentos.css">
+<script src="ornamentos.js"></script>
 </head>
-<body>
+<body class="fichas-orn">
 <header>
   <div class="row"><a href="index.html" id="back-link" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Fichas</h1></div>
   <div class="row">
@@ -88,6 +90,7 @@ img,svg{-webkit-user-drag:none}
     <span id="who" class="small"></span>
     <button id="btn-login" class="pri">Entrar com Google</button>
     <button id="btn-logout" hidden>Sair</button>
+    <span data-som="" data-som-rotulo="som-rotulo"></span>
   </div>
 </header>
 
@@ -847,12 +850,14 @@ function logRoll(t) {
 document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
   const sides = Number(b.dataset.d), bonus = Number($('r-bonus').value) || 0;
   const r = 1 + Math.floor(Math.random() * sides);
+  window.MesaSom?.dado(sides, r);
   logRoll(`d${sides}: ${r}${bonus ? ` ${fmt(bonus)} = ${r + bonus}` : ''}`);
 }));
 $('skills').addEventListener('click', (e) => {
   const k = e.target.closest('[data-roll]')?.dataset.roll; if (!k) return;
   const sheet = current(), S = sys(sheet), sk = S.skills.find(x => x.key === k);
   const r = 1 + Math.floor(Math.random() * 20), t = S.skillTotal(sheet, sk);
+  window.MesaSom?.dado(20, r);
   logRoll(`${sk.label}: d20 ${r} ${fmt(t)} = ${r + t}`);
 });
 
@@ -864,6 +869,7 @@ $('btn-random').addEventListener('click', () => {
   const log = sys(s).randomize(s);
   sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll();
   log.slice().reverse().forEach(logRoll);
+  window.MesaSom?.tocar('dado');
   toast(`${s.race} ${s.className} sorteado. As rolagens estão no rolador.`);
 });
 $('btn-dup').addEventListener('click', () => {

@@ -153,6 +153,14 @@ Na arena, o Mestre toca em **Atos** e cria uma lista: cada ato tem nome, mapa e 
 - A lista de atos fica no estado do Mestre. Cada ato fica em `mesas/{id}/arenaV21/ato-{ato}` (mapa e inimigos) e `atomapa-{ato}` (imagem), que só o Mestre lê. As regras atuais já cobrem os dois. O limite é de 20 atos por mesa.
 - Excluir a mesa apaga os atos. Com backup, eles vão para `users/{uid}/campanhasAtos` e voltam na restauração; o arquivo exportado também leva os atos e a imagem do mapa.
 
+## Ponto de respawn
+
+No painel de ações, o Mestre toca em **Ponto de respawn** e escolhe a casa onde as fichas surgem. Se ela estiver ocupada, a próxima ficha surge na casa livre mais próxima, sem atravessar barreiras. Vale na grade hexagonal e na quadrada.
+
+- Cada ato guarda o seu ponto, e o grupo chega em volta dele ao trocar de ato. Sem ponto, tudo segue como antes.
+- Só o Mestre vê a marca no mapa. Quem já está no mapa não sai do lugar.
+- Trocar o mapa do ato por outro retira o ponto.
+
 ## Curar e descanso na arena
 
 No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).

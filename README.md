@@ -136,6 +136,13 @@ Os jogadores veem as mesas na lista, mas **só entram na arena depois que o Mest
 
 Valem as regras do banco acima, não só a tela: a arena fica num documento (`mesas/{id}/arena/atual`) que só o Mestre e os aprovados conseguem ler. O link de convite com a nuvem ativa não leva mais a arena junto; ele só aponta a mesa, e o jogador ainda precisa pedir. Jogadores veem o nome de quem pede; contas Google aparecem como verificadas.
 
+## Imagem como mapa
+
+Na arena, o Mestre toca em **Pôr mapa**, escolhe ou cola uma imagem e ajusta as casas. O site diminui a imagem para até 700 KB antes de salvar.
+
+- A imagem não fica junto do estado da arena, que é gravado a cada jogada. A cópia do Mestre fica em `mesas/{id}/arenaV21/mapa` e a dos jogadores em `mesas/{id}/arena/mapa`, que só muda com a mesa em sessão. As regras atuais já cobrem os dois.
+- Excluir a mesa apaga as duas. Com backup, a imagem vai para `users/{uid}/campanhasMapas/{id da mesa}` e volta na restauração.
+
 ## Raças
 
 A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.

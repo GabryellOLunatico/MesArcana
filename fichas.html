@@ -34,9 +34,10 @@ button.ico svg{color:var(--gold2)}
 button.tab.on{border-color:var(--gold);color:var(--gold)}
 .badge{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
 .on-c{color:var(--ok);border-color:var(--ok)}.off-c{color:var(--warn);border-color:var(--warn)}.err-c{color:var(--bad);border-color:var(--bad)}
-.ident{display:grid;gap:10px;grid-template-columns:72px minmax(0,1fr);align-items:start}
+.ident{display:grid;gap:10px;grid-template-columns:104px minmax(0,1fr);align-items:start}
+.pic{display:grid;gap:6px}.pic button{padding:5px 4px;font-size:12px}
 .idf{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
-.avatar{width:72px;height:72px;border-radius:10px;border:1px dashed var(--line);background:var(--abyss) center/cover no-repeat;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-size:11px;text-align:center}
+.avatar{width:104px;height:104px;border-radius:10px;border:1px dashed var(--line);background:var(--abyss) center/cover no-repeat;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-size:11px;text-align:center}
 .stats{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
 .stat{background:var(--abyss);border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:center}
 .stat label.f{margin:0 auto}
@@ -165,7 +166,11 @@ img,svg{-webkit-user-drag:none}
     <div class="col">
       <section class="card">
         <div class="ident">
-          <label class="avatar" id="avatar" title="Clique, arraste uma imagem ou cole com Ctrl+V">Retrato<input id="f-avatar" type="file" accept="image/*" hidden></label>
+          <div class="pic">
+            <label class="avatar" id="avatar" title="Clique, arraste uma imagem ou cole com Ctrl+V">Sem imagem<input id="f-avatar" type="file" accept="image/*" hidden></label>
+            <button type="button" id="avatar-pick" class="pri">Pôr imagem</button>
+            <button type="button" id="avatar-paste">Colar imagem</button>
+          </div>
           <div class="idf">
           <div><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
           <div><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
@@ -821,6 +826,8 @@ function startCloudListener() {
         if (!sheets.some(s => s.id === activeId)) activeId = sheets[0].id;
       } else {
         sheets.forEach(s => scheduleSave(s));
+        // conta sem nenhuma ficha: abre uma nova, em vez de deixar a página vazia
+        if (!sheets.length && !snap.metadata.fromCache) { const n = newSheet(); sheets = [n]; activeId = n.id; }
       }
     } else {
       snap.docChanges().forEach(ch => {
@@ -836,6 +843,7 @@ function startCloudListener() {
         else if ((sheets[i].updatedAt || 0) < it.updatedAt) sheets[i] = it;
       });
       if (!sheets.length) { const n = newSheet(); sheets = [n]; activeId = n.id; }
+      if (!current()) activeId = sheets[0].id;
     }
     renderAll(true);
     setCloud('on', 'Google Online');
@@ -913,7 +921,8 @@ function renderCalc(sheet) {
 function renderAvatar(sheet) {
   const a = $('avatar');
   a.style.backgroundImage = sheet.avatarDataUrl ? `url("${sheet.avatarDataUrl}")` : '';
-  a.firstChild.textContent = sheet.avatarDataUrl ? '' : 'Retrato';
+  a.firstChild.textContent = sheet.avatarDataUrl ? '' : 'Sem imagem';
+  $('avatar-pick').textContent = sheet.avatarDataUrl ? 'Trocar imagem' : 'Pôr imagem';
 }
 
 function renderText(sheet) {
@@ -1502,14 +1511,27 @@ async function setPortrait(f) {
   img.close?.();
   edit(sh => { sh.avatarDataUrl = c.toDataURL('image/jpeg', 0.82); });
   renderAvatar(current());
-  toast('Retrato atualizado.');
+  toast('Imagem salva na ficha.');
 }
-$('f-avatar').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; setPortrait(f).catch(() => toast('Não consegui carregar o retrato.')); });
+$('f-avatar').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; setPortrait(f).catch(() => toast('Não consegui abrir essa imagem.')); });
 ['dragenter', 'dragover'].forEach(ev => $('avatar').addEventListener(ev, (e) => { e.preventDefault(); $('avatar').style.borderColor = 'var(--gold2)'; }));
 ['dragleave', 'drop'].forEach(ev => $('avatar').addEventListener(ev, () => { $('avatar').style.borderColor = ''; }));
-$('avatar').addEventListener('drop', (e) => { e.preventDefault(); setPortrait(e.dataTransfer?.files?.[0]); });
+/* a imagem pode ser solta em qualquer lugar da página (fora do quadro, o navegador abriria o arquivo e sairia da ficha) */
+document.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (f) { e.preventDefault(); setPortrait(f); } });
+$('avatar-pick').addEventListener('click', () => $('f-avatar').click());
+$('avatar-paste').addEventListener('click', async () => {
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) return await setPortrait(await item.getType(type));
+    }
+    toast('Nenhuma imagem copiada. Copie a imagem e tente de novo.');
+  } catch (_) { toast('Aperte Ctrl+V para colar a imagem.'); }
+});
 document.addEventListener('paste', (e) => {
-  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  // com o cursor num campo, texto copiado continua indo para o campo
+  if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && e.clipboardData?.types.includes('text/plain')) return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
   if (item) { e.preventDefault(); setPortrait(item.getAsFile()); }
 });

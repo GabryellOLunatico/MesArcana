@@ -479,6 +479,8 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .act26 small{flex:none;font-size:12px;color:#b6dc9d}#dialog18 .acts26 .act26.here26{border-color:#b6dc9d;opacity:1}
 #dialog18 .acts26 .main26,#go26{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
 #go26{margin:0 0 10px}
+#heal27{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}#heal27[hidden]{display:none}#heal27 button{padding:10px;font-size:14px;border-radius:8px}
+#dialog18 .acts26 .three27{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.acts26 button small{display:block;font-weight:400}#dialog18 .acts26 .act26 small{display:inline}
 #dialog18 .acts26 .two26{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dialog18 .acts26 input{font-size:16px;padding:9px;max-width:none;box-sizing:border-box}
 #dialog18 .acts26 button:disabled{opacity:.5}.acts26 img{display:block;max-width:100%;max-height:34dvh;margin:10px auto 0;border:1px solid #96774d;border-radius:6px}
 .acts26 [hidden],#go26[hidden]{display:none!important}
@@ -2308,6 +2310,40 @@ syncRm21();
  // com outro ato aberto na sessão, trocar o mapa mostraria aos jogadores o que ainda não é a vez
  {const base=openMap25;openMap25=function(){return shut26()?start26():base.apply(this,arguments)}}
 
+ /* ===== CURAR E DESCANSO (só o Mestre) =====
+    Os heróis só recuperam vida por aqui. O descanso usa os percentuais da "cura por descanso" da mesa;
+    sem essa configuração, o curto devolve metade da vida que falta e o longo, toda. */
+ let rest27={short:50,long:100};
+ const heal27=(u,n)=>{ // devolve quanto de vida voltou
+  const was=u.hp;u.hp=Math.min(u.max,u.hp+n);
+  if(u.hp>0){u.stable18=u.blocked18=false;u.deathOK18=u.deathFail18=0}
+  return u.hp-was};
+ const canHeal27=()=>{const why=shut26()||busy?'Espere um pouco.':phase==='initiative'?'Termine a iniciativa primeiro.':'';if(why)msg(why);return role==='Mestre'&&!why};
+ const heroes27=()=>players18().filter(i=>!units[i].dead18);
+ const back27=text=>{done21('',text);$('dialog18').close();draw();msg(text)};
+ window.cura27=(cmd,arg)=>{
+  if(!canHeal27())return;
+  if(cmd==='list'){
+   const l=heroes27();
+   return dialog18('Curar quem?','<div class="acts26">'+(l.map(i=>'<button type="button" class="act26" onclick="cura27(\'open\',\''+esc(units[i].id18)+'\')"'+(units[i].hp>=units[i].max?' disabled':'')+'><span>'+esc(units[i].name)+'</span><small>'+units[i].hp+'/'+units[i].max+' PV</small></button>').join('')||'<p>Nenhum herói para curar.</p>')+'</div>')}
+  if(cmd==='rest'){
+   if(phase!=='idle')return msg('Termine o combate primeiro.');
+   const says=n=>n>=100?'Volta toda a vida':'Volta '+n+'% da vida que falta';
+   return dialog18('Descanso do grupo','<div class="acts26"><p>As condições também passam. Quem morreu não volta.</p><button type="button" class="main26" onclick="cura27(\'short\')">Descanso curto<small>'+says(rest27.short)+'</small></button><button type="button" class="main26" onclick="cura27(\'long\')">Descanso longo<small>'+says(rest27.long)+'</small></button></div>')}
+  if(cmd==='short'||cmd==='long'){
+   if(phase!=='idle')return;
+   for(const i of heroes27()){const u=units[i];heal27(u,Math.ceil((u.max-u.hp)*rest27[cmd]/100));u.effects=[]}
+   return back27('O grupo fez um descanso '+(cmd==='short'?'curto':'longo')+'.')}
+  const u=units.find(u=>u.id18===arg&&u.team==='herois'&&!u.removed18&&!u.dead18);if(!u)return;
+  if(cmd==='open'){
+   dialog18('Curar '+u.name,'<div class="acts26"><p>Vida: '+u.hp+'/'+u.max+'</p><label>Quanto volta<input id="pv27" type="number" inputmode="numeric" min="1" max="999" value="5"></label><div class="three27">'+[1,5,10].map(n=>'<button type="button" data-n27="'+n+'">+'+n+'</button>').join('')+'</div><button type="button" class="main26" id="ok27">Curar</button><button type="button" id="full27">Vida cheia</button><button type="button" onclick="cura27(\'list\')">Voltar</button></div>');
+   const give=n=>{if(!canHeal27())return;const got=heal27(u,n);back27(u.name+' recuperou '+got+' PV.')};
+   document.querySelectorAll('[data-n27]').forEach(b=>b.onclick=()=>{$('pv27').value=(Math.max(0,Math.trunc(+$('pv27').value))||0)+ +b.dataset.n27});
+   $('ok27').onclick=()=>{const n=+$('pv27').value;if(!int18(n,1,999))return msgDialog18('Use um número de 1 a 999.');give(n)};
+   $('full27').onclick=()=>give(u.max)}};
+ $('go26').insertAdjacentHTML('beforebegin','<div id="heal27" hidden><button type="button" onclick="cura27(\'list\')">✚ Curar</button><button type="button" id="rest27" onclick="cura27(\'rest\')">☾ Descanso</button></div>');
+ {const base=draw;draw=function(){const r=base.apply(this,arguments);$('heal27').hidden=role!=='Mestre'||phase==='initiative'||!heroes27().length;$('rest27').disabled=phase!=='idle';return r}}
+
  /* ===== MODO ONLINE: cada jogador controla o próprio token =====
     O jogador escolhe e confirma; a jogada vai para o mestre, que confere
     dono e vez, executa (dados rolados na tela do mestre) e publica. Sem desfazer. */
@@ -2444,7 +2480,7 @@ syncRm21();
 
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
-  if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
+  if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}if(d.cura)rest27={short:+d.cura.short||0,long:+d.cura.long||0};role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
   else if(d.t==='host:skin')hubSkin21=d.skin||null;

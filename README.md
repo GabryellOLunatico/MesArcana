@@ -153,6 +153,14 @@ Na arena, o Mestre toca em **Atos** e cria uma lista: cada ato tem nome, mapa e 
 - A lista de atos fica no estado do Mestre. Cada ato fica em `mesas/{id}/arenaV21/ato-{ato}` (mapa e inimigos) e `atomapa-{ato}` (imagem), que só o Mestre lê. As regras atuais já cobrem os dois. O limite é de 20 atos por mesa.
 - Excluir a mesa apaga os atos. Com backup, eles vão para `users/{uid}/campanhasAtos` e voltam na restauração; o arquivo exportado também leva os atos e a imagem do mapa.
 
+## Curar e descanso na arena
+
+No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).
+
+- O descanso usa os percentuais de **Configurar cura da mesa ativa**. Sem essa configuração, o curto devolve 50% da vida que falta e o longo, 100%. Os dois tiram as condições.
+- Quem caiu com 0 PV se levanta ao ser curado. Quem morreu não volta.
+- Vale para o personagem na arena; a vida escrita na ficha não muda.
+
 ## Raças
 
 A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.

@@ -2498,7 +2498,7 @@ img,svg{-webkit-user-drag:none}
             let data=owner?read():null;
             if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
-            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):''});
+            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
             if(owner){
               // ao vivo: publica já o que foi montado em preparação

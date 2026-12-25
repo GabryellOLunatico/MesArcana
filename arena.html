@@ -22,7 +22,7 @@ button[aria-expanded=true],button.tab-active{border-color:#d6b978;background:lin
 #board polygon:nth-child(5n){fill:#353c30}
 #board polygon:nth-child(7n){fill:#2c352e}
 #board polygon.wall{fill:#58494d;stroke:#b9997366}
-#board polygon.reach{fill:#475e45;stroke:#a7c495aa;stroke-width:1.5}
+#board polygon.reach{stroke:#a9e58cb0;stroke-width:1.75}
 #board polygon.route{fill:#9b8041;stroke:#ffe3a4;stroke-width:2}
 #board polygon:hover{stroke:#ffe0a4;stroke-width:2}
 #tokens .token{cursor:pointer}
@@ -72,7 +72,6 @@ nav.ribbon{position:fixed;top:calc(var(--bar) + 8px);left:10px;display:flex;gap:
 #miniSvg{display:block;width:100%;height:125px;background:radial-gradient(#3b4033,#201b24);border-top:1px solid #9b7b49;pointer-events:none}
 #miniSvg polygon{fill:#46503c;stroke:#c29e6542;stroke-width:1.7}
 #miniSvg polygon.wall{fill:#895d5a}
-#miniSvg polygon.reach{fill:#779667}
 #miniSvg polygon.route{fill:#d5b669}
 #miniSvg text{display:none}
 #dice{right:10px;top:calc(var(--bar) + 74px);width:224px;padding:4px;border-radius:4px 7px 4px 14px}
@@ -123,7 +122,7 @@ body.commands-visible #notice{bottom:201px;left:auto;right:7px;transform:none;ma
 @media(max-width:380px){.brand .mark{display:none}.brand{font-size:11px}.utility button{width:21px}.utility select{padding:2px}#party button{width:32px;height:34px}}
 @media(max-height:480px) and (min-width:651px){#char{max-height:calc(100dvh - 140px)}#dice{max-height:calc(100dvh - 125px);overflow:auto}#actions{width:370px}.command{height:32px}.command .symbol{font-size:15px}.command-body{grid-template-columns:minmax(0,1fr) 82px;padding:5px}.portrait{width:38px;height:38px}#ring{width:75px;height:75px}#ring button{width:62px;height:62px;font-size:8px}#ring button .turn-arrow{font-size:18px}#life{margin-top:9px}#miniSvg{height:85px}}
 
-#board polygon.attack-reach{fill:#75444c;stroke:#efad91;stroke-width:1.75}
+#board polygon.attack-reach{stroke:#ff9d86b0;stroke-width:1.75}
 #board polygon.attack-target{fill:#9b584e;stroke:#ffd7a0;stroke-width:2.5}
 .token.attackable circle{stroke:#ffad84;stroke-width:4;filter:drop-shadow(0 0 5px #ff9270)}
 .token.targeted circle{stroke:#ffe1a2;stroke-width:5;filter:drop-shadow(0 0 6px #ffc874)}
@@ -138,7 +137,6 @@ body.commands-visible #notice{bottom:201px;left:auto;right:7px;transform:none;ma
 #attack-result{margin:9px 0 0;padding-top:8px;border-top:1px solid #695238;color:#f7d79b;line-height:1.5;white-space:pre-line;font-size:13px}
 #attack-result:empty{display:none}
 #cancel-attack{display:block;width:100%;margin-top:6px;padding:4px}
-#miniSvg polygon.attack-reach{fill:#a16b63}
 #miniSvg polygon.attack-target{fill:#e8a476}
 
 /* V10: HUD centrado e dois blocos integrados no canto inferior esquerdo. */
@@ -362,9 +360,9 @@ header .utility{margin-left:auto;z-index:2}
 #chat18 .log{height:200px;overflow:auto;background:#150f1c;padding:6px;border:1px solid #4a3a2c}#chat18 .log p{margin:0 0 5px;user-select:text}#chat18 .log p.priv{color:#c9a6e8}
 #chat18 input,#chat18 select{font-size:12px}
 #terrain18{left:12px;top:calc(var(--bar) + 60px);width:230px;max-height:calc(100dvh - var(--bar) - 72px);overflow:auto}#terrain18 h3{margin:0 0 6px;font-size:13px}#terrain18 .tools18{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}#terrain18 button{padding:7px 4px;border:1px solid #9b7a49;border-radius:6px;background:#261b32;color:#f3d59a;font-family:inherit;font-size:11px;cursor:pointer}#terrain18 button.sel{border-color:#f3d59a;background:#4b3556;box-shadow:0 0 8px #e6c48666}
-#board polygon.t-grass:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target),#board polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target):not(.t-stone):not(.t-sand){fill:url(#grass18)}
-#board polygon.t-stone:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:url(#stone18)}
-#board polygon.t-sand:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:url(#sand18)}
+#board polygon.t-grass:not(.wall):not(.route):not(.attack-target),#board polygon:not(.wall):not(.route):not(.attack-target):not(.t-stone):not(.t-sand){fill:url(#grass18)}
+#board polygon.t-stone:not(.wall):not(.route):not(.attack-target){fill:url(#stone18)}
+#board polygon.t-sand:not(.wall):not(.route):not(.attack-target){fill:url(#sand18)}
 header .utility button.mode18{width:auto!important;height:auto!important;min-width:0!important;padding:4px 9px!important;white-space:nowrap;font-size:10px!important;line-height:1.2}header .utility button.mode18[hidden]{display:none!important}
 @media(max-width:650px){#chat18{left:6px;right:6px;width:auto;top:calc(var(--bar) + 156px)}}
 #board polygon.wall{fill:url(#stone18)!important;filter:brightness(.7)}
@@ -424,11 +422,21 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23 button.ready23 small{color:#b6dc9d}
 #attacks23 button.now23{border-color:#ffe3a1;box-shadow:inset 0 0 0 1px #ffe3a1}
 #attacks23 button:disabled{opacity:.6;cursor:default}
+.text30 p{white-space:pre-line;overflow-wrap:anywhere;user-select:text;margin:4px 0;font-size:13px;line-height:1.45}
+/* resultado do ataque em números grandes */
+#roll30{position:fixed;z-index:29;top:calc(var(--bar) + 10px);right:calc(50% + 130px);width:min(270px,calc(50vw - 150px));box-sizing:border-box;padding:10px 14px;text-align:center;border:2px solid #d8ab60;border-radius:12px;background:#1b1424f5;box-shadow:0 8px 28px #000c;color:#f2dfb4}
+#roll30[hidden]{display:none}
+#roll30 p{margin:0 0 6px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}#roll30 b{color:#ffe3a1;font-size:15px}
+#roll30 div{display:flex;justify-content:center;gap:22px;font-size:13px}#roll30 strong{display:block;font-size:38px;line-height:1.1;color:#fff1c4}
+#roll30 h4{margin:4px 0 6px;font-size:19px}#roll30.hit30 h4{color:#a9e58d}#roll30.miss30 h4{color:#ff9d8f}#roll30.miss30{border-color:#a2514d}
+#roll30 button{padding:4px 14px;border:1px solid #96774d;border-radius:99px;background:transparent;color:#e8cc86;font:inherit;font-size:12px;cursor:pointer}
+@media(max-width:900px){#roll30{top:calc(var(--bar) + 310px);left:50%;right:auto;transform:translateX(-50%);width:min(270px,86vw)}}
 .command .cost22{display:block;font-size:9.5px;line-height:1.1;opacity:.7;margin-top:1px;font-style:italic}
 #endturn.ring-end22{background:radial-gradient(circle,#5b8a4f,#2f4d2a)!important;color:#f4ffe9!important}
 #endturn.ring-act22{background:radial-gradient(circle,#8a3d3d,#4d2020)!important;color:#fff1e6!important}
 #endturn.ring-move22{background:radial-gradient(circle,#9a6a2e,#4d3416)!important;color:#fff6e2!important}
-#pass22{display:block;margin:6px auto 0;padding:3px 10px;font-size:11px;border-radius:999px;border:1px solid #96774d;background:transparent;color:#e8cc86;cursor:pointer}
+#pass22{display:block;margin:8px auto 0;padding:8px 10px;font-size:12px;font-weight:700;border-radius:999px;border:1px solid #9fc18a;background:#2f4d2a;color:#f4ffe9;cursor:pointer}
+@media(max-width:650px){#ring button.ring-end22{font-size:9px}#pass22{padding:8px 6px;font-size:11px}}
 #pass22[hidden]{display:none}
 #dialog18 .choice22{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #dialog18:has(.choice22) #close18{display:none}
@@ -445,21 +453,20 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 @media(max-width:650px){nav.ribbon .medallion[title^="Cenas ("],nav.ribbon .medallion[title^="Criar NPC"]{display:none}}
 .enemy24 .nums24{display:grid;grid-template-columns:repeat(6,1fr);gap:0 8px}.enemy24 .nums24 label{grid-column:span 2}.enemy24>.nums24 label:nth-child(n+4){grid-column:span 3}
 .enemy24 summary{cursor:pointer;padding:8px 0}#dialog18 .enemy24 .save24{display:block;width:100%;margin:10px 0 0;padding:12px;font-size:16px}
-#dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
+#dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
 /* imagem como mapa: as casas ficam transparentes por cima da figura */
 #pic25,#miniSvg image{pointer-events:none}
 #map.pic25 #board polygon{stroke:#8a7651b0}
-#map.pic25 #board polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target):not(.t-grass):not(.t-stone):not(.t-sand):not(.m21){fill:transparent}
+#map.pic25 #board polygon:not(.wall):not(.route):not(.attack-target):not(.t-grass):not(.t-stone):not(.t-sand):not(.m21){fill:transparent}
 #map.pic25 #board polygon.wall{fill:#1a0f14b0!important;filter:none;stroke:#e6c486}
-#map.pic25 #board polygon.reach{fill:#8fdc6c55;stroke:#d3ffbd}
+#map.pic25 #board polygon.reach{stroke:#c9ffad}
 #map.pic25 #board polygon.route{fill:#ffd45a88;stroke:#fff0bf}
-#map.pic25 #board polygon.attack-reach{fill:#e2553f44;stroke:#ffb3a6}
+#map.pic25 #board polygon.attack-reach{stroke:#ff9d86}
 #map.pic25 #board polygon.attack-target{fill:#ff3b2888;stroke:#fff}
 #map.pic25 #board polygon:hover{stroke:#ffe0a4}
 #map.pic25 #fog18 polygon{opacity:1}
 #map.pic25.all25 #fog18 polygon{opacity:.35}
-#miniSvg image~polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:transparent}
-#miniSvg image~polygon.reach{fill:#8fdc6c55}
+#miniSvg image~polygon:not(.wall):not(.route):not(.attack-target){fill:transparent}
 .map25{width:min(460px,78vw)}
 #dialog18 .map25 button{margin:0;padding:10px}
 #view25{display:block;max-width:100%;max-height:42dvh;margin:0 auto 10px;border:1px solid #96774d;border-radius:6px}#view25[hidden],#opts25[hidden],#map25 [hidden]{display:none}
@@ -497,7 +504,8 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
-<script src="dados.js"></script>
+<script src="dados.js?v=3"></script>
+<script src="ataques.js?v=1"></script>
 </head>
 <body class="arena-orn">
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
@@ -534,7 +542,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
  </div><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
  <div class="command-body">
   <div><div id="guide22" aria-live="polite"></div><button type="button" id="respawn28" class="gm hidden" onclick="place28()" title="Escolher a casa onde as fichas surgem">⚑ Ponto de respawn</button><div id="stats"></div><details><summary>Outras ações <small class="sum22">correr, esquivar, ajudar, passar turno…</small></summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
-  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Finalizar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
+  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Encerrar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
   <section id="attacks23" aria-label="Ataques disponíveis" hidden></section>
  </div>
  <div class="scale">1 casa = 1,5 m · obstáculos bloqueiam passagem</div>
@@ -543,7 +551,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <div id="initiative-overlay" class="initiative-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="initiative-title"><section class="initiative-card"><div class="initiative-heading"><span class="init-mark">⚄</span><div><h2 id="initiative-title">Iniciativa</h2><p>Role o D20 para definir a ordem de combate.</p></div></div><div id="initiative-list"></div><p id="initiative-status" role="status"></p><button id="initiative-cancel" onclick="cancelInitiative()">Cancelar início</button></section></div>
 <div id="editor-strip" class="hidden"><b>Editor de barreiras</b><span>Clique em uma casa vazia para colocar ou retirar uma barreira.</span><button onclick="toggleEditor()">Sair do editor</button></div>
 <div id="strip28" role="status" hidden><b>Toque na casa onde as fichas vão surgir.</b><button type="button" id="off28" onclick="clear28()">Tirar ponto</button><button type="button" onclick="place28()">Cancelar</button></div>
-<dialog id="dialog18" aria-labelledby="title18"><h3 id="title18"></h3><div id="form18"></div><button id="close18" onclick="close18()">Fechar</button></dialog><div id="dice-show14" class="hidden" role="status"><h3></h3><div class="tray14"></div><p></p></div><script>
+<dialog id="dialog18" aria-labelledby="title18"><h3 id="title18"></h3><div id="form18"></div><button id="close18" onclick="close18()">Fechar</button></dialog><div id="roll30" role="status" hidden></div><div id="dice-show14" class="hidden" role="status"><h3></h3><div class="tray14"></div><p></p></div><script>
 const $=id=>document.getElementById(id), S=28, METERS_PER_HEX=1.5, MAP_W=1200, MAP_H=840;
 const cells=new Map(), key=(q,r)=>q+','+r, dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
 /* Grade do tabuleiro: 'hex' ou 'square'. Vai dentro de board21, então salva e sincroniza junto com o mapa.
@@ -601,7 +609,7 @@ const attributeNames={forca:'Força',destreza:'Destreza',constituicao:'Constitui
 const effectTotal=(u,kind)=>u.effects.filter(e=>e.kind===kind).reduce((n,e)=>n+e.value,0);
 const effectiveCA=u=>{const ca=u.ca+effectTotal(u,'ca');return u.effects.some(e=>e.kind==='ca_half')?Math.ceil(ca/2):ca};
 const effectLabel=e=>e.kind==='ca_half'?'CA −50%':effectKinds[e.kind]+(e.kind==='condition'?'':' '+signed(e.value));
-const attackMod=(u,a=currentAttack(u))=> a.fixedAttack??((u.attributes[a.attribute]??0)+(a.proficient!==false?prof18(u):0));
+const attackMod=(u,a=currentAttack(u))=> a.fixedAttack??((u.attributes[a.attribute]??0)+(a.proficient!==false?prof18(u):0)+(a.hitBonus||0));
 const attackAttr=(u,a=currentAttack(u))=>attributeNames[a.attribute]??a.attribute;
 const attackBonus=(u,a=currentAttack(u))=>attackMod(u,a)+effectTotal(u,'attack');
 const damageAttack=(u,a=currentAttack(u))=>({...a,bonus:a.bonus+(a.damageAttribute?(u.attributes[a.damageAttribute]??0):0)+effectTotal(u,'damage')});
@@ -664,8 +672,14 @@ function paths(){
 const tabs=['Classe','Raça','Talentos','Habilidades','Ataques','Buffs','Notas','Config.'],icons=['♜','♙','✦','✧','⚔','✚','▤','⚙'];
 const effectOptions=(kind)=>Object.entries(effectKinds).map(([k,v])=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+v+'</option>').join('');
 const unitOptions=(i)=>units.map((u,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+esc(u.name)+'</option>').join('');
+/* habilidades e talentos escritos na ficha; o jogador lê da própria ficha, o Mestre do que chegou com ela */
+let ownSheet30=()=>null;
+function sheetText30(u,k,label){
+ const own=ownSheet30(u),t=String((own?own[k]:u.feat21?.[k])||'').trim();
+ return '<div class="block text30"><h4>'+label[0].toUpperCase()+label.slice(1)+' de '+esc(u.name)+'</h4>'+(t?'<p>'+esc(t)+'</p>':'<p class="subtle">'+(own||master()?'Nada escrito. Escreva na página Fichas, na aba '+label[0].toUpperCase()+label.slice(1)+'.':'Só o dono da ficha e o Mestre veem.')+'</p>')+'</div>'
+}
 function attackSheet(u,i){
- const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · D20 '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(master()?'<button onclick="editAttack('+i+','+j+')">Editar</button><button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
+ const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(master()?'<button onclick="editAttack('+i+','+j+')">Editar</button><button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
  return '<div class="stack">'+cards+(master()?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':'')+'</div>'
 }
 function attackEditor(u,i,j){
@@ -673,16 +687,16 @@ function attackEditor(u,i,j){
  const attrs=Object.entries(attributeNames).map(([k,v])=>'<option value="'+k+'"'+(a.attribute===k?' selected':'')+'>'+v+' '+signed(u.attributes[k]??0)+'</option>').join('');
  const damageAttrs='<option value="">Nenhum</option>'+Object.entries(attributeNames).map(([k,v])=>'<option value="'+k+'"'+(a.damageAttribute===k?' selected':'')+'>'+v+' '+signed(u.attributes[k]??0)+'</option>').join('');
  const styles=[['auto','Automática por alcance'],['melee','Corte próximo'],['ranged','Projétil']].map(([k,v])=>'<option value="'+k+'"'+((a.animation??'auto')===k?' selected':'')+'>'+v+'</option>').join('');
- return '<h4>'+ (j<0?'Cadastrar ataque da ficha':'Editar '+esc(a.name))+'</h4><input type="hidden" id="attack-edit-index" value="'+j+'"><div class="field"><label for="preset-attack-name">Nome do ataque</label><input id="preset-attack-name" maxlength="60" value="'+esc(a.name)+'" placeholder="Ex.: Espada longa"></div><div class="field"><label for="preset-attribute">Atributo de acerto</label><select id="preset-attribute">'+attrs+'</select></div><div class="field"><label for="preset-range">Alcance (m)</label><input id="preset-range" type="number" min="0.1" max="100" step="0.1" value="'+a.range+'"></div><div class="pair"><div class="field"><label for="preset-dice">Quantidade de dados</label><input id="preset-dice" type="number" min="1" max="20" step="1" value="'+a.dice+'"></div><div class="field"><label for="preset-sides">Faces do dado</label><input id="preset-sides" type="number" min="2" max="1000" step="1" value="'+a.sides+'"></div></div><div class="field"><label for="preset-extra-dice">Dados extras de dano (somados)</label><input id="preset-extra-dice" maxlength="40" value="'+esc(diceText(extraDice(a)))+'" placeholder="Ex.: 1d8"></div><div class="field"><label for="preset-damage">Bônus fixo de dano</label><input id="preset-damage" type="number" min="-50" max="50" step="1" value="'+a.bonus+'"></div><div class="field"><label for="preset-damage-attribute">Atributo do dano</label><select id="preset-damage-attribute">'+damageAttrs+'</select></div><div class="field"><label for="preset-animation">Animação</label><select id="preset-animation">'+styles+'</select></div>'+(a.onHit?'<p class="subtle">Efeito vinculado: '+esc(a.onHit.name)+' · '+effectLabel(a.onHit)+'</p>':'')+'<label><input type="checkbox" id="attack-prof18" '+(a.proficient!==false?'checked':'')+'> Arma proficiente</label><label><input type="checkbox" id="attack-hide18" '+(a.keepHidden16?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveAttack('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editAttack('+i+',-1)">Novo</button><button '+(u.attacks.length===1?'disabled':'')+' onclick="deleteAttack('+i+','+j+')">Remover</button></div>':'')
+ return '<h4>'+ (j<0?'Cadastrar ataque da ficha':'Editar '+esc(a.name))+'</h4><input type="hidden" id="attack-edit-index" value="'+j+'"><div class="field"><label for="preset-attack-name">Nome do ataque</label><input id="preset-attack-name" maxlength="60" value="'+esc(a.name)+'" placeholder="Ex.: Espada longa"></div><div class="field"><label for="preset-attribute">Atributo de acerto</label><select id="preset-attribute">'+attrs+'</select></div><div class="field"><label for="preset-hit">Bônus extra de acerto</label><input id="preset-hit" type="number" min="-50" max="50" step="1" value="'+(a.hitBonus||0)+'"></div><div class="field"><label for="preset-range">Alcance (m)</label><input id="preset-range" type="number" min="0.1" max="100" step="0.1" value="'+a.range+'"></div><div class="pair"><div class="field"><label for="preset-dice">Quantidade de dados</label><input id="preset-dice" type="number" min="1" max="20" step="1" value="'+a.dice+'"></div><div class="field"><label for="preset-sides">Faces do dado</label><input id="preset-sides" type="number" min="2" max="1000" step="1" value="'+a.sides+'"></div></div><div class="field"><label for="preset-extra-dice">Dados extras de dano (somados)</label><input id="preset-extra-dice" maxlength="40" value="'+esc(diceText(extraDice(a)))+'" placeholder="Ex.: 1d8"></div><div class="field"><label for="preset-damage">Bônus fixo de dano</label><input id="preset-damage" type="number" min="-50" max="50" step="1" value="'+a.bonus+'"></div><div class="field"><label for="preset-damage-attribute">Atributo do dano</label><select id="preset-damage-attribute">'+damageAttrs+'</select></div><div class="field"><label for="preset-animation">Animação</label><select id="preset-animation">'+styles+'</select></div>'+(a.onHit?'<p class="subtle">Efeito vinculado: '+esc(a.onHit.name)+' · '+effectLabel(a.onHit)+'</p>':'')+'<label><input type="checkbox" id="attack-prof18" '+(a.proficient!==false?'checked':'')+'> Arma proficiente</label><label><input type="checkbox" id="attack-hide18" '+(a.keepHidden16?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveAttack('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editAttack('+i+',-1)">Novo</button><button '+(u.attacks.length===1?'disabled':'')+' onclick="deleteAttack('+i+','+j+')">Remover</button></div>':'')
 }
 function editAttack(i,j){if(!master()||busy||!units[i]||j<-1||j>=units[i].attacks.length)return;$('attack-editor').innerHTML=attackEditor(units[i],i,j)}
 function saveAttack(i){
  if(!master()||busy||!units[i])return;
- const u=units[i],j=Number($('attack-edit-index').value),name=safeName($('preset-attack-name').value),attribute=$('preset-attribute').value,range=Number($('preset-range').value),dice=Number($('preset-dice').value),sides=Number($('preset-sides').value),bonus=Number($('preset-damage').value);
+ const u=units[i],j=Number($('attack-edit-index').value),name=safeName($('preset-attack-name').value),attribute=$('preset-attribute').value,range=Number($('preset-range').value),dice=Number($('preset-dice').value),sides=Number($('preset-sides').value),bonus=Number($('preset-damage').value),hitBonus=Math.max(-50,Math.min(50,Math.trunc(Number($('preset-hit').value))||0));
  if(!name||!Object.hasOwn(attributeNames,attribute)||!Number.isFinite(range)||range<.1||range>100||!Number.isInteger(dice)||dice<1||dice>20||!Number.isInteger(sides)||sides<2||sides>1000||!Number.isInteger(bonus)||Math.abs(bonus)>50||!Number.isInteger(j)||j<-1||j>=u.attacks.length){msg('Preencha nome, alcance (0,1–100 m), dados e modificador válidos.');return}
  const damageAttribute=$('preset-damage-attribute').value||'',animation=$('preset-animation').value||'auto';if(damageAttribute&&!Object.hasOwn(attributeNames,damageAttribute)||!['auto','melee','ranged'].includes(animation)){msg('Atributo de dano ou animação inválido.');return}
  const more=parseDice($('preset-extra-dice').value);if(!more){msg('Dados extras inválidos. Escreva como 1d8 ou 1d8 + 2d4 (até 5 tipos).');return}
- const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,damageAttribute,animation,proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
+ const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,...(hitBonus?{hitBonus}:{}),damageAttribute,animation,proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
  u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg(name+' salvo na ficha de '+u.name+'.')
 }
 function setDefaultAttack(i,j){if(!master()||busy||!units[i]?.attacks[j])return;const u=units[i];u.defaultAttack=j;u.attack=u.attacks[j];savePresets();resetAttackSelection();draw();msg('Ataque padrão: '+u.attack.name+'.')}
@@ -743,9 +757,9 @@ function preparationSheetOld(u,i){
  return '<div class="stack"><div class="block"><h4>Preparação de '+esc(u.name)+'</h4><p>'+ (u.preparedNext?'Preparação reservada: +1 ataque no próximo turno.':'Nenhuma preparação reservada.')+'</p><p class="subtle">Ataques neste turno: '+u.attacksLeft+'. Preparar consome um ataque disponível agora e reserva um ataque adicional para o seu próximo turno. Não altera a ordem da mesa.</p><button class="wide" '+(!canAttack(i)||u.preparedNext?'disabled':'')+' onclick="prepareAttack('+i+')">Preparar próximo turno</button></div></div>'
 }
 function selectMode(mode,i=master()?active:0){selected=i;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode=mode}
-function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;selectMode('prepare');showTab(8);draw()}
+function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;prepareAttack(active)}
 function openBuff(){if(busy)return;selectMode('buff');showTab(5);draw()}
-function startMove(){const i=phase==='idle'?(master()?(selected!==null&&canControl(selected)?selected:units.findIndex((u,j)=>canControl(j))):player18):(master()&&selected!==null&&units[selected].hidden16&&!turnOrder.includes(selected)?selected:active);if(!canAct(i)){msg('Movimento apenas no turno do personagem que você controla.');return;}if(phase==='combat'&&i!==active&&units[i].hidden16&&units[i].secretRound18!==round){units[i].left=units[i].speed;units[i].secretRound18=round}selectMode('move',i);draw();msg('Escolha uma casa iluminada e confirme o destino.')}
+function startMove(){const i=phase==='idle'?(master()?(selected!==null&&canControl(selected)?selected:units.findIndex((u,j)=>canControl(j))):player18):(master()&&selected!==null&&units[selected].hidden16&&!turnOrder.includes(selected)?selected:active);if(!canAct(i)){msg('Movimento apenas no turno do personagem que você controla.');return;}if(phase==='combat'&&i!==active&&units[i].hidden16&&units[i].secretRound18!==round){units[i].left=units[i].speed;units[i].secretRound18=round}selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')}
 function prepareAttack(i){if(!canAct(i)||phase!=='combat'||units[i].preparedNext)return;const u=units[i];u.savedAction=u.attacksLeft;u.savedMove=u.left;u.attacksLeft=0;u.left=0;u.preparedNext=true;draw();playSound('buff');feedback('prepare',i,i);msg(u.name+' se preparou: +1 ataque no próximo turno.')}
 function beginTurn(i){const u=units[i];u.left=u.speed;u.attacksLeft=1;u.savedMove=0;u.savedAction=0;u.preparedNext=false}
 
@@ -787,7 +801,7 @@ function editHex(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
 function changeMoveSpeed(value){const n=Number(value);if([260,360,550].includes(n)){moveDelay=n;savePresets();msg('Velocidade ajustada.');}}
 function renderContext(){
  const i=viewing(),u=units[i];let h;
- switch(tab){case 0:h=classSheet(u,i);break;case 1:h=esc(u.race);break;case 2:h='Talentos demonstrativos';break;case 3:h=skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i);break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
+ switch(tab){case 0:h=classSheet(u,i);break;case 1:h=esc(u.race);break;case 2:h=sheetText30(u,'feats','talentos');break;case 3:h=(u.team==='herois'?sheetText30(u,'features','habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i);break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
  $('context').innerHTML=h;
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
  $('tabs').querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('tab-active',j===tab);b.setAttribute('aria-pressed',j===tab)});
@@ -809,7 +823,7 @@ function updateAttackDice(){
  for(const [id,mode] of [['move-command','move'],['attack-command','attack'],['buff-command','buff'],['prepare-command','prepare']])$(''+id).classList.toggle('tab-active',actionMode===mode);
  $('move-command').disabled=phase==='idle'?busy||editorMode:!canAct(active)||units[active].left<=0;
  $('attack-command').disabled=!canAttack(active);
- {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||!(canAct(active)||rd)}
+ {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||window.HOSTED18&&!master()||!(canAttack(active)||rd)}
  $('buff-command').disabled=busy;
  if(attackMode&&a){
  const data=currentAttack(a),label=skillIndex===null?data.name:a.skills[skillIndex].name;
@@ -822,7 +836,7 @@ function draw(){
  $('board').innerHTML=[...cells].map(([k,c])=>{
  const isRange=attackMode&&attacker&&distance(attacker,c)>0&&distance(attacker,c)<=currentAttack(attacker).range;
  const isTarget=attackTarget!==null&&key(units[attackTarget].q,units[attackTarget].r)===k;
- const cls=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':p.has(k)?'reach':'';
+ const cls=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':phase==='combat'&&p.has(k)?'reach':''; // fora do combate dá para ir a qualquer casa: não marca nenhuma
  return '<polygon class="'+cls+(c.tex?' t-'+c.tex:'')+(c.mat&&mats21[c.mat]?' m21':'')+'"'+(c.mat&&mats21[c.mat]?' style="fill:url(#'+mats21[c.mat].id+')"':'')+' points="'+cellPoints(c)+'" onclick="choose(\''+k+'\')"/>'
  }).join('');
  $('tokens').innerHTML=units.map((v,i)=>{if(!visibleUnit(i))return '';const c=cells.get(key(v.q,v.r));return '<g id="unit-'+i+'" class="token '+(selected===i?'selected ':'')+(attackMode&&inRange(selected,i)?'attackable ':'')+(attackTarget===i?'targeted ':'')+(alive(v)?'':'defeated')+'" transform="translate('+c.x+','+c.y+')" onclick="pick('+i+')"><title>'+esc(v.name)+'</title><g id="art-'+i+'" class="token-art"><circle r="19" fill="'+v.color+'"/>'+(img21(v.img21)?'<image href="'+v.img21+'" x="-18" y="-18" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#tclip21)"/>':'<text text-anchor="middle" y="5">'+esc(v.name[0])+'</text>')+'</g></g>'}).join('');
@@ -835,7 +849,7 @@ function draw(){
  if(actionMode==='buff')$('moveinfo').textContent='Buff · escolha um efeito da ficha.';
  if(actionMode==='prepare')$('moveinfo').textContent='Preparação · confirme na ficha.';
  $('ring').style.setProperty('--hp',u.hp/u.max*100+'%');
- const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(active===player18?'Seu turno':'Turno inimigo');
+ const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(pending21?'Aguarde…':canControl(active)?'Sua vez':'Vez de '+units[active].name);
  $('endturn').disabled=phase!=='combat'||busy||combatOver()||editorMode||(!master()&&!canAct(active));
  $('party').innerHTML=(phase==='combat'&&!master()?turnOrder:units.map((_,i)=>i)).map(i=>{if(!visibleUnit(i))return '';const v=units[i],pct=v.hp/v.max*100,color=pct>50?'#9fc18a':pct>25?'#dfb85d':'#db7469';
  const hide18=!master()&&v.team==='inimigos';return '<button title="'+esc(v.name)+(hide18?'':' · PV '+v.hp+'/'+v.max+' · CA '+effectiveCA(v))+'" aria-label="'+esc(v.name)+(hide18?'':', PV '+v.hp+' de '+v.max)+(phase==='combat'&&i===active?', turno ativo':'')+'" class="party-token '+(hide18?'nolife18 ':'')+(phase==='combat'&&i===active?'active ':'')+(alive(v)?'':'defeated')+'" style="--life:'+pct+'%;--life-color:'+color+';--token-color:'+v.color+'" onclick="pick('+i+',true)"><span class="head"'+(img21(v.img21)?' style="background:center/cover url('+v.img21+')"':'')+'>'+(img21(v.img21)?'':esc(v.name[0]))+'</span></button>'}).join('');
@@ -858,7 +872,7 @@ function pick(i,fromParty=false){
   if(master()||i===player18){resetAttackSelection();selected=i;draw();msg('Ficha de '+units[i].name+' · somente consulta e configuração. Ações exigem o turno e o controle correto.')}
   else msg('Você não controla esse personagem.');return
  }
- selectMode('move',i);draw();msg('Escolha uma casa iluminada.')
+ selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')
 }
 function choose(k){
  if(busy)return;
@@ -882,6 +896,17 @@ function startAttack(skill=null,preset=null){
  if(skill!==null)showTab(3);draw();openDice();msg(attackTarget!==null?'Role o D20 de acerto.':'Escolha um inimigo dentro do alcance destacado.')
 }
 function cancelAttack(){resetAttackSelection();draw();msg('Ataque cancelado.')}
+/* Resultado do último ataque, em números grandes: { who, target, name, total, kind, dmg } */
+let lastRoll30=null,timer30=null;
+function showRoll30(r,wait=1000){
+ clearTimeout(timer30);const box=$('roll30');box.hidden=true;if(!r)return;
+ const [cls,text]={critical:['hit30','Acerto crítico!'],hit:['hit30','Acertou!'],fumble:['miss30','Tirou 1. Errou!']}[r.kind]||['miss30','Errou!'];
+ timer30=setTimeout(()=>{
+  box.className=cls;box.hidden=false;
+  box.innerHTML='<p>'+esc(r.who)+' ataca '+esc(r.target)+'<br><b>'+esc(r.name)+'</b></p><div><span>Para acertar<strong>'+r.total+'</strong></span>'+(r.dmg===null?'':'<span>Dano<strong>'+r.dmg+'</strong></span>')+'</div><h4>'+text+'</h4><button type="button" onclick="showRoll30(null)">Fechar</button>';
+  timer30=setTimeout(()=>box.hidden=true,9000);
+ },reducedMotion()?0:wait)
+}
 function rollAttack(){
  if(!attackMode||!canAttack(selected)||!inRange(selected,attackTarget)){msg('Escolha um alvo válido e confirme o turno e os ataques disponíveis.');return}
  const i=selected,j=attackTarget,a=units[i],b=units[j],data=currentAttack(a),skill=skillIndex===null?null:a.skills[skillIndex];
@@ -904,6 +929,7 @@ function rollAttack(){
  const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+signed(attrDmg)+(data.damageAttribute?' ('+attributeNames[data.damageAttribute]+')':' (atributo)')+' '+signed(conditionDmg)+' (condições))'+' = '+dmgTotal;
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name)
  }
+ lastRoll30={who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace};showRoll30(lastRoll30);
  $('attack-result').textContent=calculation+' · CA: '+ca+'\n'+outcome+'\nAtaques restantes: '+a.attacksLeft;
  const hidden=a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos';if(!(skill?.keepHidden18??data.keepHidden16))reveal18(i);resetAttackSelection();draw();if(!hidden){playSound(kind==='critical'?'hit':kind);feedback(kind,i,j,dmgTotal??counterTotal,data)}msg(outcome);finish16()
 }
@@ -1063,7 +1089,7 @@ function loadPresets(){
 let armed=false,lockedUntil=0;
 function readyEnd(){const u=units[active];return phase==='combat'&&canControl(active)&&(u.preparedNext||(!u.attacksLeft&&!u.left))&&Date.now()>=lockedUntil;}
 function armRoll(){armed=true;update13();msg('Dados selecionados. Use o botão circular para lançar.');}
-function mainRoll(){if(busy||Date.now()<lockedUntil)return;if(actionMode==='move'&&target&&paths().get(target)?.length){move();return;}if(attackMode){if(!canAttack(selected)||!inRange(selected,attackTarget))return;rollAttack();}else if(armed){roll();}else if(!$('dice').classList.contains('hidden')&&!readyEnd()&&phase!=='initiative'){launch17();}else if(readyEnd()){next();return;}else{openDice();return;}armed=false;lockedUntil=Date.now()+3000;update13();setTimeout(update13,3050);}
+function mainRoll(){if(busy||Date.now()<lockedUntil)return;if(ringEnds22())return pass22();if(actionMode==='move'&&target&&paths().get(target)?.length){move();return;}if(attackMode){if(!canAttack(selected)||!inRange(selected,attackTarget))return;rollAttack();}else if(armed){roll();}else if(!$('dice').classList.contains('hidden')&&phase!=='initiative'){launch17();}else{openDice();return;}armed=false;lockedUntil=Date.now()+3000;update13();setTimeout(update13,3050);}
 function preparationSheet(u,i){return '<h4>Preparar</h4><p>Reserve as ações e movimentos restantes para o próximo turno, até seis de cada.</p><button onclick="prepareAttack('+i+')">Reservar recursos</button>';}
 /* casas tocadas pela linha entre a e b na grade quadrada, um grupo por passo (duas quando a linha passa na divisa) */
 function squareLine(a,b){const n=Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r)),span=v=>[...new Set([Math.ceil(v-.5-1e-9),Math.floor(v+.5+1e-9)])],out=[];
@@ -1226,9 +1252,10 @@ function direct18(i,j,a,opts={}){
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
  const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca);
  log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro'));
- let dmg=0;
- if(hit){const dt=[],w=damageAttack(u,a);dmg=weaponDamage(w,dt,n===20);applyDamage(v,dmg,n===20);log(i,'Dano',dt,dmg,'Alvo: '+v.name);if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
+ let dmg=0;const dt=[];
+ if(hit){const w=damageAttack(u,a);dmg=weaponDamage(w,dt,n===20);applyDamage(v,dmg,n===20);log(i,'Dano',dt,dmg,'Alvo: '+v.name);if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
  if(!(opts.keep??a.keepHidden16))reveal18(i);
+ showRoll30({who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':n===20?'critical':hit?'hit':'miss',dmg:hit?dmg:null});
  if(!secret){playSound(hit?'hit':'miss');feedback(hit?n===20?'critical':'hit':'miss',i,j,dmg,a)}
  return {hit,dmg,n};
 }
@@ -1283,7 +1310,7 @@ function commands18(){
 }
 function action18(k){
  const i=viewing(),u=units[i];if(busy)return;
- if(k==='next')return next();if(k==='hide')return hide16();if(k==='search')return search18();if(k==='ambush')return ambush16();
+ if(k==='next')return pass22();if(k==='hide')return hide16();if(k==='search')return search18();if(k==='ambush')return ambush16();
  if(!canControl(i)||!alive(u))return msg('Escolha um personagem que você controla.');
  if(k==='spell')return spell18(i);
  if(k==='extra'){
@@ -1308,10 +1335,10 @@ function help18(i){const j=+$('help18').value;if(!take18(i))return msgDialog18('
 function object18(i,free){const name=safeName($('obj18').value);if(!name)return msgDialog18('Informe o objeto.');if(!take18(i,free?'object':'action'))return msgDialog18('Sem ação disponível.');close18();draw();msg(units[i].name+' interagiu com '+name+'.');}
 prepareAttack=function(i){
  if(phase!=='combat'||!canAct(i)||!units[i].attacksLeft)return msg('Preparar exige uma ação no seu turno.');
- dialog18('Preparar ação','<label>Gatilho<input id="trigger18" maxlength="100" placeholder="Ex.: quando o inimigo entrar no alcance"></label><label>Ataque<select id="ready18">'+units[i].attacks.map((a,j)=>opt18(j,a.name)).join('')+'</select></label><button onclick="confirmReady18('+i+')">Preparar</button>');
+ dialog18('Preparar ação','<p>Você ataca depois, fora da sua vez. Gasta 1 ação.</p><label>Quando vai atacar?<input id="trigger18" maxlength="100" value="Quando o inimigo chegar perto"></label><label>Ataque<select id="ready18">'+units[i].attacks.map((a,j)=>opt18(j,a.name)).join('')+'</select></label><button onclick="confirmReady18('+i+')">Preparar</button>');
 };
 preparationSheet=function(u,i){return '<h4>Preparar</h4><p>Gaste uma ação agora e use sua reação quando o gatilho acontecer.</p><button onclick="prepareAttack('+i+')">Preparar ataque</button>'+(u.prepared18?'<button onclick="fireReady18('+i+')">Disparar reação preparada</button>':'')};
-function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);if(!t||!take18(i))return msgDialog18('Informe o gatilho e confira a ação disponível.');units[i].prepared18={t,a};close18();draw();msg('Preparado: '+t+'.');}
+function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);if(!t||!take18(i))return msgDialog18(t?'Você não tem mais ação.':'Escreva quando vai atacar.');units[i].prepared18={t,a};close18();selectMode(units[i].left>0?'move':'idle',i);draw();msg('Ataque preparado. Agora ande ou encerre o turno.');}
 function fireReady18(i){
  const u=units[i],a=u.attacks[u.prepared18?.a];if(!canControl(i)||!a||!u.react18||!alive(u))return msg('Nenhuma reação preparada.');
  const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&distance(u,units[j])<=a.range);
@@ -2168,16 +2195,63 @@ syncRm21();
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
   return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
- const addSheet=(sh,owner)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
+ /* Ataques, habilidades e talentos da ficha entram no personagem. O que o Mestre criou na Arena continua. */
+ const applySheet30=(u,sh)=>{
+  const old=u.attacks||[],at=n=>u.attacks.findIndex(a=>a.name===n),def=old[u.defaultAttack]?.name,ready=old[u.prepared18?.a]?.name;
+  u.attacks=MesaAtaques.juntar(old,MesaAtaques.paraArena(sh));
+  u.defaultAttack=Math.max(0,at(def));u.attack=u.attacks[u.defaultAttack];
+  if(u.prepared18){const a=at(ready);u.prepared18=a<0?null:{...u.prepared18,a}}
+  u.feat21={features:String(sh.features||'').slice(0,2000),feats:String(sh.feats||'').slice(0,2000)};
+  u.sheet31=String(sh.id||'').slice(0,80);u.sig21=MesaAtaques.assinatura(sh);
+  if(attackMode&&units[selected]===u)resetAttackSelection()};
+ /* a ficha de um personagem que já está na arena; quem entrou antes desta marca é achado pelo código ou pelo nome */
+ const sheetOf30=u=>{const id=u.id18?.replace(/^sheet-/,''),same=sheets21.filter(s=>s.name===u.name);
+  return u.sheet31?sheets21.find(s=>s.id===u.sheet31):same.find(s=>s.id===id)||(same.length===1?same[0]:sheets21.find(s=>s.id===id))};
+ ownSheet30=u=>role!=='Mestre'&&u.owner18&&u.owner18===myUid21&&sheetOf30(u)||null;
+ /* Ficha mudou (ou o personagem entrou antes de os ataques virem juntos): atualiza sem precisar vincular de novo.
+    A assinatura guardada no personagem evita repetir; se a jogada se perder, tenta de novo até 3 vezes. */
+ let sent30={sig:'',n:0,at:0};
+ // ficha e imagem usam a mesma via das jogadas, que guarda uma por vez: a segunda espera a primeira chegar
+ let auto30=0,autoT30=null;
+ const autoFree30=()=>{const wait=3000-(Date.now()-auto30);if(wait<=0)return true;clearTimeout(autoT30);autoT30=setTimeout(()=>{syncSheet30();syncFaces31()},wait+50);return false};
+ const syncSheet30=()=>{
+  if(role==='Mestre'){let any=false;for(const u of units){if(u.team!=='herois'||u.owner18||u.removed18)continue;const sh=sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18);if(sh&&u.sig21!==MesaAtaques.assinatura(sh)){applySheet30(u,sh);any=true}}
+   if(any){savePresets();draw()}return}
+  const u=units.find(x=>x.owner18===myUid21&&!x.removed18),sh=u&&!pending21&&sheetOf30(u);if(!sh)return;
+  const sig=MesaAtaques.assinatura(sh);if(u.sig21===sig)return;
+  if(sent30.sig!==sig)sent30={sig,n:0,at:0};
+  if(sent30.n>=3||Date.now()-sent30.at<20000)return;
+  if(!autoFree30())return;
+  sent30.n++;sent30.at=auto30=Date.now();post({t:'v18:action',a:{type:'ficha',unit:u.id18,sheet:MesaAtaques.resumo(sh)}})};
+ /* Imagem da ficha no token. face31 diz qual imagem da ficha o token já recebeu e sheet31 de qual ficha ele veio.
+    Vale a troca mais nova: a imagem que o Mestre pôs no token só sai quando o jogador troca a da ficha. */
+ let faces31={},busy31=null;const sent31={};
+ const setFace31=(u,f)=>{
+  if(!f||!/^[a-z0-9]{1,24}$/.test(f.key)||!img21(f.img)||f.img.length>16000||u.face31===f.key)return false;
+  if(!img21(u.img21)||u.face31!==undefined)u.img21=f.img;
+  u.face31=f.key;return true};
+ const faceOf31=u=>faces31[u.sheet31||String(u.id18||'').replace(/^sheet-/,'')];
+ const syncFaces31=()=>{
+  if(role==='Mestre'){
+   clearTimeout(busy31);if(busy||lock26){busy31=setTimeout(syncFaces31,1000);return}
+   if(units.filter(u=>u.team==='herois'&&!u.owner18&&!u.removed18&&setFace31(u,faceOf31(u))).length){savePresets();draw()}
+   return}
+  const u=units.find(u=>u.owner18===myUid21&&!u.removed18),f=u&&faceOf31(u);
+  if(!f||u.face31===f.key||pending21||joinWait21)return;
+  const s=sent31[f.key]||={n:0,at:0};if(s.n>=3||Date.now()-s.at<15000)return; // o mestre pode estar fora: tenta de novo, poucas vezes
+  if(!autoFree30())return;
+  s.n++;s.at=auto30=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
+ const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
   const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
   const base={name:sh.name,className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:Number.isFinite(+sh.ac)&&+sh.ac>0?+sh.ac:10,speed:spd,left:spd,level18:sh.level||1,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
-  if(owner)base.owner18=owner;
-  if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);msg('Ficha de '+sh.name+' atualizada na arena.')}
+  if(owner)base.owner18=owner;base.sheet31=String(sh.id);
+  if(u?.face31!==undefined&&u.sheet31!==base.sheet31&&!face){delete u.img21;delete u.face31} // outra ficha, sem imagem
+  if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);applySheet30(u,sh);msg('Ficha de '+sh.name+' atualizada na arena.')}
   else{const c=spawnCell18('herois');if(!c){msg('Sem espaço livre para o token.');return}
-   units.push({...base,team:'herois',q:c.q,r:c.r,color:'#51406f',skills:[],prepared:null,attacks:[{name:'Ataque básico',attribute:'forca',range:1.5,dice:1,sides:6,bonus:0}],defaultAttack:0,buffs:[],classInfo:{description:'',features:'',proficiencies:''},id18:id,xp18:base.xp18??0,cover18:0,attack:null,effects:[],attacksLeft:0,react18:0,bonusLeft18:0});
-   const n=units[units.length-1];n.attack=n.attacks[0];msg(sh.name+' entrou na arena.')}
-  savePresets();draw()};
+   units.push({...base,team:'herois',q:c.q,r:c.r,color:'#51406f',skills:[],prepared:null,attacks:[],defaultAttack:0,buffs:[],classInfo:{description:'',features:'',proficiencies:''},id18:id,xp18:base.xp18??0,cover18:0,attack:null,effects:[],attacksLeft:0,react18:0,bonusLeft18:0});
+   applySheet30(units[units.length-1],sh);msg(sh.name+' entrou na arena.')}
+  setFace31(u||units[units.length-1],face);savePresets();draw()};
  renameTable18=function(){};
 
  const MAX26=20;
@@ -2400,13 +2474,16 @@ syncRm21();
  };
  const ask21=(title,text,yes)=>{dialog18(title,'<p style="margin:0 0 12px">'+esc(text)+'</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="yes21" style="font-weight:700">Confirmar</button></div>');$('yes21').onclick=()=>{$('dialog18').close();yes()}};
  const send21=a=>{pending21=true;resetSelection();post({t:'v18:action',a});msg('Jogada enviada. Aguardando a mesa…');draw();clearTimeout(pendT21);pendT21=setTimeout(()=>{if(pending21){pending21=false;msg('A mesa não respondeu. Confira se o mestre está com a arena aberta e tente de novo.');draw()}},15000)};
- const done21=(uid,text,own=false)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own};savePresets()};
+ const done21=(uid,text,own=false,roll=null)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own,...(roll&&{roll})};savePresets()};
  const run21=async(uid,a)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
-  if(shut26()){while(shut26())await sleep21(150);if(a.type!=='join')return done21(uid,'O mapa mudou. Jogue de novo.',true)}
-  if(a.type==='join'){addSheet(a.sheet,uid);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
+  if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
+  if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
+  if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
+   const u=units.find(x=>x.id18===a.unit&&x.owner18===uid&&!x.removed18);if(u&&a.sheet&&typeof a.sheet==='object'){applySheet30(u,a.sheet);savePresets();draw();msg('Ataques da ficha de '+u.name+' atualizados.')}return}
   const i=units.findIndex(u=>u.id18===a.unit&&u.owner18===uid&&!u.removed18);
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
+  if(a.type==='retrato'){for(let k=0;busy&&k<100;k++)await sleep21(150);if(setFace31(units[i],a.face)){savePresets();draw()}return}
   for(let k=0;busy&&k<100;k++)await sleep21(150);
   if(busy||editorMode)return done21(uid,'A mesa está ocupada agora. Tente de novo em instantes.',true);
   if(a.type==='initiative'){
@@ -2428,17 +2505,30 @@ syncRm21();
     if(phase!=='combat')return done21(uid,'Ataques só durante o combate.',true);
     const j=units.findIndex(u=>u.id18===a.target&&!u.removed18);
     if(j<0||!canAttack(i)||!validEnemy(i,j))return done21(uid,'Ataque recusado: alvo inválido ou sem ação sobrando.',true);
-    selected=i;target=null;actionMode='attack';attackMode=true;skillIndex=null;
-    attackChoice=Number.isInteger(a.choice)&&units[i].attacks[a.choice]?a.choice:units[i].defaultAttack;attackTarget=j;
+    // a lista pode ter mudado de ordem desde que o jogador escolheu: vale o nome
+    let c=Number.isInteger(a.choice)&&units[i].attacks[a.choice]?a.choice:units[i].defaultAttack;
+    if(a.name&&units[i].attacks[c].name!==a.name)c=units[i].attacks.findIndex(x=>x.name===a.name);
+    if(c<0)return done21(uid,'Seus ataques mudaram. Escolha de novo.',true);
+    selected=i;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=c;attackTarget=j;
     if(!inRange(i,j)){resetAttackSelection();return done21(uid,'Ataque recusado: alvo fora do alcance.',true)}
-    const ex=$('extra'),old=ex.value;ex.value='0';
+    const ex=$('extra'),old=ex.value;ex.value='0';lastRoll30=null;
     try{rollAttack()}finally{ex.value=old}
-    done21(uid,$('attack-result').textContent.replace(/\n+/g,' · '));
+    const r=lastRoll30;if(!r)return done21(uid,'O ataque não saiu. Tente de novo.',true);
+    // os jogadores veem os números de quem atacou; a CA e a vida do alvo ficam com o Mestre
+    done21(uid,r.who+' atacou '+r.target+' com '+r.name+'. Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'),false,r);
    }else if(a.type==='end'){
     resetSelection();const who=units[i].name;next();done21(uid,'Turno de '+who+' encerrado.');
    }
   }finally{remote21=null;draw()}
  };
+ /* a mesa rolou: o jogador vê os dados caindo, o resultado grande e a linha no registro */
+ const playRoll30=(r,mine)=>{
+  const dice=l=>(Array.isArray(l)?l:[]).slice(0,60),skin=mine&&hubSkin21||skinDefaults,name=String(r.name||'Ataque');
+  for(const [title,trace,total] of [[name,dice(r.trace),r.total],['Dano',dice(r.dmgTrace),r.dmg]]){
+   if(!trace.length)continue;queueDice14(title,trace,total,'',skin);
+   const e=MesaDados.criar({quem:r.who,titulo:title==='Dano'?name+' · dano':name+' · acertar',trace,total,detalhe:'Contra '+r.target});if(!e)continue;
+   seenRolls21.add(e.id);rollLog.unshift({i:-1,quem:e.quem,title:e.titulo,trace:e.trace,total,detail:e.detalhe,round});if(mine)MesaDados.registrar(e)}
+  rollLog=rollLog.slice(0,40);renderHistory();showRoll30({who:String(r.who),target:String(r.target),name,total:+r.total||0,kind:r.kind,dmg:r.dmg===null?null:+r.dmg||0})};
  const applyPlayer21=(str,init)=>{
   const keep={mode:actionMode,target,attack:attackMode,tgt:attackTarget!==null?units[attackTarget]?.id18:null,choice:attackChoice};
   apply(str);
@@ -2447,17 +2537,19 @@ syncRm21();
   document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));
   if(d.act&&d.act.id!==seen26){seen26=d.act.id;if(!init)card26(+d.act.n||1,safeName(d.act.name||''))}
   const ev=d.event18;let said=false,mine=false;
-  if(ev&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true}}
+  if(ev&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true;if(ev.roll)playRoll30(ev.roll,mine)}}
   if(init||mine){pending21=false;clearTimeout(pendT21)}
   if(pending21){draw();return}
-  if(me>=0){joinWait21=false;clearTimeout(joinT21)}
+  // já tem personagem: a pergunta "com qual ficha você entra?" não faz mais sentido
+  if(me>=0){joinWait21=pickWanted21=false;clearTimeout(joinT21);if($('dialog18').open&&$('form18').querySelector('[data-sheet21]'))$('dialog18').close()}
   showJoin21();try{fillSel21()}catch(e){}
+  syncSheet30();
   if(me<0){const t=joinWait21?'Ficha enviada. Seu token aparece assim que o mestre estiver com a arena aberta.':'Você ainda não tem token. Toque em "Entrar na arena com minha ficha", no alto da tela.';if(init)setTimeout(()=>msg(t),60);else if(!said)msg(t);return}
   player18=me;
-  if(init)setTimeout(()=>{if(!(phase==='combat'&&active===me))msg('Você controla '+units[me].name+'. Na sua vez, as casas acendem e o botão de passar a vez pisca.')},60);
-  if(!canAct(me))return;
+  if(init)setTimeout(()=>{if(!(phase==='combat'&&active===me))msg('Você controla '+units[me].name+'. Na sua vez, o botão Encerrar turno pisca.')},60);
+  if(!canAct(me)){draw();return} // a resposta da mesa já chegou: tira o "Aguarde"
   const turn=phase+':'+round+':'+active;
-  if(phase==='combat'&&active===me&&turn!==lastTurn21){lastTurn21=turn;try{playSound('turn')}catch(e){}if(!said)msg('Sua vez! As casas acesas mostram até onde você anda. Para atacar, use o painel de ataques.')}
+  if(phase==='combat'&&active===me&&turn!==lastTurn21){lastTurn21=turn;try{playSound('turn')}catch(e){}if(!said)msg('Sua vez! Ande nas casas com borda verde ou ataque.')}
   const j=keep.tgt?units.findIndex(u=>u.id18===keep.tgt):-1;
   if(keep.attack&&j>=0&&canAttack(me)){selected=me;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=keep.choice;attackTarget=j}
   else{selectMode('move',me);if(keep.mode==='move'&&keep.target&&paths().get(keep.target)?.length)target=keep.target}
@@ -2472,7 +2564,7 @@ syncRm21();
  move=async function(){
   if(role==='Mestre')return baseMove21.apply(this,arguments);
   if(!canAct(selected)||actionMode!=='move'||attackMode)return;
-  const route=paths().get(target);if(!route?.length)return msg('Escolha uma casa acesa.');
+  const route=paths().get(target);if(!route?.length)return msg('Escolha uma casa aonde dá para ir.');
   const u=units[selected],to=target;
   ask21('Confirmar movimento',u.name+' vai andar '+route.length+(route.length===1?' casa':' casas')+'. Depois de confirmar, não dá para voltar atrás.',()=>send21({type:'move',unit:u.id18,to}));
  };
@@ -2480,13 +2572,12 @@ syncRm21();
   if(role==='Mestre')return baseRoll21.apply(this,arguments);
   if(!attackMode||!canAttack(selected)||!inRange(selected,attackTarget))return msg('Escolha um inimigo aceso dentro do alcance.');
   const u=units[selected],t=units[attackTarget],atk=currentAttack(u),c=attackChoice;
-  ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c})});
+  ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c,name:atk?.name})});
  };
  next=function(){
   if(role==='Mestre')return baseNext21.apply(this,arguments);
   if(phase!=='combat'||busy||!canControl(active))return;
-  const u=units[active];
-  ask21('Passar a vez','Encerrar o turno de '+u.name+'? O movimento e a ação que sobraram serão perdidos.',()=>send21({type:'end',unit:u.id18}));
+  send21({type:'end',unit:units[active].id18});
  };
  action18=function(k){
   if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
@@ -2504,15 +2595,16 @@ syncRm21();
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
   if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}if(d.cura)rest27={short:+d.cura.short||0,long:+d.cura.long||0};role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
-  else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
+  else if(d.t==='host:data'&&role!=='Mestre'){applyPlayer21(d.data,false);syncFaces31()}
+  else if(d.t==='host:faces'){faces31=d.faces||{};syncFaces31()}
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
   else if(d.t==='host:skin')hubSkin21=d.skin||null;
   else if(d.t==='host:dado'){const e=MesaDados.limpar(d.entry);if(e?.trace.length)queueDice14([e.quem,e.titulo].filter(Boolean).join(' · '),e.trace,e.total,e.detalhe,d.skin||skinDefaults)}
-  else if(d.t==='host:sheets'){sheets21=Array.isArray(d.sheets)?d.sheets:[];fillSel21();if(pickWanted21&&role!=='Mestre'){pickWanted21=false;pickSheet21(sheets21)}}
+  else if(d.t==='host:sheets'){sheets21=Array.isArray(d.sheets)?d.sheets:[];fillSel21();try{syncSheet30()}catch(e){console.warn('MesArcana: ataques da ficha',e)}if(role!=='Mestre')draw();if(pickWanted21&&role!=='Mestre'){pickWanted21=false;pickSheet21(sheets21)}}
   else if(d.t==='host:joinSent'&&role!=='Mestre'){if(!units.some(u=>u.owner18===myUid21&&!u.removed18))msg((d.name||'Sua ficha')+' foi enviada. O token aparece assim que o mestre estiver com a arena aberta.')}
   else if(d.t==='host:joinFail'&&role!=='Mestre'){joinWait21=false;clearTimeout(joinT21);showJoin21();msg(d.text||'Não foi possível enviar a ficha.')}
   else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
-  else if(d.t==='host:addSheet')addSheet(d.sheet);
+  else if(d.t==='host:addSheet')addSheet(d.sheet,'',d.face);
   else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);
   else if(d.t==='host:flush'){last='';flush();}
   else if(d.t==='host:atos'){const w=wait26.get(d.req);wait26.delete(d.req);if(w)d.ok?w.ok(d):w.no(Error('nuvem'))}
@@ -2562,15 +2654,21 @@ function clearMedia18(){if(!master())return;curMedia18=null;$('cutfile18').value
    Vieses e heurísticas aplicados:
    - Reconhecimento em vez de memória: o botão grande diz exatamente o que vai fazer agora.
    - Efeito padrão / próximo passo: uma linha diz ao jogador o que fazer em seguida.
-   - Gradiente de objetivo: Mover → Agir → Finalizar marca o progresso do turno.
-   - Aversão à perda: encerrar o turno cedo mostra o que será perdido e destaca "continuar".
+   - Gradiente de objetivo: Mover → Agir → Encerrar marca o progresso do turno.
+   - Aversão à perda: quem encerra o turno com ação sobrando vê o que será perdido.
    - Botões desabilitados explicam o porquê (evita "o botão está quebrado"). */
 const myTurn22=()=>phase==='combat'&&!combatOver()&&canControl(active)&&alive(units[active]);
+/* o Mestre também passa a vez de um jogador ausente ou parado */
+const canPass22=()=>phase==='combat'&&!combatOver()&&!busy&&!editorMode&&(master()||canControl(active));
+const throwing22=()=>!$('dice').classList.contains('hidden')&&Object.values(pool17).some(n=>n>0);
+/* no seu turno, o botão grande encerra o turno, a não ser que haja um movimento, um ataque ou dados escolhidos esperando */
+const ringEnds22=()=>canPass22()&&canControl(active)&&!attackMode&&!armed&&!throwing22()&&!(actionMode==='move'&&target&&paths().get(target)?.length);
+const actions22=n=>n+(n===1?' ação':' ações');
 function ringState22(){
  if(actionMode==='move'&&target&&paths().get(target)?.length)return['move22','➤','Confirmar movimento','Move até o hexágono marcado'];
  if(attackMode){const t=units[attackTarget];return inRange(selected,attackTarget)?['act22','⚔','Rolar ataque','Rola o ataque contra '+(t?t.name:'o alvo')]:['act22','⚔','Escolha o alvo','Clique em um inimigo dentro do alcance'];}
  if(armed)return['','⚄','Rolar dados','Rola os dados selecionados'];
- if(readyEnd())return['end22','➜','Finalizar turno','Passa a vez para o próximo da iniciativa'];
+ if(ringEnds22())return['end22','➜','Encerrar turno','Passa a vez para o próximo'];
  if(!$('dice').classList.contains('hidden')&&phase!=='initiative')return['','⚄','Lançar dados','Rola os dados escolhidos na carta de dados'];
  return['','⚄','Abrir dados','Mostra a carta de dados'];
 }
@@ -2581,7 +2679,7 @@ function why22(){
  tip('move-command',ph==='combat'?'gasta deslocamento':'livre',busy?'Aguarde a animação terminar':turnMsg||'Sem deslocamento restante neste turno');
  tip('attack-command','gasta 1 ação',turnMsg||'Você já usou a sua ação neste turno');
  tip('buff-command','efeito da ficha','Aguarde a animação terminar');
- tip('prepare-command','guarda p/ reação',turnMsg||'Sem ação para preparar');
+ tip('prepare-command',window.HOSTED18&&!master()?'fale com o Mestre':'ataca depois',turnMsg||(window.HOSTED18&&!master()?'Na mesa online, fale com o Mestre':'Sem ação para preparar'));
 }
 function guide22(){
  const g=$('guide22');if(!g)return;let h='';
@@ -2592,9 +2690,10 @@ function guide22(){
  else if(myTurn22()){
   const u=units[active],moved=u.left<u.speed,acted=!u.attacksLeft,end=readyEnd();
   const st=(t,d,now)=>'<span class="'+(d?'done':now?'now':'')+'">'+t+'</span>';
-  h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!moved||u.left>0&&!acted)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Finalizar',false,end)+'</div>';
-  h+=end?'Você usou tudo. Toque em <b>Finalizar turno</b>.':'<b>Seu turno, '+esc(u.name)+'.</b> Restam '+u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões')+' e '+meter(u.left*METERS_PER_HEX)+' de movimento.';
- }else h='<b>Aguarde:</b> turno de '+esc(units[active]?.name||'outro participante')+'.';
+  h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!acted&&u.left>0)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Encerrar',false,end||acted)+'</div>';
+  h+=(u.prepared18?'<b>Ataque preparado.</b> ':'<b>Sua vez, '+esc(u.name)+'.</b> ')+(end?'':'Você ainda tem '+[acted?'':actions22(u.attacksLeft),u.left>0?meter(u.left*METERS_PER_HEX)+' para andar':''].filter(Boolean).join(' e ')+'. ')+'Acabou? Toque em <b>Encerrar turno</b>.';
+ }else if(pending21)h='<b>Aguarde a mesa…</b>';
+ else h='<b>Vez de '+esc(units[active]?.name||'outro participante')+'.</b>'+(master()?' Se precisar, toque em <b>Passar a vez</b>.':' Aguarde.');
  if(g.innerHTML!==h)g.innerHTML=h;
 }
 /* Painel de ataques: mostra o que o personagem pode fazer agora; tocar em um ataque já o prepara. */
@@ -2606,7 +2705,7 @@ function attacks23(){
  const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4><div class="list23">'+u.attacks.map((a,j)=>{
   const hits=attackHits(i,a),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
-  return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>D20 '+signed(attackBonus(u,a))+' · '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
+  return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
  }).join('')+'</div>';
  if(box.dataset.h23!==h){box.dataset.h23=h;const top=box.querySelector('.list23')?.scrollTop||0;box.innerHTML=h;box.querySelector('.list23').scrollTop=top}
 }
@@ -2621,16 +2720,20 @@ function clarity22(){
    b.classList.remove('ring-end22','ring-act22','ring-move22');if(cls)b.classList.add('ring-'+cls.replace('22','')+'22');
    b.title=b.disabled?(phase!=='combat'?'Disponível durante o combate':'Aguarde o seu turno'):sub;
   }
-  const p=$('pass22');if(p)p.hidden=!(myTurn22()&&!readyEnd()&&!busy);
+  const p=$('pass22');if(p){p.hidden=!canPass22()||ringEnds22();p.textContent=canControl(active)?'Encerrar turno':'Passar a vez'}
   why22();guide22();
  }catch(e){console.warn('clarity22',e)}
 }
 function pass22(){
- if(!myTurn22())return;const u=units[active],left=[];
- if(u.attacksLeft>0)left.push(u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões'));
- if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' de movimento');
- if(!left.length)return action18('next');
- dialog18('Encerrar o turno agora?','<p style="margin:0">Você ainda tem <b>'+left.join(' e ')+'</b>. Se encerrar agora, isso é perdido nesta rodada.</p><div class="choice22"><button type="button" onclick="close18();action18(\'next\')">Encerrar mesmo assim</button><button type="button" class="keep22" autofocus onclick="close18()">Continuar meu turno</button></div>');
+ if(!canPass22())return msg('Ainda não é a sua vez.');
+ const i=active,r=round,u=units[i],mine=canControl(i),left=[];
+ if(u.attacksLeft>0)left.push(actions22(u.attacksLeft));
+ if(u.bonusLeft18>0)left.push('1 ação bônus');
+ if(mine&&!left.length)return next();
+ if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' para andar');
+ dialog18(mine?'Encerrar o turno?':'Passar a vez de '+u.name+'?',(left.length?'<p style="margin:0">Ainda sobra: <b>'+left.join(' e ')+'</b>.</p>':'')+'<div class="choice22"><button type="button" onclick="close18()">Voltar</button><button type="button" class="keep22" id="end22">'+(mine?'Encerrar turno':'Passar a vez')+'</button></div>');
+ // a vez pode ter mudado com a pergunta aberta
+ $('end22').onclick=()=>{$('dialog18').close();if(phase==='combat'&&active===i&&round===r)next()};
 }
 {const d22=draw;draw=function(){const r=d22.apply(this,arguments);clarity22();return r};
  const u22=update13;update13=function(){const r=u22.apply(this,arguments);clarity22();return r};

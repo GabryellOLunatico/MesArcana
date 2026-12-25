@@ -185,13 +185,32 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     const trace = [], n = lancar(lados, trace);
     return registrar(criar({ quem, titulo, trace, total: n + mod, detalhe: '1D' + lados + '=' + n + ' ' + sinal(mod) + ' = ' + (n + mod) }));
   }
+  /* Ataque completo: D20 para acertar e dano. 20 natural dobra os dados do dano; 1 natural erra.
+     Com "soDano", rola só o dano. Devolve { acerto, dano, natural } com as rolagens já registradas. */
+  function ataque({ quem = '', titulo, acerto = 0, dados: grupos = [], bonus = 0, soDano = false }) {
+    const r = { acerto: null, dano: null, natural: 0 };
+    if (!soDano) {
+      r.acerto = teste({ quem, titulo: titulo + ' · acertar', mod: acerto });
+      r.natural = r.acerto.trace[0].n;
+    }
+    if (r.natural !== 1 && grupos.length) {
+      const trace = [], vezes = r.natural === 20 ? 2 : 1;
+      let soma = bonus;
+      for (const { dice, sides } of grupos) for (let k = 0; k < dice * vezes; k++) soma += lancar(sides, trace);
+      const total = Math.max(0, soma);
+      r.dano = registrar(criar({ quem, titulo: titulo + ' · dano', trace, total,
+        detalhe: grupos.map((g) => g.dice * vezes + 'D' + g.sides).join(' + ') + (bonus ? ' ' + sinal(bonus) : '') + ' = ' + total }));
+    }
+    return r;
+  }
   const nome = (e) => [e.quem, e.titulo].filter(Boolean).join(' · ');
   const dados = (e) => e.trace.map((d) => 'D' + d.s + ': ' + d.n).join(' · ');
   const texto = (e) => nome(e) + ': ' + (e.detalhe || dados(e) + ' = ' + e.total);
 
   /* ===== dado na tela ===== */
   let vez = 0;
-  function mostrar(e, skin) {
+  /* placar (opcional): { titulo, itens: [[rótulo, valor], …], aviso } mostra números grandes no lugar da conta. */
+  function mostrar(e, skin, placar) {
     if (!e || !e.trace.length) return;
     const minha = ++vez, parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.getElementById('md-tela')?.remove();
@@ -207,10 +226,21 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     setTimeout(() => {
       if (minha !== vez) return;
       const b = document.createElement('b'), p = document.createElement('span');
+      if (placar) {
+        b.textContent = placar.titulo; p.className = 'md-placar';
+        for (const [rotulo, valor] of placar.itens) {
+          const i = document.createElement('span'), v = document.createElement('strong');
+          v.textContent = valor; i.append(rotulo, v); p.append(i);
+        }
+        legenda.append(b, p);
+        if (placar.aviso) { const a = document.createElement('span'); a.textContent = placar.aviso; legenda.append(a); }
+        legenda.classList.add('pronta');
+        return;
+      }
       b.textContent = nome(e); p.textContent = e.detalhe || dados(e) + ' = ' + e.total;
       legenda.append(b, p); legenda.classList.add('pronta');
     }, parado ? 0 : 1750);
-    setTimeout(() => tela.remove(), 4800);
+    setTimeout(() => tela.remove(), placar ? 7000 : 4800);
   }
 
   /* ===== dados escolhidos =====
@@ -348,8 +378,11 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
 .md-mesa canvas{width:100%}
 .md-legenda{display:grid;gap:3px;max-width:min(460px,88vw);padding:10px 16px;border:1px solid #b89a48;border-radius:10px;background:#141018ee;color:#f7df9a;text-align:center;opacity:0;overflow-wrap:anywhere}
 .md-legenda.pronta{opacity:1}
+.md-placar{display:flex;justify-content:center;gap:26px;font-size:14px}
+.md-placar span{display:grid}
+.md-placar strong{font:800 40px/1.1 'JetBrains Mono',monospace;color:#fff1c4}
 `;
   document.head.append(css);
 
-  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, texto, mostrar, carta, escolhidos, direitoTira, semUm, desenhar, skinPadrao, limparSkin };
+  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, ataque, texto, mostrar, carta, escolhidos, direitoTira, semUm, desenhar, skinPadrao, limparSkin };
 })();

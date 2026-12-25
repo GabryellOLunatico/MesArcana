@@ -59,9 +59,6 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .srow button{padding:0 8px;font:700 12px 'JetBrains Mono',monospace;color:var(--gold);min-width:40px}
 .mono{font-family:'JetBrains Mono',monospace}
 .small{font-size:11px;color:var(--tx3)}
-.rolls{max-height:90px;overflow:auto;font-size:12px;color:var(--tx2);margin-top:6px}
-.rolls div:first-child{color:var(--gold);font-weight:700}
-.dice button{padding:3px 8px}
 .preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--elev);border:1px solid var(--gold);padding:8px 16px;border-radius:8px;display:none;z-index:9}
 
@@ -72,6 +69,7 @@ img,svg{-webkit-user-drag:none}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
+<script src="dados.js"></script>
 </head>
 <body class="fichas-orn">
 <header>
@@ -169,13 +167,8 @@ img,svg{-webkit-user-drag:none}
         <img id="preview" class="preview" alt="Prévia da ficha em JPEG">
       </section>
       <section class="card">
-        <h3>Rolador</h3>
-        <div class="row dice">
-          <button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button>
-          <button data-d="12">d12</button><button data-d="20" class="pri">d20</button><button data-d="100">d100</button>
-          <input id="r-bonus" type="number" value="0" style="width:64px" aria-label="Bônus">
-        </div>
-        <div id="rolls" class="rolls"></div>
+        <h3>Carta de dados</h3>
+        <div id="dice-card"></div>
       </section>
     </aside>
   </div>
@@ -185,7 +178,7 @@ img,svg{-webkit-user-drag:none}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* ============================================================
    CONFIGURAÇÃO (mesmo projeto e mesmo appId do index.html)
@@ -556,6 +549,7 @@ function renderCalc(sheet) {
     document.querySelector(`[data-skill="${k.key}"]`).checked = (sheet.skillProfs || []).includes(k.key);
     document.querySelector(`[data-roll="${k.key}"]`).textContent = fmt(S.skillTotal(sheet, k));
   });
+  diceCard.atualizar();
 }
 
 function renderAvatar(sheet) {
@@ -842,23 +836,33 @@ document.addEventListener('paste', (e) => {
   if (item) { e.preventDefault(); setPortrait(item.getAsFile()); }
 });
 
-/* rolador */
-function logRoll(t) {
-  const d = document.createElement('div'); d.textContent = t; $('rolls').prepend(d);
-  while ($('rolls').children.length > 20) $('rolls').lastChild.remove();
+/* carta de dados: a mesma do hub e da Arena (dados.js) */
+let mySkin = null;
+async function loadSkin(uid) {
+  mySkin = null;
+  try {
+    const own = (...p) => getDoc(doc(db, 'artifacts', APP_ID, 'users', uid, ...p));
+    const id = (await own('skinSettings', 'current')).data()?.skinId;
+    if (!id || id === 'padrao' || !(await own('skinLicenses', id)).exists()) return;
+    const item = await getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'skins', id));
+    const skin = MesaDados.limparSkin(item.data()?.skin);
+    if (user?.uid === uid) mySkin = skin;
+  } catch (e) { console.warn('Skin de dados', e); }
 }
-document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
-  const sides = Number(b.dataset.d), bonus = Number($('r-bonus').value) || 0;
-  const r = 1 + Math.floor(Math.random() * sides);
-  window.MesaSom?.dado(sides, r);
-  logRoll(`d${sides}: ${r}${bonus ? ` ${fmt(bonus)} = ${r + bonus}` : ''}`);
-}));
+const showRoll = (entry) => MesaDados.mostrar(entry, mySkin);
+const diceCard = MesaDados.carta($('dice-card'), {
+  ficha: () => {
+    const sheet = current(); if (!sheet) return null;
+    const S = sys(sheet);
+    return { nome: sheet.name, mods: Object.fromEntries(S.abilities.map(a => [a.key, S.mod(sheet.abilities[a.key])])) };
+  },
+  aoRolar: showRoll,
+  linhas: 8
+});
 $('skills').addEventListener('click', (e) => {
   const k = e.target.closest('[data-roll]')?.dataset.roll; if (!k) return;
   const sheet = current(), S = sys(sheet), sk = S.skills.find(x => x.key === k);
-  const r = 1 + Math.floor(Math.random() * 20), t = S.skillTotal(sheet, sk);
-  window.MesaSom?.dado(20, r);
-  logRoll(`${sk.label}: d20 ${r} ${fmt(t)} = ${r + t}`);
+  showRoll(MesaDados.teste({ quem: sheet.name, titulo: sk.label, lados: 20, mod: S.skillTotal(sheet, sk) }));
 });
 
 /* seleção e gerenciamento */
@@ -868,9 +872,9 @@ $('btn-random').addEventListener('click', () => {
   const s = newSheet('Aventureiro Sorteado');
   const log = sys(s).randomize(s);
   sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll();
-  log.slice().reverse().forEach(logRoll);
+  MesaDados.registrar(MesaDados.criar({ quem: s.name, titulo: 'Atributos sorteados', detalhe: log.join(' · ') }));
   window.MesaSom?.tocar('dado');
-  toast(`${s.race} ${s.className} sorteado. As rolagens estão no rolador.`);
+  toast(`${s.race} ${s.className} sorteado. As rolagens estão na carta de dados.`);
 });
 $('btn-dup').addEventListener('click', () => {
   const c = current(); if (!c) return;
@@ -945,12 +949,15 @@ try {
     stopCloudListener();
     if (isGoogle(u)) {
       user = u;
+      MesaDados.usar(u.uid);
+      loadSkin(u.uid);
       $('btn-login').hidden = true; $('btn-logout').hidden = false;
       $('who').textContent = u.displayName || u.email || '';
       setCloud('off', 'Sincronizando…');
       startCloudListener();
     } else {
       user = null; cloudReady = false;
+      MesaDados.usar(null); mySkin = null;
       $('btn-login').hidden = false; $('btn-logout').hidden = true;
       $('who').textContent = '';
       sheets = []; activeId = null; loadGuest();

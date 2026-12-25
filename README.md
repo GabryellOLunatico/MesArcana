@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `dados.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -72,6 +72,10 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 - Sem login, a pessoa joga como convidado (anônimo) e vê as mesas e a arena normalmente.
 - Com login, as mesas ficam ligadas à conta e o Mestre pode mestrar de qualquer aparelho. Quem já tinha mesas como convidado mantém todas ao entrar.
 - Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear o login do Google. Nesse caso, abra o link no Chrome/Safari.
+
+## Carta de dados
+
+Hub, fichas e arena usam a mesma carta de dados, em `dados.js`: dados escolhidos (podem ser misturados, como 1d6 + 1d8), atributo, modificador e registro valem nas três páginas. Com login, ficam guardados por conta no aparelho; visitante guarda só na aba. As skins também são desenhadas por esse arquivo.
 
 ## Ornamentos, animações e sons
 

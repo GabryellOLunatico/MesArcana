@@ -506,7 +506,8 @@ img,svg{-webkit-user-drag:none}
         <p class="text-sm text-[#b4b4be]">
           1. Crie sua mesa na aba <strong>Mesas</strong> e clique em <strong>Convidar Jogadores</strong> para copiar o link direto da sessão.<br />
           2. Na Arena, toque em <strong>Inimigo</strong>, no topo. Escolha a <strong>Imagem</strong>, o nome e a <strong>Dificuldade</strong>: os números se preenchem sozinhos.<br />
-          3. Nas <strong>Fichas</strong>, todos os atributos, PV, CA, salvaguardas e todas as 18 perícias (incluindo Persuasão) são calculados automaticamente.
+          3. Para usar uma imagem como mapa, toque em <strong>Pôr mapa</strong>, no topo da Arena. Escolha ou cole a imagem.<br />
+          4. Nas <strong>Fichas</strong>, todos os atributos, PV, CA, salvaguardas e todas as 18 perícias (incluindo Persuasão) são calculados automaticamente.
         </p>
         <div class="flex justify-end">
           <button type="button" class="btn btn-primary" data-close-modal="rules-modal">Entendi</button>
@@ -1539,6 +1540,11 @@ img,svg{-webkit-user-drag:none}
             if (backup) batch.set(userDoc(uid,'campanhas',mesaId),{json:archiveJson,name:data.name,updatedAt:Date.now()});
             refs.forEach(r=>batch.delete(r));
             batch.delete(ref);
+            if (backup) { // a imagem do mapa não cabe no backup: vai num documento ao lado dele
+              const pic = mapPicOf(await getDocFromServer(mapPicRefs(mesaId)[0]));
+              if (pic) batch.set(userDoc(uid,'campanhasMapas',mesaId),pic);
+            }
+            mapPicRefs(mesaId).forEach(r=>batch.delete(r));
             await batch.commit();
             return true;
           } catch (err) {
@@ -2475,7 +2481,7 @@ img,svg{-webkit-user-drag:none}
           const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
-          let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{};
+          let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{}, mapUnsub=()=>{};
           frame.addEventListener('load',async()=>{
             const mid=activeMesa.id;
             let data=owner?read():null;
@@ -2486,6 +2492,7 @@ img,svg{-webkit-user-drag:none}
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
               if(!preparing)send({t:'host:flush'});
+              if(db)loadMapPic(mid,preparing).then(pic=>{if(pic&&frame.isConnected)send({t:'host:map',pic});}).catch(err=>{reportCloudError(err,'carregar mapa');showToast('Não deu para abrir a imagem do mapa.');});
               prepArenaQueue=prepArenaQueue.filter(x=>{if(x.mid===mid)postEncounter(frame,x);return x.mid!==mid;});
             }
             if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
@@ -2496,9 +2503,10 @@ img,svg{-webkit-user-drag:none}
                 deleteDoc(ch.doc.ref).catch(()=>{});});
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
             if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},err=>reportCloudError(err,'ler arena (público)'));
+            mapUnsub=onSnapshot(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},err=>reportCloudError(err,'ler mapa'));
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
-          const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
+          const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();mapUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
           on('v21-full','click',()=>frame.requestFullscreen?.());
           on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)send({t:'host:addSheet',sheet:sh});});
@@ -2531,6 +2539,17 @@ img,svg{-webkit-user-drag:none}
             refreshMesas();
           });
         }
+        // Imagem usada como mapa. O Mestre guarda a dele em arenaV21/mapa; a dos jogadores fica em
+        // arena/mapa, que as regras já deixam os aprovados lerem, e só muda com a mesa em sessão.
+        const mapPicRefs=mid=>[doc(db,...mesaPath(mid,'arenaV21','mapa')),doc(db,...mesaPath(mid,'arena','mapa'))];
+        const mapPicOf=s=>{const x=s.data();return x?{id:x.id,src:x.src}:null;};
+        let mapPicPending=Promise.resolve();
+        function loadMapPic(mid,preparing){return mapPicPending=mapPicPending.catch(()=>{}).then(async()=>{
+          const [own,pub]=mapPicRefs(mid),[a,b]=await Promise.all([getDoc(own),preparing?null:getDoc(pub)]),pic=mapPicOf(a);
+          if(b&&(mapPicOf(b)?.id!==pic?.id))await(pic?setDoc(pub,{...pic,at:serverTimestamp()}):deleteDoc(pub));
+          return pic;});}
+        function saveMapPic(mid,pic,preparing){return mapPicPending=mapPicPending.catch(()=>{}).then(()=>{
+          const batch=writeBatch(db);mapPicRefs(mid).slice(0,preparing?1:2).forEach(r=>pic?batch.set(r,{id:String(pic.id),src:String(pic.src),at:serverTimestamp()}):batch.delete(r));return batch.commit();});}
         let v21Pending=Promise.resolve();
         function v21Act(mid,a){const uid=currentUserUid();if(!db||!uid)return Promise.reject(Error('Sem conexão com a nuvem.'));
           const json=JSON.stringify({...a,skinId:equippedSkinId()});if(json.length>20000)return Promise.reject(Error('Jogada grande demais.'));
@@ -2553,6 +2572,9 @@ img,svg{-webkit-user-drag:none}
             v21Act(mid,d.a).catch(err=>{reportCloudError(err,'enviar jogada');showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
           if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;
           const preparing=prepArenaMesaId===mid;
+          if(d.t==='v18:map'){
+            const id=String(d.pic?.id||'');
+            (db?saveMapPic(mid,d.pic,preparing):Promise.reject(Error('Sem conexão com a nuvem.'))).then(()=>reply({t:'host:mapSaved',id,ok:true})).catch(err=>{reportCloudError(err,'salvar mapa');reply({t:'host:mapSaved',id,ok:false});});return;}
           if(d.t==='v18:monstersAdded'){onEncounterPlaced(d);return;}
           if(preparing&&d.t==='v18:scene'){showToast('Arena em preparação: só você viu a cena.');return;}
           if(d.t==='v18:save'&&typeof d.data==='string'){
@@ -2561,7 +2583,7 @@ img,svg{-webkit-user-drag:none}
               const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
               const map=new Map(visible.map(({n},j)=>[n,j]));
               const hero=u=>u.team==='herois';
-              const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+              const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
               const json=JSON.stringify(pub);if(new TextEncoder().encode(d.data).length>950000||new TextEncoder().encode(json).length>950000)throw Error('Arena excede limite de armazenamento');
               v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});if(!preparing)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
             }catch(err){showToast('Não foi possível salvar Arena V21.');}
@@ -2585,6 +2607,7 @@ img,svg{-webkit-user-drag:none}
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00-03:00`)<Date.now()) throw Error('Agendamento inválido');
           const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
+          if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)batch.set(mapPicRefs(id)[0],pic);}
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
           if(a.privateArena) batch.set(doc(db,...mesaPath(id,'arenaPrivada','monstros')),a.privateArena);
           if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
@@ -2598,7 +2621,7 @@ img,svg{-webkit-user-drag:none}
           const imp=document.createElement('button');imp.className='btn';imp.textContent='Importar JSON';imp.onclick=()=>$('recover-import').click();box.append(imp);
           const snap=await getDocs(userCol(uid,'campanhas'));if(uid!==currentUserUid())return;
           for(const d of snap.docs){const row=document.createElement('div');row.className='surface-card p-2';row.textContent=d.data().name+' ';
-            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await deleteDoc(d.ref);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
+            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await Promise.all([deleteDoc(d.ref),deleteDoc(userDoc(uid,'campanhasMapas',d.id))]);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
         }
 
         function mesaStatus(m) {

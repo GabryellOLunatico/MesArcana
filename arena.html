@@ -447,6 +447,30 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .enemy24 .nums24{display:grid;grid-template-columns:repeat(6,1fr);gap:0 8px}.enemy24 .nums24 label{grid-column:span 2}.enemy24>.nums24 label:nth-child(n+4){grid-column:span 3}
 .enemy24 summary{cursor:pointer;padding:8px 0}#dialog18 .enemy24 .save24{display:block;width:100%;margin:10px 0 0;padding:12px;font-size:16px}
 #dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
+/* imagem como mapa: as casas ficam transparentes por cima da figura */
+#pic25,#miniSvg image{pointer-events:none}
+#map.pic25 #board polygon{stroke:#8a7651b0}
+#map.pic25 #board polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target):not(.t-grass):not(.t-stone):not(.t-sand):not(.m21){fill:transparent}
+#map.pic25 #board polygon.wall{fill:#1a0f14b0!important;filter:none;stroke:#e6c486}
+#map.pic25 #board polygon.reach{fill:#8fdc6c55;stroke:#d3ffbd}
+#map.pic25 #board polygon.route{fill:#ffd45a88;stroke:#fff0bf}
+#map.pic25 #board polygon.attack-reach{fill:#e2553f44;stroke:#ffb3a6}
+#map.pic25 #board polygon.attack-target{fill:#ff3b2888;stroke:#fff}
+#map.pic25 #board polygon:hover{stroke:#ffe0a4}
+#map.pic25 #fog18 polygon{opacity:1}
+#map.pic25.all25 #fog18 polygon{opacity:.35}
+#miniSvg image~polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:transparent}
+#miniSvg image~polygon.reach{fill:#8fdc6c55}
+.map25{width:min(460px,78vw)}
+#dialog18 .map25 button{margin:0;padding:10px}
+#view25{display:block;max-width:100%;max-height:42dvh;margin:0 auto 10px;border:1px solid #96774d;border-radius:6px}#view25[hidden],#opts25[hidden],#map25 [hidden]{display:none}
+.map25 .pics25{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dialog18 .map25 .pics25 button{font-size:15px;font-weight:700}
+#dialog18 .map25 .save25{display:block;width:100%;font-size:16px;font-weight:700}
+#dialog18 .map25 .save25{margin-top:10px;padding:12px;background:#e8cc86;color:#2a1d12;text-shadow:none}
+.map25 .row25{display:flex;align-items:center;gap:8px;margin:10px 0}.map25 .row25 b{flex:1}
+#dialog18 .map25 .row25 button{min-width:46px;font-size:15px}#dialog18 .map25 .row25 [aria-pressed=true]{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
+#size25{min-width:62px;text-align:center}
+#dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
@@ -1308,8 +1332,22 @@ function showImg24(){
  const ok=img21(enemyImg24);$('enemy-face24').style.backgroundImage=ok?'url('+enemyImg24+')':'';
  $('enemy-face24').textContent=ok?'':'+';$('enemy-imgtxt24').textContent=ok?'Trocar imagem':'Pôr imagem';$('enemy-noimg24').hidden=!ok;
 }
-async function pickImg24(input){
- const file=input.files?.[0],open=enemyOpen24;input.value='';if(!file)return;
+/* colar imagem: pelo botão ou com Ctrl+V, no inimigo e no mapa */
+function takePaste24(file){if($('map25'))takeMap25(file);else if($('enemy-face24'))takeImg24(file)}
+async function pasteImg24(){
+ const box=$('form18').firstElementChild,help='Aperte Ctrl+V para colar. No celular, use o botão de escolher imagem.';
+ let items;try{items=await navigator.clipboard.read()}catch(e){if(box?.isConnected)msgDialog18(help);return}
+ if(!box?.isConnected)return;
+ for(const it of items){const type=it.types.find(t=>t.startsWith('image/')&&t!=='image/svg+xml');if(type){const blob=await it.getType(type);if(box.isConnected)takePaste24(blob);return}}
+ msgDialog18('Nenhuma imagem copiada. Copie a imagem e tente de novo.');
+}
+document.addEventListener('paste',e=>{
+ if(!$('dialog18').open||!($('map25')||$('enemy-face24')))return;
+ const file=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(file){e.preventDefault();takePaste24(file)}
+});
+function pickImg24(input){const file=input.files?.[0];input.value='';if(file)takeImg24(file)}
+async function takeImg24(file){
+ const open=enemyOpen24;
  msgDialog18('Abrindo imagem…');
  try{const url=await readToken21(file);if(open!==enemyOpen24)return;enemyImg24=url;showImg24();msgDialog18('')}
  catch(e){if(open===enemyOpen24)msgDialog18('Não deu para abrir essa imagem. Tente uma foto JPG ou PNG.')}
@@ -1319,7 +1357,7 @@ function enemy18(i=-1){
  const u=units[i],nd=ND18[u?.nd18]?u.nd18:u?'0':'1/2',npc=u?u.npc18:npcNext18;
  const keys=['0','1/8','1/4','1/2',...Array.from({length:30},(_,k)=>String(k+1))];
  enemyOpen24++;enemyImg24=u?.img21??null;enemyShown24=u?numbersOf24(u):null;
- dialog18(u?'Editar '+u.name:npc?'Novo NPC':'Novo inimigo','<div class="enemy24"><div class="top24"><button type="button" class="face24" onclick="$(\'enemy-file24\').click()"><span id="enemy-face24" aria-hidden="true"></span><small id="enemy-imgtxt24"></small></button><input type="file" id="enemy-file24" accept="image/*" hidden onchange="pickImg24(this)"><div><label>Nome<input id="name18" maxlength="60" autocomplete="off" placeholder="Ex.: Goblin" value="'+esc(u?.name??'')+'"></label><button type="button" id="enemy-noimg24" onclick="enemyImg24=null;showImg24()">Sem imagem</button></div></div>'+
+ dialog18(u?'Editar '+u.name:npc?'Novo NPC':'Novo inimigo','<div class="enemy24"><div class="top24"><button type="button" class="face24" onclick="$(\'enemy-file24\').click()"><span id="enemy-face24" aria-hidden="true"></span><small id="enemy-imgtxt24"></small></button><input type="file" id="enemy-file24" accept="image/*" hidden onchange="pickImg24(this)"><div><label>Nome<input id="name18" maxlength="60" autocomplete="off" placeholder="Ex.: Goblin" value="'+esc(u?.name??'')+'"></label><button type="button" onclick="pasteImg24()">Colar imagem</button><button type="button" id="enemy-noimg24" onclick="enemyImg24=null;showImg24()">Sem imagem</button></div></div>'+
  '<b>Dificuldade</b><div class="levels24">'+levels24.map(([n,k])=>'<button type="button" data-nd24="'+k+'" onclick="level24(\''+k+'\')">'+n+'<small>ND '+k+'</small></button>').join('')+'</div><label>Outro nível<select id="nd18" onchange="level24(this.value)">'+keys.map(k=>'<option value="'+k+'"'+(k===nd?' selected':'')+'>ND '+k+'</option>').join('')+'</select></label>'+
  '<div class="nums24">'+['hp','ca','hit','min','max'].map(field24).join('')+'</div><label class="check24"><input type="checkbox" id="enemy-hide18" '+(u?.hidden16?'checked':'')+'> Esconder dos jogadores</label>'+
  '<details><summary>Mais opções</summary><label>Copiar um pronto<select id="best18" onchange="model24()"><option value="-1">Nenhum</option>'+bestiary18.map((m,j)=>opt18(j,m.name+' · ND '+m.nd)).join('')+'</select></label><div class="nums24">'+['prof','cd','xp'].map(field24).join('')+'</div></details>'+
@@ -1775,7 +1813,8 @@ function navGm18(){const m=master();[...document.querySelectorAll('.gm18')].forE
  const mk=(icon,label,title,fn)=>{const b=eb.cloneNode(true);b.removeAttribute('id');b.classList.add('gm18');b.title=title;b.setAttribute('aria-label',title);b.setAttribute('onclick',fn);b.innerHTML='<span class="nav-icon" aria-hidden="true" style="font-size:20px;line-height:1">'+icon+'</span><span class="med-label">'+label+'</span>';eb.after(b);return b};
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h9.5a2 2 0 012 2V15"/><path d="M8 4.5a2 2 0 000 4h.01V17a2.5 2.5 0 002.5 2.5H18a2 2 0 002-2V16.5h-9.5"/><path d="M11 9.5h5.5M11 12.5h4"/></svg>','Cena','Cenas (somente mestre)','toggleCut18()');
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21h12M7.5 21c.2-3.2 1.7-5.2 4-6.6-2.3.4-4.1-.7-4.9-2.5l3.4-3.6-.4-3 2.4 1.5C13 4.9 14.6 4 16.4 4.2c2.4 2.6 3.2 5.8 2.8 9.8-.2 2.6-.7 4.9-1 7"/><circle cx="12.6" cy="8.4" r=".6" fill="currentColor" stroke="none"/></svg>','NPC','Criar NPC (somente mestre)',"npcNext18=true;enemy18(-1)");
- mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12a5.5 5.5 0 0111 0v4.2L15.8 19H8.2L6.5 16.2z"/><path d="M6.8 8.6C4.6 7.8 3.6 6 3.5 3.8c2 .3 3.4 1.4 4.2 3M17.2 8.6c2.2-.8 3.2-2.6 3.3-4.8-2 .3-3.4 1.4-4.2 3"/><path d="M9.5 12.5l1.8 1M14.5 12.5l-1.8 1M12 15v2.5"/></svg>','Inimigo','Criar inimigo (somente mestre)',"npcNext18=false;enemy18(-1)")})();
+ mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12a5.5 5.5 0 0111 0v4.2L15.8 19H8.2L6.5 16.2z"/><path d="M6.8 8.6C4.6 7.8 3.6 6 3.5 3.8c2 .3 3.4 1.4 4.2 3M17.2 8.6c2.2-.8 3.2-2.6 3.3-4.8-2 .3-3.4 1.4-4.2 3"/><path d="M9.5 12.5l1.8 1M14.5 12.5l-1.8 1M12 15v2.5"/></svg>','Inimigo','Criar inimigo (somente mestre)',"npcNext18=false;enemy18(-1)");
+ mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.3" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-4.5 3.5 3 4-4.5 5 5"/></svg>','Pôr mapa','Usar uma imagem como mapa (somente mestre)','openMap25()')})();
 draw();
 
 /* ===== MAPAS IMPORTADOS =====
@@ -1843,7 +1882,105 @@ function guessCols21(list){const n=list.length;let best=null;
  return best?best.c:Math.min(MAX21_COLS,Math.ceil(Math.sqrt(n*1.3)))}
 const shrinkTex21=src=>new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=MAT21_PX;const g=c.getContext('2d'),s=Math.max(MAT21_PX/i.width,MAT21_PX/i.height);
  g.drawImage(i,(MAT21_PX-i.width*s)/2,(MAT21_PX-i.height*s)/2,i.width*s,i.height*s);let u=c.toDataURL('image/webp',.85);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');res(u)}catch(e){res(null)}};i.onerror=()=>res(null);i.src=src});
-function saveMap21Local(){if(hostedNow21())return;try{localStorage.setItem('mesarcana.map21',JSON.stringify({board21,mats21,mat21:matMap21(),walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k)}))}catch(e){msg('Não deu para guardar o mapa neste navegador (espaço cheio).')}}
+function saveMap21Local(){if(hostedNow21())return;try{localStorage.setItem('mesarcana.map21',JSON.stringify({board21,mats21,mat21:matMap21(),map25,pic25,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k)}))}catch(e){msg('Não deu para guardar o mapa neste navegador (espaço cheio).')}}
+/* ===== IMAGEM COMO MAPA =====
+   O estado da mesa leva só {id, all}. A figura (até 700 KB) fica num documento à parte,
+   para não ser gravada de novo a cada jogada. Ela aparece quando os dois ids são iguais. */
+let map25=null,pic25=null,url25='',draft25=null,sent25=null,open25=0;
+const MAP25_MAX=700000,mini25=document.createElementNS(SVGNS21,'image');
+const cleanMap25=m=>m&&typeof m.id==='string'&&m.id&&m.id.length<=40?{id:m.id,all:m.all!==false}:null;
+function setPic25(p){
+ if(url25)URL.revokeObjectURL(url25);pic25=null;url25='';
+ if(!p||typeof p.id!=='string'||typeof p.src!=='string'||p.src.length>MAP25_MAX||!/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.src))return;
+ const [head,body]=p.src.split(','),raw=atob(body),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ pic25={id:p.id,src:p.src};url25=URL.createObjectURL(new Blob([bytes],{type:head.slice(5,-7)}))}
+function paint25(){
+ const on=!!(map25&&pic25&&map25.id===pic25.id&&board21?.cols),svg=$('map');let el=$('pic25');
+ svg.classList.toggle('pic25',on);svg.classList.toggle('all25',on&&map25.all);
+ if(!on){if(el)el.remove();return}
+ if(!el){el=document.createElementNS(SVGNS21,'image');el.id='pic25';$('board').before(el)}
+ const all=[...cells.values()],xs=all.map(c=>c.x),ys=all.map(c=>c.y),dx=gridSquare?SQ/2:Math.sqrt(3)*S/2,dy=gridSquare?SQ/2:S;
+ const x=Math.min(...xs)-dx,y=Math.min(...ys)-dy,at={href:url25,x,y,width:Math.max(...xs)+dx-x,height:Math.max(...ys)+dy-y,preserveAspectRatio:'none'};
+ for(const e of [el,mini25])for(const [k,v] of Object.entries(at))if(e.getAttribute(k)!==String(v))e.setAttribute(k,v);
+ $('miniSvg').prepend(mini25)}
+{const d25=draw;draw=function(){const r=d25.apply(this,arguments);paint25();return r}}
+/* no site, quem grava a figura é o painel principal; aqui só espera a resposta */
+function sendPic25(pic){
+ if(!hostedNow21())return Promise.resolve();
+ return new Promise((ok,no)=>{sent25={id:pic?pic.id:'',ok,no};parent.postMessage({t:'v18:map',pic},location.origin==='null'?'*':location.origin)})}
+addEventListener('message',e=>{if(!hostedNow21()||e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
+ if(d.t==='host:map'){setPic25(d.pic);draw()}
+ else if(d.t==='host:mapSaved'&&sent25&&sent25.id===d.id){const s=sent25;sent25=null;d.ok?s.ok():s.no(Error('nuvem'))}});
+function dropMap25(){if(!map25&&!pic25)return;map25=null;setPic25(null);sendPic25(null).catch(()=>{})}
+async function readMap25(file){
+ if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name||''))throw Error('tipo');
+ if(file.size>40e6)throw Error('grande');
+ const link=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('tipo'));i.src=link});
+  const W=img.naturalWidth,H=img.naturalHeight,cv=document.createElement('canvas'),g=cv.getContext('2d');if(!W||!H)throw Error('tipo');
+  for(let side=2000,q=.84;side>200;side=Math.round(side*.85),q=Math.max(.6,q-.05)){
+   const k=Math.min(1,side/Math.max(W,H));cv.width=Math.max(1,Math.round(W*k));cv.height=Math.max(1,Math.round(H*k));
+   g.fillStyle='#1b1720';g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';g.drawImage(img,0,0,cv.width,cv.height);
+   let src=cv.toDataURL('image/webp',q);if(!src.startsWith('data:image/webp'))src=cv.toDataURL('image/jpeg',q);
+   if(src.length<=MAP25_MAX&&src.length>50)return {src,w:cv.width,h:cv.height}}
+  throw Error('grande');
+ }finally{URL.revokeObjectURL(link)}}
+/* linhas que mantêm a proporção da figura */
+const rows25=(cols,square,ratio)=>square?Math.round(cols*ratio):Math.round((Math.sqrt(3)*(cols+.5)*ratio-2)/1.5+1);
+function fit25(cols,square,ratio){
+ const ok=[];for(let c=2;c<=MAX21_COLS;c++){const r=rows25(c,square,ratio);if(r>=2&&r<=MAX21_ROWS)ok.push(c)}
+ if(!ok.length)return null;const c=Math.max(ok[0],Math.min(ok[ok.length-1],cols));return {cols:c,rows:rows25(c,square,ratio),min:ok[0],max:ok[ok.length-1]}}
+async function openMap25(){
+ if(!master())return;
+ if(busy||phase!=='idle')return msg('Troque o mapa fora do combate.');
+ const turn=++open25,on=map25&&pic25&&map25.id===pic25.id;draft25=null;
+ dialog18('Usar imagem como mapa','<div class="map25" id="map25"><canvas id="view25" hidden></canvas><div class="pics25"><button type="button" id="pick25" onclick="$(\'file25\').click()">Escolher imagem</button><button type="button" onclick="pasteImg24()">Colar imagem</button></div><input type="file" id="file25" accept="image/*" hidden onchange="pickMap25(this)">'+
+ '<div id="opts25" hidden><div class="row25"><b>Casas</b><button type="button" id="less25" onclick="size25(-1)" aria-label="Menos casas">−</button><span id="size25" aria-live="polite"></span><button type="button" id="more25" onclick="size25(1)" aria-label="Mais casas">+</button></div>'+
+ '<div class="row25"><b>Forma</b><button type="button" data-g25="square" onclick="shape25(true)">Quadrado</button><button type="button" data-g25="hex" onclick="shape25(false)">Hexágono</button></div>'+
+ '<label class="check24"><input type="checkbox" id="all25" '+(on&&!map25.all?'':'checked')+'> Jogadores veem o mapa todo</label>'+
+ '<p class="subtle" id="warn25"></p><button type="button" class="save25" id="save25" onclick="saveMap25()">Usar este mapa</button></div>'+
+ (map25?'<button type="button" class="off25" onclick="resetBoard21()">Tirar imagem</button>':'')+'</div>');
+ if(!on)return;
+ const i=new Image();i.src=url25;try{await i.decode()}catch(e){return}
+ if(turn===open25&&!draft25&&$('view25'))start25({id:pic25.id,src:pic25.src,img:i,ratio:i.naturalHeight/i.naturalWidth},board21.cols)}
+function pickMap25(input){const file=input.files?.[0];input.value='';if(file)takeMap25(file)}
+async function takeMap25(file){
+ const turn=++open25;msgDialog18('Abrindo imagem…');
+ try{
+  const p=await readMap25(file),i=new Image();i.src=p.src;await i.decode();
+  if(turn!==open25||!$('view25'))return;
+  if(start25({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),src:p.src,img:i,ratio:p.h/p.w,fresh:true},20))msgDialog18('')
+ }catch(e){if(turn===open25&&$('view25'))msgDialog18(e.message==='grande'?'Essa imagem é grande demais. Escolha outra menor.':'Não deu para abrir essa imagem. Tente uma JPG ou PNG.')}}
+function start25(d,cols){
+ if(!fit25(cols,gridSquare,d.ratio)){msgDialog18('Essa imagem é comprida demais. Escolha outra.');return false}
+ draft25={...d,square:gridSquare,cols};$('view25').hidden=$('opts25').hidden=false;$('pick25').textContent='Trocar imagem';view25();return true}
+function size25(n){if(draft25){draft25.cols+=n;view25()}}
+function shape25(square){if(draft25&&fit25(draft25.cols,square,draft25.ratio)){draft25.square=square;view25()}}
+const same25=()=>!draft25.fresh&&board21?.cols===draft25.cols&&board21.rows===draft25.rows&&gridSquare===draft25.square;
+function view25(){
+ const d=draft25,f=fit25(d.cols,d.square,d.ratio);d.cols=f.cols;d.rows=f.rows;
+ $('size25').textContent=f.cols+' × '+f.rows;$('less25').disabled=f.cols<=f.min;$('more25').disabled=f.cols>=f.max;
+ document.querySelectorAll('[data-g25]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.g25==='square')===d.square));
+ $('warn25').textContent=!same25()&&[...cells.values()].some(c=>c.wall||c.tex||c.mat)?'As barreiras e o chão de agora vão sair.':'';
+ const cv=$('view25'),k=Math.min(920,700/d.ratio);cv.width=Math.round(k);cv.height=Math.round(k*d.ratio);
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.drawImage(d.img,0,0,W,H);g.beginPath();
+ if(d.square){for(let c=0;c<=f.cols;c++){g.moveTo(c*W/f.cols,0);g.lineTo(c*W/f.cols,H)}for(let r=0;r<=f.rows;r++){g.moveTo(0,r*H/f.rows);g.lineTo(W,r*H/f.rows)}}
+ else{const sx=W/(Math.sqrt(3)*(f.cols+.5)),sy=H/(1.5*(f.rows-1)+2);
+  for(let r=0;r<f.rows;r++)for(let c=0;c<f.cols;c++){const x=Math.sqrt(3)*(c+.5+(r&1)/2),y=1+1.5*r;for(let a=0;a<6;a++){const t=(60*a-30)*Math.PI/180;g[a?'lineTo':'moveTo']((x+Math.cos(t))*sx,(y+Math.sin(t))*sy)}g.closePath()}}
+ g.strokeStyle='#0009';g.lineWidth=4;g.stroke();g.strokeStyle='#ffe9b8';g.lineWidth=1.5;g.stroke()}
+async function saveMap25(){
+ const d=draft25,all=$('all25').checked;if(!master()||!d||sent25)return;
+ if(busy||phase!=='idle')return msgDialog18('Troque o mapa fora do combate.');
+ const keep=same25(),b=$('save25');b.disabled=true;
+ if(d.fresh){
+  msgDialog18('Salvando o mapa…');const slow=setTimeout(()=>{if(draft25===d&&$('save25'))msgDialog18('Está demorando. Confira a internet.')},12000);
+  try{await sendPic25({id:d.id,src:d.src})}catch(e){if(draft25===d&&$('save25')){$('save25').disabled=false;msgDialog18('Não deu para salvar o mapa. Tente de novo.')}else msg('Não deu para salvar o mapa.');return}finally{clearTimeout(slow)}
+  setPic25({id:d.id,src:d.src})}
+ map25={id:d.id,all};if(draft25===d){draft25=null;if($('map25')&&$('dialog18').open)$('dialog18').close()}
+ if(!keep){boardSig21='';matsSig21='';loadBoard21({cols:d.cols,rows:d.rows,grid:d.square?'square':'hex'},{},{});for(const c of cells.values()){delete c.tex;delete c.anim;c.wall=false}}
+ afterBoard21(all?'Mapa pronto. Os jogadores veem o mapa todo.':'Mapa pronto. Os jogadores veem só perto deles.')}
+
 function afterBoard21(text){relocate21();resetSelection();fitBoard21();draw();try{savePresets()}catch(e){}saveMap21Local();$('mapinfo21').textContent=text;msg(text)}
 async function importMap21(file){
  if(!master())return msg('Só o mestre pode trocar o mapa.');
@@ -1860,17 +1997,17 @@ async function importMap21(file){
   for(const f of (m.animate?m.frames.slice(0,12):m.frames.slice(0,1)))if(typeof f==='string'&&f.startsWith('data:image/')){const s=await shrinkTex21(f);if(s)frames.push(s)}
   if(frames.length)raw[name]={...m,frames}}
  const mats=cleanMats21(raw),missing=used.filter(n=>!mats[n]);
- const go=()=>{close18();boardSig21='';matsSig21='';const map={};const keys=[];for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)keys.push(rowCol21(col,row));
+ const go=()=>{close18();dropMap25();boardSig21='';matsSig21='';const map={};const keys=[];for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)keys.push(rowCol21(col,row));
   list.forEach((n,i)=>{if(n&&mats[n]&&keys[i])map[keys[i]]=n});
   loadBoard21({cols,rows,grid:gridSquare?'square':'hex'},mats,map);for(const [k,c] of cells){delete c.tex;delete c.anim;c.wall=!!(c.mat&&mats21[c.mat]?.blocked)}
   afterBoard21('Mapa importado: '+cols+'×'+rows+' casas, '+Object.keys(mats).length+' materiais'+(missing.length?' (sem imagem: '+missing.join(', ')+')':'')+'.')};
  dialog18('Trocar o mapa?','<p style="margin:0 0 12px">Mapa de '+cols+' colunas × '+rows+' linhas ('+list.length+' casas). As barreiras e texturas atuais serão substituídas, e tokens que ficarem fora do mapa ou em barreira são reposicionados.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="go21" style="font-weight:700">Trocar mapa</button></div>');
  $('go21').onclick=go;msg('Confira o tamanho do mapa e confirme.')}
 function resetBoard21(){if(!master())return;if(busy||phase==='combat')return msg('Troque o mapa fora do combate.');
- dialog18('Voltar ao mapa padrão?','<p style="margin:0 0 12px">O mapa importado sai e volta o tabuleiro padrão.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="go21" style="font-weight:700">Voltar ao padrão</button></div>');
- $('go21').onclick=()=>{close18();loadBoard21(gridSquare?{grid:'square'}:null,{},{});afterBoard21('Mapa padrão restaurado.')}}
+ dialog18('Voltar ao mapa padrão?','<p style="margin:0 0 12px">O mapa de agora sai e volta o tabuleiro padrão.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="go21" style="font-weight:700">Voltar ao padrão</button></div>');
+ $('go21').onclick=()=>{close18();dropMap25();loadBoard21(gridSquare?{grid:'square'}:null,{},{});afterBoard21('Mapa padrão restaurado.')}}
 /* bloco no editor de terreno */
-$('terrain18').insertAdjacentHTML('beforeend','<div class="sep18"></div><div class="map21"><b>Mapa</b><label>Grade<select id="grid21" onchange="setGrid21(this.value)"><option value="hex">Hexágonos</option><option value="square">Quadrados</option></select></label><label class="file21">Importar mapa (.json)<input type="file" id="mapfile21" accept=".json,application/json" hidden></label><label>Colunas<input type="number" id="mapcols21" min="2" max="'+MAX21_COLS+'" placeholder="Automático"></label><button type="button" onclick="resetBoard21()">Voltar ao mapa padrão</button><small id="mapinfo21">Aceita mapas do MesArcana Hex (materials + cells).</small></div>');
+$('terrain18').insertAdjacentHTML('beforeend','<div class="sep18"></div><div class="map21"><b>Mapa</b><button type="button" onclick="openMap25()">Usar imagem como mapa</button><label>Grade<select id="grid21" onchange="setGrid21(this.value)"><option value="hex">Hexágonos</option><option value="square">Quadrados</option></select></label><label class="file21">Importar mapa (.json)<input type="file" id="mapfile21" accept=".json,application/json" hidden></label><label>Colunas<input type="number" id="mapcols21" min="2" max="'+MAX21_COLS+'" placeholder="Automático"></label><button type="button" onclick="resetBoard21()">Voltar ao mapa padrão</button><small id="mapinfo21">Aceita mapas do MesArcana Hex (materials + cells).</small></div>');
 syncGrid21();
 $('mapfile21').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importMap21(f).catch(()=>msg('Não consegui importar esse mapa.'))});
 /* pintar com material importado; apagar também tira o material */
@@ -1880,7 +2017,7 @@ $('mapfile21').addEventListener('change',e=>{const f=e.target.files[0];e.target.
   c.mat=n;delete c.tex;delete c.anim;c.wall=m.blocked;draw();try{savePresets()}catch(e){}saveMap21Local();return}
  const r=eh21.apply(this,arguments);if(c&&master()&&editorMode&&(tool18==='erase'||tool18==='texture')&&c.mat){delete c.mat;draw();saveMap21Local()}else if(c)saveMap21Local();return r}}
 /* arena fora do index: recupera o mapa importado salvo neste navegador */
-if(!hostedNow21()){try{const sv=JSON.parse(localStorage.getItem('mesarcana.map21')||'null');if(sv&&sv.board21){loadBoard21(sv.board21,sv.mats21,sv.mat21);const w=new Set(sv.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);relocate21();fitBoard21();draw();if(sv.board21.cols)$('mapinfo21').textContent='Mapa importado: '+sv.board21.cols+'×'+sv.board21.rows+' casas.'}}catch(e){}}
+if(!hostedNow21()){try{const sv=JSON.parse(localStorage.getItem('mesarcana.map21')||'null');if(sv&&sv.board21){loadBoard21(sv.board21,sv.mats21,sv.mat21);map25=cleanMap25(sv.map25);setPic25(sv.pic25);const w=new Set(sv.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);relocate21();fitBoard21();draw();if(sv.board21.cols)$('mapinfo21').textContent='Mapa importado: '+sv.board21.cols+'×'+sv.board21.rows+' casas.'}}catch(e){}}
 
 /* ===== remover token (somente mestre): inimigos, NPCs, aliados e jogadores ===== */
 function removeToken21(i){
@@ -1970,14 +2107,14 @@ syncRm21();
  if(window.parent===window||window.name!=='arena-v18')return;
  window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false;
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
- const snap=()=>JSON.stringify({v:1,event18:event21,board21,mats21,mat21:matMap21(),units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const snap=()=>JSON.stringify({v:1,event18:event21,board21,mats21,mat21:matMap21(),map25,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const flush=()=>{if(role!=='Mestre'||applying)return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(flush,2500);
  const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;
   if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
   serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
-  if('board21' in d)loadBoard21(d.board21,d.mats21,d.mat21);else loadBoard21(null,{},{});
+  if('board21' in d)loadBoard21(d.board21,d.mats21,d.mat21);else loadBoard21(null,{},{});map25=cleanMap25(d.map25);
   const w=new Set(d.walls||[]);for(const[k,c]of cells){c.wall=w.has(k);delete c.tex;delete c.anim}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
@@ -2235,7 +2372,7 @@ function why22(){
 }
 function guide22(){
  const g=$('guide22');if(!g)return;let h='';
- if(editorMode)h='<b>Editor de mapa:</b> clique num hexágono vazio para pôr ou tirar uma barreira.';
+ if(editorMode)h='<b>Editor de mapa:</b> clique numa casa vazia para pôr ou tirar uma barreira.';
  else if(phase==='initiative')h='<b>Iniciativa:</b> role o D20 na janela aberta para entrar na ordem do combate.';
  else if(phase==='idle')h=master()?'<b>Fora de combate.</b> Quando quiser lutar, toque em <b>Combate</b> no topo.':'<b>Fora de combate:</b> você pode <b>Mover</b> livremente. Ataques liberam quando o mestre iniciar o combate.';
  else if(combatOver())h='<b>Combate encerrado.</b>';

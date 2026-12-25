@@ -161,6 +161,14 @@ No painel de ações, o Mestre toca em **Ponto de respawn** e escolhe a casa ond
 - Só o Mestre vê a marca no mapa. Quem já está no mapa não sai do lugar.
 - Trocar o mapa do ato por outro retira o ponto.
 
+## Encerrar o turno na arena
+
+Na vez de quem joga, o botão grande é sempre **Encerrar turno**. Ele só muda quando há um movimento, um ataque ou dados escolhidos esperando; aí o **Encerrar turno** aparece logo abaixo.
+
+- Se ainda sobra ação, o site pergunta uma vez antes de encerrar.
+- O Mestre pode **Passar a vez** de um jogador parado ou ausente.
+- No combate, as casas aonde dá para andar têm borda verde, sem cobrir o mapa. Fora do combate nada fica marcado: pode andar para qualquer casa livre.
+
 ## Curar e descanso na arena
 
 No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).

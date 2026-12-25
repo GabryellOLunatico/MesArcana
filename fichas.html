@@ -254,18 +254,92 @@ SYSTEMS['dnd5e-2014'] = {
     { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
     { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 }
   ],
+  // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
+  // Valores da versão mais recente de cada raça para as regras de 2014.
   races: [
-    { name: 'Humano', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
-    { name: 'Elfo', speed: '9m (30 pés)', bonuses: { dex: 2 } },
-    { name: 'Anão', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
-    { name: 'Halfling', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
-    { name: 'Draconato', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
-    { name: 'Gnomo', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
-    { name: 'Meio-Elfo', speed: '9m (30 pés)', bonuses: { cha: 2, dex: 1, con: 1 } },
-    { name: 'Meio-Orc', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
-    { name: 'Tiefling', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } },
-    // Dhampir: a regra deixa escolher +2/+1; aqui fica Destreza e Carisma
-    { name: 'Dhampir', speed: '10,5m (35 pés)', bonuses: { dex: 2, cha: 1 } }
+    // Livro do Jogador
+    { name: 'Humano', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
+    { name: 'Humano Variante', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: {}, flex: [1, 1] },
+    { name: 'Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2 } },
+    { name: 'Alto Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, int: 1 } },
+    { name: 'Elfo da Floresta', group: 'Livro do Jogador', speed: '10,5m (35 pés)', bonuses: { dex: 2, wis: 1 } },
+    { name: 'Elfo Negro (Drow)', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Anão', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
+    { name: 'Anão da Colina', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Anão da Montanha', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { str: 2, con: 2 } },
+    { name: 'Halfling', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
+    { name: 'Halfling Pés-Leves', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Halfling Robusto', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, con: 1 } },
+    { name: 'Draconato', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
+    { name: 'Gnomo', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
+    { name: 'Gnomo da Floresta', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, dex: 1 } },
+    { name: 'Gnomo das Rochas', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, con: 1 } },
+    { name: 'Meio-Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2, dex: 1, con: 1 } },
+    { name: 'Meio-Orc', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
+    { name: 'Tiefling', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } },
+    // Monstros do Multiverso
+    { name: 'Aarakocra', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Aasimar', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Bugbear', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Centauro', group: 'Monstros do Multiverso', speed: '12m (40 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Changeling', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Duergar (Anão Cinzento)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Eladrin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo do Mar', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Fada', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Firbolg', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Água', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Ar', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Fogo', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Terra', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githyanki', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githzerai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Gnomo das Profundezas (Svirfneblin)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Goblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Golias', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Harengon', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Hobgoblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kenku', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kobold', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Minotauro', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Orc', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Povo-Lagarto', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Sátiro', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Shadar-kai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tabaxi', group: 'Monstros do Multiverso', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Tortle', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Transmorfo (Shifter)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tritão', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Yuan-ti', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Ravenloft
+    { name: 'Dhampir', group: 'Ravenloft', speed: '10,5m (35 pés), escalada 10,5m', bonuses: {}, flex: [2, 1] },
+    { name: 'Renascido (Reborn)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Sangue Maldito (Hexblood)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Eberron
+    { name: 'Forjado Bélico (Warforged)', group: 'Eberron', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Kalashtar', group: 'Eberron', speed: '9m (30 pés)', bonuses: { wis: 2, cha: 1 } },
+    // Ravnica e Theros
+    { name: 'Híbrido Simic', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Leonino', group: 'Ravnica e Theros', speed: '10,5m (35 pés)', bonuses: { con: 2, str: 1 } },
+    { name: 'Loxodonte', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Vedalkeano', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { int: 2, wis: 1 } },
+    // Spelljammer
+    { name: 'Autognomo', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo Astral', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Giff', group: 'Spelljammer', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Hadozee', group: 'Spelljammer', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Plasmoide', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Thri-kreen', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Outros livros
+    { name: 'Draconato Cromático', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato de Gemas', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato Metálico', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Grung', group: 'Outros livros', speed: '7,5m (25 pés), escalada 7,5m', bonuses: { dex: 2, con: 1 } },
+    { name: 'Kender', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Linhagem Personalizada', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2] },
+    { name: 'Locathah', group: 'Outros livros', speed: '9m (30 pés), natação 9m', bonuses: { str: 2, dex: 1 } },
+    { name: 'Owlin (Povo-Coruja)', group: 'Outros livros', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Verdan', group: 'Outros livros', speed: '9m (30 pés)', bonuses: { cha: 2, con: 1 } }
   ],
   // XP total necessário para cada nível (1 a 20), Livro do Jogador 2014
   xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000],
@@ -280,9 +354,14 @@ SYSTEMS['dnd5e-2014'] = {
     const race = pick(this.races), cls = pick(this.classes);
     const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
     sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
-    this.abilities.forEach(a => {
-      const dice = [d6(), d6(), d6(), d6()].sort((x, y) => y - x);
-      const bonus = race.bonuses?.[a.key] || 0;
+    const rolls = this.abilities.map(a => ({ key: a.key, dice: [d6(), d6(), d6(), d6()].sort((x, y) => y - x) }));
+    // bônus livres da raça vão para os maiores resultados que ainda não têm bônus
+    const bonuses = { ...race.bonuses };
+    const free = rolls.filter(r => !bonuses[r.key]).sort((x, y) => (y.dice[0] + y.dice[1] + y.dice[2]) - (x.dice[0] + x.dice[1] + x.dice[2]));
+    (race.flex || []).forEach((n, i) => { bonuses[free[i].key] = n; });
+    this.abilities.forEach((a, i) => {
+      const dice = rolls[i].dice;
+      const bonus = bonuses[a.key] || 0;
       const total = Math.min(this.abilityMax, dice[0] + dice[1] + dice[2] + bonus);
       sheet.abilities[a.key] = total;
       log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
@@ -514,8 +593,14 @@ let textTab = 'attacks';
 const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000, buffs: 1000 };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+/* items: [valor, texto, grupo?]; itens seguidos do mesmo grupo ficam sob um título */
 function fillSelect(el, items, value) {
-  el.innerHTML = items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  let html = '', group = '';
+  items.forEach(([v, t, g = '']) => {
+    if (g !== group) { html += (group ? '</optgroup>' : '') + (g ? `<optgroup label="${esc(g)}">` : ''); group = g; }
+    html += `<option value="${esc(v)}">${esc(t)}</option>`;
+  });
+  el.innerHTML = html + (group ? '</optgroup>' : '');
   el.value = value;
 }
 const focused = (el) => document.activeElement === el;
@@ -578,7 +663,7 @@ function renderText(sheet) {
 function renderFields(sheet) {
   const S = sys(sheet);
   fillSelect($('f-system'), Object.values(SYSTEMS).map(x => [x.id, x.label]), sheet.system);
-  fillSelect($('f-race'), S.races.map(r => [r.name, r.name]), sheet.race);
+  fillSelect($('f-race'), S.races.map(r => [r.name, r.name, r.group]), sheet.race);
   fillSelect($('f-class'), S.classes.map(c => [c.name, c.name]), sheet.className);
   const map = { 'f-name': 'name', 'f-player': 'playerName', 'f-bg': 'background', 'f-align': 'alignment', 'f-speed': 'speed',
     'f-level': 'level', 'f-xp': 'xp', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };

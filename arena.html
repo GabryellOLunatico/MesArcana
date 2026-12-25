@@ -280,7 +280,9 @@ nav.ribbon .medallion{display:grid;place-items:center;position:relative;padding:
 #context .class-field textarea{min-height:60px;resize:vertical}
 .fx-slash{fill:none;stroke-linecap:round;stroke:#f9dfb2;stroke-width:5;filter:drop-shadow(0 0 5px #f7cf83);stroke-dasharray:100;stroke-dashoffset:100;animation:windcut .29s ease-out both}
 .fx-slash.tail{stroke:#eebc76;stroke-width:2;animation-duration:.36s;opacity:.7}
-.fx-projectile{fill:#fff5d6;stroke:#ffc675;stroke-width:1;filter:drop-shadow(0 0 4px #ffc675);animation:none}
+.fx-projectile{fill:#fff5d6;stroke:#ffc675;stroke-width:1;filter:drop-shadow(0 0 4px #ffc675)}
+.fx-shot{animation:fx-shot var(--impact-delay) linear both}
+@keyframes fx-shot{0%{transform:translate(0,0);opacity:1}90%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
 .fx-projectile-trail{stroke:#f5da99;stroke-width:2;stroke-linecap:round;opacity:.65}
 .fx-impact{opacity:0;animation:ringfx .42s ease-out forwards;animation-delay:var(--impact-delay,0ms)}
 .fx-impact-label{animation-delay:var(--impact-delay,0ms)}
@@ -1019,26 +1021,28 @@ function playSound(kind){
  }catch(e){/* Audio may be blocked by the browser; combat remains usable. */}
 }
 let feedbackSeq=0;
+const rangedFx=(i,j,weapon)=>{const style=weapon?.animation??'auto';return style==='ranged'||(style==='auto'&&((weapon?.range??0)>2||distance(units[i],units[j])>METERS_PER_HEX))};
 function feedback(kind,i,j,amount,data){
  if(!animationsEnabled||reducedMotion())return;
  const a=cells.get(key(units[i].q,units[i].r)),b=cells.get(key(units[j].q,units[j].r)),counter=kind==='counter',from=counter?b:a,to=counter?a:b,hitId=counter?i:j;
  const attackEffect=['hit','critical','miss','counter'].includes(kind),hit=['hit','critical','counter'].includes(kind);
- const weapon=counter?units[j].attack:data,style=weapon?.animation??'auto',isRanged=style==='ranged'||(style==='auto'&&((weapon?.range??0)>2||distance(units[i],units[j])>METERS_PER_HEX));
+ const weapon=counter?units[j].attack:data,isRanged=rangedFx(i,j,weapon);
  const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,angle=Math.atan2(dy,dx)*180/Math.PI;
  const color=kind==='critical'?'#ffd47d':kind==='miss'?'#e6dca5':kind==='buff'||kind==='prepare'?'#a9e19d':'#ff9d83';
  const label=kind==='prepare'?'+1 próximo turno':kind==='buff'?'Buff':kind==='miss'?'Esquiva':amount!==null&&amount!==undefined?(kind==='critical'?'CRÍTICO −':'−')+amount:'';
- const travel=isRanged?Math.max(150,Math.min(300,d*.66)):95;
+ const travel=isRanged?Math.max(220,Math.min(480,d*.9)):95;
  let visual='';
  if(attackEffect&&isRanged){
  const x1=from.x+ux*20,y1=from.y+uy*20,x2=to.x-ux*13,y2=to.y-uy*13;
- visual='<g transform="translate('+x1+' '+y1+')"><g><circle class="fx-projectile" r="4.5"/><animateTransform attributeName="transform" type="translate" from="0 0" to="'+(x2-x1)+' '+(y2-y1)+'" dur="'+travel+'ms" fill="freeze"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;0.9;1" dur="'+travel+'ms" fill="freeze"/></g></g>';
+ visual='<g transform="translate('+x1+' '+y1+')"><g class="fx-shot" style="--dx:'+(x2-x1)+'px;--dy:'+(y2-y1)+'px"><path class="fx-projectile-trail" d="M'+(-ux*22)+' '+(-uy*22)+' L0 0"/><circle class="fx-projectile" r="4.5"/></g></g>';
  }else if(attackEffect){
  visual='<g transform="translate('+to.x+' '+to.y+') rotate('+angle+')"><path class="fx-slash" d="M-8 -33 Q24 -8 -5 34"/><path class="fx-slash tail" d="M-15 -28 Q10 -4 -14 28"/></g>';
  }
  const delay=attackEffect?travel:0,n=++feedbackSeq;
  $('feedback').innerHTML='<g style="--fx:'+color+';--impact-delay:'+delay+'ms">'+visual+'<circle class="fx-ring fx-impact" cx="'+to.x+'" cy="'+to.y+'" r="22"/><text class="fx-text fx-impact-label" x="'+to.x+'" y="'+(to.y-25)+'">'+esc(label)+'</text></g>';
- if(hit){const art=$('art-'+hitId),push=kind==='critical'?11:8;
- if(art&&typeof art.animate==='function')art.animate([{transform:'translate(0px,0px)'},{transform:'translate('+(ux*push)+'px,'+(uy*push)+'px)',offset:.28},{transform:'translate(0px,0px)'}],{duration:220,delay,easing:'ease-out'});}
+ // o token é procurado só na hora do impacto: redesenhar o mapa logo depois do ataque troca o elemento e apagava o tranco
+ if(hit){const push=kind==='critical'?11:8;
+ setTimeout(()=>$('art-'+hitId)?.animate?.([{transform:'translate(0px,0px)'},{transform:'translate('+(ux*push)+'px,'+(uy*push)+'px)',offset:.28},{transform:'translate(0px,0px)'}],{duration:220,easing:'ease-out'}),delay)}
  if(typeof setTimeout==='function')setTimeout(()=>{if(feedbackSeq===n)$('feedback').innerHTML=''},delay+750)
 }
 
@@ -2171,11 +2175,11 @@ syncRm21();
 /* ===== ponte com o painel principal (ativa só quando embutida no site) ===== */
 (function(){
  if(window.parent===window||window.name!=='arena-v18')return;
- window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false,acts26=[],act26='',live26='',lock26=false;
+ window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,fx21=[],seenFx21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false,acts26=[],act26='',live26='',lock26=false;
  const shut26=()=>lock26||hubMode21==='sessao'&&act26!==live26; // trocando de ato, ou com um ato que ainda não é o da mesa: nada é publicado
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
  const board26=()=>({board21,mats21,mat21:matMap21(),map25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
- const snap=()=>JSON.stringify({v:1,event18:event21,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const snap=()=>JSON.stringify({v:1,event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
  window.takeState21=take; // o painel chama ao fechar a página, quando uma mensagem não chegaria a tempo
@@ -2324,7 +2328,7 @@ syncRm21();
    const all=[...heroes,...foes];if(!all.length)all.push({...newUnit18('Ninguém','inimigos',{q:0,r:0}),removed18:true});
    apply(JSON.stringify({...old,...board26(),units:all,turnOrder:null,active:0,phase:'idle',round:1,init21:{},serial:serial18,act:id,actLive:live()?id:live26,
     acts:old.acts.map(a=>a.id===from.id?{...a,pic:has}:a),event18:null}));
-   event21=null;setPic25(got.pic);fitBoard21();draw();
+   event21=null;fx21=[];setPic25(got.pic);fitBoard21();draw();
    const data=snap();await ask26({put,data,map:got.pic||null});
    last=data;setPic25(got.pic);
    // quem guardava a posição na lista passa a apontar para o lugar novo
@@ -2531,6 +2535,21 @@ syncRm21();
    const e=MesaDados.criar({quem:r.who,titulo:title==='Dano'?name+' · dano':name+' · acertar',trace,total,detalhe:'Contra '+r.target});if(!e)continue;
    seenRolls21.add(e.id);rollLog.unshift({i:-1,quem:e.quem,title:e.titulo,trace:e.trace,total,detail:e.detalhe,round});if(mine)MesaDados.registrar(e)}
   rollLog=rollLog.slice(0,40);renderHistory();showRoll30({who:String(r.who),target:String(r.target),name,total:+r.total||0,kind:r.kind,dmg:r.dmg===null?null:+r.dmg||0})};
+ /* Animação dos ataques para a mesa toda: o Mestre resolve os ataques e manda os últimos junto com o estado;
+    cada jogador toca os que ainda não viu. Quem acabou de abrir a arena não revê os antigos. */
+ const baseFx21=feedback;
+ feedback=function(kind,i,j,amount,data){
+  const a=units[i],b=units[j];
+  if(role==='Mestre'&&['hit','critical','miss'].includes(kind)&&!a.hidden16&&!b.hidden16){
+   for(const u of [a,b])if(!u.id18)u.id18='u'+(++serial18);
+   fx21=[...fx21,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,from:a.id18,to:b.id18,n:amount??null,ranged:rangedFx(i,j,data)}].slice(-6);savePresets()}
+  return baseFx21.apply(this,arguments)};
+ const playFx21=list=>{
+  list=Array.isArray(list)?list:[];const fresh=seenFx21?list.filter(f=>!seenFx21.has(f.id)):[];seenFx21=new Set(list.map(f=>f.id));
+  fresh.forEach((f,k)=>setTimeout(()=>{
+   const i=units.findIndex(u=>u.id18===f.from),j=units.findIndex(u=>u.id18===f.to);
+   if(i<0||j<0||!cells.has(key(units[i].q,units[i].r))||!cells.has(key(units[j].q,units[j].r)))return;
+   playSound(f.kind==='miss'?'miss':'hit');feedback(f.kind,i,j,Number.isFinite(f.n)?f.n:null,{animation:f.ranged?'ranged':'melee'})},k*700))};
  const applyPlayer21=(str,init)=>{
   const keep={mode:actionMode,target,attack:attackMode,tgt:attackTarget!==null?units[attackTarget]?.id18:null,choice:attackChoice};
   apply(str);
@@ -2539,7 +2558,8 @@ syncRm21();
   document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));
   if(d.act&&d.act.id!==seen26){seen26=d.act.id;if(!init)card26(+d.act.n||1,safeName(d.act.name||''))}
   const ev=d.event18;let said=false,mine=false;
-  if(ev&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true;if(ev.roll)playRoll30(ev.roll,mine)}}
+  if(ev?.id&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true;if(ev.roll)playRoll30(ev.roll,mine)}}
+  if(str)playFx21(ev?.fx);
   if(init||mine){pending21=false;clearTimeout(pendT21)}
   if(pending21){draw();return}
   // já tem personagem: a pergunta "com qual ficha você entra?" não faz mais sentido

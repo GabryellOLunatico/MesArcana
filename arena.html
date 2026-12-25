@@ -22,7 +22,7 @@ button[aria-expanded=true],button.tab-active{border-color:#d6b978;background:lin
 #board polygon:nth-child(5n){fill:#353c30}
 #board polygon:nth-child(7n){fill:#2c352e}
 #board polygon.wall{fill:#58494d;stroke:#b9997366}
-#board polygon.reach{fill:#475e45;stroke:#a7c495aa;stroke-width:1.5}
+#board polygon.reach{stroke:#a9e58cb0;stroke-width:1.75}
 #board polygon.route{fill:#9b8041;stroke:#ffe3a4;stroke-width:2}
 #board polygon:hover{stroke:#ffe0a4;stroke-width:2}
 #tokens .token{cursor:pointer}
@@ -72,7 +72,6 @@ nav.ribbon{position:fixed;top:calc(var(--bar) + 8px);left:10px;display:flex;gap:
 #miniSvg{display:block;width:100%;height:125px;background:radial-gradient(#3b4033,#201b24);border-top:1px solid #9b7b49;pointer-events:none}
 #miniSvg polygon{fill:#46503c;stroke:#c29e6542;stroke-width:1.7}
 #miniSvg polygon.wall{fill:#895d5a}
-#miniSvg polygon.reach{fill:#779667}
 #miniSvg polygon.route{fill:#d5b669}
 #miniSvg text{display:none}
 #dice{right:10px;top:calc(var(--bar) + 74px);width:224px;padding:4px;border-radius:4px 7px 4px 14px}
@@ -123,7 +122,7 @@ body.commands-visible #notice{bottom:201px;left:auto;right:7px;transform:none;ma
 @media(max-width:380px){.brand .mark{display:none}.brand{font-size:11px}.utility button{width:21px}.utility select{padding:2px}#party button{width:32px;height:34px}}
 @media(max-height:480px) and (min-width:651px){#char{max-height:calc(100dvh - 140px)}#dice{max-height:calc(100dvh - 125px);overflow:auto}#actions{width:370px}.command{height:32px}.command .symbol{font-size:15px}.command-body{grid-template-columns:minmax(0,1fr) 82px;padding:5px}.portrait{width:38px;height:38px}#ring{width:75px;height:75px}#ring button{width:62px;height:62px;font-size:8px}#ring button .turn-arrow{font-size:18px}#life{margin-top:9px}#miniSvg{height:85px}}
 
-#board polygon.attack-reach{fill:#75444c;stroke:#efad91;stroke-width:1.75}
+#board polygon.attack-reach{stroke:#ff9d86b0;stroke-width:1.75}
 #board polygon.attack-target{fill:#9b584e;stroke:#ffd7a0;stroke-width:2.5}
 .token.attackable circle{stroke:#ffad84;stroke-width:4;filter:drop-shadow(0 0 5px #ff9270)}
 .token.targeted circle{stroke:#ffe1a2;stroke-width:5;filter:drop-shadow(0 0 6px #ffc874)}
@@ -138,7 +137,6 @@ body.commands-visible #notice{bottom:201px;left:auto;right:7px;transform:none;ma
 #attack-result{margin:9px 0 0;padding-top:8px;border-top:1px solid #695238;color:#f7d79b;line-height:1.5;white-space:pre-line;font-size:13px}
 #attack-result:empty{display:none}
 #cancel-attack{display:block;width:100%;margin-top:6px;padding:4px}
-#miniSvg polygon.attack-reach{fill:#a16b63}
 #miniSvg polygon.attack-target{fill:#e8a476}
 
 /* V10: HUD centrado e dois blocos integrados no canto inferior esquerdo. */
@@ -362,9 +360,9 @@ header .utility{margin-left:auto;z-index:2}
 #chat18 .log{height:200px;overflow:auto;background:#150f1c;padding:6px;border:1px solid #4a3a2c}#chat18 .log p{margin:0 0 5px;user-select:text}#chat18 .log p.priv{color:#c9a6e8}
 #chat18 input,#chat18 select{font-size:12px}
 #terrain18{left:12px;top:calc(var(--bar) + 60px);width:230px;max-height:calc(100dvh - var(--bar) - 72px);overflow:auto}#terrain18 h3{margin:0 0 6px;font-size:13px}#terrain18 .tools18{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}#terrain18 button{padding:7px 4px;border:1px solid #9b7a49;border-radius:6px;background:#261b32;color:#f3d59a;font-family:inherit;font-size:11px;cursor:pointer}#terrain18 button.sel{border-color:#f3d59a;background:#4b3556;box-shadow:0 0 8px #e6c48666}
-#board polygon.t-grass:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target),#board polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target):not(.t-stone):not(.t-sand){fill:url(#grass18)}
-#board polygon.t-stone:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:url(#stone18)}
-#board polygon.t-sand:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:url(#sand18)}
+#board polygon.t-grass:not(.wall):not(.route):not(.attack-target),#board polygon:not(.wall):not(.route):not(.attack-target):not(.t-stone):not(.t-sand){fill:url(#grass18)}
+#board polygon.t-stone:not(.wall):not(.route):not(.attack-target){fill:url(#stone18)}
+#board polygon.t-sand:not(.wall):not(.route):not(.attack-target){fill:url(#sand18)}
 header .utility button.mode18{width:auto!important;height:auto!important;min-width:0!important;padding:4px 9px!important;white-space:nowrap;font-size:10px!important;line-height:1.2}header .utility button.mode18[hidden]{display:none!important}
 @media(max-width:650px){#chat18{left:6px;right:6px;width:auto;top:calc(var(--bar) + 156px)}}
 #board polygon.wall{fill:url(#stone18)!important;filter:brightness(.7)}
@@ -428,7 +426,8 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #endturn.ring-end22{background:radial-gradient(circle,#5b8a4f,#2f4d2a)!important;color:#f4ffe9!important}
 #endturn.ring-act22{background:radial-gradient(circle,#8a3d3d,#4d2020)!important;color:#fff1e6!important}
 #endturn.ring-move22{background:radial-gradient(circle,#9a6a2e,#4d3416)!important;color:#fff6e2!important}
-#pass22{display:block;margin:6px auto 0;padding:3px 10px;font-size:11px;border-radius:999px;border:1px solid #96774d;background:transparent;color:#e8cc86;cursor:pointer}
+#pass22{display:block;margin:8px auto 0;padding:8px 10px;font-size:12px;font-weight:700;border-radius:999px;border:1px solid #9fc18a;background:#2f4d2a;color:#f4ffe9;cursor:pointer}
+@media(max-width:650px){#ring button.ring-end22{font-size:9px}#pass22{padding:8px 6px;font-size:11px}}
 #pass22[hidden]{display:none}
 #dialog18 .choice22{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #dialog18:has(.choice22) #close18{display:none}
@@ -445,21 +444,20 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 @media(max-width:650px){nav.ribbon .medallion[title^="Cenas ("],nav.ribbon .medallion[title^="Criar NPC"]{display:none}}
 .enemy24 .nums24{display:grid;grid-template-columns:repeat(6,1fr);gap:0 8px}.enemy24 .nums24 label{grid-column:span 2}.enemy24>.nums24 label:nth-child(n+4){grid-column:span 3}
 .enemy24 summary{cursor:pointer;padding:8px 0}#dialog18 .enemy24 .save24{display:block;width:100%;margin:10px 0 0;padding:12px;font-size:16px}
-#dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
+#dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
 /* imagem como mapa: as casas ficam transparentes por cima da figura */
 #pic25,#miniSvg image{pointer-events:none}
 #map.pic25 #board polygon{stroke:#8a7651b0}
-#map.pic25 #board polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target):not(.t-grass):not(.t-stone):not(.t-sand):not(.m21){fill:transparent}
+#map.pic25 #board polygon:not(.wall):not(.route):not(.attack-target):not(.t-grass):not(.t-stone):not(.t-sand):not(.m21){fill:transparent}
 #map.pic25 #board polygon.wall{fill:#1a0f14b0!important;filter:none;stroke:#e6c486}
-#map.pic25 #board polygon.reach{fill:#8fdc6c55;stroke:#d3ffbd}
+#map.pic25 #board polygon.reach{stroke:#c9ffad}
 #map.pic25 #board polygon.route{fill:#ffd45a88;stroke:#fff0bf}
-#map.pic25 #board polygon.attack-reach{fill:#e2553f44;stroke:#ffb3a6}
+#map.pic25 #board polygon.attack-reach{stroke:#ff9d86}
 #map.pic25 #board polygon.attack-target{fill:#ff3b2888;stroke:#fff}
 #map.pic25 #board polygon:hover{stroke:#ffe0a4}
 #map.pic25 #fog18 polygon{opacity:1}
 #map.pic25.all25 #fog18 polygon{opacity:.35}
-#miniSvg image~polygon:not(.wall):not(.reach):not(.route):not(.attack-reach):not(.attack-target){fill:transparent}
-#miniSvg image~polygon.reach{fill:#8fdc6c55}
+#miniSvg image~polygon:not(.wall):not(.route):not(.attack-target){fill:transparent}
 .map25{width:min(460px,78vw)}
 #dialog18 .map25 button{margin:0;padding:10px}
 #view25{display:block;max-width:100%;max-height:42dvh;margin:0 auto 10px;border:1px solid #96774d;border-radius:6px}#view25[hidden],#opts25[hidden],#map25 [hidden]{display:none}
@@ -534,7 +532,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
  </div><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
  <div class="command-body">
   <div><div id="guide22" aria-live="polite"></div><button type="button" id="respawn28" class="gm hidden" onclick="place28()" title="Escolher a casa onde as fichas surgem">⚑ Ponto de respawn</button><div id="stats"></div><details><summary>Outras ações <small class="sum22">correr, esquivar, ajudar, passar turno…</small></summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
-  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Finalizar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
+  <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Encerrar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
   <section id="attacks23" aria-label="Ataques disponíveis" hidden></section>
  </div>
  <div class="scale">1 casa = 1,5 m · obstáculos bloqueiam passagem</div>
@@ -743,9 +741,9 @@ function preparationSheetOld(u,i){
  return '<div class="stack"><div class="block"><h4>Preparação de '+esc(u.name)+'</h4><p>'+ (u.preparedNext?'Preparação reservada: +1 ataque no próximo turno.':'Nenhuma preparação reservada.')+'</p><p class="subtle">Ataques neste turno: '+u.attacksLeft+'. Preparar consome um ataque disponível agora e reserva um ataque adicional para o seu próximo turno. Não altera a ordem da mesa.</p><button class="wide" '+(!canAttack(i)||u.preparedNext?'disabled':'')+' onclick="prepareAttack('+i+')">Preparar próximo turno</button></div></div>'
 }
 function selectMode(mode,i=master()?active:0){selected=i;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode=mode}
-function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;selectMode('prepare');showTab(8);draw()}
+function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;prepareAttack(active)}
 function openBuff(){if(busy)return;selectMode('buff');showTab(5);draw()}
-function startMove(){const i=phase==='idle'?(master()?(selected!==null&&canControl(selected)?selected:units.findIndex((u,j)=>canControl(j))):player18):(master()&&selected!==null&&units[selected].hidden16&&!turnOrder.includes(selected)?selected:active);if(!canAct(i)){msg('Movimento apenas no turno do personagem que você controla.');return;}if(phase==='combat'&&i!==active&&units[i].hidden16&&units[i].secretRound18!==round){units[i].left=units[i].speed;units[i].secretRound18=round}selectMode('move',i);draw();msg('Escolha uma casa iluminada e confirme o destino.')}
+function startMove(){const i=phase==='idle'?(master()?(selected!==null&&canControl(selected)?selected:units.findIndex((u,j)=>canControl(j))):player18):(master()&&selected!==null&&units[selected].hidden16&&!turnOrder.includes(selected)?selected:active);if(!canAct(i)){msg('Movimento apenas no turno do personagem que você controla.');return;}if(phase==='combat'&&i!==active&&units[i].hidden16&&units[i].secretRound18!==round){units[i].left=units[i].speed;units[i].secretRound18=round}selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')}
 function prepareAttack(i){if(!canAct(i)||phase!=='combat'||units[i].preparedNext)return;const u=units[i];u.savedAction=u.attacksLeft;u.savedMove=u.left;u.attacksLeft=0;u.left=0;u.preparedNext=true;draw();playSound('buff');feedback('prepare',i,i);msg(u.name+' se preparou: +1 ataque no próximo turno.')}
 function beginTurn(i){const u=units[i];u.left=u.speed;u.attacksLeft=1;u.savedMove=0;u.savedAction=0;u.preparedNext=false}
 
@@ -809,7 +807,7 @@ function updateAttackDice(){
  for(const [id,mode] of [['move-command','move'],['attack-command','attack'],['buff-command','buff'],['prepare-command','prepare']])$(''+id).classList.toggle('tab-active',actionMode===mode);
  $('move-command').disabled=phase==='idle'?busy||editorMode:!canAct(active)||units[active].left<=0;
  $('attack-command').disabled=!canAttack(active);
- {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||!(canAct(active)||rd)}
+ {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||window.HOSTED18&&!master()||!(canAttack(active)||rd)}
  $('buff-command').disabled=busy;
  if(attackMode&&a){
  const data=currentAttack(a),label=skillIndex===null?data.name:a.skills[skillIndex].name;
@@ -822,7 +820,7 @@ function draw(){
  $('board').innerHTML=[...cells].map(([k,c])=>{
  const isRange=attackMode&&attacker&&distance(attacker,c)>0&&distance(attacker,c)<=currentAttack(attacker).range;
  const isTarget=attackTarget!==null&&key(units[attackTarget].q,units[attackTarget].r)===k;
- const cls=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':p.has(k)?'reach':'';
+ const cls=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':phase==='combat'&&p.has(k)?'reach':''; // fora do combate dá para ir a qualquer casa: não marca nenhuma
  return '<polygon class="'+cls+(c.tex?' t-'+c.tex:'')+(c.mat&&mats21[c.mat]?' m21':'')+'"'+(c.mat&&mats21[c.mat]?' style="fill:url(#'+mats21[c.mat].id+')"':'')+' points="'+cellPoints(c)+'" onclick="choose(\''+k+'\')"/>'
  }).join('');
  $('tokens').innerHTML=units.map((v,i)=>{if(!visibleUnit(i))return '';const c=cells.get(key(v.q,v.r));return '<g id="unit-'+i+'" class="token '+(selected===i?'selected ':'')+(attackMode&&inRange(selected,i)?'attackable ':'')+(attackTarget===i?'targeted ':'')+(alive(v)?'':'defeated')+'" transform="translate('+c.x+','+c.y+')" onclick="pick('+i+')"><title>'+esc(v.name)+'</title><g id="art-'+i+'" class="token-art"><circle r="19" fill="'+v.color+'"/>'+(img21(v.img21)?'<image href="'+v.img21+'" x="-18" y="-18" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#tclip21)"/>':'<text text-anchor="middle" y="5">'+esc(v.name[0])+'</text>')+'</g></g>'}).join('');
@@ -835,7 +833,7 @@ function draw(){
  if(actionMode==='buff')$('moveinfo').textContent='Buff · escolha um efeito da ficha.';
  if(actionMode==='prepare')$('moveinfo').textContent='Preparação · confirme na ficha.';
  $('ring').style.setProperty('--hp',u.hp/u.max*100+'%');
- const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(active===player18?'Seu turno':'Turno inimigo');
+ const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(pending21?'Aguarde…':canControl(active)?'Sua vez':'Vez de '+units[active].name);
  $('endturn').disabled=phase!=='combat'||busy||combatOver()||editorMode||(!master()&&!canAct(active));
  $('party').innerHTML=(phase==='combat'&&!master()?turnOrder:units.map((_,i)=>i)).map(i=>{if(!visibleUnit(i))return '';const v=units[i],pct=v.hp/v.max*100,color=pct>50?'#9fc18a':pct>25?'#dfb85d':'#db7469';
  const hide18=!master()&&v.team==='inimigos';return '<button title="'+esc(v.name)+(hide18?'':' · PV '+v.hp+'/'+v.max+' · CA '+effectiveCA(v))+'" aria-label="'+esc(v.name)+(hide18?'':', PV '+v.hp+' de '+v.max)+(phase==='combat'&&i===active?', turno ativo':'')+'" class="party-token '+(hide18?'nolife18 ':'')+(phase==='combat'&&i===active?'active ':'')+(alive(v)?'':'defeated')+'" style="--life:'+pct+'%;--life-color:'+color+';--token-color:'+v.color+'" onclick="pick('+i+',true)"><span class="head"'+(img21(v.img21)?' style="background:center/cover url('+v.img21+')"':'')+'>'+(img21(v.img21)?'':esc(v.name[0]))+'</span></button>'}).join('');
@@ -858,7 +856,7 @@ function pick(i,fromParty=false){
   if(master()||i===player18){resetAttackSelection();selected=i;draw();msg('Ficha de '+units[i].name+' · somente consulta e configuração. Ações exigem o turno e o controle correto.')}
   else msg('Você não controla esse personagem.');return
  }
- selectMode('move',i);draw();msg('Escolha uma casa iluminada.')
+ selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')
 }
 function choose(k){
  if(busy)return;
@@ -1063,7 +1061,7 @@ function loadPresets(){
 let armed=false,lockedUntil=0;
 function readyEnd(){const u=units[active];return phase==='combat'&&canControl(active)&&(u.preparedNext||(!u.attacksLeft&&!u.left))&&Date.now()>=lockedUntil;}
 function armRoll(){armed=true;update13();msg('Dados selecionados. Use o botão circular para lançar.');}
-function mainRoll(){if(busy||Date.now()<lockedUntil)return;if(actionMode==='move'&&target&&paths().get(target)?.length){move();return;}if(attackMode){if(!canAttack(selected)||!inRange(selected,attackTarget))return;rollAttack();}else if(armed){roll();}else if(!$('dice').classList.contains('hidden')&&!readyEnd()&&phase!=='initiative'){launch17();}else if(readyEnd()){next();return;}else{openDice();return;}armed=false;lockedUntil=Date.now()+3000;update13();setTimeout(update13,3050);}
+function mainRoll(){if(busy||Date.now()<lockedUntil)return;if(ringEnds22())return pass22();if(actionMode==='move'&&target&&paths().get(target)?.length){move();return;}if(attackMode){if(!canAttack(selected)||!inRange(selected,attackTarget))return;rollAttack();}else if(armed){roll();}else if(!$('dice').classList.contains('hidden')&&phase!=='initiative'){launch17();}else{openDice();return;}armed=false;lockedUntil=Date.now()+3000;update13();setTimeout(update13,3050);}
 function preparationSheet(u,i){return '<h4>Preparar</h4><p>Reserve as ações e movimentos restantes para o próximo turno, até seis de cada.</p><button onclick="prepareAttack('+i+')">Reservar recursos</button>';}
 /* casas tocadas pela linha entre a e b na grade quadrada, um grupo por passo (duas quando a linha passa na divisa) */
 function squareLine(a,b){const n=Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r)),span=v=>[...new Set([Math.ceil(v-.5-1e-9),Math.floor(v+.5+1e-9)])],out=[];
@@ -1283,7 +1281,7 @@ function commands18(){
 }
 function action18(k){
  const i=viewing(),u=units[i];if(busy)return;
- if(k==='next')return next();if(k==='hide')return hide16();if(k==='search')return search18();if(k==='ambush')return ambush16();
+ if(k==='next')return pass22();if(k==='hide')return hide16();if(k==='search')return search18();if(k==='ambush')return ambush16();
  if(!canControl(i)||!alive(u))return msg('Escolha um personagem que você controla.');
  if(k==='spell')return spell18(i);
  if(k==='extra'){
@@ -1308,10 +1306,10 @@ function help18(i){const j=+$('help18').value;if(!take18(i))return msgDialog18('
 function object18(i,free){const name=safeName($('obj18').value);if(!name)return msgDialog18('Informe o objeto.');if(!take18(i,free?'object':'action'))return msgDialog18('Sem ação disponível.');close18();draw();msg(units[i].name+' interagiu com '+name+'.');}
 prepareAttack=function(i){
  if(phase!=='combat'||!canAct(i)||!units[i].attacksLeft)return msg('Preparar exige uma ação no seu turno.');
- dialog18('Preparar ação','<label>Gatilho<input id="trigger18" maxlength="100" placeholder="Ex.: quando o inimigo entrar no alcance"></label><label>Ataque<select id="ready18">'+units[i].attacks.map((a,j)=>opt18(j,a.name)).join('')+'</select></label><button onclick="confirmReady18('+i+')">Preparar</button>');
+ dialog18('Preparar ação','<p>Você ataca depois, fora da sua vez. Gasta 1 ação.</p><label>Quando vai atacar?<input id="trigger18" maxlength="100" value="Quando o inimigo chegar perto"></label><label>Ataque<select id="ready18">'+units[i].attacks.map((a,j)=>opt18(j,a.name)).join('')+'</select></label><button onclick="confirmReady18('+i+')">Preparar</button>');
 };
 preparationSheet=function(u,i){return '<h4>Preparar</h4><p>Gaste uma ação agora e use sua reação quando o gatilho acontecer.</p><button onclick="prepareAttack('+i+')">Preparar ataque</button>'+(u.prepared18?'<button onclick="fireReady18('+i+')">Disparar reação preparada</button>':'')};
-function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);if(!t||!take18(i))return msgDialog18('Informe o gatilho e confira a ação disponível.');units[i].prepared18={t,a};close18();draw();msg('Preparado: '+t+'.');}
+function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);if(!t||!take18(i))return msgDialog18(t?'Você não tem mais ação.':'Escreva quando vai atacar.');units[i].prepared18={t,a};close18();selectMode(units[i].left>0?'move':'idle',i);draw();msg('Ataque preparado. Agora ande ou encerre o turno.');}
 function fireReady18(i){
  const u=units[i],a=u.attacks[u.prepared18?.a];if(!canControl(i)||!a||!u.react18||!alive(u))return msg('Nenhuma reação preparada.');
  const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&distance(u,units[j])<=a.range);
@@ -2454,10 +2452,10 @@ syncRm21();
   showJoin21();try{fillSel21()}catch(e){}
   if(me<0){const t=joinWait21?'Ficha enviada. Seu token aparece assim que o mestre estiver com a arena aberta.':'Você ainda não tem token. Toque em "Entrar na arena com minha ficha", no alto da tela.';if(init)setTimeout(()=>msg(t),60);else if(!said)msg(t);return}
   player18=me;
-  if(init)setTimeout(()=>{if(!(phase==='combat'&&active===me))msg('Você controla '+units[me].name+'. Na sua vez, as casas acendem e o botão de passar a vez pisca.')},60);
-  if(!canAct(me))return;
+  if(init)setTimeout(()=>{if(!(phase==='combat'&&active===me))msg('Você controla '+units[me].name+'. Na sua vez, o botão Encerrar turno pisca.')},60);
+  if(!canAct(me)){draw();return} // a resposta da mesa já chegou: tira o "Aguarde"
   const turn=phase+':'+round+':'+active;
-  if(phase==='combat'&&active===me&&turn!==lastTurn21){lastTurn21=turn;try{playSound('turn')}catch(e){}if(!said)msg('Sua vez! As casas acesas mostram até onde você anda. Para atacar, use o painel de ataques.')}
+  if(phase==='combat'&&active===me&&turn!==lastTurn21){lastTurn21=turn;try{playSound('turn')}catch(e){}if(!said)msg('Sua vez! Ande nas casas com borda verde ou ataque.')}
   const j=keep.tgt?units.findIndex(u=>u.id18===keep.tgt):-1;
   if(keep.attack&&j>=0&&canAttack(me)){selected=me;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=keep.choice;attackTarget=j}
   else{selectMode('move',me);if(keep.mode==='move'&&keep.target&&paths().get(keep.target)?.length)target=keep.target}
@@ -2472,7 +2470,7 @@ syncRm21();
  move=async function(){
   if(role==='Mestre')return baseMove21.apply(this,arguments);
   if(!canAct(selected)||actionMode!=='move'||attackMode)return;
-  const route=paths().get(target);if(!route?.length)return msg('Escolha uma casa acesa.');
+  const route=paths().get(target);if(!route?.length)return msg('Escolha uma casa aonde dá para ir.');
   const u=units[selected],to=target;
   ask21('Confirmar movimento',u.name+' vai andar '+route.length+(route.length===1?' casa':' casas')+'. Depois de confirmar, não dá para voltar atrás.',()=>send21({type:'move',unit:u.id18,to}));
  };
@@ -2485,8 +2483,7 @@ syncRm21();
  next=function(){
   if(role==='Mestre')return baseNext21.apply(this,arguments);
   if(phase!=='combat'||busy||!canControl(active))return;
-  const u=units[active];
-  ask21('Passar a vez','Encerrar o turno de '+u.name+'? O movimento e a ação que sobraram serão perdidos.',()=>send21({type:'end',unit:u.id18}));
+  send21({type:'end',unit:units[active].id18});
  };
  action18=function(k){
   if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
@@ -2562,15 +2559,21 @@ function clearMedia18(){if(!master())return;curMedia18=null;$('cutfile18').value
    Vieses e heurísticas aplicados:
    - Reconhecimento em vez de memória: o botão grande diz exatamente o que vai fazer agora.
    - Efeito padrão / próximo passo: uma linha diz ao jogador o que fazer em seguida.
-   - Gradiente de objetivo: Mover → Agir → Finalizar marca o progresso do turno.
-   - Aversão à perda: encerrar o turno cedo mostra o que será perdido e destaca "continuar".
+   - Gradiente de objetivo: Mover → Agir → Encerrar marca o progresso do turno.
+   - Aversão à perda: quem encerra o turno com ação sobrando vê o que será perdido.
    - Botões desabilitados explicam o porquê (evita "o botão está quebrado"). */
 const myTurn22=()=>phase==='combat'&&!combatOver()&&canControl(active)&&alive(units[active]);
+/* o Mestre também passa a vez de um jogador ausente ou parado */
+const canPass22=()=>phase==='combat'&&!combatOver()&&!busy&&!editorMode&&(master()||canControl(active));
+const throwing22=()=>!$('dice').classList.contains('hidden')&&Object.values(pool17).some(n=>n>0);
+/* no seu turno, o botão grande encerra o turno, a não ser que haja um movimento, um ataque ou dados escolhidos esperando */
+const ringEnds22=()=>canPass22()&&canControl(active)&&!attackMode&&!armed&&!throwing22()&&!(actionMode==='move'&&target&&paths().get(target)?.length);
+const actions22=n=>n+(n===1?' ação':' ações');
 function ringState22(){
  if(actionMode==='move'&&target&&paths().get(target)?.length)return['move22','➤','Confirmar movimento','Move até o hexágono marcado'];
  if(attackMode){const t=units[attackTarget];return inRange(selected,attackTarget)?['act22','⚔','Rolar ataque','Rola o ataque contra '+(t?t.name:'o alvo')]:['act22','⚔','Escolha o alvo','Clique em um inimigo dentro do alcance'];}
  if(armed)return['','⚄','Rolar dados','Rola os dados selecionados'];
- if(readyEnd())return['end22','➜','Finalizar turno','Passa a vez para o próximo da iniciativa'];
+ if(ringEnds22())return['end22','➜','Encerrar turno','Passa a vez para o próximo'];
  if(!$('dice').classList.contains('hidden')&&phase!=='initiative')return['','⚄','Lançar dados','Rola os dados escolhidos na carta de dados'];
  return['','⚄','Abrir dados','Mostra a carta de dados'];
 }
@@ -2581,7 +2584,7 @@ function why22(){
  tip('move-command',ph==='combat'?'gasta deslocamento':'livre',busy?'Aguarde a animação terminar':turnMsg||'Sem deslocamento restante neste turno');
  tip('attack-command','gasta 1 ação',turnMsg||'Você já usou a sua ação neste turno');
  tip('buff-command','efeito da ficha','Aguarde a animação terminar');
- tip('prepare-command','guarda p/ reação',turnMsg||'Sem ação para preparar');
+ tip('prepare-command',window.HOSTED18&&!master()?'fale com o Mestre':'ataca depois',turnMsg||(window.HOSTED18&&!master()?'Na mesa online, fale com o Mestre':'Sem ação para preparar'));
 }
 function guide22(){
  const g=$('guide22');if(!g)return;let h='';
@@ -2592,9 +2595,10 @@ function guide22(){
  else if(myTurn22()){
   const u=units[active],moved=u.left<u.speed,acted=!u.attacksLeft,end=readyEnd();
   const st=(t,d,now)=>'<span class="'+(d?'done':now?'now':'')+'">'+t+'</span>';
-  h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!moved||u.left>0&&!acted)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Finalizar',false,end)+'</div>';
-  h+=end?'Você usou tudo. Toque em <b>Finalizar turno</b>.':'<b>Seu turno, '+esc(u.name)+'.</b> Restam '+u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões')+' e '+meter(u.left*METERS_PER_HEX)+' de movimento.';
- }else h='<b>Aguarde:</b> turno de '+esc(units[active]?.name||'outro participante')+'.';
+  h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!acted&&u.left>0)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Encerrar',false,end||acted)+'</div>';
+  h+=(u.prepared18?'<b>Ataque preparado.</b> ':'<b>Sua vez, '+esc(u.name)+'.</b> ')+(end?'':'Você ainda tem '+[acted?'':actions22(u.attacksLeft),u.left>0?meter(u.left*METERS_PER_HEX)+' para andar':''].filter(Boolean).join(' e ')+'. ')+'Acabou? Toque em <b>Encerrar turno</b>.';
+ }else if(pending21)h='<b>Aguarde a mesa…</b>';
+ else h='<b>Vez de '+esc(units[active]?.name||'outro participante')+'.</b>'+(master()?' Se precisar, toque em <b>Passar a vez</b>.':' Aguarde.');
  if(g.innerHTML!==h)g.innerHTML=h;
 }
 /* Painel de ataques: mostra o que o personagem pode fazer agora; tocar em um ataque já o prepara. */
@@ -2621,16 +2625,20 @@ function clarity22(){
    b.classList.remove('ring-end22','ring-act22','ring-move22');if(cls)b.classList.add('ring-'+cls.replace('22','')+'22');
    b.title=b.disabled?(phase!=='combat'?'Disponível durante o combate':'Aguarde o seu turno'):sub;
   }
-  const p=$('pass22');if(p)p.hidden=!(myTurn22()&&!readyEnd()&&!busy);
+  const p=$('pass22');if(p){p.hidden=!canPass22()||ringEnds22();p.textContent=canControl(active)?'Encerrar turno':'Passar a vez'}
   why22();guide22();
  }catch(e){console.warn('clarity22',e)}
 }
 function pass22(){
- if(!myTurn22())return;const u=units[active],left=[];
- if(u.attacksLeft>0)left.push(u.attacksLeft+' ação'+(u.attacksLeft===1?'':'ões'));
- if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' de movimento');
- if(!left.length)return action18('next');
- dialog18('Encerrar o turno agora?','<p style="margin:0">Você ainda tem <b>'+left.join(' e ')+'</b>. Se encerrar agora, isso é perdido nesta rodada.</p><div class="choice22"><button type="button" onclick="close18();action18(\'next\')">Encerrar mesmo assim</button><button type="button" class="keep22" autofocus onclick="close18()">Continuar meu turno</button></div>');
+ if(!canPass22())return msg('Ainda não é a sua vez.');
+ const i=active,r=round,u=units[i],mine=canControl(i),left=[];
+ if(u.attacksLeft>0)left.push(actions22(u.attacksLeft));
+ if(u.bonusLeft18>0)left.push('1 ação bônus');
+ if(mine&&!left.length)return next();
+ if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' para andar');
+ dialog18(mine?'Encerrar o turno?':'Passar a vez de '+u.name+'?',(left.length?'<p style="margin:0">Ainda sobra: <b>'+left.join(' e ')+'</b>.</p>':'')+'<div class="choice22"><button type="button" onclick="close18()">Voltar</button><button type="button" class="keep22" id="end22">'+(mine?'Encerrar turno':'Passar a vez')+'</button></div>');
+ // a vez pode ter mudado com a pergunta aberta
+ $('end22').onclick=()=>{$('dialog18').close();if(phase==='combat'&&active===i&&round===r)next()};
 }
 {const d22=draw;draw=function(){const r=d22.apply(this,arguments);clarity22();return r};
  const u22=update13;update13=function(){const r=u22.apply(this,arguments);clarity22();return r};

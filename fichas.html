@@ -74,19 +74,23 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 #tool-race:empty{display:none}
 #tool-race select{width:auto;max-width:100%}
 #tool-race .todo{border-color:var(--gold2)}
-.tools{display:grid;gap:8px 14px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-bottom:8px}
+.tools{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin-bottom:8px}
 .tools:empty{display:none}
-.tool{border-left:2px solid var(--line);padding:1px 0 1px 8px;min-width:0}
-.tool.sabe{border-color:var(--gold)}
-.tool b{color:var(--gold2)}
-.tool p{margin:0 0 4px;font-size:14px}
+.tool{border-bottom:1px solid #2a2330;min-width:0}
+.tool.aberto{grid-column:1/-1;border-left:2px solid var(--gold);padding:0 0 8px 8px}
+.tool .linha{display:flex;gap:6px;align-items:center}
+.tool .linha .nome{flex:1;min-width:0;display:flex;gap:8px;align-items:center;padding:8px 0;border:0;background:none;box-shadow:none;color:var(--tx);font-size:14px;text-align:left}
+.tool .nome::before{content:'▸';color:var(--gold);transition:transform .15s}
+.tool.aberto .nome::before{transform:rotate(90deg)}
+.tool.sabe .linha .nome,.tool.aberto .linha .nome{color:var(--gold2)}
+.tool.preso .linha .nome{color:var(--tx3)}
+.tool p{margin:0 0 6px;font-size:14px}
 .tool .row{font-size:13px}
 .tool label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .tool select{width:auto;padding:2px 4px;font-size:12px}
-.tool button{padding:2px 8px;font-size:12px}
+.tool button{padding:4px 8px;font-size:12px}
 .tool button[data-troll]{font:700 12px 'JetBrains Mono',monospace;color:var(--gold);min-width:40px}
-.tool.preso b,.tool.preso p{color:var(--tx3)}
-.tool .aviso{color:var(--warn)}
+.tool .aviso{color:var(--warn);font-size:12px}
 #tool-locked{margin-top:8px}
 #tool-locked summary{cursor:pointer;color:var(--gold2);font-size:13px}
 #tool-locked .tools{margin:8px 0 0}
@@ -187,7 +191,7 @@ img,svg{-webkit-user-drag:none}
         <div id="tools" class="tools"></div>
         <select id="tool-add" aria-label="Adicionar kit ou ferramenta"></select>
         <details id="tool-locked"><summary></summary><div class="tools"></div></details>
-        <p class="small" style="margin:6px 0 0">Classe, raça, antecedente e perícias liberam os kits. Marque “Sei usar” para somar a proficiência. O Mestre pode pedir outro atributo: troque ao lado.</p>
+        <p class="small" style="margin:6px 0 0">Toque no nome para ver a descrição. Classe, raça, antecedente e perícias liberam os kits. Marque “Sei usar” para somar a proficiência. Se o Mestre pedir outro atributo, troque ali também.</p>
       </section>
 
       <section class="card">
@@ -836,6 +840,13 @@ function renderTraits(sheet) {
 
 $('race-more').open = matchMedia('(min-width: 700px)').matches; // no celular começa fechado, para não empurrar a ficha
 
+/* lista só de nomes; tocar num nome abre a descrição e as opções dele (um por vez) */
+let openTool = '';
+function toolRow(t, { cls = '', lado = '', corpo }) {
+  const open = openTool === t.key;
+  return `<div class="tool ${cls} ${open ? 'aberto' : ''}"><div class="linha"><button class="nome" id="tool-open-${t.key}" data-topen="${t.key}" aria-expanded="${open}">${esc(t.nome)}</button>${lado}</div>${open ? corpo : ''}</div>`;
+}
+
 function renderTools(sheet) {
   const S = sys(sheet), rt = raceTools(sheet), shown = toolsOf(sheet);
   const focusId = $('tool-card').contains(document.activeElement) ? document.activeElement.id : '';
@@ -848,18 +859,21 @@ function renderTools(sheet) {
     const ofRace = rt.keys.includes(t.key), knows = knowsTool(sheet, t.key), ab = toolAbility(sheet, t);
     const access = toolAccess(sheet, t);
     const del = ofRace ? '' : `<button data-tdel="${t.key}" aria-label="Tirar ${esc(t.nome)}">Tirar</button>`;
-    if (!access) return `<div class="tool preso"><b>${esc(t.nome)}</b><p><span class="aviso">Bloqueado.</span> ${esc(toolNeeds(sheet, t))}</p><div class="row"><button data-tgm="${t.key}">O Mestre liberou</button>${del}</div></div>`;
+    if (!access) return toolRow(t, { cls: 'preso', lado: '<span class="aviso">Bloqueado</span>',
+      corpo: `<p>${esc(t.frase)}</p><p class="small">${esc(toolNeeds(sheet, t))}</p><div class="row"><button data-tgm="${t.key}">O Mestre liberou</button>${del}</div>` });
     const uso = t.livre ? '<span class="small">Todos sabem usar</span>'
       : (ofRace ? '<span class="badge">Da raça</span>' : `<label><input type="checkbox" id="tool-know-${t.key}" data-tknow="${t.key}" ${knows ? 'checked' : ''}>Sei usar</label>`)
-        + `<select id="tool-ab-${t.key}" data-tabil="${t.key}" aria-label="Atributo de ${esc(t.nome)}">${S.abilities.map(a => `<option value="${a.key}" ${a.key === ab ? 'selected' : ''}>${a.label}</option>`).join('')}</select>`
-        + `<button id="tool-roll-${t.key}" data-troll="${t.key}" title="Rolar ${esc(t.nome)}">${fmt(S.toolTotal(sheet, t))}</button>`;
-    return `<div class="tool ${knows ? 'sabe' : ''}"><b>${esc(t.nome)}</b><p>${esc(t.frase)}</p><div class="row">${uso}${access === 'mestre' ? '<span class="badge">Mestre liberou</span>' : ''}${del}</div></div>`;
+        + `<select id="tool-ab-${t.key}" data-tabil="${t.key}" aria-label="Atributo de ${esc(t.nome)}">${S.abilities.map(a => `<option value="${a.key}" ${a.key === ab ? 'selected' : ''}>${a.label}</option>`).join('')}</select>`;
+    return toolRow(t, { cls: knows ? 'sabe' : '',
+      lado: t.livre ? '' : `<button id="tool-roll-${t.key}" data-troll="${t.key}" title="Rolar ${esc(t.nome)}">${fmt(S.toolTotal(sheet, t))}</button>`,
+      corpo: `<p>${esc(t.frase)}</p><div class="row">${uso}${access === 'mestre' ? '<span class="badge">Mestre liberou</span>' : ''}${del}</div>` });
   }).join('');
   fillSelect($('tool-add'), [['', '+ Adicionar kit ou ferramenta…'], ...TOOLS.filter(t => !shown.includes(t) && toolAccess(sheet, t)).map(t => [t.key, t.nome, t.grupo])], '');
   const locked = TOOLS.filter(t => !shown.includes(t) && !toolAccess(sheet, t)), box = $('tool-locked');
   box.hidden = !locked.length;
   box.querySelector('summary').textContent = `Ver kits bloqueados (${locked.length})`;
-  box.querySelector('.tools').innerHTML = locked.map(t => `<div class="tool preso"><b>${esc(t.nome)}</b><p>${esc(toolNeeds(sheet, t))}</p><div class="row"><button data-tgm="${t.key}" aria-label="O Mestre liberou ${esc(t.nome)}">O Mestre liberou</button></div></div>`).join('');
+  box.querySelector('.tools').innerHTML = locked.map(t => toolRow(t, { cls: 'preso',
+    corpo: `<p>${esc(t.frase)}</p><p class="small">${esc(toolNeeds(sheet, t))}</p><div class="row"><button data-tgm="${t.key}">O Mestre liberou</button></div>` })).join('');
   if (focusId) $(focusId)?.focus();
 }
 
@@ -1157,6 +1171,7 @@ $('skills').addEventListener('change', (e) => {
 });
 $('tool-add').addEventListener('change', (e) => {
   const tool = toolOf(e.target.value); if (!tool) return;
+  openTool = tool.key; // mostra a descrição do que acabou de entrar
   edit(s => { s.tools.list.push({ key: tool.key, prof: !tool.livre && toolAccess(s, tool) === 'regra' }); });
 });
 $('tool-card').addEventListener('change', (e) => {
@@ -1166,8 +1181,9 @@ $('tool-card').addEventListener('change', (e) => {
   else if (tabil) edit(s => { s.tools.ability[tabil] = e.target.value; });
 });
 $('tool-card').addEventListener('click', (e) => {
-  const { troll, tdel, tgm } = e.target.dataset;
-  if (tgm) edit(s => { s.tools.list = [...s.tools.list.filter(t => t.key !== tgm), { key: tgm, prof: true, mestre: true }]; });
+  const { troll, tdel, tgm, topen } = e.target.dataset;
+  if (topen) { openTool = openTool === topen ? '' : topen; renderTools(current()); }
+  else if (tgm) edit(s => { s.tools.list = [...s.tools.list.filter(t => t.key !== tgm), { key: tgm, prof: true, mestre: true }]; });
   else if (tdel) edit(s => { s.tools.list = s.tools.list.filter(t => t.key !== tdel); });
   else if (troll) {
     const sheet = current(), tool = toolOf(troll);

@@ -20,7 +20,7 @@ rules_version = '2';
 //   - public/data/cronicas       -> todos leem; so o autor altera.
 //   - public/data/skins          -> todos leem; Elite Builder / builders publicam.
 //   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
-//                                  so o Elite Builder resolve ou apaga.
+//                                  so o Elite Builder poe selo, resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
 //   - users/{uid}/**             -> exclusivo do dono da conta
 //       ` skinLicenses           -> dono so resgata skin gratuita (ou a que criou);
@@ -227,7 +227,7 @@ service cloud.firestore {
           && data().criadoEm == request.time;
         allow update: if isElite()
           && changedOnly(['status'])
-          && data().status in ['novo', 'resolvido'];
+          && data().status in ['novo', 'visto', 'resolvido'];
         allow delete: if isElite();
       }
 //

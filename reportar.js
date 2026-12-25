@@ -17,6 +17,12 @@
   window.addEventListener('error', (e) => { if (e.message) guardarErro(e.message, e.filename, e.lineno); });
   window.addEventListener('unhandledrejection', (e) => guardarErro(e.reason?.message || e.reason || 'promessa rejeitada'));
 
+  /* Relatos enviados deste aparelho: o jogador vê o seu na lista mesmo antes do selo. */
+  const MEUS = 'mesarcana.bugs.meus';
+  function meus() {
+    try { const l = JSON.parse(localStorage.getItem(MEUS)); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+
   /* ── Nuvem ── */
   async function nuvem() {
     const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map((m) => import(`${FB}${m}.js`)));
@@ -29,7 +35,8 @@
     logado: async () => (await nuvem()).logado,
     enviar: async (relato) => {
       const { F, col } = await nuvem();
-      await F.addDoc(col, { ...relato, status: 'novo', criadoEm: F.serverTimestamp() });
+      const novo = await F.addDoc(col, { ...relato, status: 'novo', criadoEm: F.serverTimestamp() });
+      try { localStorage.setItem(MEUS, JSON.stringify([novo.id, ...meus()].slice(0, 50))); } catch (e) { /* só perde o "Seu relato" */ }
     },
     listar: async () => {
       const { F, col } = await nuvem();
@@ -37,7 +44,7 @@
       return s.docs.map((d) => ({ id: d.id, ...d.data() }));
     },
     marcar: async (id, status) => { const { F, col } = await nuvem(); await F.updateDoc(F.doc(col, id), { status }); },
-    dono: () => false // o hub troca esta função: só o dono do site vê a lista
+    dono: () => false // o hub troca esta função: só o dono do site vê todos os relatos e põe os selos
   };
   window.MesaBug = api;
 
@@ -67,16 +74,23 @@
 .bug-dlg .bug-aviso{padding:8px 10px;border-radius:6px;background:#2b2114;color:#f0d28f}
 .bug-dlg .bug-aviso:empty{display:none}
 .bug-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.bug-dlg .bug-acoes button,.bug-dlg .bug-item button{width:auto;height:auto;min-height:40px;padding:8px 14px;font:600 14px/1.2 Inter,system-ui,sans-serif;text-shadow:none;border:1px solid #a98546;border-radius:6px;background:#211d23;color:#eee;cursor:pointer}
+.bug-dlg .bug-acoes button{width:auto;height:auto;min-height:40px;padding:8px 14px;font:600 14px/1.2 Inter,system-ui,sans-serif;text-shadow:none;border:1px solid #a98546;border-radius:6px;background:#211d23;color:#eee;cursor:pointer}
 .bug-dlg .bug-acoes button.arc-dialog-primary{background:#c5a15e;color:#17120a}
 .bug-dlg button:disabled{opacity:.55;cursor:default}
 .bug-dlg :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bug-lista{margin-top:18px;padding-top:14px;border-top:1px solid #4a3d22}
-.bug-item{padding:10px 0;border-bottom:1px solid #2c2730}
+.bug-item{position:relative;margin-top:22px;padding:14px 12px 10px;border:1px solid #3a3340;border-radius:8px;background:#1a171d}
+.bug-item.visto{border-color:#a98546}
 .bug-item p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
-.bug-item small{display:block;margin-bottom:8px;color:#b4b4be;overflow-wrap:anywhere}
-.bug-item.ok p{color:#8d8d98}`;
+.bug-item small{display:block;color:#b4b4be;overflow-wrap:anywhere}
+.bug-selo{position:absolute;top:-14px;right:10px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px 5px;border:1px solid #fff0bd;border-radius:10px 10px 22px 22px;background:linear-gradient(180deg,#f3dc92,#d9b44a 45%,#b98d2f);box-shadow:0 0 0 2px #7d5d1d,0 3px 10px #000a;color:#2a1d08;font:700 12px/1.2 Cinzel,Georgia,serif;text-shadow:none}
+.bug-selo svg{width:32px;height:16px}
+.bug-item.visto p{min-height:21px;padding-right:112px}
+.bug-item .bug-acoes{margin-top:10px;justify-content:flex-start}`;
   const ICONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9.5a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0ZM8 12H3.5M20.5 12H16M8.3 8.5 5 6M15.7 8.5 19 6M8.3 16 5 18.5M15.7 16l3.3 2.5M12 9.5v9M10 5.8 8.5 3.5M14 5.8l1.5-2.3"/></svg>';
+
+  // Selo: o nome do site e, embaixo, um olho (o relato foi visto).
+  const SELO = 'MesArcana<svg viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8C6 2.7 11 1.5 16 1.5S26 2.7 30.5 8C26 13.3 21 14.5 16 14.5S6 13.3 1.5 8Z"/><circle cx="16" cy="8" r="4.3"/><circle cx="16" cy="8" r="1.7" fill="currentColor" stroke="none"/></svg>';
 
   let dlg = null, q, enviando = false;
   function montarJanela() {
@@ -86,7 +100,7 @@
     dlg.innerHTML = `<h2 id="bug-titulo">Reportar bug</h2>
 <form><label for="bug-texto">O que aconteceu?</label>
 <textarea id="bug-texto" maxlength="${MAX}" required placeholder="Ex.: cliquei em Atacar e o dano não apareceu."></textarea>
-<p class="bug-nota">Vão junto a página, o tipo de aparelho e os últimos erros do site. Seu nome não é enviado, mas o relato pode ser lido por outras pessoas: não escreva dados pessoais.</p>
+<p class="bug-nota">Vão junto a página, o tipo de aparelho e os últimos erros do site. Seu nome não é enviado, mas o relato fica público: não escreva dados pessoais.</p>
 <p class="bug-aviso" role="status"></p>
 <div class="bug-acoes"><button type="button" class="arc-dialog-secondary">Fechar</button><button type="submit" class="arc-dialog-primary">Enviar</button></div></form>
 <section class="bug-lista" hidden><h2>Bugs reportados</h2><div></div></section>`;
@@ -106,9 +120,7 @@
     dlg.showModal();
     q('textarea').focus();
     const p = ponte();
-    const dono = p.dono();
-    q('.bug-lista').hidden = !dono;
-    if (dono) mostrarLista(p);
+    mostrarLista(p);
     try {
       if (!(await p.logado()) && !enviando) avisar('Para enviar, entre com o Google na página inicial.');
     } catch (e) { /* sem nuvem: o envio explica */ }
@@ -129,7 +141,7 @@
       });
       q('textarea').value = '';
       avisar('Relato enviado. Obrigado por avisar!');
-      if (p.dono()) mostrarLista(p);
+      mostrarLista(p);
     } catch (e) {
       console.warn('MesArcana reportar bug:', e);
       avisar(explicar(e));
@@ -139,35 +151,66 @@
     }
   }
 
-  /* ── Lista do dono: textContent sempre, porque o texto vem dos jogadores ── */
+  /* ── Lista ──
+     status: novo → visto (selo dourado) → resolvido. O dono vê tudo; os jogadores veem os relatos
+     com selo e os que enviaram deste aparelho. O texto vem dos jogadores: textContent sempre. */
+  const ORDEM = { novo: 0, visto: 1, resolvido: 2 };
   async function mostrarLista(p) {
-    const lugar = q('.bug-lista div');
-    if (!lugar.childElementCount) lugar.textContent = 'Carregando…';
+    const secao = q('.bug-lista'), lugar = q('.bug-lista div'), dono = p.dono();
     try {
-      const itens = await p.listar();
-      itens.sort((a, b) => (a.status === 'resolvido') - (b.status === 'resolvido'));
-      lugar.replaceChildren(...itens.map((b) => itemDaLista(p, b)));
+      const enviados = meus();
+      const itens = (await p.listar())
+        .filter((b) => dono || b.status !== 'novo' || enviados.includes(b.id))
+        .sort((a, b) => ORDEM[a.status] - ORDEM[b.status]);
+      lugar.replaceChildren(...itens.map((b) => itemDaLista(p, b, dono, enviados.includes(b.id))));
       if (!itens.length) lugar.textContent = 'Nenhum bug reportado ainda.';
+      secao.hidden = !dono && !itens.length;
     } catch (e) {
-      lugar.textContent = e?.code === 'permission-denied'
-        ? 'Sem permissão para ler a lista: publique o firestore.rules atual no Firebase.'
-        : 'Não deu para carregar a lista agora.';
+      console.warn('MesArcana lista de bugs:', e);
+      lugar.textContent = 'Não deu para carregar a lista agora.';
+      secao.hidden = !dono;
     }
   }
-  function itemDaLista(p, b) {
-    const el = document.createElement('div'), t = document.createElement('p'), d = document.createElement('small'), bt = document.createElement('button');
-    const ok = b.status === 'resolvido';
-    el.className = 'bug-item' + (ok ? ' ok' : '');
+  function itemDaLista(p, b, dono, meu) {
+    const el = document.createElement('div'), t = document.createElement('p'), d = document.createElement('small');
+    const selo = b.status !== 'novo';
+    el.className = 'bug-item' + (selo ? ' visto' : '');
+    if (selo) {
+      const s = document.createElement('span');
+      s.className = 'bug-selo';
+      s.innerHTML = SELO;
+      s.setAttribute('role', 'img');
+      s.setAttribute('aria-label', 'MesArcana viu este relato');
+      el.append(s);
+    }
     t.textContent = b.texto;
-    d.textContent = [b.criadoEm?.toDate?.().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }), b.pagina, ok ? 'Resolvido' : ''].filter(Boolean).join(' · ');
-    bt.type = 'button';
-    bt.textContent = ok ? 'Reabrir' : 'Marcar como resolvido';
-    bt.onclick = async () => {
-      bt.disabled = true;
-      try { await p.marcar(b.id, ok ? 'novo' : 'resolvido'); await mostrarLista(p); }
-      catch (e) { bt.disabled = false; avisar('Não deu para atualizar esse bug.'); }
-    };
-    el.append(t, d, bt);
+    d.textContent = [b.criadoEm?.toDate?.().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }), b.pagina, meu ? 'Seu relato' : '', b.status === 'resolvido' ? 'Resolvido' : ''].filter(Boolean).join(' · ');
+    el.append(t, d);
+    if (dono) {
+      const acoes = document.createElement('div');
+      acoes.className = 'bug-acoes';
+      const botao = (rotulo, status) => {
+        const bt = document.createElement('button');
+        bt.type = 'button';
+        bt.textContent = rotulo;
+        bt.onclick = async () => {
+          bt.disabled = true;
+          try { await p.marcar(b.id, status); avisar(''); await mostrarLista(p); }
+          catch (e) {
+            bt.disabled = false;
+            avisar(e?.code === 'permission-denied'
+              ? 'O Firebase recusou. Publique o firestore.rules atual e tente de novo.'
+              : 'Não deu para atualizar esse bug.');
+          }
+        };
+        acoes.append(bt);
+      };
+      if (b.status === 'novo') botao('Pôr selo', 'visto');
+      if (b.status === 'visto') botao('Tirar selo', 'novo');
+      if (b.status === 'resolvido') botao('Reabrir', 'visto');
+      else botao('Marcar como resolvido', 'resolvido');
+      el.append(acoes);
+    }
     return el;
   }
 

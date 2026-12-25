@@ -1690,7 +1690,7 @@ editHex=function(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
  savePresets();draw()};
 // hook de atualização
 const update13b=update13;update13=function(){update13b.apply(this,arguments);
- const m=$('mode18');m.innerHTML=sessionMode18==='sessao'?'● <span class="longo18">MESA EM </span>SESSÃO':'○ <span class="longo18">MESA EM </span>PREPARAÇÃO';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?(sessionMode18==='sessao'?'Clique para voltar a mesa para preparação':'Clique para colocar a mesa em sessão'):'Estado da mesa (só o mestre muda)';
+ const m=$('mode18');m.innerHTML=sessionMode18==='sessao'?'<span>● <span class="longo18">MESA EM </span>SESSÃO</span>':'<span>○ <span class="longo18">MESA EM </span>PREPARAÇÃO</span>';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?(sessionMode18==='sessao'?'Clique para voltar a mesa para preparação':'Clique para colocar a mesa em sessão'):'Estado da mesa (só o mestre muda)';
  const r=$('req18');if(master()){r.hidden=!joinReq18.length;r.textContent='Solicitações ('+joinReq18.length+')'}else{const any=units.some(u=>u.team==='herois'&&u.removed18);r.hidden=!any;r.textContent='Solicitar entrada'}
  if(!editorMode)leaveEdit18();renderChat18()};
 draw();

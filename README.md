@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `dados.js`, `racas.js`, `ferramentas.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -83,6 +83,14 @@ As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.j
 
 - O botão **Som** no topo liga e desliga; a escolha fica salva no aparelho e vale para hub, fichas e arena. No celular, dentro da arena, o ajuste fica em **Ficha → Config.**, junto com o volume.
 - Quem usa "reduzir movimento" no aparelho não vê as animações.
+
+## Reportar bug
+
+O botão **Reportar bug** no topo das três páginas (`reportar.js`) grava o relato em `artifacts/{appId}/public/data/bugs`, com a página, o aparelho e os últimos erros de script. É preciso estar com a conta Google.
+
+- A leitura é aberta e o relato não leva nome, conta nem e-mail do jogador.
+- No hub, o dono do site vê a lista dentro da mesma janela e marca cada bug como resolvido.
+- Só funciona depois de publicar o arquivo `firestore.rules` deste repositório em **Firestore → Regras**.
 
 ## Logo e imagens
 

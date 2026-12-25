@@ -329,7 +329,7 @@ header .utility{margin-left:auto;z-index:2}
 #dice-show14 p{top:calc(100% + 34px);font-size:13px}
 @media(max-width:650px){#dice-show14{top:calc(var(--bar) + 66px)}}
 @keyframes medal-drop17{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
-@media(max-width:650px){header .turn-info{max-width:33vw}}
+@media(max-width:650px){header .turn-info{max-width:33vw}.longo18{display:none}}
 @media(prefers-reduced-motion:reduce){#dice-show14:not(.hidden){animation:none}}
 
 
@@ -438,6 +438,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 </style>
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
+<script src="reportar.js"></script>
 <script src="dados.js"></script>
 </head>
 <body class="arena-orn">
@@ -445,7 +446,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <header>
  <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V18</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
- <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
+ <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
 </header>
 <nav class="ribbon" aria-label="Painéis da arena">
  <button class="medallion" data-panel="char" onclick="toggle('char')" title="Ficha do personagem" aria-label="Ficha do personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3.1"/><path d="M8 10.5h8l-1 4.2 4 4.5H5l4-4.5Z"/><path d="M5.5 22h13"/></svg></span><span class="med-label">Ficha</span></button>
@@ -1598,7 +1599,7 @@ editHex=function(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
  savePresets();draw()};
 // hook de atualização
 const update13b=update13;update13=function(){update13b.apply(this,arguments);
- const m=$('mode18');m.textContent=sessionMode18==='sessao'?'● MESA EM SESSÃO':'○ MESA EM PREPARAÇÃO';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?(sessionMode18==='sessao'?'Clique para voltar a mesa para preparação':'Clique para colocar a mesa em sessão'):'Estado da mesa (só o mestre muda)';
+ const m=$('mode18');m.innerHTML=sessionMode18==='sessao'?'● <span class="longo18">MESA EM </span>SESSÃO':'○ <span class="longo18">MESA EM </span>PREPARAÇÃO';m.className='mode18 '+sessionMode18;m.disabled=!master();m.title=master()?(sessionMode18==='sessao'?'Clique para voltar a mesa para preparação':'Clique para colocar a mesa em sessão'):'Estado da mesa (só o mestre muda)';
  const r=$('req18');if(master()){r.hidden=!joinReq18.length;r.textContent='Solicitações ('+joinReq18.length+')'}else{const any=units.some(u=>u.team==='herois'&&u.removed18);r.hidden=!any;r.textContent='Solicitar entrada'}
  if(!editorMode)leaveEdit18();renderChat18()};
 draw();

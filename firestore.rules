@@ -19,6 +19,8 @@ rules_version = '2';
 //       ` skinRolls/{uid}        -> cada um escreve a sua; Mestre + aprovados leem.
 //   - public/data/cronicas       -> todos leem; so o autor altera.
 //   - public/data/skins          -> todos leem; Elite Builder / builders publicam.
+//   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
+//                                  so o Elite Builder resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
 //   - users/{uid}/**             -> exclusivo do dono da conta
 //       ` skinLicenses           -> dono so resgata skin gratuita (ou a que criou);
@@ -207,6 +209,25 @@ service cloud.firestore {
           && data().creatorUid == me()
           && changedOnly(['skin', 'active'])
         );
+        allow delete: if isElite();
+      }
+//
+      // =============== BUGS REPORTADOS ===============
+      // Leitura aberta: a lista e consultada fora do site. Por isso o relato
+      // nao pode levar uid, nome nem e-mail (hasOnly abaixo).
+      match /public/data/bugs/{bugId} {
+        allow read: if true;
+        allow create: if isGoogle()
+          && data().keys().hasOnly(['texto', 'pagina', 'aparelho', 'erros', 'status', 'criadoEm'])
+          && data().texto is string && data().texto.size() > 0 && data().texto.size() <= 2000
+          && data().pagina is string && data().pagina.size() <= 80
+          && data().aparelho is string && data().aparelho.size() <= 400
+          && data().erros is string && data().erros.size() <= 1500
+          && data().status == 'novo'
+          && data().criadoEm == request.time;
+        allow update: if isElite()
+          && changedOnly(['status'])
+          && data().status in ['novo', 'resolvido'];
         allow delete: if isElite();
       }
 //

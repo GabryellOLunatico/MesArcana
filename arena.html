@@ -53,7 +53,7 @@ nav.ribbon{position:fixed;top:calc(var(--bar) + 8px);left:10px;display:flex;gap:
 .panel-title .cap:before{content:"◇";font-size:14px;color:#e5c37d}
 .close{border:1px solid #8a6a43;background:#1d1625;border-radius:3px;padding:0;width:22px;height:22px;font-size:17px;line-height:1;display:grid;place-items:center;flex-shrink:0}
 #char{top:calc(var(--bar) + 69px);left:10px;width:267px;border-radius:7px 4px 18px 4px;padding:4px;max-height:calc(100dvh - 250px);overflow:auto}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:9px 8px 7px}
+#tabs{display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:9px 8px 7px}
 #tabs button{min-width:0;height:47px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border-radius:5px 5px 12px 5px;font-size:10px;padding:4px 1px}
 #tabs .symbol{font-size:19px;line-height:1}
 #context{padding:11px 10px 12px;margin:0 8px 6px;border-top:1px solid #76593b;font-size:13px;line-height:1.5;color:#e9d7b8;min-height:48px}
@@ -422,6 +422,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23 button.ready23 small{color:#b6dc9d}
 #attacks23 button.now23{border-color:#ffe3a1;box-shadow:inset 0 0 0 1px #ffe3a1}
 #attacks23 button:disabled{opacity:.6;cursor:default}
+.panel#char{z-index:5}
+.line30{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#b8a78c}
+.line30.sabe{color:#f2dfb4;font-weight:700}
+#text30{width:100%;box-sizing:border-box;font:inherit;font-size:16px}
 .text30 p{white-space:pre-line;overflow-wrap:anywhere;user-select:text;margin:4px 0;font-size:13px;line-height:1.45}
 /* resultado do ataque em números grandes */
 #roll30{position:fixed;z-index:29;top:calc(var(--bar) + 10px);right:calc(50% + 130px);width:min(270px,calc(50vw - 150px));box-sizing:border-box;padding:10px 14px;text-align:center;border:2px solid #d8ab60;border-radius:12px;background:#1b1424f5;box-shadow:0 8px 28px #000c;color:#f2dfb4}
@@ -505,7 +509,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
 <script src="dados.js?v=3"></script>
-<script src="ataques.js?v=1"></script>
+<script src="ataques.js?v=2"></script>
+<script src="racas.js?v=2"></script>
+<script src="ferramentas.js?v=2"></script>
+<script src="regras.js?v=1"></script>
 </head>
 <body class="arena-orn">
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
@@ -669,18 +676,51 @@ function paths(){
  out.set(n,[...p,n]);queue.push(n)}}
  return out
 }
-const tabs=['Classe','Raça','Talentos','Habilidades','Ataques','Buffs','Notas','Config.'],icons=['♜','♙','✦','✧','⚔','✚','▤','⚙'];
+/* [número da aba, nome, desenho]; o número é o que showTab recebe e a ordem aqui é a da tela */
+const tabs=[[0,'Classe','♜'],[1,'Raça','♙'],[2,'Talentos','✦'],[3,'Habilidades','✧'],[9,'Magias','✷'],[4,'Ataques','⚔'],[5,'Buffs','✚'],[10,'Mochila','▣'],[6,'Notas','▤'],[7,'Config.','⚙']];
 const effectOptions=(kind)=>Object.entries(effectKinds).map(([k,v])=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+v+'</option>').join('');
 const unitOptions=(i)=>units.map((u,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+esc(u.name)+'</option>').join('');
-/* habilidades e talentos escritos na ficha; o jogador lê da própria ficha, o Mestre do que chegou com ela */
-let ownSheet30=()=>null;
-function sheetText30(u,k,label){
- const own=ownSheet30(u),t=String((own?own[k]:u.feat21?.[k])||'').trim();
- return '<div class="block text30"><h4>'+label[0].toUpperCase()+label.slice(1)+' de '+esc(u.name)+'</h4>'+(t?'<p>'+esc(t)+'</p>':'<p class="subtle">'+(own||master()?'Nada escrito. Escreva na página Fichas, na aba '+label[0].toUpperCase()+label.slice(1)+'.':'Só o dono da ficha e o Mestre veem.')+'</p>')+'</div>'
+/* ===== Ficha do personagem nas abas =====
+   O dono lê da própria ficha; o Mestre, do que chegou com o personagem (u.ficha32, que não vai para os outros jogadores).
+   ownSheet30 devolve a ficha que está na conta de quem olha; é nela que "Escrever" grava. */
+let ownSheet30=()=>null,saveText30=()=>false,isOwner30=()=>false;
+const sheetData30=u=>ownSheet30(u)||u.ficha32||u.feat21||null;
+/* o Mestre escreve direto no personagem que não tem ficha de ninguém */
+const canWrite30=u=>u.team==='herois'&&(!!ownSheet30(u)||master()&&!u.owner18&&!u.sheet31);
+function sheetText30(u,k,label,write=canWrite30(u)){
+ const d=sheetData30(u),t=String(d?.[k]||'').trim(),see=write||master()||isOwner30(u);
+ const none=write?'Nada escrito ainda.':!see?'Só o dono da ficha e o Mestre veem.':!d?(master()?'A ficha ainda não chegou. Ela vem quando o jogador abrir a Arena.':'Não achei a ficha deste personagem na sua conta.'):'Nada escrito na ficha.';
+ return '<div class="block text30"><h4>'+label+'</h4>'+(t&&see?'<p>'+esc(t)+'</p>':'<p class="subtle">'+none+'</p>')+(write?'<button onclick="writeText30(\''+k+'\',\''+label+'\')">'+(t?'Mudar':'Escrever')+'</button>':!d&&isOwner30(u)?'<button onclick="relink30()">Escolher minha ficha</button>':'')+'</div>'
+}
+function writeText30(k,label){
+ const u=units[viewing()];if(!u||!canWrite30(u))return;
+ dialog18(label+' · '+u.name,'<label>Uma coisa por linha<textarea id="text30" rows="9" maxlength="'+MesaRegras.TEXTOS[k]+'"></textarea></label><p class="subtle">Fica guardado na ficha.</p><button type="button" id="save30">Salvar</button>');
+ $('text30').value=String(sheetData30(u)?.[k]||'');$('text30').focus();
+ $('save30').onclick=()=>{const text=$('text30').value;close18();if(!saveText30(u,k,text)){u.ficha32={...(u.ficha32||u.feat21),[k]:text};savePresets()}renderContext()};
+}
+const lines30=l=>l.map(x=>'<div class="line30'+(x.sabe?' sabe':'')+'"><span>'+esc(x.nome)+'</span><b>'+(x.livre?'':signed(x.total))+'</b></div>').join('');
+/* aba Classe: o que a ficha diz e os números já somados */
+function classData30(u){
+ const s=sheetData30(u);if(u.team!=='herois'||!s?.abilities||!s.className)return '';
+ const n=MesaRegras.numeros(s),row=(a,b)=>b?'<p><b>'+a+':</b> '+esc(b)+'</p>':'';
+ return '<div class="block text30"><h4>Da ficha</h4>'+row('Classe',n.classe)+row('Dado de vida',n.vida)+row('Vida extra',s.hpTemp>0?String(s.hpTemp):'')+row('Espaços de magia',n.magia)+row('Antecedente',s.background)+row('Alinhamento',s.alignment)+row('Jogador',s.playerName)+'</div>'
+  +'<div class="block"><h4>Salvaguardas</h4>'+lines30(n.salvaguardas)+'</div><div class="block"><h4>Perícias</h4>'+lines30(n.pericias)+'</div>'
+  +(n.kits.length?'<div class="block"><h4>Kits e ferramentas</h4>'+lines30(n.kits)+'</div>':'')+'<p class="subtle">Em destaque: o que o personagem sabe fazer melhor.</p>'
+}
+const attrKeys30={str:'forca',dex:'destreza',con:'constituicao',int:'inteligencia',wis:'sabedoria',cha:'carisma'};
+function spellSheet30(u){
+ const s=sheetData30(u),n=s?.abilities&&s.className?MesaRegras.numeros(s):null;
+ return '<div class="stack">'+(n?.magia?'<div class="block text30"><h4>Espaços de magia</h4><p>'+esc(n.magia)+'.</p>'+(n.conjura?'<p>Dificuldade das suas magias: <b>'+spellDC18(u)+'</b></p>':'')+'</div>':'')+sheetText30(u,'spells','Magias')+'</div>'
+}
+function raceSheet30(u){
+ if(u.team!=='herois')return esc(u.race);
+ const s=sheetData30(u),race=s?.race||u.race||'',abilities=s?.abilities||Object.fromEntries(Object.entries(attrKeys30).map(([k,a])=>[k,10+2*(u.attributes?.[a]??0)]));
+ const r=MesaRegras.raca({race,level:s?.level||u.level18||1,abilities});
+ return '<div class="stack"><div class="block text30"><h4>'+esc(race||'Sem raça')+'</h4>'+(r.sobre?'<p>'+esc(r.sobre)+'</p>':'')+'</div>'+(r.tracos.length?'<div class="block text30"><h4>O que essa raça faz</h4>'+r.tracos.map(([n,t])=>'<p><b>'+esc(n)+':</b> '+esc(t)+'</p>').join('')+'</div>':'')+'</div>'
 }
 function attackSheet(u,i){
  const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(master()?'<button onclick="editAttack('+i+','+j+')">Editar</button><button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
- return '<div class="stack">'+cards+(master()?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':'')+'</div>'
+ return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(master()?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':'')+'</div>'
 }
 function attackEditor(u,i,j){
  const a=j<0?{name:'',attribute:'forca',range:'',dice:1,sides:8,bonus:0,damageAttribute:'',animation:'auto'}:u.attacks[j];
@@ -728,7 +768,7 @@ function effectSheet(u,i){
  const presets=u.buffs.length?u.buffs.map((p,j)=>{
  const targets=buffCandidates(i,p);return '<div class="preset-card"><strong>'+esc(p.name)+'</strong><p class="subtle">'+effectLabel(p)+' · '+p.duration+' turno(s) · '+buffTargets[p.target]+'</p><div class="field"><label for="buff-target-'+j+'">Alvo</label><select id="buff-target-'+j+'">'+targets.map(({u,j:k})=>'<option value="'+k+'">'+esc(u.name)+'</option>').join('')+'</select></div><div class="preset-row"><button '+(!canAct(i)||!targets.length?'disabled':'')+' onclick="useBuff('+i+','+j+')">Aplicar</button>'+(master()?'<button onclick="editBuff('+i+','+j+')">Editar</button>':'')+'</div></div>'
  }).join(''):'<p class="subtle">Nenhum buff cadastrado na ficha.</p>';
- return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+'</div><h4>Buffs da ficha</h4>'+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
+ return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+'</div><h4>Buffs prontos</h4>'+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
 }
 function buffEditor(u,i,j){
  const p=j<0?{name:'',kind:'attack',value:0,duration:1,target:'self'}:u.buffs[j];
@@ -801,12 +841,14 @@ function editHex(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
 function changeMoveSpeed(value){const n=Number(value);if([260,360,550].includes(n)){moveDelay=n;savePresets();msg('Velocidade ajustada.');}}
 function renderContext(){
  const i=viewing(),u=units[i];let h;
- switch(tab){case 0:h=classSheet(u,i);break;case 1:h=esc(u.race);break;case 2:h=sheetText30(u,'feats','talentos');break;case 3:h=(u.team==='herois'?sheetText30(u,'features','habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i);break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
+ switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=(u.team==='herois'?sheetText30(u,'buffs','Buffs da ficha'):'')+effectSheet(u,i);break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
  $('context').innerHTML=h;
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
- $('tabs').querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('tab-active',j===tab);b.setAttribute('aria-pressed',j===tab)});
+ $('tabs').querySelectorAll('button').forEach(b=>{const on=+b.dataset.tab===tab;b.classList.toggle('tab-active',on);b.setAttribute('aria-pressed',on)});
 }
-function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMode('buff');tab=i;$('char').classList.remove('hidden');if(innerWidth<=650)$('dice').classList.add('hidden');renderContext();syncDock();if(changed)draw()}
+function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMode('buff');tab=i;$('char').classList.remove('hidden');if(innerWidth<=650)$('dice').classList.add('hidden');renderContext();syncDock();if(changed)draw();showContext30()}
+/* o texto da aba tem de aparecer sem precisar rolar a ficha */
+function showContext30(){const c=$('char');if($('context').getBoundingClientRect?.().bottom>c.getBoundingClientRect?.().bottom)c.scrollTop=$('tabs').offsetTop-4}
 function resetSelection(){selected=null;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode='idle'}
 function changeRole(){if(busy){$('role').value=master()?'Jogador':'Mestre';return}editorMode=false;resetSelection();draw();msg(master()?'Modo Mestre. Controle os monstros e a mesa.':'Modo Jogador. Controle Zacar no seu turno.')}
 function openDice(){$('dice').classList.remove('hidden');if(innerWidth<=650)$('char').classList.add('hidden');syncDock()}
@@ -984,7 +1026,8 @@ function layoutDock(){
  const mini=$('mini'),char=$('char');if(!mini?.getBoundingClientRect||!char?.getBoundingClientRect||typeof innerHeight==='undefined')return;
  const top=char.getBoundingClientRect().top;const bottom=mini.classList.contains('hidden')?innerHeight-12:mini.getBoundingClientRect().top-8;
  if(innerWidth<=650){const a=$('actions');const h=a.classList.contains('hidden')?0:a.getBoundingClientRect().height;document.body.style.setProperty('--mobile-dock-bottom',Math.ceil(h+15)+'px')}
- char.style.setProperty('--char-max',Math.max(120,bottom-top)+'px');
+ // em tela baixa a ficha passa por cima do minimapa: sem isso só cabiam os botões, e o texto da aba ficava escondido
+ char.style.setProperty('--char-max',Math.max(120,bottom-top,Math.min(innerHeight-top-12,400))+'px');
 }
 function toggle(id){immersiveState=null;$(id).classList.toggle('hidden');if(innerWidth<=650&&!$(id).classList.contains('hidden')){if(id==='char')$('dice').classList.add('hidden');if(id==='dice')$('char').classList.add('hidden')}syncDock()}
 function syncDock(){document.querySelectorAll('nav button[data-panel]').forEach(b=>b.setAttribute('aria-expanded',!$(b.dataset.panel).classList.contains('hidden')));document.body.classList.toggle('commands-visible',!$('actions').classList.contains('hidden'));layoutDock()}
@@ -1061,7 +1104,7 @@ function setupGestures(){
 function classSheet(u,i){
  const labels=[['description','Descrição da classe'],['features','Características e traços'],['proficiencies','Proficiências']];
  /* quadro de descrição da classe removido a pedido; a divindade, se houver, continua aparecendo */
- return '<div class="stack">'+(u.deity18?'<p><b>Divindade:</b> '+esc(u.deity18)+'</p>':'')+'</div>'
+ return '<div class="stack">'+(u.deity18?'<p><b>Divindade:</b> '+esc(u.deity18)+'</p>':'')+classData30(u)+'</div>'
 }
 function saveClass(i){if(master()||!canControl(i)||busy||!units[i])return;const u=units[i],name=$('class-name').value.trim().slice(0,80);if(!name){msg('Informe nome e nível da classe.');return}u.className=name;for(const k of ['description','features','proficiencies'])u.classInfo[k]=$('class-'+k).value.trim().slice(0,1500);savePresets();draw();msg('Informações da classe salvas.')}
 function validSavedEffect(e){if(!e||typeof e.name!=='string'||!safeName(e.name))return undefined;try{return {...validateEffect(e.kind,e.value,e.duration),name:safeName(e.name)}}catch{return undefined}}
@@ -1550,7 +1593,7 @@ function testList18(u){
  Object.keys(skillsFor18(u)).map(k=>opt18('s:'+k,k)).join('')+(u.tools18??[]).map(k=>opt18('t:'+k,'Ferramenta: '+k)).join('');
 }
 function testInfo18(u,v){
- const pos=v.indexOf(':'),k=v.slice(0,pos),n=v.slice(pos+1),attr=k==='s'?skillsFor18(u)[n]:k==='t'?'destreza':n;
+ const pos=v.indexOf(':'),k=v.slice(0,pos),n=v.slice(pos+1),attr=k==='s'?skillsFor18(u)[n]:k==='t'?u.toolAttr30?.[n]??'destreza':n;
  const label=k==='a'?attributeNames[n]:k==='r'?'Resistência de '+attributeNames[n]:n;
  const tier=k==='s'?tier18(u,n):k==='r'?+has18(u.saves18,n):k==='t'?+has18(u.tools18,n):u.half18 ? .5 : 0;
  return {attr,label,tier};
@@ -1671,7 +1714,7 @@ showDice14=function(){
  };step();
 };
 
-$('tabs').innerHTML=tabs.map((t,i)=>'<button onclick="showTab('+i+')"><span class="symbol" aria-hidden="true">'+icons[i]+'</span>'+t+'</button>').join('');
+$('tabs').innerHTML=tabs.map(([i,t,icon])=>'<button data-tab="'+i+'" onclick="showTab('+i+')"><span class="symbol" aria-hidden="true">'+icon+'</span>'+t+'</button>').join('');
 if(typeof window!=='undefined'){setupGestures();window.addEventListener('resize',layoutDock);$('roll-history').addEventListener('toggle',layoutDock);if(typeof ResizeObserver!=='undefined')(()=>{const ro=new ResizeObserver(layoutDock);ro.observe($('mini'));ro.observe($('actions'))})()}
 if(!(window.parent!==window&&window.name==='arena-v18')){try{loadPresets()}catch(e){console.warn('MesArcana: sem salvamento local',e)}}units.forEach((u,i)=>{u.id18??='default'+i;u.level18??=1;u.xp18??=0;u.cover18??=0;u.react18??=0;u.bonusLeft18??=0});showTab(0);draw();syncDock();renderHistory();if(innerWidth<=650){$('char').classList.add('hidden');const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,1.5,false);syncDock()}
 
@@ -2197,19 +2240,38 @@ syncRm21();
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
   return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
- /* Ataques, habilidades e talentos da ficha entram no personagem. O que o Mestre criou na Arena continua. */
+ /* deslocamento da ficha ("9m (30 pés)") em casas */
+ const speedOf30=v=>{const s=String(v??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i),ft;if(m)ft=parseFloat(m[1].replace(',','.'));else if(m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i))ft=parseFloat(m[1].replace(',','.'))/0.3;else{const n=parseFloat(s);ft=Number.isFinite(n)?n:30}return Math.max(1,Math.round(ft/5))};
+ const statsOf30=sh=>{const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{};
+  return {className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',max:Math.max(1,Math.min(5000,Math.trunc(+sh.hpMax)||1)),ca:Number.isFinite(+sh.ac)&&+sh.ac>0?Math.min(60,+sh.ac):10,speed:speedOf30(sh.speed),level18:Math.max(1,Math.min(20,Math.trunc(+sh.level)||1)),attributes:Object.fromEntries(Object.entries(attrKeys30).map(([k,a])=>[a,md(ab[k])]))}};
+ /* A ficha entra no personagem: ataques, textos, números e proficiências. O ataque que o Mestre criou na Arena continua. */
  const applySheet30=(u,sh)=>{
   const old=u.attacks||[],at=n=>u.attacks.findIndex(a=>a.name===n),def=old[u.defaultAttack]?.name,ready=old[u.prepared18?.a]?.name;
   u.attacks=MesaAtaques.juntar(old,MesaAtaques.paraArena(sh));
   u.defaultAttack=Math.max(0,at(def));u.attack=u.attacks[u.defaultAttack];
   if(u.prepared18){const a=at(ready);u.prepared18=a<0?null:{...u.prepared18,a}}
-  u.feat21={features:String(sh.features||'').slice(0,2000),feats:String(sh.feats||'').slice(0,2000)};
-  u.sheet31=String(sh.id||'').slice(0,80);u.sig21=MesaAtaques.assinatura(sh);
+  const {attackList,...sheet}=MesaRegras.resumo(sh);
+  if(sheet.hpMax>0){ // página antiga manda só ataques e textos
+   const st=statsOf30(sh),full=u.hp>=u.max;
+   if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max); // a vida de agora é a da Arena
+   if(u.speed!==st.speed)u.left=phase==='combat'?Math.min(u.left??0,st.speed):st.speed;
+   Object.assign(u,st);if(sheet.name)u.name=sheet.name;
+   const n=MesaRegras.numeros(sheet);
+   u.trained18=n.pericias.filter(p=>p.sabe).map(p=>p.nome==='Adestramento'?'Adestrar Animais':p.nome);
+   u.saves18=n.salvaguardas.filter(p=>p.sabe).map(p=>attrKeys30[p.key]);
+   u.tools18=n.kits.filter(k=>k.sabe).map(k=>k.nome);
+   u.toolAttr30=Object.fromEntries(n.kits.map(k=>[k.nome,attrKeys30[k.atributo]]));
+   if(n.conjura)u.spell18=attrKeys30[n.conjura]}
+  u.ficha32=sheet;delete u.feat21;
+  u.sheet31=sheet.id;u.sig21=MesaRegras.assinatura(sh);
   if(attackMode&&units[selected]===u)resetAttackSelection()};
  /* a ficha de um personagem que já está na arena; quem entrou antes desta marca é achado pelo código ou pelo nome */
  const sheetOf30=u=>{const id=u.id18?.replace(/^sheet-/,''),same=sheets21.filter(s=>s.name===u.name);
   return u.sheet31?sheets21.find(s=>s.id===u.sheet31):same.find(s=>s.id===id)||(same.length===1?same[0]:sheets21.find(s=>s.id===id))};
- ownSheet30=u=>role!=='Mestre'&&u.owner18&&u.owner18===myUid21&&sheetOf30(u)||null;
+ isOwner30=u=>role!=='Mestre'&&!!u.owner18&&u.owner18===myUid21;
+ ownSheet30=u=>(role==='Mestre'?u.team==='herois'&&!u.owner18&&sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18):isOwner30(u)&&sheetOf30(u))||null;
+ saveText30=(u,k,texto)=>{const sh=ownSheet30(u);if(!sh)return false;sh[k]=texto;post({t:'v18:fichaTexto',sheetId:sh.id,campo:k,texto});return true};
+ window.relink30=()=>pickSheet21(sheets21);
  /* Ficha mudou (ou o personagem entrou antes de os ataques virem juntos): atualiza sem precisar vincular de novo.
     A assinatura guardada no personagem evita repetir; se a jogada se perder, tenta de novo até 3 vezes. */
  let sent30={sig:'',n:0,at:0};
@@ -2217,14 +2279,14 @@ syncRm21();
  let auto30=0,autoT30=null;
  const autoFree30=()=>{const wait=3000-(Date.now()-auto30);if(wait<=0)return true;clearTimeout(autoT30);autoT30=setTimeout(()=>{syncSheet30();syncFaces31()},wait+50);return false};
  const syncSheet30=()=>{
-  if(role==='Mestre'){let any=false;for(const u of units){if(u.team!=='herois'||u.owner18||u.removed18)continue;const sh=sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18);if(sh&&u.sig21!==MesaAtaques.assinatura(sh)){applySheet30(u,sh);any=true}}
+  if(role==='Mestre'){let any=false;for(const u of units){if(u.team!=='herois'||u.owner18||u.removed18)continue;const sh=sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18);if(sh&&u.sig21!==MesaRegras.assinatura(sh)){applySheet30(u,sh);any=true}}
    if(any){savePresets();draw()}return}
   const u=units.find(x=>x.owner18===myUid21&&!x.removed18),sh=u&&!pending21&&sheetOf30(u);if(!sh)return;
-  const sig=MesaAtaques.assinatura(sh);if(u.sig21===sig)return;
+  const sig=MesaRegras.assinatura(sh);if(u.sig21===sig)return;
   if(sent30.sig!==sig)sent30={sig,n:0,at:0};
   if(sent30.n>=3||Date.now()-sent30.at<20000)return;
   if(!autoFree30())return;
-  sent30.n++;sent30.at=auto30=Date.now();post({t:'v18:action',a:{type:'ficha',unit:u.id18,sheet:MesaAtaques.resumo(sh)}})};
+  sent30.n++;sent30.at=auto30=Date.now();post({t:'v18:action',a:{type:'ficha',unit:u.id18,sheet:MesaRegras.resumo(sh)}})};
  /* Imagem da ficha no token. face31 diz qual imagem da ficha o token já recebeu e sheet31 de qual ficha ele veio.
     Vale a troca mais nova: a imagem que o Mestre pôs no token só sai quando o jogador troca a da ficha. */
  let faces31={},busy31=null;const sent31={};
@@ -2243,10 +2305,9 @@ syncRm21();
   const s=sent31[f.key]||={n:0,at:0};if(s.n>=3||Date.now()-s.at<15000)return; // o mestre pode estar fora: tenta de novo, poucas vezes
   if(!autoFree30())return;
   s.n++;s.at=auto30=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
- const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
+ const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
-  const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
-  const base={name:sh.name,className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:Number.isFinite(+sh.ac)&&+sh.ac>0?+sh.ac:10,speed:spd,left:spd,level18:sh.level||1,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
+  const st=statsOf30(sh),base={name:sh.name,...st,hp:sh.hpCurr??sh.hpMax,left:st.speed,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{})};
   if(owner)base.owner18=owner;base.sheet31=String(sh.id);
   if(u?.face31!==undefined&&u.sheet31!==base.sheet31&&!face){delete u.img21;delete u.face31} // outra ficha, sem imagem
   if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);applySheet30(u,sh);msg('Ficha de '+sh.name+' atualizada na arena.')}
@@ -2482,7 +2543,7 @@ syncRm21();
   if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
-   const u=units.find(x=>x.id18===a.unit&&x.owner18===uid&&!x.removed18);if(u&&a.sheet&&typeof a.sheet==='object'){applySheet30(u,a.sheet);savePresets();draw();msg('Ataques da ficha de '+u.name+' atualizados.')}return}
+   const u=units.find(x=>x.id18===a.unit&&x.owner18===uid&&!x.removed18);if(u&&a.sheet&&typeof a.sheet==='object'){applySheet30(u,a.sheet);savePresets();draw();msg('Ficha de '+u.name+' atualizada.')}return}
   const i=units.findIndex(u=>u.id18===a.unit&&u.owner18===uid&&!u.removed18);
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
   if(a.type==='retrato'){for(let k=0;busy&&k<100;k++)await sleep21(150);if(setFace31(units[i],a.face)){savePresets();draw()}return}
@@ -2605,6 +2666,7 @@ syncRm21();
   else if(d.t==='host:sheets'){sheets21=Array.isArray(d.sheets)?d.sheets:[];fillSel21();try{syncSheet30()}catch(e){console.warn('MesArcana: ataques da ficha',e)}if(role!=='Mestre')draw();if(pickWanted21&&role!=='Mestre'){pickWanted21=false;pickSheet21(sheets21)}}
   else if(d.t==='host:joinSent'&&role!=='Mestre'){if(!units.some(u=>u.owner18===myUid21&&!u.removed18))msg((d.name||'Sua ficha')+' foi enviada. O token aparece assim que o mestre estiver com a arena aberta.')}
   else if(d.t==='host:joinFail'&&role!=='Mestre'){joinWait21=false;clearTimeout(joinT21);showJoin21();msg(d.text||'Não foi possível enviar a ficha.')}
+  else if(d.t==='host:fichaTexto')msg(d.ok?'Salvo na sua ficha.':'Não foi possível salvar na ficha.');
   else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
   else if(d.t==='host:addSheet')addSheet(d.sheet,'',d.face);
   else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);

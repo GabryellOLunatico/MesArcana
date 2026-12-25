@@ -1,0 +1,411 @@
+/* MesArcana · regras da ficha (D&D 5e 2014)
+   Usado por fichas.html (fazer a ficha) e por arena.html (mostrar a ficha do personagem), para os dois
+   chegarem sempre aos mesmos números. Precisa de racas.js, ferramentas.js e ataques.js antes. */
+(() => {
+'use strict';
+const DEFAULT_SYSTEM = 'dnd5e-2014';
+
+/* ============================================================
+   SISTEMAS: cada sistema define atributos, perícias, listas e
+   fórmulas. Outro sistema = nova entrada em SYSTEMS, mesmo formato.
+   ============================================================ */
+const SYSTEMS = {};
+SYSTEMS['dnd5e-2014'] = {
+  id: 'dnd5e-2014',
+  label: 'D&D 5e (2014)',
+  levelMin: 1, levelMax: 20,
+  abilities: [
+    { key: 'str', label: 'FOR', full: 'Força' },
+    { key: 'dex', label: 'DES', full: 'Destreza' },
+    { key: 'con', label: 'CON', full: 'Constituição' },
+    { key: 'int', label: 'INT', full: 'Inteligência' },
+    { key: 'wis', label: 'SAB', full: 'Sabedoria' },
+    { key: 'cha', label: 'CAR', full: 'Carisma' }
+  ],
+  abilityMin: 1, abilityMax: 30,
+  skills: [
+    { key: 'acrobatics', label: 'Acrobacia', ability: 'dex' },
+    { key: 'animal_handling', label: 'Adestramento', ability: 'wis' },
+    { key: 'arcana', label: 'Arcanismo', ability: 'int' },
+    { key: 'athletics', label: 'Atletismo', ability: 'str' },
+    { key: 'performance', label: 'Atuação', ability: 'cha' },
+    { key: 'deception', label: 'Enganação', ability: 'cha' },
+    { key: 'stealth', label: 'Furtividade', ability: 'dex' },
+    { key: 'history', label: 'História', ability: 'int' },
+    { key: 'intimidation', label: 'Intimidação', ability: 'cha' },
+    { key: 'insight', label: 'Intuição', ability: 'wis' },
+    { key: 'investigation', label: 'Investigação', ability: 'int' },
+    { key: 'medicine', label: 'Medicina', ability: 'wis' },
+    { key: 'nature', label: 'Natureza', ability: 'int' },
+    { key: 'perception', label: 'Percepção', ability: 'wis' },
+    { key: 'persuasion', label: 'Persuasão', ability: 'cha' },
+    { key: 'sleight_of_hand', label: 'Prestidigitação', ability: 'dex' },
+    { key: 'religion', label: 'Religião', ability: 'int' },
+    { key: 'survival', label: 'Sobrevivência', ability: 'wis' }
+  ],
+  /* req, ganha, magia e pacto só servem para multiclasse (Livro do Jogador 2014):
+     req   = atributos que precisam de 13 (lista dentro da lista = basta um deles)
+     ganha = o que a classe dá quando não é a primeira
+     magia = quanto do nível conta para os espaços de magia; com "sub", só vale para essa subclasse */
+  classes: [
+    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16,
+      req: [['str', 'dex']], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 3, sub: 'Cavaleiro Arcano' },
+    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13,
+      req: ['dex'], ganha: 'armadura leve, 1 perícia de Ladino e Ferramentas de Ladrão', magia: 1 / 3, sub: 'Trapaceiro Arcano' },
+    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11,
+      req: ['int'], ganha: '', magia: 1 },
+    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15,
+      req: ['wis'], ganha: 'armadura leve e média, escudo', magia: 1 },
+    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16,
+      req: ['str', 'cha'], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 2 },
+    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13,
+      req: ['str'], ganha: 'escudo, armas simples e marciais' },
+    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13,
+      req: ['cha'], ganha: 'armadura leve, 1 perícia e 1 instrumento musical', magia: 1 },
+    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12,
+      req: ['cha'], ganha: 'armadura leve, armas simples', pacto: true },
+    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13,
+      req: ['wis'], ganha: 'armadura leve e média, escudo (nada de metal)', magia: 1 },
+    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11,
+      req: ['cha'], ganha: '', magia: 1 },
+    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14,
+      req: ['dex', 'wis'], ganha: 'armadura leve e média, escudo, armas simples e marciais, 1 perícia de Ranger', magia: 1 / 2 },
+    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13,
+      req: ['dex', 'wis'], ganha: 'armas simples e espada curta' }
+  ],
+  // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
+  // Valores da versão mais recente de cada raça para as regras de 2014.
+  races: [
+    // Livro do Jogador
+    { name: 'Humano', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
+    { name: 'Humano Variante', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: {}, flex: [1, 1] },
+    { name: 'Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2 } },
+    { name: 'Alto Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, int: 1 } },
+    { name: 'Elfo da Floresta', group: 'Livro do Jogador', speed: '10,5m (35 pés)', bonuses: { dex: 2, wis: 1 } },
+    { name: 'Elfo Negro (Drow)', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Anão', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
+    { name: 'Anão da Colina', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Anão da Montanha', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { str: 2, con: 2 } },
+    { name: 'Halfling', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
+    { name: 'Halfling Pés-Leves', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Halfling Robusto', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, con: 1 } },
+    { name: 'Draconato', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
+    { name: 'Gnomo', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
+    { name: 'Gnomo da Floresta', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, dex: 1 } },
+    { name: 'Gnomo das Rochas', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, con: 1 } },
+    { name: 'Meio-Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2 }, flex: [1, 1] },
+    { name: 'Meio-Orc', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
+    { name: 'Tiefling', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } },
+    // Monstros do Multiverso
+    { name: 'Aarakocra', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Aasimar', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Bugbear', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Centauro', group: 'Monstros do Multiverso', speed: '12m (40 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Changeling', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Duergar (Anão Cinzento)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Eladrin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo do Mar', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Fada', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Firbolg', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Água', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Ar', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Fogo', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Terra', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githyanki', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githzerai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Gnomo das Profundezas (Svirfneblin)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Goblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Golias', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Harengon', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Hobgoblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kenku', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kobold', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Minotauro', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Orc', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Povo-Lagarto', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Sátiro', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Shadar-kai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tabaxi', group: 'Monstros do Multiverso', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Tortle', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Transmorfo (Shifter)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tritão', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Yuan-ti', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Ravenloft
+    { name: 'Dhampir', group: 'Ravenloft', speed: '10,5m (35 pés), escalada 10,5m', bonuses: {}, flex: [2, 1] },
+    { name: 'Renascido (Reborn)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Sangue Maldito (Hexblood)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Eberron
+    { name: 'Forjado Bélico (Warforged)', group: 'Eberron', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Kalashtar', group: 'Eberron', speed: '9m (30 pés)', bonuses: { wis: 2, cha: 1 } },
+    // Ravnica e Theros
+    { name: 'Híbrido Simic', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Leonino', group: 'Ravnica e Theros', speed: '10,5m (35 pés)', bonuses: { con: 2, str: 1 } },
+    { name: 'Loxodonte', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Vedalkeano', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { int: 2, wis: 1 } },
+    // Spelljammer
+    { name: 'Autognomo', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo Astral', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Giff', group: 'Spelljammer', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Hadozee', group: 'Spelljammer', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Plasmoide', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Thri-kreen', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Outros livros
+    { name: 'Draconato Cromático', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato de Gemas', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato Metálico', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Grung', group: 'Outros livros', speed: '7,5m (25 pés), escalada 7,5m', bonuses: { dex: 2, con: 1 } },
+    { name: 'Kender', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Linhagem Personalizada', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2] },
+    { name: 'Locathah', group: 'Outros livros', speed: '9m (30 pés), natação 9m', bonuses: { str: 2, dex: 1 } },
+    { name: 'Owlin (Povo-Coruja)', group: 'Outros livros', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Verdan', group: 'Outros livros', speed: '9m (30 pés)', bonuses: { cha: 2, con: 1 } }
+  ],
+  // XP total necessário para cada nível (1 a 20), Livro do Jogador 2014
+  xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000],
+  baseAbilities: { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 },
+  defaultSkillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
+
+  /* --- ficha aleatória: raça e classe sorteadas, nível 1,
+         atributos 4d6 tirando o menor, na ordem, + bônus da raça --- */
+  randomize(sheet) {
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const d6 = () => 1 + Math.floor(Math.random() * 6);
+    const race = pick(this.races), cls = pick(this.classes);
+    const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
+    sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
+    const rolls = this.abilities.map(a => ({ key: a.key, dice: [d6(), d6(), d6(), d6()].sort((x, y) => y - x) }));
+    // bônus livres da raça vão para os maiores resultados que ainda não têm bônus
+    const bonuses = { ...race.bonuses };
+    const free = rolls.filter(r => !bonuses[r.key]).sort((x, y) => (y.dice[0] + y.dice[1] + y.dice[2]) - (x.dice[0] + x.dice[1] + x.dice[2]));
+    const picks = (race.flex || []).map((n, i) => { bonuses[free[i].key] = n; return free[i].key; });
+    sheet.raceBonus = { spread: false, picks, applied: {} };
+    this.abilities.forEach((a, i) => {
+      const dice = rolls[i].dice;
+      const bonus = bonuses[a.key] || 0;
+      const total = Math.min(this.abilityMax, dice[0] + dice[1] + dice[2] + bonus);
+      sheet.abilities[a.key] = total;
+      if (bonus) sheet.raceBonus.applied[a.key] = total - (dice[0] + dice[1] + dice[2]);
+      log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
+    });
+    sheet.saveProfs = [...cls.saves];
+    sheet.ac = this.startAc(sheet);
+    sheet.hpMax = sheet.hpCurr = Math.max(1, this.startHp(sheet));
+    sheet.hpTemp = 0;
+    return log;
+  },
+
+  /* --- fórmulas (idênticas às do index.html) --- */
+  mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
+  profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
+  initiative(sheet) { return this.mod(sheet.abilities.dex); },
+  hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
+  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con); },
+  // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
+  levelHp(sheet) {
+    const con = this.mod(sheet.abilities.con);
+    return Math.max(1, classesOf(sheet).reduce((hp, c, i) => {
+      const d = this.hitDieOf({ className: c.name });
+      return hp + (c.level - (i ? 0 : 1)) * Math.max(1, Math.floor(d / 2) + 1 + con);
+    }, this.startHp(sheet)));
+  },
+  // "3d10 + 2d6"; classes com o mesmo dado somam juntas
+  hitDiceText(sheet) {
+    const dice = new Map();
+    classesOf(sheet).forEach(c => { const d = this.hitDieOf({ className: c.name }); dice.set(d, (dice.get(d) || 0) + c.level); });
+    return [...dice].map(([d, n]) => n + 'd' + d).join(' + ');
+  },
+  /* atributos que faltam para a classe entrar numa multiclasse, em texto ('' = pode) */
+  missingFor(sheet, className) {
+    const low = (k) => sheet.abilities[k] < 13, label = (k) => this.abilities.find(a => a.key === k).label;
+    return (this.classes.find(c => c.name === className)?.req || [])
+      .map(k => [].concat(k)).filter(any => any.every(low)).map(any => any.map(label).join(' ou ') + ' 13').join(' e ');
+  },
+  // espaços de magia de um conjurador completo, por nível: [1º círculo, 2º círculo, …]
+  slotTable: ['2', '3', '42', '43', '432', '433', '4331', '4332', '43331', '43332', '433321', '433321', '4333211', '4333211',
+    '43332111', '43332111', '433321111', '433331111', '433332111', '433332211'].map(t => [...t].map(Number)),
+  /* { slots: [por círculo], pact: { n, circle } | null }. Só uma classe com magia usa a tabela dela (arredonda para cima);
+     duas ou mais somam os níveis (arredonda para baixo). O pacto do Bruxo é sempre à parte. */
+  spellSlots(sheet) {
+    const all = classesOf(sheet).map(c => ({ ...c, def: this.classes.find(x => x.name === c.name) || {} }));
+    const casters = all.filter(({ def, name, level }) => def.magia && (!def.sub || sheet.multi.arcane.includes(name)) && level >= Math.round(1 / def.magia));
+    const share = ({ level, def }) => level / Math.round(1 / def.magia);
+    const lv = casters.length === 1 ? Math.ceil(share(casters[0])) : casters.reduce((n, c) => n + Math.floor(share(c)), 0);
+    const w = all.find(c => c.def.pacto)?.level || 0;
+    return {
+      slots: this.slotTable[lv - 1] || [],
+      pact: w ? { n: w >= 17 ? 4 : w >= 11 ? 3 : w >= 2 ? 2 : 1, circle: Math.min(5, Math.ceil(w / 2)) } : null
+    };
+  },
+  startAc(sheet) {
+    const cls = this.classes.find(c => c.name === sheet.className) || this.classes[1];
+    return Math.max(10 + this.mod(sheet.abilities.dex), cls.baseAc);
+  },
+  saveTotal(sheet, key) {
+    return this.mod(sheet.abilities[key]) + ((sheet.saveProfs || []).includes(key) ? this.profBonus(sheet.level) : 0);
+  },
+  skillTotal(sheet, sk) {
+    return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) : 0);
+  },
+  levelForXp(xp) { let lv = 1; this.xpTable.forEach((t, i) => { if ((Number(xp) || 0) >= t) lv = i + 1; }); return lv; },
+  toolTotal(sheet, tool) {
+    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) : 0);
+  },
+  passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
+};
+
+const sys = (sheet) => SYSTEMS[sheet?.system] || SYSTEMS[DEFAULT_SYSTEM];
+const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
+
+/* ---------- multiclasse ----------
+   sheet.className é a primeira classe e sheet.level é o nível TOTAL (é o que a Arena e o hub leem).
+   sheet.multi = { list, arcane }
+     list:   as outras classes: [{ name, level }]; o nível da primeira é o que sobra do total
+     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano) */
+function cleanMulti(raw, S, className, total) {
+  const list = [];
+  let left = total - 1; // a primeira classe fica com pelo menos 1 nível
+  (Array.isArray(raw?.list) ? raw.list : []).forEach(c => {
+    const level = Math.min(left, Math.floor(Number(c?.level) || 0));
+    if (level < 1 || c.name === className || list.some(x => x.name === c.name) || !S.classes.some(x => x.name === c.name)) return;
+    list.push({ name: c.name, level }); left -= level;
+  });
+  return { list, arcane: S.classes.filter(c => c.sub && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)).map(c => c.name) };
+}
+const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0);
+const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
+const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
+
+const raceOf = (sheet) => sys(sheet).races.find(r => r.name === sheet.race) || null;
+
+/* ---------- kits e ferramentas (lista e raças em ferramentas.js) ----------
+   sheet.tools = { list, race, ability }
+     list:    o que o jogador adicionou: [{ key, prof, mestre? }]; mestre = o Mestre liberou fora da regra
+     race:    escolhas que a raça deixa fazer; só valem as que a raça atual permite
+     ability: atributo do teste, quando o jogador trocou o sugerido
+   O que a raça dá pronto não é gravado: sai da raça atual. */
+const TOOLS = window.MesaFerramentas?.lista || [];
+const toolOf = (key) => TOOLS.find(t => t.key === key);
+function cleanTools(raw, S) {
+  const list = [], ability = {};
+  (Array.isArray(raw?.list) ? raw.list : []).forEach(t => {
+    const tool = toolOf(t?.key);
+    if (tool && !list.some(x => x.key === tool.key)) list.push({ key: tool.key, prof: !tool.livre && t.prof === true, ...(t.mestre === true && { mestre: true }) });
+  });
+  for (const [k, a] of Object.entries(raw?.ability || {})) if (toolOf(k) && S.abilities.some(x => x.key === a)) ability[k] = a;
+  const race = Array.from((Array.isArray(raw?.race) ? raw.race : []).slice(0, 2), k => (toolOf(k) ? k : ''));
+  return { list, race, ability };
+}
+/* o que a raça atual dá: fixas, quantas escolher e as escolhas que valem */
+function raceTools(sheet) {
+  const g = window.MesaFerramentas?.racas[sheet.race] || {}, picks = [];
+  for (let i = 0; i < (g.escolher || 0); i++) {
+    const k = sheet.tools.race[i];
+    picks.push(g.opcoes.includes(k) && !picks.includes(k) ? k : '');
+  }
+  const fixed = g.fixas || [];
+  return { fixed, picks, options: g.opcoes || [], swap: g.troca === true, keys: [...fixed, ...picks.filter(Boolean)] };
+}
+/* de onde vem o direito de ter o kit: 'regra' (classe, raça ou antecedente), 'pericia', 'mestre' ou '' (bloqueado).
+   Kit bloqueado que já estava na ficha continua nela, só para de somar; volta se o personagem puder de novo. */
+const plain = (t) => ' ' + String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const backgroundsOf = (sheet) => (window.MesaFerramentas?.antecedentes || []).filter(b => b.nomes.some(n => plain(sheet.background).includes(plain(n))));
+function toolAccess(sheet, tool) {
+  const F = window.MesaFerramentas, key = tool.key;
+  if (tool.livre || raceTools(sheet).keys.includes(key) || F.classes[sheet.className]?.includes(key)
+    || sheet.multi.list.some(c => F.multiclasse?.[c.name]?.includes(key))
+    || backgroundsOf(sheet).some(b => b.itens.includes(key))) return 'regra';
+  if (sheet.tools.list.some(t => t.key === key && t.mestre)) return 'mestre';
+  return F.pericias[key]?.some(k => (sheet.skillProfs || []).includes(k)) ? 'pericia' : '';
+}
+/* quem pode ter o kit, em texto */
+function toolNeeds(sheet, tool) {
+  const F = window.MesaFerramentas, has = (o) => Object.keys(o).filter(n => o[n].includes(tool.key));
+  const parts = [['Classe', has(F.classes)], ['Antecedente', F.antecedentes.filter(b => b.itens.includes(tool.key)).map(b => b.nome)],
+    ['Perícia', (F.pericias[tool.key] || []).map(k => sys(sheet).skills.find(s => s.key === k)?.label).filter(Boolean)]];
+  const late = sheet.multi.list.find(c => F.classes[c.name]?.includes(tool.key));
+  return parts.filter(([, l]) => l.length).map(([n, l]) => `${n}: ${l.join(' ou ')}.`).join(' ')
+    + (late ? ` ${late.name} só dá este kit como primeira classe.` : '');
+}
+const knowsTool = (sheet, key) => raceTools(sheet).keys.includes(key)
+  || (sheet.tools.list.some(t => t.key === key && t.prof) && toolAccess(sheet, toolOf(key)) !== '');
+const toolAbility = (sheet, tool) => sheet.tools.ability[tool.key] || tool.ability;
+/* tudo o que aparece na ficha: primeiro o que vem da raça, depois o que o jogador adicionou */
+const toolsOf = (sheet) => [...new Set([...raceTools(sheet).keys, ...sheet.tools.list.map(t => t.key)])].map(toolOf).filter(Boolean);
+
+/* troca os códigos de racas.js pelos números do personagem */
+function traitText(sheet, txt) {
+  const S = sys(sheet), P = S.profBonus(sheet.level);
+  const m = (label) => S.mod(sheet.abilities[S.abilities.find(a => a.label === label)?.key]);
+  const plus = (n) => (n ? fmt(n) : '');
+  const metros = (n) => n.toLocaleString('pt-BR');
+  return txt.replace(/\{([^}]+)\}/g, (all, c) => {
+    if (c === 'P') return P;
+    if (c === '2P') return 2 * P;
+    if (c === 'PULO') return metros(1.5 * P);
+    if (c === 'TELE') return metros(3 * sheet.level);
+    if (c === 'CA12') return 12 + m('DES');
+    if (c === 'CA13') return 13 + m('DES');
+    if (c === 'CA12CON') return 12 + m('CON');
+    if (c.startsWith('CD ')) return 8 + P + m(c.slice(3));
+    return S.abilities.some(a => a.label === c) ? plus(m(c)) : all;
+  });
+}
+const traitsOf = (sheet) => (window.MesaRacas?.[sheet.race] || []).map(([n, t]) => [n, traitText(sheet, t)]);
+
+/* ===== Arena =====
+   A Arena recebe a ficha como resumo(): tudo o que o jogador escreveu, menos a imagem (que vai à parte).
+   É o mesmo objeto se for feito de novo a partir dele mesmo, e a assinatura muda quando algo na ficha muda. */
+const TEXTOS = { features: 2000, feats: 2000, spells: 2000, traits: 500, inventory: 3000, buffs: 1000, coins: 200, attacks: 1000 };
+const LIMITE = 18000; // cada pedido do jogador à Arena leva no máximo 20 mil letras
+function resumo(s) {
+  const txt = (v, n) => String(v ?? '').slice(0, n), num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const keys = (l) => (Array.isArray(l) ? l : []).filter(k => typeof k === 'string').slice(0, 30);
+  const obj = (o) => (o && typeof o === 'object' ? o : undefined);
+  const r = {
+    id: txt(s.id, 80), name: txt(s.name, 80), race: txt(s.race, 50), className: txt(s.className, 50), level: num(s.level) || 1,
+    multi: obj(s.multi), background: txt(s.background, 80), alignment: txt(s.alignment, 60), playerName: txt(s.playerName, 80),
+    abilities: obj(s.abilities), ac: num(s.ac), speed: txt(s.speed, 40), hpMax: num(s.hpMax), hpTemp: num(s.hpTemp),
+    saveProfs: keys(s.saveProfs), skillProfs: keys(s.skillProfs), tools: obj(s.tools), attackList: Array.isArray(s.attackList) ? s.attackList : undefined
+  };
+  for (const [k, n] of Object.entries(TEXTOS)) r[k] = txt(s[k], n);
+  // texto demais: corta do fim do que faz menos falta no combate
+  for (const k of ['inventory', 'traits', 'buffs', 'attacks', 'spells', 'features', 'feats']) {
+    const over = JSON.stringify(r).length - LIMITE;
+    if (over <= 0) break;
+    r[k] = r[k].slice(0, Math.max(0, r[k].length - over));
+  }
+  return r;
+}
+function assinatura(sheet) {
+  const t = JSON.stringify(resumo(sheet));
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36) + '.' + t.length;
+}
+
+/* completa o que falta, para as contas daqui valerem com ficha antiga ou vinda pela rede */
+function completar(raw) {
+  const S = sys(raw), level = Math.max(S.levelMin, Math.min(S.levelMax, Math.floor(Number(raw.level)) || 1));
+  const abilities = Object.fromEntries(S.abilities.map(a => [a.key, Number(raw.abilities?.[a.key]) || 10]));
+  return { ...raw, level, abilities, multi: cleanMulti(raw.multi, S, raw.className, level), tools: cleanTools(raw.tools, S),
+    saveProfs: raw.saveProfs || [], skillProfs: raw.skillProfs || [] };
+}
+const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha' };
+/* os números da ficha, prontos para a Arena mostrar e usar nos testes */
+function numeros(raw) {
+  const s = completar(raw), S = sys(s), { slots, pact } = S.spellSlots(s);
+  return {
+    classe: classesOf(s).map(c => `${c.name} ${c.level}`).join(' / '),
+    vida: S.hitDiceText(s),
+    magia: [...slots.map((n, i) => `${n} de ${i + 1}º círculo`), ...(pact ? [`${pact.n} de Bruxo, de ${pact.circle}º círculo`] : [])].join(', '),
+    conjura: slots.length || pact ? CONJURA[classesOf(s).find(c => S.classes.some(x => x.name === c.name && (x.pacto || x.magia && (!x.sub || s.multi.arcane.includes(c.name)))))?.name] || '' : '',
+    salvaguardas: S.abilities.map(a => ({ key: a.key, nome: a.full, total: S.saveTotal(s, a.key), sabe: s.saveProfs.includes(a.key) })),
+    pericias: S.skills.map(k => ({ nome: k.label, total: S.skillTotal(s, k), sabe: s.skillProfs.includes(k.key) })),
+    kits: toolsOf(s).map(t => ({ nome: t.nome + (toolAccess(s, t) ? '' : ' (bloqueado)'), livre: !!t.livre || !toolAccess(s, t), total: S.toolTotal(s, t), sabe: knowsTool(s, t.key), atributo: toolAbility(s, t) }))
+  };
+}
+/* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */
+const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
+
+window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, classLabel, raceOf,
+  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, numeros, raca };
+})();

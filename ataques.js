@@ -149,13 +149,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  /* o que a Arena precisa saber da ficha; a assinatura muda quando algo disso muda */
-  const resumo = (s) => ({ id: s.id, level: s.level, className: s.className, abilities: s.abilities, attacks: s.attacks, attackList: s.attackList, features: s.features, feats: s.feats });
-  function assinatura(sheet) {
-    const t = JSON.stringify([paraArena(sheet), sheet.features || '', sheet.feats || '']);
-    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
-    return h.toString(36) + '.' + t.length;
-  }
-
-  window.MesaAtaques = { armas: ARMAS, max: MAX, arma, dados, limpar, daFicha, conta, paraArena, juntar, resumo, assinatura, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, arma, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
 })();

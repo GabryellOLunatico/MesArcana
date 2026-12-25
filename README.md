@@ -127,3 +127,7 @@ Os jogadores veem as mesas na lista, mas **só entram na arena depois que o Mest
 3. Aprovado, o jogador vê **Entrar na Arena** e passa a receber a arena em tempo real. Se o Mestre o remover, ele sai da sessão na hora.
 
 Valem as regras do banco acima, não só a tela: a arena fica num documento (`mesas/{id}/arena/atual`) que só o Mestre e os aprovados conseguem ler. O link de convite com a nuvem ativa não leva mais a arena junto; ele só aponta a mesa, e o jogador ainda precisa pedir. Jogadores veem o nome de quem pede; contas Google aparecem como verificadas.
+
+## Raças
+
+A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.

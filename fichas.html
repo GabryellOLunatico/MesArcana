@@ -57,6 +57,14 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .srow label{display:flex;gap:6px;align-items:center;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow small{color:var(--tx3);font-size:10px}
 .srow button{padding:0 8px;font:700 12px 'JetBrains Mono',monospace;color:var(--gold);min-width:40px}
+#race-bonus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px}
+#race-bonus:empty{display:none}
+#race-bonus select{width:auto}
+#race-bonus .todo{border-color:var(--gold2)}
+.tracos{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin:0}
+.tracos div{border-left:2px solid var(--gold);padding:1px 0 1px 8px}
+.tracos dt{font-weight:700;color:var(--gold2)}
+.tracos dd{margin:0;font-size:14px}
 .mono{font-family:'JetBrains Mono',monospace}
 .small{font-size:11px;color:var(--tx3)}
 .preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
@@ -123,7 +131,7 @@ img,svg{-webkit-user-drag:none}
           <div class="stat"><label class="f">Proficiência</label><div id="v-prof" class="v"></div></div>
           <div class="stat"><label class="f">Dado de vida</label><div id="v-hd" class="v"></div></div>
           <div class="stat"><label class="f">Perc. passiva</label><div id="v-pp" class="v"></div></div>
-          <div class="stat" style="grid-column:span 2"><label class="f" for="f-speed">Deslocamento</label><input id="f-speed" maxlength="40" style="font-size:13px"></div>
+          <div class="stat" style="grid-column:span 3"><label class="f" for="f-speed">Deslocamento</label><input id="f-speed" maxlength="40" style="font-size:13px"></div>
         </div>
         <div class="row" style="margin-top:8px;justify-content:space-between">
           <span class="small">Atributo e proficiência mudam os totais na hora. PV e CA só mudam se você pedir.</span>
@@ -134,6 +142,12 @@ img,svg{-webkit-user-drag:none}
       <section class="card">
         <h3>Atributos e salvaguardas</h3>
         <div id="abilities" class="attrs"></div>
+        <div id="race-bonus"></div>
+      </section>
+
+      <section class="card" id="race-card">
+        <h3 id="race-title">Traços da raça</h3>
+        <dl id="race-traits" class="tracos"></dl>
       </section>
 
       <section class="card">
@@ -175,6 +189,7 @@ img,svg{-webkit-user-drag:none}
 </main>
 <div id="toast"></div>
 
+<script src="racas.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -247,16 +262,92 @@ SYSTEMS['dnd5e-2014'] = {
     { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
     { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 }
   ],
+  // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
+  // Valores da versão mais recente de cada raça para as regras de 2014.
   races: [
-    { name: 'Humano', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
-    { name: 'Elfo', speed: '9m (30 pés)', bonuses: { dex: 2 } },
-    { name: 'Anão', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
-    { name: 'Halfling', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
-    { name: 'Draconato', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
-    { name: 'Gnomo', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
-    { name: 'Meio-Elfo', speed: '9m (30 pés)', bonuses: { cha: 2, dex: 1, con: 1 } },
-    { name: 'Meio-Orc', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
-    { name: 'Tiefling', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } }
+    // Livro do Jogador
+    { name: 'Humano', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 } },
+    { name: 'Humano Variante', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: {}, flex: [1, 1] },
+    { name: 'Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2 } },
+    { name: 'Alto Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, int: 1 } },
+    { name: 'Elfo da Floresta', group: 'Livro do Jogador', speed: '10,5m (35 pés)', bonuses: { dex: 2, wis: 1 } },
+    { name: 'Elfo Negro (Drow)', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Anão', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2 } },
+    { name: 'Anão da Colina', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Anão da Montanha', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { str: 2, con: 2 } },
+    { name: 'Halfling', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2 } },
+    { name: 'Halfling Pés-Leves', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, cha: 1 } },
+    { name: 'Halfling Robusto', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { dex: 2, con: 1 } },
+    { name: 'Draconato', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, cha: 1 } },
+    { name: 'Gnomo', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2 } },
+    { name: 'Gnomo da Floresta', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, dex: 1 } },
+    { name: 'Gnomo das Rochas', group: 'Livro do Jogador', speed: '7,5m (25 pés)', bonuses: { int: 2, con: 1 } },
+    { name: 'Meio-Elfo', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2 }, flex: [1, 1] },
+    { name: 'Meio-Orc', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { str: 2, con: 1 } },
+    { name: 'Tiefling', group: 'Livro do Jogador', speed: '9m (30 pés)', bonuses: { cha: 2, int: 1 } },
+    // Monstros do Multiverso
+    { name: 'Aarakocra', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Aasimar', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Bugbear', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Centauro', group: 'Monstros do Multiverso', speed: '12m (40 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Changeling', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Duergar (Anão Cinzento)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Eladrin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo do Mar', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Fada', group: 'Monstros do Multiverso', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Firbolg', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Água', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Ar', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi do Fogo', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Genasi da Terra', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githyanki', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Githzerai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Gnomo das Profundezas (Svirfneblin)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Goblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Golias', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Harengon', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Hobgoblin', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kenku', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Kobold', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Minotauro', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Orc', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Povo-Lagarto', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Sátiro', group: 'Monstros do Multiverso', speed: '10,5m (35 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Shadar-kai', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tabaxi', group: 'Monstros do Multiverso', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Tortle', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Transmorfo (Shifter)', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Tritão', group: 'Monstros do Multiverso', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Yuan-ti', group: 'Monstros do Multiverso', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Ravenloft
+    { name: 'Dhampir', group: 'Ravenloft', speed: '10,5m (35 pés), escalada 10,5m', bonuses: {}, flex: [2, 1] },
+    { name: 'Renascido (Reborn)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Sangue Maldito (Hexblood)', group: 'Ravenloft', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Eberron
+    { name: 'Forjado Bélico (Warforged)', group: 'Eberron', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Kalashtar', group: 'Eberron', speed: '9m (30 pés)', bonuses: { wis: 2, cha: 1 } },
+    // Ravnica e Theros
+    { name: 'Híbrido Simic', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2 }, flex: [1] },
+    { name: 'Leonino', group: 'Ravnica e Theros', speed: '10,5m (35 pés)', bonuses: { con: 2, str: 1 } },
+    { name: 'Loxodonte', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { con: 2, wis: 1 } },
+    { name: 'Vedalkeano', group: 'Ravnica e Theros', speed: '9m (30 pés)', bonuses: { int: 2, wis: 1 } },
+    // Spelljammer
+    { name: 'Autognomo', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Elfo Astral', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Giff', group: 'Spelljammer', speed: '9m (30 pés), natação 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Hadozee', group: 'Spelljammer', speed: '9m (30 pés), escalada 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Plasmoide', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Thri-kreen', group: 'Spelljammer', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    // Outros livros
+    { name: 'Draconato Cromático', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato de Gemas', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Draconato Metálico', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Grung', group: 'Outros livros', speed: '7,5m (25 pés), escalada 7,5m', bonuses: { dex: 2, con: 1 } },
+    { name: 'Kender', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2, 1] },
+    { name: 'Linhagem Personalizada', group: 'Outros livros', speed: '9m (30 pés)', bonuses: {}, flex: [2] },
+    { name: 'Locathah', group: 'Outros livros', speed: '9m (30 pés), natação 9m', bonuses: { str: 2, dex: 1 } },
+    { name: 'Owlin (Povo-Coruja)', group: 'Outros livros', speed: '9m (30 pés), voo 9m', bonuses: {}, flex: [2, 1] },
+    { name: 'Verdan', group: 'Outros livros', speed: '9m (30 pés)', bonuses: { cha: 2, con: 1 } }
   ],
   // XP total necessário para cada nível (1 a 20), Livro do Jogador 2014
   xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000],
@@ -271,11 +362,18 @@ SYSTEMS['dnd5e-2014'] = {
     const race = pick(this.races), cls = pick(this.classes);
     const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
     sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
-    this.abilities.forEach(a => {
-      const dice = [d6(), d6(), d6(), d6()].sort((x, y) => y - x);
-      const bonus = race.bonuses?.[a.key] || 0;
+    const rolls = this.abilities.map(a => ({ key: a.key, dice: [d6(), d6(), d6(), d6()].sort((x, y) => y - x) }));
+    // bônus livres da raça vão para os maiores resultados que ainda não têm bônus
+    const bonuses = { ...race.bonuses };
+    const free = rolls.filter(r => !bonuses[r.key]).sort((x, y) => (y.dice[0] + y.dice[1] + y.dice[2]) - (x.dice[0] + x.dice[1] + x.dice[2]));
+    const picks = (race.flex || []).map((n, i) => { bonuses[free[i].key] = n; return free[i].key; });
+    sheet.raceBonus = { spread: false, picks, applied: {} };
+    this.abilities.forEach((a, i) => {
+      const dice = rolls[i].dice;
+      const bonus = bonuses[a.key] || 0;
       const total = Math.min(this.abilityMax, dice[0] + dice[1] + dice[2] + bonus);
       sheet.abilities[a.key] = total;
+      if (bonus) sheet.raceBonus.applied[a.key] = total - (dice[0] + dice[1] + dice[2]);
       log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
     });
     sheet.saveProfs = [...cls.saves];
@@ -327,12 +425,49 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     background: '', alignment: '', playerName: '', avatarDataUrl: '',
     abilities: { ...S.baseAbilities }, ac: 10, speed: race.speed,
     hpMax: 1, hpCurr: 1, hpTemp: 0,
+    raceBonus: { spread: false, picks: [], applied: {} },
     saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
     attacks: '', features: '', traits: '', inventory: '', coins: '', buffs: ''
   };
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
   return s;
+}
+
+/* ---------- bônus de raça ----------
+   sheet.raceBonus = { spread, picks, applied }
+     applied: o que já está somado nos atributos, para trocar de raça sem somar duas vezes
+     picks:   atributos escolhidos nas raças de bônus livre (flex)
+     spread:  true = +1/+1/+1 no lugar de +2/+1
+     manual:  o jogador somou à mão, então não oferecemos somar de novo
+   null = ficha antiga: não dá para saber se o jogador já somou, então nada muda sozinho. */
+function cleanRaceBonus(raw, S) {
+  if (!raw || typeof raw !== 'object') return null;
+  const keys = S.abilities.map(a => a.key), applied = {};
+  keys.forEach(k => { const n = Math.round(Number(raw.applied?.[k])); if (n >= 1 && n <= 2) applied[k] = n; });
+  const picks = (Array.isArray(raw.picks) ? raw.picks : []).slice(0, 3).map(k => (keys.includes(k) ? k : ''));
+  return { spread: raw.spread === true, picks, applied, ...(raw.manual === true && { manual: true }) };
+}
+const raceOf = (sheet) => sys(sheet).races.find(r => r.name === sheet.race) || null;
+const canSpread = (race) => race?.flex?.length === 2 && race.flex[0] === 2;
+const flexOf = (race, spread) => (spread && canSpread(race) ? [1, 1, 1] : race?.flex || []);
+function removeRaceBonus(sheet) {
+  const S = sys(sheet);
+  for (const [k, n] of Object.entries(sheet.raceBonus?.applied || {})) sheet.abilities[k] = Math.max(S.abilityMin, sheet.abilities[k] - n);
+  sheet.raceBonus = { spread: sheet.raceBonus?.spread === true, picks: sheet.raceBonus?.picks || [], applied: {} };
+}
+/* tira o bônus anterior e soma o da raça atual; o "applied" guarda só o que coube no limite do atributo */
+function applyRaceBonus(sheet, picks = [], spread = false) {
+  removeRaceBonus(sheet);
+  const S = sys(sheet), race = raceOf(sheet), bonuses = { ...race?.bonuses };
+  flexOf(race, spread).forEach((n, i) => { if (picks[i] && !bonuses[picks[i]]) bonuses[picks[i]] = n; });
+  const applied = {};
+  for (const [k, n] of Object.entries(bonuses)) {
+    const total = Math.min(S.abilityMax, sheet.abilities[k] + n);
+    if (total > sheet.abilities[k]) applied[k] = total - sheet.abilities[k];
+    sheet.abilities[k] = total;
+  }
+  sheet.raceBonus = { spread, picks, applied };
 }
 
 function sanitize(raw, fallbackId) {
@@ -359,6 +494,7 @@ function sanitize(raw, fallbackId) {
     playerName: String(raw.playerName ?? '').slice(0, 80),
     avatarDataUrl: typeof raw.avatarDataUrl === 'string' && raw.avatarDataUrl.startsWith('data:image/') ? raw.avatarDataUrl : '',
     abilities: ab,
+    raceBonus: cleanRaceBonus(raw.raceBonus, S),
     ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
     speed: String(raw.speed ?? base.speed).slice(0, 40),
     hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
@@ -505,8 +641,14 @@ let textTab = 'attacks';
 const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000, buffs: 1000 };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+/* items: [valor, texto, grupo?]; itens seguidos do mesmo grupo ficam sob um título */
 function fillSelect(el, items, value) {
-  el.innerHTML = items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  let html = '', group = '';
+  items.forEach(([v, t, g = '']) => {
+    if (g !== group) { html += (group ? '</optgroup>' : '') + (g ? `<optgroup label="${esc(g)}">` : ''); group = g; }
+    html += `<option value="${esc(v)}">${esc(t)}</option>`;
+  });
+  el.innerHTML = html + (group ? '</optgroup>' : '');
   el.value = value;
 }
 const focused = (el) => document.activeElement === el;
@@ -545,6 +687,7 @@ function renderCalc(sheet) {
     document.querySelector(`[data-save="${a.key}"]`).checked = (sheet.saveProfs || []).includes(a.key);
     document.querySelector(`[data-savev="${a.key}"]`).textContent = fmt(S.saveTotal(sheet, a.key));
   });
+  renderTraits(sheet);
   S.skills.forEach(k => {
     document.querySelector(`[data-skill="${k.key}"]`).checked = (sheet.skillProfs || []).includes(k.key);
     document.querySelector(`[data-roll="${k.key}"]`).textContent = fmt(S.skillTotal(sheet, k));
@@ -567,10 +710,69 @@ function renderText(sheet) {
   document.querySelectorAll('[data-tt]').forEach(b => b.classList.toggle('on', b.dataset.tt === textTab));
 }
 
+/* troca os códigos de racas.js pelos números do personagem */
+function traitText(sheet, txt) {
+  const S = sys(sheet), P = S.profBonus(sheet.level);
+  const m = (label) => S.mod(sheet.abilities[S.abilities.find(a => a.label === label)?.key]);
+  const plus = (n) => (n ? fmt(n) : '');
+  const metros = (n) => n.toLocaleString('pt-BR');
+  return txt.replace(/\{([^}]+)\}/g, (all, c) => {
+    if (c === 'P') return P;
+    if (c === '2P') return 2 * P;
+    if (c === 'PULO') return metros(1.5 * P);
+    if (c === 'TELE') return metros(3 * sheet.level);
+    if (c === 'CA12') return 12 + m('DES');
+    if (c === 'CA13') return 13 + m('DES');
+    if (c === 'CA12CON') return 12 + m('CON');
+    if (c.startsWith('CD ')) return 8 + P + m(c.slice(3));
+    return S.abilities.some(a => a.label === c) ? plus(m(c)) : all;
+  });
+}
+const traitsOf = (sheet) => (window.MesaRacas?.[sheet.race] || []).map(([n, t]) => [n, traitText(sheet, t)]);
+
+function renderTraits(sheet) {
+  const list = traitsOf(sheet);
+  $('race-card').hidden = !list.length;
+  $('race-title').textContent = 'Traços da raça: ' + sheet.race;
+  $('race-traits').innerHTML = list.map(([n, t]) => `<div><dt>${esc(n)}</dt><dd>${esc(t)}</dd></div>`).join('');
+}
+
+function renderRaceBonus(sheet) {
+  const S = sys(sheet), race = raceOf(sheet), box = $('race-bonus');
+  // o bônus muda os atributos mesmo com o cursor parado num deles
+  S.abilities.forEach(a => { const el = document.querySelector(`[data-ab="${a.key}"]`); if (el) el.value = sheet.abilities[a.key]; });
+  if (!race) { box.innerHTML = ''; return; }
+  const label = (k) => S.abilities.find(a => a.key === k).label;
+  const list = (o) => Object.entries(o).map(([k, n]) => `+${n} ${label(k)}`).join(', ');
+  const rb = sheet.raceBonus;
+  if (!rb) {
+    box.innerHTML = '<span>Você já somou o bônus da raça nos atributos?</span><button data-rb="sim">Já somei</button><button data-rb="somar">Não, somar agora</button>';
+    return;
+  }
+  if (rb.manual) {
+    box.innerHTML = '<span>Você já somou o bônus desta raça.</span><button data-rb="mudar">Mudar resposta</button>';
+    return;
+  }
+  const flex = flexOf(race, rb.spread), done = Object.keys(rb.applied).length > 0;
+  let html = done ? `<span>Bônus da raça já somado: <b>${list(rb.applied)}</b></span>`
+    : Object.keys(race.bonuses).length ? `<span>Bônus da raça: <b>${list(race.bonuses)}</b></span>` : '';
+  if (flex.length) {
+    html += `<span>${rb.picks.some(Boolean) ? 'Mudar:' : 'Escolha onde somar:'}</span>` + flex.map((n, i) => {
+      const cur = rb.picks[i] || '';
+      const opts = S.abilities.filter(a => !race.bonuses[a.key] && (a.key === cur || !rb.picks.includes(a.key)));
+      return `<select data-pick="${i}" class="${cur ? '' : 'todo'}" aria-label="Atributo que recebe +${n}"><option value="">+${n} em…</option>${opts.map(a => `<option value="${a.key}" ${a.key === cur ? 'selected' : ''}>+${n} ${a.label}</option>`).join('')}</select>`;
+    }).join('');
+    if (canSpread(race)) html += `<button data-rb="modo">${rb.spread ? 'Usar +2 e +1' : 'Usar +1, +1 e +1'}</button>`;
+  }
+  if (done) html += '<button data-rb="tirar">Tirar bônus</button>';
+  else if (Object.keys(race.bonuses).length) html += '<button data-rb="somar">Somar</button>';
+  box.innerHTML = html;
+}
+
 function renderFields(sheet) {
   const S = sys(sheet);
   fillSelect($('f-system'), Object.values(SYSTEMS).map(x => [x.id, x.label]), sheet.system);
-  fillSelect($('f-race'), S.races.map(r => [r.name, r.name]), sheet.race);
+  fillSelect($('f-race'), S.races.map(r => [r.name, r.name, r.group]), sheet.race);
   fillSelect($('f-class'), S.classes.map(c => [c.name, c.name]), sheet.className);
   const map = { 'f-name': 'name', 'f-player': 'playerName', 'f-bg': 'background', 'f-align': 'alignment', 'f-speed': 'speed',
     'f-level': 'level', 'f-xp': 'xp', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
@@ -578,6 +780,7 @@ function renderFields(sheet) {
   $('f-level').min = S.levelMin; $('f-level').max = S.levelMax;
   renderAvatar(sheet);
   renderText(sheet);
+  renderRaceBonus(sheet);
 }
 
 function renderSwitcher() {
@@ -694,7 +897,8 @@ async function drawPreview(sheet, kind) {
     const featLines = wrap(sheet.features || '—', W - PAD * 2, sans(16)).slice(0, 14);
     const attLines = wrap(sheet.attacks || '—', W - PAD * 2, sans(16)).slice(0, 10);
     const buffLines = sheet.buffs ? wrap(sheet.buffs, W - PAD * 2, sans(16)).slice(0, 8) : [];
-    const h = 300 + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (buffLines.length ? 58 + buffLines.length * 22 : 0);
+    const raceLines = traitsOf(sheet).length ? wrap(traitsOf(sheet).map(t => t[0]).join(' · '), W - PAD * 2, sans(16)).slice(0, 4) : [];
+    const h = 300 + (raceLines.length ? 58 + raceLines.length * 22 : 0) + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (buffLines.length ? 58 + buffLines.length * 22 : 0);
     begin(h, 'MESARCANA · FICHA');
     text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
     text(sub + (sheet.background ? ' · ' + sheet.background : '') + (sheet.alignment ? ' · ' + sheet.alignment : ''), PAD, 120, '#b8aeb8', sans(16), 'left', W - PAD * 2);
@@ -717,6 +921,7 @@ async function drawPreview(sheet, kind) {
     let y = 324 + half * 26 + 34;
     heading('Ataques', y); y += 34;
     attLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+    if (raceLines.length) { y += 24; heading('Traços da raça', y); y += 34; raceLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
     y += 24; heading('Características', y); y += 34;
     featLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
     if (buffLines.length) { y += 24; heading('Buffs', y); y += 34; buffLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
@@ -770,9 +975,33 @@ $('btn-jpeg').addEventListener('click', async () => {
 });
 $('f-level').addEventListener('input', (e) => edit(s => { const S = sys(s); s.level = Math.max(S.levelMin, Math.min(S.levelMax, Number(e.target.value) || 1)); }));
 $('f-race').addEventListener('change', (e) => edit(s => {
+  // somado à mão em raça de bônus livre: não sabemos em quais atributos, então pergunta de novo
+  if (s.raceBonus?.manual && raceOf(s)?.flex) s.raceBonus = null;
   s.race = e.target.value; const r = sys(s).races.find(x => x.name === s.race);
   if (r) { s.speed = r.speed; $('f-speed').value = r.speed; }
+  if (s.raceBonus) applyRaceBonus(s);
+  renderRaceBonus(s);
 }));
+$('race-bonus').addEventListener('click', (e) => {
+  const act = e.target.dataset.rb; if (!act) return;
+  edit(s => {
+    if (act === 'somar') applyRaceBonus(s, s.raceBonus?.picks);
+    else if (act === 'tirar') { removeRaceBonus(s); s.raceBonus.picks = []; }
+    else if (act === 'modo') applyRaceBonus(s, [], !s.raceBonus.spread);
+    // "Já somei": só anota o bônus fixo, sem mexer nos atributos
+    else if (act === 'sim') s.raceBonus = { spread: false, picks: [], applied: { ...raceOf(s).bonuses }, manual: true };
+    else if (act === 'mudar') s.raceBonus = null;
+    renderRaceBonus(s);
+  });
+});
+$('race-bonus').addEventListener('change', (e) => {
+  const i = e.target.dataset.pick; if (i === undefined) return;
+  edit(s => {
+    const picks = flexOf(raceOf(s), s.raceBonus.spread).map((_, j) => (j === Number(i) ? e.target.value : s.raceBonus.picks[j] || ''));
+    applyRaceBonus(s, picks, s.raceBonus.spread);
+    renderRaceBonus(s);
+  });
+});
 $('f-class').addEventListener('change', (e) => edit(s => {
   s.className = e.target.value; const c = sys(s).classes.find(x => x.name === s.className);
   if (c) s.saveProfs = [...c.saves];

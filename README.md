@@ -135,3 +135,5 @@ A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços 
 ## Kits e ferramentas
 
 A lista de kits e ferramentas, com as frases, e o que cada raça dá ficam em `ferramentas.js`, que também precisa ir junto na raiz do `main`. O código de cada item é gravado nas fichas dos jogadores: mude o nome ou a frase, mas não o código.
+
+Cada kit só entra na ficha de quem pode ter: pela classe, pela raça, pelo antecedente ou por uma perícia que combina. As listas ficam no fim de `ferramentas.js`. O antecedente é reconhecido pelo nome digitado (as sugestões aparecem no campo). O resto fica em "Ver kits bloqueados", com quem pode usar e o botão **O Mestre liberou**, para talentos, treino, subclasse ou antecedentes de outros livros.

@@ -84,5 +84,44 @@
     'Githyanki': { ...TRANSE, escolher: 1 }
   };
 
-  window.MesaFerramentas = { lista, racas };
+  /* Quem pode ter cada item. Fora destas listas, o kit fica bloqueado na ficha,
+     a não ser que a raça dê ou que o Mestre libere. */
+  const ARTESAO = doGrupo('Artesão'), INSTRUMENTOS = doGrupo('Instrumentos musicais'), JOGOS = doGrupo('Jogos');
+  const classes = {
+    'Bardo': INSTRUMENTOS,
+    'Druida': ['herbalism'],
+    'Ladino': ['thieves'],
+    'Monge': [...ARTESAO, ...INSTRUMENTOS]
+  };
+  // [nome, itens, outros nomes]. Antecedentes do Livro do Jogador; o nome aparece como sugestão na ficha.
+  const antecedentes = [
+    ['Acólito', []],
+    ['Artesão de Guilda', ARTESAO, ['artesão', 'mercador de guilda']],
+    ['Artista', ['disguise', ...INSTRUMENTOS], ['gladiador']],
+    ['Charlatão', ['disguise', 'forgery'], ['charlatã']],
+    ['Criminoso', ['thieves', ...JOGOS], ['criminosa', 'espião', 'espiã']],
+    ['Eremita', ['herbalism']],
+    ['Forasteiro', INSTRUMENTOS, ['forasteira']],
+    ['Herói do Povo', ['land', ...ARTESAO], ['heroína do povo']],
+    ['Marinheiro', ['navigator', 'water'], ['marinheira', 'pirata']],
+    ['Nobre', JOGOS, ['cavaleiro', 'cavaleira']],
+    ['Órfão', ['disguise', 'thieves'], ['órfã']],
+    ['Sábio', []],
+    ['Soldado', ['land', ...JOGOS], ['soldada']]
+  ].map(([nome, itens, outros = []]) => ({ nome, itens, nomes: [nome, ...outros] }));
+  /* Perícias que combinam com o kit. É regra da casa, não do livro: a perícia deixa ter o kit,
+     mas ele entra sem a proficiência marcada. */
+  const pericias = {
+    disguise: ['deception', 'performance'],
+    forgery: ['deception'],
+    herbalism: ['medicine', 'nature'],
+    poisoner: ['medicine', 'nature'],
+    thieves: ['sleight_of_hand'],
+    navigator: ['survival'],
+    alchemist: ['arcana'],
+    land: ['animal_handling'],
+    ...Object.fromEntries(INSTRUMENTOS.map((k) => [k, ['performance']]))
+  };
+
+  window.MesaFerramentas = { lista, racas, classes, antecedentes, pericias };
 })();

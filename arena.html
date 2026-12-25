@@ -434,6 +434,18 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18 .choice22{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 #dialog18:has(.choice22) #close18{display:none}
 .ribbon .medallion.gm .med-label{font-size:8px;letter-spacing:.02em;white-space:nowrap}
+.enemy24{width:min(420px,78vw)}
+#dialog18 .enemy24 input:not([type=checkbox]),#dialog18 .enemy24 select{font-size:16px;padding:7px;box-sizing:border-box}
+.enemy24 .top24{display:flex;gap:12px;align-items:center;margin-bottom:12px}.enemy24 .top24>div{flex:1;min-width:0}
+#dialog18 .enemy24 .face24{width:92px;flex:none;margin:0;padding:6px;text-align:center}
+#enemy-face24{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 4px;border:2px dashed #d6b575;border-radius:50%;background:#2d213b center/cover;font-size:30px;color:#f2d294}
+#enemy-noimg24[hidden]{display:none}
+.enemy24 .levels24{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}
+#dialog18 .enemy24 .levels24 button{margin:0;padding:9px 2px;font-weight:700}.enemy24 .levels24 small{display:block;font-weight:400;opacity:.75}
+#dialog18 .enemy24 .levels24 [aria-pressed=true],#dialog18 .enemy24 .save24{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
+@media(max-width:650px){nav.ribbon .medallion[title^="Cenas ("],nav.ribbon .medallion[title^="Criar NPC"]{display:none}}
+.enemy24 .nums24{display:grid;grid-template-columns:repeat(6,1fr);gap:0 8px}.enemy24 .nums24 label{grid-column:span 2}.enemy24>.nums24 label:nth-child(n+4){grid-column:span 3}
+.enemy24 summary{cursor:pointer;padding:8px 0}#dialog18 .enemy24 .save24{display:block;width:100%;margin:10px 0 0;padding:12px;font-size:16px}
 #dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
@@ -1275,18 +1287,44 @@ const bestiary18=[
  {name:'Gigante da colina',nd:'5',speed:8,race:'Gigante',weapon:'Clava'},
  {name:'Sentinela',nd:'1/2',speed:4,race:'Criatura da arena',weapon:'Golpe da sentinela'}
 ];
-const fieldsND18=['Proficiência','CA','PV base','Ataque','Dano por rodada','CD','XP'];
-function ndForm18(nd){
- const keys=['0','1/8','1/4','1/2',...Array.from({length:30},(_,i)=>String(i+1))];
- return '<label>Nível de desafio<select id="nd18" onchange="fillND18()">'+keys.map(k=>'<option '+(k===nd?'selected ':'')+'value="'+k+'">ND '+k+'</option>').join('')+'</select></label>'+fieldsND18.map((n,k)=>'<label>'+n+'<input '+(k===4?'type="text"':'type="number" step="1"')+' id="ndf18-'+k+'"></label>').join('');
+// Painel de inimigo: a dificuldade (ND) preenche os números e tudo continua editável.
+const levels24=[['Fraco','1/8'],['Médio','1/2'],['Forte','2'],['Chefe','5']];
+const numbers24=[['prof','Proficiência',0,20],['ca','Defesa (CA)',1,50],['hp','Vida (PV)',1,5000],['hit','Acerto',-50,50],['min','Dano de',0,9999],['max','Dano até',0,9999],['cd','CD de magia',0,50],['xp','XP',0,10000000]];
+let enemyImg24=null,enemyShown24=null,enemyOpen24=0;
+const field24=id=>{const [,label,min,max]=numbers24.find(x=>x[0]===id);return '<label>'+label+'<input type="number" step="1" min="'+min+'" max="'+max+'" id="en24-'+id+'"></label>'};
+function split24(v){const [lo,hi]=String(v[4]).split('–').map(Number);return {prof:v[0],ca:v[1],hp:v[2],hit:v[3],min:lo,max:hi??lo,cd:v[5],xp:v[6]}}
+function fill24(v){for(const [id] of numbers24)$('en24-'+id).value=v[id]}
+function level24(nd){
+ $('nd18').value=nd;fill24(split24(ND18[nd]));mark24();
 }
-function fillND18(values=ND18[$('nd18').value]){values.forEach((v,j)=>{$('ndf18-'+j).value=v})}
-function bestSelect18(){const m=bestiary18[+$('best18').value];if(!m)return;$('name18').value=m.name;$('nd18').value=m.nd;fillND18()}
+function mark24(){document.querySelectorAll('[data-nd24]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nd24===$('nd18').value))}
+function model24(){const m=bestiary18[+$('best18').value];if(!m)return;$('name18').value=m.name;level24(m.nd)}
+function numbersOf24(u){
+ const v=split24(u.ndStats18??ND18[u.nd18]??ND18['0']),a=u.attack;
+ if(!u.ndStats18&&a){v.hit=a.fixedAttack??(u.attributes?.[a.attribute]??0)+(u.proficiency??2);v.min=a.dice+a.bonus;v.max=a.dice*a.sides+a.bonus}
+ return {...v,min:Math.max(0,v.min),max:Math.max(0,v.max),ca:u.ca,hp:u.max};
+}
+function showImg24(){
+ const ok=img21(enemyImg24);$('enemy-face24').style.backgroundImage=ok?'url('+enemyImg24+')':'';
+ $('enemy-face24').textContent=ok?'':'+';$('enemy-imgtxt24').textContent=ok?'Trocar imagem':'Pôr imagem';$('enemy-noimg24').hidden=!ok;
+}
+async function pickImg24(input){
+ const file=input.files?.[0],open=enemyOpen24;input.value='';if(!file)return;
+ msgDialog18('Abrindo imagem…');
+ try{const url=await readToken21(file);if(open!==enemyOpen24)return;enemyImg24=url;showImg24();msgDialog18('')}
+ catch(e){if(open===enemyOpen24)msgDialog18('Não deu para abrir essa imagem. Tente uma foto JPG ou PNG.')}
+}
 function enemy18(i=-1){
  if(!master()||busy)return;
- const u=units[i],nd=u?.nd18??'0';
- dialog18(i<0?'Bestiário e editor de inimigos':'Editar '+u.name,'<p>Os valores do ND são referência. Você pode ajustá-los sem alterar o catálogo.</p><label>Criatura<select id="best18" onchange="bestSelect18()"><option value="-1">Personalizada</option>'+bestiary18.map((m,j)=>opt18(j,m.name+' · ND '+m.nd)).join('')+'</select></label><label>Nome<input id="name18" maxlength="60" value="'+esc(u?.name??'')+'"></label>'+ndForm18(nd)+'<label><input type="checkbox" id="enemy-hide18" '+(u?.hidden16?'checked':'')+'> Começar oculto</label><button onclick="saveEnemy18('+i+')">Salvar inimigo</button>');
- fillND18(u?.ndStats18??ND18[nd]);
+ const u=units[i],nd=ND18[u?.nd18]?u.nd18:u?'0':'1/2',npc=u?u.npc18:npcNext18;
+ const keys=['0','1/8','1/4','1/2',...Array.from({length:30},(_,k)=>String(k+1))];
+ enemyOpen24++;enemyImg24=u?.img21??null;enemyShown24=u?numbersOf24(u):null;
+ dialog18(u?'Editar '+u.name:npc?'Novo NPC':'Novo inimigo','<div class="enemy24"><div class="top24"><button type="button" class="face24" onclick="$(\'enemy-file24\').click()"><span id="enemy-face24" aria-hidden="true"></span><small id="enemy-imgtxt24"></small></button><input type="file" id="enemy-file24" accept="image/*" hidden onchange="pickImg24(this)"><div><label>Nome<input id="name18" maxlength="60" autocomplete="off" placeholder="Ex.: Goblin" value="'+esc(u?.name??'')+'"></label><button type="button" id="enemy-noimg24" onclick="enemyImg24=null;showImg24()">Sem imagem</button></div></div>'+
+ '<b>Dificuldade</b><div class="levels24">'+levels24.map(([n,k])=>'<button type="button" data-nd24="'+k+'" onclick="level24(\''+k+'\')">'+n+'<small>ND '+k+'</small></button>').join('')+'</div><label>Outro nível<select id="nd18" onchange="level24(this.value)">'+keys.map(k=>'<option value="'+k+'"'+(k===nd?' selected':'')+'>ND '+k+'</option>').join('')+'</select></label>'+
+ '<div class="nums24">'+['hp','ca','hit','min','max'].map(field24).join('')+'</div><label class="check24"><input type="checkbox" id="enemy-hide18" '+(u?.hidden16?'checked':'')+'> Esconder dos jogadores</label>'+
+ '<details><summary>Mais opções</summary><label>Copiar um pronto<select id="best18" onchange="model24()"><option value="-1">Nenhum</option>'+bestiary18.map((m,j)=>opt18(j,m.name+' · ND '+m.nd)).join('')+'</select></label><div class="nums24">'+['prof','cd','xp'].map(field24).join('')+'</div></details>'+
+ '<button type="button" class="save24" onclick="saveEnemy18('+i+')">'+(u?'Salvar':npc?'Criar NPC':'Criar inimigo')+'</button></div>');
+ fill24(enemyShown24??split24(ND18[nd]));mark24();showImg24();
 }
 function spawnCell18(team){return [...cells.values()].filter(c=>!c.wall&&legalMove18(-1,c)).sort((a,b)=>team==='herois'?distance(a,{q:2,r:4})-distance(b,{q:2,r:4}):distance(a,{q:9,r:5})-distance(b,{q:9,r:5}))[0]}
 function newUnit18(name,team,c){
@@ -1295,14 +1333,29 @@ function newUnit18(name,team,c){
 function proficiencyName18(k){return ({forca:'Força',destreza:'Destreza',constituicao:'Constituição',inteligencia:'Inteligência',sabedoria:'Sabedoria',carisma:'Carisma'})[k]??k}
 function saveEnemy18(i){
  if(!master())return;
- const name=safeName($('name18').value),nd=$('nd18').value,values=fieldsND18.map((_,j)=>j===4?$('ndf18-'+j).value.trim().replaceAll('-','–'):+$('ndf18-'+j).value);
- const dmg=values[4].match(/^(\d{1,4})(?:–(\d{1,4}))?$/), m=bestiary18[+$('best18').value],prev=units[i];
- if(!name||!dmg||+dmg[1]>+(dmg[2]??dmg[1])||!int18(values[0],0,20)||!int18(values[1],0,50)||!int18(values[2],1,5000)||!int18(values[3],-50,50)||!int18(values[5],0,50)||!int18(values[6],0,10000000))return msgDialog18('Confira o nome e os valores inteiros. Dano: valor ou faixa (ex.: 15–20).');
+ const nd=$('nd18').value,m=bestiary18[+$('best18').value],prev=units[i],v={};
+ for(const [id,label,min,max] of numbers24){
+  const el=$('en24-'+id);v[id]=el.value.trim()===''?NaN:+el.value;
+  if(!int18(v[id],min,max)){const more=el.closest('details');if(more)more.open=true;el.focus();return msgDialog18(label+': use um número de '+min+' a '+max+'.')}
+ }
+ if(v.min>v.max){$('en24-max').focus();return msgDialog18('"Dano até" precisa ser maior que "Dano de".')}
  const c=prev?space18(prev):spawnCell18('inimigos');if(!c)return msgDialog18('Sem espaço livre no mapa.');
- const u=prev??newUnit18(name,'inimigos',c),wasAlive=alive(u),fixed=+dmg[1],max=+(dmg[2]??dmg[1]),newA={name:m?.weapon??u.attack?.name??'Ataque da criatura',attribute:'forca',range:u.attack?.range??1.5,dice:1,sides:Math.max(1,max-fixed+1),bonus:fixed-1,fixedAttack:values[3],animation:'melee'};
- if(!prev||m){u.speed=m?.speed??u.speed;u.race=m?.race??u.race;}u.name=name;u.nd18=nd;u.ndStats18=values;u.proficiency=values[0];u.ca=values[1];u.max=values[2];u.hp=prev?(wasAlive?phase==='idle'?u.max:Math.min(u.hp,u.max):0):u.max;u.hidden16=$('enemy-hide18').checked;u.weaponND18=true;
- if(prev){u.attacks[u.defaultAttack]=newA;}else{u.attacks=[newA];units.push(u);i=units.length-1}
- u.attack=newA;if(!u.hidden16)join18(i);savePresets();close18();draw();msg(u.name+' · ND '+nd+' · '+values[6]+' XP.');
+ const name=safeName($('name18').value)||prev?.name||(npcNext18?'Personagem':'Inimigo')+' '+(units.filter(x=>x.team==='inimigos'&&!x.removed18).length+1);
+ const u=prev??newUnit18(name,'inimigos',c),wasAlive=alive(u);
+ // Sem mexer em acerto e dano, a criatura guarda o ataque que já tinha.
+ const keepAttack=prev?.attack&&!m&&['hit','min','max'].every(k=>v[k]===enemyShown24[k]);
+ if(!prev||m){u.speed=m?.speed??u.speed;u.race=m?.race??u.race}
+ if(prev&&u.nd18!==nd&&/^ND \S+/.test(u.className??''))u.className=u.className.replace(/^ND \S+/,'ND '+nd);
+ if(!prev||u.max!==v.hp)u.hp=!prev?v.hp:!wasAlive?0:phase==='idle'?v.hp:Math.min(u.hp,v.hp);
+ u.name=name;u.nd18=nd;u.ndStats18=[v.prof,v.ca,v.hp,v.hit,v.min===v.max?String(v.min):v.min+'–'+v.max,v.cd,v.xp];u.proficiency=v.prof;u.ca=v.ca;u.max=v.hp;u.hidden16=$('enemy-hide18').checked;
+ if(img21(enemyImg24))u.img21=enemyImg24;else delete u.img21;
+ if(!keepAttack){
+  const a={name:m?.weapon??u.attack?.name??'Ataque da criatura',attribute:'forca',range:u.attack?.range??1.5,dice:1,sides:v.max-v.min+1,bonus:v.min-1,fixedAttack:v.hit,animation:u.attack?.animation??'melee'};
+  if(prev){u.attacks[u.defaultAttack]=a;if(u.multi21>1)u.multi21=1}else u.attacks=[a];
+  u.attack=a;u.weaponND18=true;
+ }
+ if(!prev){units.push(u);i=units.length-1}
+ if(!u.hidden16)join18(i);savePresets();close18();draw();msg(prev?u.name+' foi salvo.':u.name+' entrou na arena.');
 }
 function xp18(i,delta,reason){
  const u=units[i];u.xp18=Math.max(0,(u.xp18??0)+delta);ledger18.push({name:u.name,delta,reason,date:new Date().toISOString()});
@@ -1350,7 +1403,7 @@ function profile18(i){
  const u=units[i];if(!u||!visibleUnit(i))return;
  dialog18('Perfil · '+u.name,'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+
  (master()&&u.team==='inimigos'?'<button onclick="profileEdit18('+i+')">Editar ficha</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button>':'')+
- (master()&&u.team==='inimigos'?'<button onclick="enemy18('+i+')">Editar ND</button><button onclick="selectEnemy18('+i+')">Controlar no mapa</button>':'')+
+ (master()&&u.team==='inimigos'?'<button onclick="enemy18('+i+')">Editar inimigo</button><button onclick="selectEnemy18('+i+')">Controlar no mapa</button>':'')+
  (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':''));
 }
 function selectEnemy18(i){close18();selected=i;draw()}
@@ -1485,7 +1538,7 @@ pick=function(i,fromParty=false){
 renderContext=function(){
  baseContext18();const i=viewing(),u=units[i];
  if(tab===0)$('context').insertAdjacentHTML('beforeend','<p>Proficiência '+signed(prof18(u))+' · Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p><button onclick="profile18('+i+')">Abrir perfil</button>');
- if(tab===7&&master())$('context').insertAdjacentHTML('afterbegin','<div class="block stack"><h4>Arena V17</h4><button onclick="srd21(-1)">Bestiário SRD (criaturas prontas)</button><button onclick="enemy18()">Novo inimigo por ND</button><button onclick="playerNew18()">Adicionar jogador</button><button onclick="reviewTests18()">Testes solicitados</button><button onclick="xpPanel18()">Experiência</button></div>');
+ if(tab===7&&master())$('context').insertAdjacentHTML('afterbegin','<div class="block stack"><h4>Inimigos e jogadores</h4><button onclick="npcNext18=false;enemy18()">Criar inimigo</button><button onclick="srd21(-1)">Bestiário SRD (criaturas prontas)</button><button onclick="playerNew18()">Adicionar jogador</button><button onclick="reviewTests18()">Testes solicitados</button><button onclick="xpPanel18()">Experiência</button></div>');
 };
 const indicators18=update13;
 update13=function(){
@@ -1697,7 +1750,7 @@ function showCut18(){$('cutx18').textContent=cutFrames18[cutPos18];$('cutn18').t
 function nextCut18(){if(cutPos18>=cutFrames18.length-1)return closeCut18();cutPos18++;showCut18()}
 function closeCut18(){$('cutplay18').classList.add('hidden')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCut18()});
-const update13c=update13;update13=function(){update13c.apply(this,arguments);visCache18=null;renderLayer18();renderVision18();navGm18();if(!master())$('cut18').classList.add('hidden');const eb=document.querySelector('button[title="Editar mapa"]');if(eb){eb.classList.toggle('on18',editorMode);eb.setAttribute('aria-pressed',editorMode)}};
+const update13c=update13;update13=function(){update13c.apply(this,arguments);visCache18=null;renderLayer18();renderVision18();navGm18();if(!master())$('cut18').classList.add('hidden');const eb=document.querySelector('.ribbon [aria-label="Editar mapa"]');if(eb){eb.classList.toggle('on18',editorMode);eb.setAttribute('aria-pressed',editorMode)}};
 draw();
 
 /* ===== campo de visão, nome da mesa e botões do mestre ===== */
@@ -1718,11 +1771,11 @@ function renderVision18(){const fog=$('fog18'),rg=$('rings18');if(!fog)return;
  for(const [k] of cells){const pl=polys[n++];if(pl&&!vis.has(k))h+='<polygon points="'+pl.getAttribute('points')+'"/>'}fog.innerHTML=h}
 function navGm18(){const m=master();[...document.querySelectorAll('.gm18')].forEach(b=>{b.classList.toggle('hidden',!m);b.hidden=!m;b.disabled=!m});
  const t=$('table18');t.textContent='Mesa: '+tableName18;t.disabled=!m;t.title=m?'Renomear mesa':'Mesa em andamento'}
-(function(){const eb=document.querySelector('button[title="Editar mapa"]');if(!eb)return;
+(function(){const eb=document.querySelector('.ribbon [aria-label="Editar mapa"]');if(!eb)return;
  const mk=(icon,label,title,fn)=>{const b=eb.cloneNode(true);b.removeAttribute('id');b.classList.add('gm18');b.title=title;b.setAttribute('aria-label',title);b.setAttribute('onclick',fn);b.innerHTML='<span class="nav-icon" aria-hidden="true" style="font-size:20px;line-height:1">'+icon+'</span><span class="med-label">'+label+'</span>';eb.after(b);return b};
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h9.5a2 2 0 012 2V15"/><path d="M8 4.5a2 2 0 000 4h.01V17a2.5 2.5 0 002.5 2.5H18a2 2 0 002-2V16.5h-9.5"/><path d="M11 9.5h5.5M11 12.5h4"/></svg>','Cena','Cenas (somente mestre)','toggleCut18()');
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21h12M7.5 21c.2-3.2 1.7-5.2 4-6.6-2.3.4-4.1-.7-4.9-2.5l3.4-3.6-.4-3 2.4 1.5C13 4.9 14.6 4 16.4 4.2c2.4 2.6 3.2 5.8 2.8 9.8-.2 2.6-.7 4.9-1 7"/><circle cx="12.6" cy="8.4" r=".6" fill="currentColor" stroke="none"/></svg>','NPC','Criar NPC (somente mestre)',"npcNext18=true;enemy18(-1)");
- mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12a5.5 5.5 0 0111 0v4.2L15.8 19H8.2L6.5 16.2z"/><path d="M6.8 8.6C4.6 7.8 3.6 6 3.5 3.8c2 .3 3.4 1.4 4.2 3M17.2 8.6c2.2-.8 3.2-2.6 3.3-4.8-2 .3-3.4 1.4-4.2 3"/><path d="M9.5 12.5l1.8 1M14.5 12.5l-1.8 1M12 15v2.5"/></svg>','Rival','Criar rival (somente mestre)',"npcNext18=false;enemy18(-1)")})();
+ mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12a5.5 5.5 0 0111 0v4.2L15.8 19H8.2L6.5 16.2z"/><path d="M6.8 8.6C4.6 7.8 3.6 6 3.5 3.8c2 .3 3.4 1.4 4.2 3M17.2 8.6c2.2-.8 3.2-2.6 3.3-4.8-2 .3-3.4 1.4-4.2 3"/><path d="M9.5 12.5l1.8 1M14.5 12.5l-1.8 1M12 15v2.5"/></svg>','Inimigo','Criar inimigo (somente mestre)',"npcNext18=false;enemy18(-1)")})();
 draw();
 
 /* ===== MAPAS IMPORTADOS =====
@@ -1883,17 +1936,19 @@ function srdPick21(j){
  else{const c=spawnCell18('inimigos');if(!c)return msgDialog18('Sem espaço livre no mapa.');const u=newUnit18(m.n,'inimigos',c);srdApply21(u,m);units.push(u);i=units.length-1;try{join18(i)}catch(e){}}
  close18();savePresets();draw();msg(units[i].name+' · ND '+m.nd+' · CA '+m.ca+' · PV '+m.pv+(m.mu>1?' · '+m.mu+' ataques por turno':'')+'.');
 }
+async function readToken21(file){
+ if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name||''))throw Error('Não é imagem');
+ let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(file)})}
+ const W=bmp.width,H=bmp.height,side=Math.min(W,H),cv=document.createElement('canvas');cv.width=cv.height=96;
+ cv.getContext('2d').drawImage(bmp,(W-side)/2,(H-side)/2,side,side,0,0,96,96);
+ let url=cv.toDataURL('image/webp',.82);if(!url.startsWith('data:image/webp'))url=cv.toDataURL('image/jpeg',.85);
+ if(!img21(url))throw Error('Imagem inválida');
+ return url;
+}
 async function tokenImage21(i,file){
  if(!master()||!units[i]||!file)return;
- if(!/^image\//.test(file.type||'')&&!/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name||''))return msg('Escolha um arquivo de imagem (PNG, JPG ou WEBP).');
- try{
-  let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=r.result};r.onerror=no;r.readAsDataURL(file)})}
-  const W=bmp.width,H=bmp.height,side=Math.min(W,H),cv=document.createElement('canvas');cv.width=cv.height=96;
-  cv.getContext('2d').drawImage(bmp,(W-side)/2,(H-side)/2,side,side,0,0,96,96);
-  let url=cv.toDataURL('image/webp',.82);if(!url.startsWith('data:image/webp'))url=cv.toDataURL('image/jpeg',.85);
-  if(!img21(url))return msg('Não foi possível usar essa imagem.');
-  units[i].img21=url;savePresets();draw();msg('Imagem do token de '+units[i].name+' atualizada.');
- }catch(e){msg('Não foi possível ler essa imagem. Tente PNG ou JPG.')}
+ try{units[i].img21=await readToken21(file);savePresets();draw();msg('Imagem do token de '+units[i].name+' atualizada.')}
+ catch(e){msg('Não foi possível ler essa imagem. Tente PNG ou JPG.')}
 }
 $('best-btn21').onclick=()=>{const v=viewing();if(units[v])srd21(v)};
 $('img-btn21').onclick=()=>{const f=$('img-file21');f.value='';f.click()};

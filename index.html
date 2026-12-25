@@ -991,6 +991,7 @@ img,svg{-webkit-user-drag:none}
           };
           if (!typing) run(renderFichasTab);
           run(renderChronicles);
+          run(sendFaces); // imagem trocada na ficha com a arena aberta
           run(renderArchiveTab);
           run(renderGmProfileTab);
           run(renderRegistrationHeaderBadge);
@@ -2511,8 +2512,8 @@ img,svg{-webkit-user-drag:none}
             if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
               snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
                 let a=null;try{a=JSON.parse(d.json)}catch(_e){}
-                // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha nunca é
-                if(a&&(!first||a.type==='join')&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a,skin:arenaSkin(a.skinId)});}
+                // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha e imagem nunca são
+                if(a&&(!first||a.type==='join'||a.type==='retrato')&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a,skin:arenaSkin(a.skinId)});}
                 deleteDoc(ch.doc.ref).catch(()=>{});});
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
             if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},err=>reportCloudError(err,'ler arena (público)'));
@@ -2522,9 +2523,9 @@ img,svg{-webkit-user-drag:none}
           const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();mapUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
           on('v21-full','click',()=>frame.requestFullscreen?.());
-          on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)send({t:'host:addSheet',sheet:sh});});
+          on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)sheetFace(sh).then(face=>send({t:'host:addSheet',sheet:sh,face}));});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
-            const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
+            try{await joinWithSheet(activeMesa.id,sh);showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
           on('close-prep-arena-btn','click',closePrepArena);
           on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
@@ -2572,7 +2573,7 @@ img,svg{-webkit-user-drag:none}
           const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
           const map=new Map(visible.map(({n},j)=>[n,j]));
           const hero=u=>u.team==='herois';
-          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
           return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
@@ -2603,6 +2604,32 @@ img,svg{-webkit-user-drag:none}
           });
           return run;
         }
+        /* Imagem da ficha no token: vai reduzida (96x96), porque cada jogada leva até 20 mil letras.
+           key muda quando a imagem muda; é assim que a arena sabe que precisa trocar. */
+        const faceCache=new Map();
+        function sheetFace(sh){
+          const src=sh?.avatarDataUrl||'';if(!src)return Promise.resolve(null);
+          if(!faceCache.has(src))faceCache.set(src,(async()=>{try{
+            const im=new Image();im.src=src;await im.decode();
+            const c=document.createElement('canvas'),d=Math.min(im.width,im.height);c.width=c.height=96;
+            c.getContext('2d').drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,0,0,96,96);
+            let img='';for(const q of [.82,.6,.4]){img=c.toDataURL('image/webp',q);if(!img.startsWith('data:image/webp'))img=c.toDataURL('image/jpeg',q);if(img.length<=12000)break;}
+            let h=5381;for(let i=0;i<src.length;i++)h=(h*33^src.charCodeAt(i))>>>0;
+            return {key:h.toString(36)+src.length.toString(36),img};
+          }catch(_e){return null;}})());
+          return faceCache.get(src);
+        }
+        async function joinWithSheet(mid,sh){
+          const {avatarDataUrl,...lite}=sh,face=await sheetFace(sh),a={type:'join',sheet:lite};
+          // ficha com muito texto: entra sem a imagem, e a arena a pede logo depois
+          if(face&&JSON.stringify({...a,face}).length<19500)a.face=face;
+          return v21Act(mid,a);
+        }
+        async function sendFaces(){
+          if(!document.querySelector('iframe[data-v21]'))return;
+          const faces={};for(const sh of state.sheets||[]){const f=await sheetFace(sh);if(f)faces[sh.id]=f;}
+          document.querySelector('iframe[data-v21]')?.contentWindow?.postMessage({t:'host:faces',faces},location.origin==='null'?'*':location.origin);
+        }
         function v21Act(mid,a){const uid=currentUserUid();if(!db||!uid)return Promise.reject(Error('Sem conexão com a nuvem.'));
           const json=JSON.stringify({...a,skinId:equippedSkinId()});if(json.length>20000)return Promise.reject(Error('Jogada grande demais.'));
           return setDoc(doc(db,...mesaPath(mid,'arenaV21acoes',uid)),{json,seq:Date.now(),at:serverTimestamp()});}
@@ -2613,13 +2640,12 @@ img,svg{-webkit-user-drag:none}
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
-            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,multi:x.multi,level:x.level,active:x.id===state.activeSheetId}))});return;}
+            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,multi:x.multi,level:x.level,active:x.id===state.activeSheetId}))});sendFaces();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
             if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}
-            if(isOwnerOf(mid)){reply({t:'host:addSheet',sheet:sh});return;}
-            const {avatarDataUrl,...lite}=sh;
-            v21Act(mid,{type:'join',sheet:lite}).then(()=>reply({t:'host:joinSent',name:sh.name})).catch(err=>{reportCloudError(err,'entrar com ficha');reply({t:'host:joinFail',text:'Não foi possível enviar a ficha: '+cloudErrorMessage(err)});});return;}
+            if(isOwnerOf(mid)){sheetFace(sh).then(face=>reply({t:'host:addSheet',sheet:sh,face}));return;}
+            joinWithSheet(mid,sh).then(()=>reply({t:'host:joinSent',name:sh.name})).catch(err=>{reportCloudError(err,'entrar com ficha');reply({t:'host:joinFail',text:'Não foi possível enviar a ficha: '+cloudErrorMessage(err)});});return;}
           if(m&&isGoogleAuthenticated()&&!isOwnerOf(mid)&&d.t==='v18:action'&&d.a&&typeof d.a==='object'){
             v21Act(mid,d.a).catch(err=>{reportCloudError(err,'enviar jogada');showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
           if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;

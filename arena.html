@@ -2168,16 +2168,34 @@ syncRm21();
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
   return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
- const addSheet=(sh,owner)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
+ /* Imagem da ficha no token. face31 diz qual imagem da ficha o token já recebeu e sheet31 de qual ficha ele veio.
+    Vale a troca mais nova: a imagem que o Mestre pôs no token só sai quando o jogador troca a da ficha. */
+ let faces31={},busy31=null;const sent31={};
+ const setFace31=(u,f)=>{
+  if(!f||!/^[a-z0-9]{1,24}$/.test(f.key)||!img21(f.img)||f.img.length>16000||u.face31===f.key)return false;
+  if(!img21(u.img21)||u.face31!==undefined)u.img21=f.img;
+  u.face31=f.key;return true};
+ const faceOf31=u=>faces31[u.sheet31||String(u.id18||'').replace(/^sheet-/,'')];
+ const syncFaces31=()=>{
+  if(role==='Mestre'){
+   clearTimeout(busy31);if(busy||lock26){busy31=setTimeout(syncFaces31,1000);return}
+   if(units.filter(u=>u.team==='herois'&&!u.owner18&&!u.removed18&&setFace31(u,faceOf31(u))).length){savePresets();draw()}
+   return}
+  const u=units.find(u=>u.owner18===myUid21&&!u.removed18),f=u&&faceOf31(u);
+  if(!f||u.face31===f.key||pending21||joinWait21)return;
+  const s=sent31[f.key]||={n:0,at:0};if(s.n>=3||Date.now()-s.at<15000)return; // o mestre pode estar fora: tenta de novo, poucas vezes
+  s.n++;s.at=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
+ const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
   const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
   const base={name:sh.name,className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:Number.isFinite(+sh.ac)&&+sh.ac>0?+sh.ac:10,speed:spd,left:spd,level18:sh.level||1,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
-  if(owner)base.owner18=owner;
+  if(owner)base.owner18=owner;base.sheet31=String(sh.id);
+  if(u?.face31!==undefined&&u.sheet31!==base.sheet31&&!face){delete u.img21;delete u.face31} // outra ficha, sem imagem
   if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);msg('Ficha de '+sh.name+' atualizada na arena.')}
   else{const c=spawnCell18('herois');if(!c){msg('Sem espaço livre para o token.');return}
    units.push({...base,team:'herois',q:c.q,r:c.r,color:'#51406f',skills:[],prepared:null,attacks:[{name:'Ataque básico',attribute:'forca',range:1.5,dice:1,sides:6,bonus:0}],defaultAttack:0,buffs:[],classInfo:{description:'',features:'',proficiencies:''},id18:id,xp18:base.xp18??0,cover18:0,attack:null,effects:[],attacksLeft:0,react18:0,bonusLeft18:0});
    const n=units[units.length-1];n.attack=n.attacks[0];msg(sh.name+' entrou na arena.')}
-  savePresets();draw()};
+  setFace31(u||units[units.length-1],face);savePresets();draw()};
  renameTable18=function(){};
 
  const MAX26=20;
@@ -2403,10 +2421,11 @@ syncRm21();
  const done21=(uid,text,own=false)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own};savePresets()};
  const run21=async(uid,a)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
-  if(shut26()){while(shut26())await sleep21(150);if(a.type!=='join')return done21(uid,'O mapa mudou. Jogue de novo.',true)}
-  if(a.type==='join'){addSheet(a.sheet,uid);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
+  if(shut26()){while(shut26())await sleep21(150);if(a.type!=='join'&&a.type!=='retrato')return done21(uid,'O mapa mudou. Jogue de novo.',true)}
+  if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   const i=units.findIndex(u=>u.id18===a.unit&&u.owner18===uid&&!u.removed18);
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
+  if(a.type==='retrato'){for(let k=0;busy&&k<100;k++)await sleep21(150);if(setFace31(units[i],a.face)){savePresets();draw()}return}
   for(let k=0;busy&&k<100;k++)await sleep21(150);
   if(busy||editorMode)return done21(uid,'A mesa está ocupada agora. Tente de novo em instantes.',true);
   if(a.type==='initiative'){
@@ -2504,7 +2523,8 @@ syncRm21();
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
   if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}if(d.cura)rest27={short:+d.cura.short||0,long:+d.cura.long||0};role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
-  else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
+  else if(d.t==='host:data'&&role!=='Mestre'){applyPlayer21(d.data,false);syncFaces31()}
+  else if(d.t==='host:faces'){faces31=d.faces||{};syncFaces31()}
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
   else if(d.t==='host:skin')hubSkin21=d.skin||null;
   else if(d.t==='host:dado'){const e=MesaDados.limpar(d.entry);if(e?.trace.length)queueDice14([e.quem,e.titulo].filter(Boolean).join(' · '),e.trace,e.total,e.detalhe,d.skin||skinDefaults)}
@@ -2512,7 +2532,7 @@ syncRm21();
   else if(d.t==='host:joinSent'&&role!=='Mestre'){if(!units.some(u=>u.owner18===myUid21&&!u.removed18))msg((d.name||'Sua ficha')+' foi enviada. O token aparece assim que o mestre estiver com a arena aberta.')}
   else if(d.t==='host:joinFail'&&role!=='Mestre'){joinWait21=false;clearTimeout(joinT21);showJoin21();msg(d.text||'Não foi possível enviar a ficha.')}
   else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
-  else if(d.t==='host:addSheet')addSheet(d.sheet);
+  else if(d.t==='host:addSheet')addSheet(d.sheet,'',d.face);
   else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);
   else if(d.t==='host:flush'){last='';flush();}
   else if(d.t==='host:atos'){const w=wait26.get(d.req);wait26.delete(d.req);if(w)d.ok?w.ok(d):w.no(Error('nuvem'))}

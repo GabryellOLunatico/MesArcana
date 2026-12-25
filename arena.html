@@ -470,6 +470,21 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .map25 .row25{display:flex;align-items:center;gap:8px;margin:10px 0}.map25 .row25 b{flex:1}
 #dialog18 .map25 .row25 button{min-width:46px;font-size:15px}#dialog18 .map25 .row25 [aria-pressed=true]{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
 #size25{min-width:62px;text-align:center}
+/* atos: mapas em sequência */
+/* no celular, os 9 botões do Mestre dividem a largura da tela */
+@media(max-width:650px){nav.ribbon:has([aria-label="Atos"]:not(.hidden)){gap:3px}nav.ribbon:has([aria-label="Atos"]:not(.hidden)) .medallion{--m26:min(42px,calc((100vw - 38px)/9));width:var(--m26);height:var(--m26);min-width:0;flex:none}nav.ribbon:has([aria-label="Atos"]:not(.hidden)) .med-label{font-size:7px;padding-inline:1px}}
+.acts26{width:min(420px,78vw)}.acts26 p{margin:0 0 10px;line-height:1.4}
+#dialog18 .acts26 button,#go26{display:block;width:100%;margin:8px 0 0;padding:12px;font-size:15px;border-radius:8px}
+#dialog18 .acts26 .act26{display:flex;gap:10px;align-items:center;text-align:left}.act26 span{flex:1;min-width:0;overflow-wrap:anywhere}
+.act26 small{flex:none;font-size:12px;color:#b6dc9d}#dialog18 .acts26 .act26.here26{border-color:#b6dc9d;opacity:1}
+#dialog18 .acts26 .main26,#go26{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
+#go26{margin:0 0 10px}
+#dialog18 .acts26 .two26{display:grid;grid-template-columns:1fr 1fr;gap:8px}#dialog18 .acts26 input{font-size:16px;padding:9px;max-width:none;box-sizing:border-box}
+#dialog18 .acts26 button:disabled{opacity:.5}.acts26 img{display:block;max-width:100%;max-height:34dvh;margin:10px auto 0;border:1px solid #96774d;border-radius:6px}
+.acts26 [hidden],#go26[hidden]{display:none!important}
+#card26{position:fixed;left:50%;top:32%;z-index:50;transform:translate(-50%,-50%);width:max-content;max-width:86vw;padding:18px 34px;text-align:center;pointer-events:none;border:3px double #c6a76c;border-radius:12px;background:#1b1324f2;color:#f6dfb2;box-shadow:0 12px 50px #000b;animation:card26 4.5s ease-in-out both}
+#card26 small{display:block;font-size:14px;letter-spacing:2px;color:#d8b97a}#card26 b{display:block;margin-top:4px;font-size:24px;overflow-wrap:anywhere}
+@keyframes card26{0%,100%{opacity:0}12%,85%{opacity:1}}
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
@@ -1332,8 +1347,8 @@ function showImg24(){
  const ok=img21(enemyImg24);$('enemy-face24').style.backgroundImage=ok?'url('+enemyImg24+')':'';
  $('enemy-face24').textContent=ok?'':'+';$('enemy-imgtxt24').textContent=ok?'Trocar imagem':'Pôr imagem';$('enemy-noimg24').hidden=!ok;
 }
-/* colar imagem: pelo botão ou com Ctrl+V, no inimigo e no mapa */
-function takePaste24(file){if($('map25'))takeMap25(file);else if($('enemy-face24'))takeImg24(file)}
+/* colar imagem: pelo botão ou com Ctrl+V, no inimigo, no mapa e no ato novo */
+function takePaste24(file){if($('map25'))takeMap25(file);else if($('new26'))takeAct26(file);else if($('enemy-face24'))takeImg24(file)}
 async function pasteImg24(){
  const box=$('form18').firstElementChild,help='Aperte Ctrl+V para colar. No celular, use o botão de escolher imagem.';
  let items;try{items=await navigator.clipboard.read()}catch(e){if(box?.isConnected)msgDialog18(help);return}
@@ -1342,7 +1357,7 @@ async function pasteImg24(){
  msgDialog18('Nenhuma imagem copiada. Copie a imagem e tente de novo.');
 }
 document.addEventListener('paste',e=>{
- if(!$('dialog18').open||!($('map25')||$('enemy-face24')))return;
+ if(!$('dialog18').open||!($('map25')||$('enemy-face24')||$('new26')))return;
  const file=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(file){e.preventDefault();takePaste24(file)}
 });
 function pickImg24(input){const file=input.files?.[0];input.value='';if(file)takeImg24(file)}
@@ -2105,18 +2120,25 @@ syncRm21();
 /* ===== ponte com o painel principal (ativa só quando embutida no site) ===== */
 (function(){
  if(window.parent===window||window.name!=='arena-v18')return;
- window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false;
+ window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false,acts26=[],act26='',live26='',lock26=false;
+ const shut26=()=>lock26||hubMode21==='sessao'&&act26!==live26; // trocando de ato, ou com um ato que ainda não é o da mesa: nada é publicado
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
- const snap=()=>JSON.stringify({v:1,event18:event21,board21,mats21,mat21:matMap21(),map25,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
- const flush=()=>{if(role!=='Mestre'||applying)return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
+ const board26=()=>({board21,mats21,mat21:matMap21(),map25,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
+ const snap=()=>JSON.stringify({v:1,event18:event21,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const flush=()=>{if(role!=='Mestre'||applying||shut26())return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(flush,2500);
+ const cleanActs26=l=>(Array.isArray(l)?l:[]).filter(a=>a&&/^[a-z0-9]{1,24}$/.test(a.id)).slice(0,MAX26).map(a=>({id:a.id,name:safeName(a.name||''),pic:String(a.pic||'')}));
+ const setBoard26=d=>{loadBoard21(d.board21||null,d.mats21||{},d.mat21||{});map25=cleanMap25(d.map25);for(const c of cells.values()){delete c.tex;delete c.anim}
+  if(Array.isArray(d.walls)){const w=new Set(d.walls);for(const[k,c]of cells)c.wall=w.has(k)}
+  for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}};
  const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;
-  if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
+  if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:role==='Mestre'&&Array.isArray(u.effects)?u.effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
+  else if(role!=='Mestre'&&Array.isArray(d.units))units.forEach(u=>{u.removed18=true}); // ninguém à vista neste ato
+  effectSeq=Math.max(effectSeq,...units.flatMap(u=>u.effects.map(e=>+e.id||0)));
   serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
-  if('board21' in d)loadBoard21(d.board21,d.mats21,d.mat21);else loadBoard21(null,{},{});map25=cleanMap25(d.map25);
-  const w=new Set(d.walls||[]);for(const[k,c]of cells){c.wall=w.has(k);delete c.tex;delete c.anim}
-  for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}
+  if(role==='Mestre'){acts26=cleanActs26(d.acts);act26=String(d.act||'');live26=String(d.actLive||'')}
+  setBoard26(d);const w=new Set(d.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
   turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
@@ -2133,6 +2155,8 @@ syncRm21();
    const n=units[units.length-1];n.attack=n.attacks[0];msg(sh.name+' entrou na arena.')}
   savePresets();draw()};
  renameTable18=function(){};
+
+ const MAX26=20;
 
  /* ===== modo de preparação: o painel principal decide se a mesa está em preparação ou em sessão ===== */
  let hubMode21='';
@@ -2159,6 +2183,130 @@ syncRm21();
   }
   savePresets();draw();post({t:'v18:monstersAdded',id:d.id,added,missing});
  };
+
+ /* ===== ATOS: mapas em sequência =====
+    O ato aberto é a própria arena. Os outros ficam guardados só para o Mestre, um documento por ato
+    (o painel principal grava), com mapa, inimigos e onde o grupo começa.
+    Trocar de ato troca o mapa e os inimigos; os heróis seguem com vida, condições e fichas iguais.
+    act26 é o ato aberto; live26 é o ato em que a mesa está. Só na preparação os dois podem ser diferentes. */
+ const wait26=new Map();let req26=0,seen26='',pic26=null,open26=0;
+ const ask26=m=>new Promise((ok,no)=>{const req=++req26;wait26.set(req,{ok,no});post({t:'v18:atos',req,...m})});
+ const at26=id=>acts26.findIndex(a=>a.id===id),live=()=>hubMode21==='sessao';
+ const title26=i=>acts26[i].name?(i+1)+'. '+acts26[i].name:(i+1)+'º ato';
+ const next26=()=>acts26[at26(act26)+1];
+ const newId26=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ // a arena de agora vira o 1º ato quando a mesa ainda não tem atos
+ const first26=()=>{if(!acts26.length){act26=live26=newId26();acts26=[{id:act26,name:'',pic:''}]}};
+ const card26=(n,name)=>{$('card26')?.remove();const c=document.createElement('div');c.id='card26';c.setAttribute('role','status');c.innerHTML=(name?'<small>'+n+'º ATO</small>':'')+'<b>'+esc(name||n+'º ato')+'</b>';document.body.append(c);setTimeout(()=>c.remove(),4500)};
+ const stuck26=()=>lock26?'Espere um pouco.':phase!=='idle'?'Termine o combate primeiro.':busy||sent25?'Espere um pouco.':editorMode?'Saia do editor do mapa primeiro.':'';
+ // casas do grupo: a que o Mestre deixou marcada no ato ou, sem ela, a livre mais perto da entrada
+ const place26=(heroes,foes,at)=>{
+  const taken=new Set(foes.map(u=>key(u.q,u.r))),free=[...cells.values()].filter(c=>!c.wall).sort((a,b)=>distance(a,{q:2,r:4})-distance(b,{q:2,r:4}));
+  const ok=k=>cells.has(k)&&!cells.get(k).wall&&!taken.has(k),put=(u,c)=>{u.q=c.q;u.r=c.r;taken.add(key(c.q,c.r))},left=[];
+  for(const u of heroes){const p=at?.[u.id18],k=Array.isArray(p)?key(p[0],p[1]):'';ok(k)?put(u,cells.get(k)):left.push(u)}
+  for(const u of left){const c=free.find(c=>ok(key(c.q,c.r)));if(!c)throw Error('espaço');put(u,c)}};
+ const scene26=()=>({v:1,...board26(),foes:units.filter(u=>u.team!=='herois'&&!u.removed18).map(u=>({...u,attack:undefined})),at:Object.fromEntries(units.filter(u=>u.team==='herois'&&!u.removed18).map(u=>[u.id18,[u.q,u.r]]))});
+ async function go26(id){
+  const why=stuck26();if(why||role!=='Mestre'||id===act26||at26(id)<0){if(why)msg(why);return false}
+  flush();lock26=busy=true;
+  const before=snap(),pic0=pic25,ids=units.map(u=>u.id18);
+  dialog18('Abrindo o mapa…','<p>Espere um pouco.</p>');
+  const slow=setTimeout(()=>{if(lock26)msgDialog18('Está demorando. Confira a internet.')},12000);
+  let moved=false;
+  try{
+   const got=await ask26({get:id}),sc=got.json?JSON.parse(got.json):{},old=JSON.parse(before);
+   const from=acts26[at26(act26)],put={id:from.id,json:JSON.stringify(scene26())},has=map25?.id||'';
+   if(from.pic!==has)put.map=has; // a figura só é copiada quando mudou
+   const heroes=old.units.filter(u=>u.team==='herois'),foes=Array.isArray(sc.foes)?sc.foes:[];
+   heroes.forEach(u=>{u.detect18=[]});foes.forEach(u=>{u.detect18=[]});
+   moved=true;boardSig21=matsSig21='';setBoard26(sc);place26(heroes.filter(u=>!u.removed18),foes,sc.at);
+   const all=[...heroes,...foes];if(!all.length)all.push({...newUnit18('Ninguém','inimigos',{q:0,r:0}),removed18:true});
+   apply(JSON.stringify({...old,...board26(),units:all,turnOrder:null,active:0,phase:'idle',round:1,init21:{},serial:serial18,act:id,actLive:live()?id:live26,
+    acts:old.acts.map(a=>a.id===from.id?{...a,pic:has}:a),event18:null}));
+   event21=null;setPic25(got.pic);fitBoard21();draw();
+   const data=snap();await ask26({put,data,map:got.pic||null});
+   last=data;setPic25(got.pic);
+   // quem guardava a posição na lista passa a apontar para o lugar novo
+   const to=i=>units.findIndex(u=>u.id18===ids[i]);
+   requests18=requests18.map(r=>({...r,i:to(r.i)})).filter(r=>r.i>=0);joinReq18=joinReq18.map(r=>({...r,i:to(r.i)})).filter(r=>r.i>=0);
+   chat18=chat18.map(m=>m.to==null?m:{...m,to:to(m.to)});rollLog=rollLog.map(r=>r.i<0?r:{...r,i:to(r.i),quem:r.quem||old.units[r.i]?.name});encounter18=null;
+   clearTimeout(slow);lock26=busy=false;$('dialog18').close();resetSelection();draw();renderHistory();
+   const n=at26(id);card26(n+1,acts26[n].name);msg(live()?'A mesa está em: '+title26(n)+'.':'Você está montando: '+title26(n)+'.');flush();return true;
+  }catch(e){
+   console.warn('MesArcana: troca de ato',e);clearTimeout(slow);
+   if(moved){boardSig21=matsSig21='';apply(before);setPic25(pic0);fitBoard21()}
+   lock26=busy=false;draw();
+   dialog18('Não deu para abrir',e.message==='espaço'?'<p>Esse mapa é pequeno demais para o grupo.</p>':'<p>Confira a internet e tente de novo. Nada mudou na mesa.</p>');return false}
+ }
+ // a sessão sempre começa no ato da mesa, mesmo que o Mestre tenha parado montando outro
+ async function start26(){
+  if(acts26.length&&at26(act26)<0)act26=acts26[0].id;
+  if(at26(live26)<0)live26=act26;
+  if(live()&&act26!==live26&&!await go26(live26))
+   dialog18('A sessão ainda não abriu','<div class="acts26"><p>Não deu para abrir o mapa do ato. Os jogadores ainda não veem nada novo.</p><button type="button" class="main26" onclick="atos26(\'start\')">Tentar de novo</button></div>')}
+ const list26=()=>{
+  first26();const n=at26(act26),nx=next26();
+  dialog18('Atos','<div class="acts26"><p>'+(live()?'Os jogadores só veem o ato de agora.':'Monte cada ato. Só você vê.')+'</p>'+
+   acts26.map((a,i)=>'<button type="button" class="act26'+(i===n?' here26':'')+'" onclick="atos26(\'open\',\''+a.id+'\')"><span>'+esc(title26(i))+'</span><small>'+[i===n?(live()?'Agora':'Aberto'):'',!live()&&a.id===live26?'★ Começa aqui':''].filter(Boolean).join(' · ')+'</small></button>').join('')+
+   (live()&&nx?'<button type="button" class="main26" onclick="atos26(\'ask\',\''+nx.id+'\')">Ir para o próximo ato</button>':'')+
+   (acts26.length<MAX26?'<button type="button"'+(live()&&nx?'':' class="main26"')+' onclick="atos26(\'new\')">+ Novo ato</button>':'')+'</div>')};
+ const one26=id=>{
+  const i=at26(id),b=(cmd,text,cls='',off=false)=>'<button type="button" class="'+cls+'"'+(off?' disabled':'')+' onclick="atos26(\''+cmd+'\',\''+id+'\')">'+text+'</button>';
+  dialog18((i+1)+'º ato','<div class="acts26"><label>Nome<input id="name26" maxlength="60" autocomplete="off" placeholder="Ex.: Chegada às ruínas" value="'+esc(acts26[i].name)+'"></label><p class="subtle">Os jogadores leem este nome quando chegam.</p>'+
+   (id===act26?'':live()?b('ask','Ir para este ato','main26'):b('go','Montar este ato','main26'))+
+   (!live()&&id!==live26?b('begin','Começar a sessão aqui'):'')+
+   '<div class="two26">'+b('up','↑ Subir','',i===0)+b('down','↓ Descer','',i===acts26.length-1)+'</div>'+
+   (id===act26?'':b('drop','Apagar ato'))+b('list','Voltar')+'</div>');
+  $('name26').oninput=e=>{const a=acts26[at26(id)];if(a){a.name=safeName(e.target.value);savePresets()}}};
+ const form26=()=>{
+  pic26=null;open26++;
+  dialog18('Novo ato','<div class="acts26" id="new26"><label>Nome<input id="name26" maxlength="60" autocomplete="off" placeholder="Ex.: Chegada às ruínas"></label><img id="view26" alt="Mapa do ato" hidden><div class="two26"><button type="button" onclick="$(\'file26\').click()">Escolher mapa</button><button type="button" onclick="pasteImg24()">Colar mapa</button></div><input type="file" id="file26" accept="image/*" hidden><p class="subtle" style="margin-top:8px">Sem imagem, fica o mapa padrão.</p><button type="button" class="main26" id="save26" onclick="atos26(\'save\')">Criar ato</button><button type="button" onclick="atos26(\'list\')">Voltar</button></div>');
+  $('file26').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)takeAct26(f)}};
+ window.takeAct26=async file=>{
+  const turn=++open26;msgDialog18('Abrindo imagem…');
+  try{const p=await readMap25(file),f=fit25(20,gridSquare,p.h/p.w);if(turn!==open26||!$('new26'))return;
+   if(!f)return msgDialog18('Essa imagem é comprida demais. Escolha outra.');
+   pic26={id:newId26(),src:p.src,cols:f.cols,rows:f.rows};$('view26').src=p.src;$('view26').hidden=false;msgDialog18('')}
+  catch(e){if(turn===open26&&$('new26'))msgDialog18('Não deu para abrir essa imagem. Tente uma JPG ou PNG.')}};
+ const save26=async()=>{
+  if(lock26||acts26.length>=MAX26)return;
+  const id=newId26(),p=pic26,keep=acts26,grid=gridSquare?{grid:'square'}:null;
+  acts26=[...acts26,{id,name:safeName($('name26').value),pic:p?.id||''}];$('save26').disabled=true;open26++;msgDialog18('Salvando…');
+  const scene=p?{v:1,board21:{cols:p.cols,rows:p.rows,...grid},map25:{id:p.id,all:true},walls:[]}:{v:1,board21:grid},data=snap();
+  lock26=true;const slow=setTimeout(()=>{if(lock26)msgDialog18('Está demorando. Confira a internet.')},12000);
+  try{await ask26({put:{id,json:JSON.stringify(scene),pic:p?{id:p.id,src:p.src}:null},data});last=data;lock26=false;pic26=null;list26();msg('Ato criado.')}
+  catch(e){acts26=keep;lock26=false;if($('save26')){$('save26').disabled=false;msgDialog18('Não deu para salvar. Confira a internet e tente de novo.')}else msg('Não deu para salvar o ato.')}
+  finally{clearTimeout(slow);draw()}};
+ const drop26=async id=>{
+  if(lock26||id===act26||at26(id)<0)return;
+  const keep=acts26,was=live26;acts26=acts26.filter(a=>a.id!==id);if(live26===id)live26=act26;
+  const data=snap();lock26=true;
+  try{await ask26({del:id,data});last=data;lock26=false;list26();msg('Ato apagado.')}
+  catch(e){acts26=keep;live26=was;lock26=false;list26();msgDialog18('Não deu para apagar. Tente de novo.')}
+  draw()};
+ const confirm26=(title,text,yes,cmd,id,no)=>dialog18(title,'<div class="acts26"><p>'+text+'</p><button type="button" class="main26" onclick="atos26(\''+cmd+'\',\''+id+'\')">'+yes+'</button><button type="button" onclick="'+no+'">Voltar</button></div>');
+ window.atos26=(cmd,id)=>{
+  if(role!=='Mestre'||lock26)return;
+  if(cmd==='start')return start26();
+  if(shut26())return start26();
+  if(cmd==='save')return save26();
+  if(cmd==='new')return form26();
+  const i=at26(id);if(cmd==='list'||i<0)return list26();
+  if(cmd==='open')return one26(id);
+  if(cmd==='go'||cmd==='ask'||cmd==='begin'){const why=stuck26();if(why){msg(why);return dialog18('Ainda não dá','<p>'+why+'</p>')}
+   if(cmd==='go')return go26(id);
+   if(cmd==='ask')return confirm26('Ir para '+title26(i)+'?','O grupo todo vai junto. A vida e as condições ficam iguais.','Ir agora','go',id,'close18()')}
+  if(cmd==='drop')return confirm26('Apagar '+title26(i)+'?','O mapa e os inimigos deste ato somem de vez.','Apagar','dropped',id,'atos26(\'open\',\''+id+'\')');
+  if(cmd==='dropped')return drop26(id);
+  if(cmd==='begin')live26=id;
+  else{const j=i+(cmd==='up'?-1:1);if(j<0||j>=acts26.length)return;[acts26[i],acts26[j]]=[acts26[j],acts26[i]]}
+  savePresets();draw();list26()};
+ {const near=document.querySelector('.ribbon [title^="Usar uma imagem"]'),b=near.cloneNode(true);b.title='Atos: mapas em sequência (somente mestre)';b.setAttribute('aria-label','Atos');b.setAttribute('onclick',"atos26('list')");
+  b.innerHTML='<span class="nav-icon" aria-hidden="true" style="font-size:20px;line-height:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><path d="M7.5 17.5c5 0 1-7 6-7 2.5 0 3 0 3.5-1.5"/><path d="M17 9V3l4 1.7L17 6.5"/></svg></span><span class="med-label">Atos</span>';near.after(b);
+  $('guide22').insertAdjacentHTML('afterend','<button type="button" id="go26" hidden></button>');$('go26').onclick=()=>{const n=next26();if(n)atos26('ask',n.id)};
+  const base=draw;draw=function(){const r=base.apply(this,arguments),n=next26(),g=$('go26');g.hidden=!(role==='Mestre'&&live()&&phase==='idle'&&n&&!shut26());if(!g.hidden)g.textContent='Próximo ato: '+title26(at26(n.id));return r}}
+ // com outro ato aberto na sessão, trocar o mapa mostraria aos jogadores o que ainda não é a vez
+ {const base=openMap25;openMap25=function(){return shut26()?start26():base.apply(this,arguments)}}
 
  /* ===== MODO ONLINE: cada jogador controla o próprio token =====
     O jogador escolhe e confirma; a jogada vai para o mestre, que confere
@@ -2196,6 +2344,7 @@ syncRm21();
  const done21=(uid,text,own=false)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own};savePresets()};
  const run21=async(uid,a)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
+  if(shut26()){while(shut26())await sleep21(150);if(a.type!=='join')return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   const i=units.findIndex(u=>u.id18===a.unit&&u.owner18===uid&&!u.removed18);
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
@@ -2237,6 +2386,7 @@ syncRm21();
   let d={};try{d=JSON.parse(str)||{}}catch(e){}
   const me=units.findIndex(u=>u.owner18===myUid21&&!u.removed18);
   document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));
+  if(d.act&&d.act.id!==seen26){seen26=d.act.id;if(!init)card26(+d.act.n||1,safeName(d.act.name||''))}
   const ev=d.event18;let said=false,mine=false;
   if(ev&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true}}
   if(init||mine){pending21=false;clearTimeout(pendT21)}
@@ -2294,7 +2444,7 @@ syncRm21();
 
  
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;const d=e.data||{};
-  if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre')apply(d.data);else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
+  if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre')applyPlayer21(d.data,false);
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;q21=q21.then(()=>{remoteSkin21=skin;return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
   else if(d.t==='host:skin')hubSkin21=d.skin||null;
@@ -2306,6 +2456,7 @@ syncRm21();
   else if(d.t==='host:addSheet')addSheet(d.sheet);
   else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);
   else if(d.t==='host:flush'){last='';flush();}
+  else if(d.t==='host:atos'){const w=wait26.get(d.req);wait26.delete(d.req);if(w)d.ok?w.ok(d):w.no(Error('nuvem'))}
   else if(d.t==='host:scene'&&role!=='Mestre'){try{openScene18(d.scene,false)}catch(err){}}});
  post({t:'v18:ready'});
  setTimeout(()=>{if(!myUid21&&!window.__init21)msg('A arena não recebeu os dados da mesa. Recarregue a página; se continuar, confira a conexão com a nuvem.')},8000);

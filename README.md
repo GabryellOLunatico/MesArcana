@@ -143,6 +143,15 @@ Na arena, o Mestre toca em **Pôr mapa**, escolhe ou cola uma imagem e ajusta as
 - A imagem não fica junto do estado da arena, que é gravado a cada jogada. A cópia do Mestre fica em `mesas/{id}/arenaV21/mapa` e a dos jogadores em `mesas/{id}/arena/mapa`, que só muda com a mesa em sessão. As regras atuais já cobrem os dois.
 - Excluir a mesa apaga as duas. Com backup, a imagem vai para `users/{uid}/campanhasMapas/{id da mesa}` e volta na restauração.
 
+## Atos (mapas em sequência)
+
+Na arena, o Mestre toca em **Atos** e cria uma lista: cada ato tem nome, mapa e inimigos. Na sessão, **Próximo ato** leva a mesa toda. O mapa e os inimigos trocam; vida, condições, XP e fichas dos heróis ficam iguais.
+
+- Para montar um ato antes, use **Preparar Sessão → Entrar na arena para montar → Atos → Montar este ato**. A sessão sempre abre no ato marcado com ★.
+- Durante o combate não dá para trocar de ato.
+- A lista de atos fica no estado do Mestre. Cada ato fica em `mesas/{id}/arenaV21/ato-{ato}` (mapa e inimigos) e `atomapa-{ato}` (imagem), que só o Mestre lê. As regras atuais já cobrem os dois. O limite é de 20 atos por mesa.
+- Excluir a mesa apaga os atos. Com backup, eles vão para `users/{uid}/campanhasAtos` e voltam na restauração; o arquivo exportado também leva os atos e a imagem do mapa.
+
 ## Raças
 
 A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.

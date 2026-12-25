@@ -1503,6 +1503,13 @@ img,svg{-webkit-user-drag:none}
         }
 
         const deletingMesas = new Set();
+        // Cópia dos atos em users/{uid}/campanhasAtos, um documento para cada um de arenaV21.
+        const actBackupRef = (uid,mesaId,name) => userDoc(uid,'campanhasAtos',mesaId+'~'+name);
+        const actBackupNames = (arenaJson) => { try { return (JSON.parse(arenaJson).acts||[]).filter(a=>/^[a-z0-9]{1,24}$/.test(a.id)).flatMap(a=>['ato-'+a.id,'atomapa-'+a.id]); } catch (_e) { return []; } };
+        async function readActBackups(uid,mesaId,arenaJson) {
+          const names = actBackupNames(arenaJson), snaps = await Promise.all(names.map(n=>getDoc(actBackupRef(uid,mesaId,n))));
+          return names.map((name,i)=>{const {at,...x}=snaps[i].data()||{};return {name,data:x};}).filter(x=>x.data.json||x.data.src);
+        }
         async function removeMesaFromCloud(mesaId) {
           if (!db || !isGoogleAuthenticated() || !isOwnerOf(mesaId) || deletingMesas.has(mesaId)) return false;
           const uid = currentUserUid();
@@ -1544,6 +1551,9 @@ img,svg{-webkit-user-drag:none}
               const pic = mapPicOf(await getDocFromServer(mapPicRefs(mesaId)[0]));
               if (pic) batch.set(userDoc(uid,'campanhasMapas',mesaId),pic);
             }
+            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^ato(mapa)?-/.test(x.id));
+            if (backup) for (const x of acts) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
+            acts.forEach(x=>batch.delete(x.ref));
             mapPicRefs(mesaId).forEach(r=>batch.delete(r));
             await batch.commit();
             return true;
@@ -2493,7 +2503,9 @@ img,svg{-webkit-user-drag:none}
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
               if(!preparing)send({t:'host:flush'});
-              if(db)loadMapPic(mid,preparing).then(pic=>{if(pic&&frame.isConnected)send({t:'host:map',pic});}).catch(err=>{reportCloudError(err,'carregar mapa');showToast('Não deu para abrir a imagem do mapa.');});
+              // parou montando outro ato: a imagem dele não vai para os jogadores; a arena volta sozinha ao ato da mesa
+              let secret=false;try{const x=JSON.parse(data||'{}');secret=Boolean(x.acts?.length&&x.act!==x.actLive);}catch(_e){}
+              if(db)loadMapPic(mid,preparing||secret).then(pic=>{if(pic&&frame.isConnected)send({t:'host:map',pic});}).catch(err=>{reportCloudError(err,'carregar mapa');showToast('Não deu para abrir a imagem do mapa.');});
               prepArenaQueue=prepArenaQueue.filter(x=>{if(x.mid===mid)postEncounter(frame,x);return x.mid!==mid;});
             }
             if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
@@ -2552,6 +2564,45 @@ img,svg{-webkit-user-drag:none}
         function saveMapPic(mid,pic,preparing){return mapPicPending=mapPicPending.catch(()=>{}).then(()=>{
           const batch=writeBatch(db);mapPicRefs(mid).slice(0,preparing?1:2).forEach(r=>pic?batch.set(r,{id:String(pic.id),src:String(pic.src),at:serverTimestamp()}):batch.delete(r));return batch.commit();});}
         let v21Pending=Promise.resolve();
+        const v21TooBig=json=>new TextEncoder().encode(json).length>950000;
+        // Prepara a gravação da arena: o estado completo do Mestre e, com a mesa em sessão, o que os jogadores veem.
+        // A lista de atos fica só no do Mestre; os jogadores recebem apenas o ato de agora.
+        function v21Writes(mid,data,preparing){
+          const full=JSON.parse(data),actAt=(full.acts||[]).findIndex(a=>a.id===full.act);
+          const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
+          const map=new Map(visible.map(({n},j)=>[n,j]));
+          const hero=u=>u.team==='herois';
+          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+          const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
+          if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
+          return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
+        }
+        /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
+           só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */
+        const actRefs=(mid,id)=>{if(!/^[a-z0-9]{1,24}$/.test(id))throw Error('Ato inválido');return ['ato-','atomapa-'].map(k=>doc(db,...mesaPath(mid,'arenaV21',k+id)));};
+        function runActs(mid,d,preparing){
+          if(!db)return Promise.reject(Error('Sem conexão com a nuvem.'));
+          if(d.get)return Promise.all(actRefs(mid,d.get).map(r=>getDoc(r))).then(([a,b])=>({json:a.data()?.json||null,pic:mapPicOf(b)}));
+          // tudo num lote só: ou a troca inteira vale, ou nada muda
+          const run=v21Pending=Promise.all([v21Pending,mapPicPending].map(p=>p.catch(()=>{}))).then(async()=>{
+            const b=writeBatch(db),live=mapPicRefs(mid),pic=p=>({id:String(p.id),src:String(p.src),at:serverTimestamp()});
+            v21Writes(mid,d.data,preparing)(b);
+            if(d.put){
+              const [ref,picRef]=actRefs(mid,d.put.id);
+              if(v21TooBig(d.put.json))throw Error('Ato excede limite de armazenamento');
+              b.set(ref,{json:d.put.json,at:serverTimestamp()});
+              if(d.put.pic)b.set(picRef,pic(d.put.pic));
+              else if(d.put.map){const now=mapPicOf(await getDoc(live[0]));if(now?.id===d.put.map)b.set(picRef,pic(now));}
+              else if(d.put.map==='')b.delete(picRef);
+            }
+            if(d.del)actRefs(mid,d.del).forEach(r=>b.delete(r));
+            if('map' in d)live.slice(0,preparing?1:2).forEach(r=>d.map?b.set(r,pic(d.map)):b.delete(r));
+            await b.commit();
+            try{localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);}catch(_e){}
+            return {};
+          });
+          return run;
+        }
         function v21Act(mid,a){const uid=currentUserUid();if(!db||!uid)return Promise.reject(Error('Sem conexão com a nuvem.'));
           const json=JSON.stringify({...a,skinId:equippedSkinId()});if(json.length>20000)return Promise.reject(Error('Jogada grande demais.'));
           return setDoc(doc(db,...mesaPath(mid,'arenaV21acoes',uid)),{json,seq:Date.now(),at:serverTimestamp()});}
@@ -2576,17 +2627,14 @@ img,svg{-webkit-user-drag:none}
           if(d.t==='v18:map'){
             const id=String(d.pic?.id||'');
             (db?saveMapPic(mid,d.pic,preparing):Promise.reject(Error('Sem conexão com a nuvem.'))).then(()=>reply({t:'host:mapSaved',id,ok:true})).catch(err=>{reportCloudError(err,'salvar mapa');reply({t:'host:mapSaved',id,ok:false});});return;}
+          if(d.t==='v18:atos'){runActs(mid,d,preparing).then(r=>reply({t:'host:atos',req:d.req,ok:true,...r})).catch(err=>{reportCloudError(err,'salvar atos');reply({t:'host:atos',req:d.req,ok:false});});return;}
           if(d.t==='v18:monstersAdded'){onEncounterPlaced(d);return;}
           if(preparing&&d.t==='v18:scene'){showToast('Arena em preparação: só você viu a cena.');return;}
           if(d.t==='v18:save'&&typeof d.data==='string'){
-            try{const full=JSON.parse(d.data);localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
+            try{localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
               if(!db)return;
-              const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
-              const map=new Map(visible.map(({n},j)=>[n,j]));
-              const hero=u=>u.team==='herois';
-              const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
-              const json=JSON.stringify(pub);if(new TextEncoder().encode(d.data).length>950000||new TextEncoder().encode(json).length>950000)throw Error('Arena excede limite de armazenamento');
-              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:d.data,at:serverTimestamp()});if(!preparing)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
+              const put=v21Writes(mid,d.data,preparing);
+              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);put(b);return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
             }catch(err){showToast('Não foi possível salvar Arena V21.');}
           }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(err=>reportCloudError(err,'salvar cena'));else showToast('Cena grande demais para compartilhar.');}
         });
@@ -2608,13 +2656,19 @@ img,svg{-webkit-user-drag:none}
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00-03:00`)<Date.now()) throw Error('Agendamento inválido');
           const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
-          if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)batch.set(mapPicRefs(id)[0],pic);}
+          if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)a.mapa=pic;}
+          if(typeof a.mapa?.id==='string'&&typeof a.mapa.src==='string')batch.set(mapPicRefs(id)[0],{id:a.mapa.id,src:a.mapa.src});
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
           if(a.privateArena) batch.set(doc(db,...mesaPath(id,'arenaPrivada','monstros')),a.privateArena);
           if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
           if(typeof a.prep?.json==='string') batch.set(prepRef(id),{json:a.prep.json,ownerUid:uid,updatedAt:Date.now()});
           if(typeof a.arenaV21==='string') batch.set(doc(db,...mesaPath(id,'arenaV21','private')),{json:a.arenaV21,at:serverTimestamp()});
-          await batch.commit(); showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
+          let saved=typeof m.id==='string'&&m.id&&!m.id.includes('/')?await readActBackups(uid,m.id,a.arenaV21):[];
+          if(!saved.length&&Array.isArray(a.atos)){const ok=new Set(actBackupNames(a.arenaV21));saved=a.atos.filter(x=>ok.has(x?.name)&&x.data&&typeof x.data==='object');} // backup exportado
+          await batch.commit();
+          try{for(const x of saved)await setDoc(doc(db,...mesaPath(id,'arenaV21',x.name)),{...x.data,at:serverTimestamp()});}
+          catch(err){reportCloudError(err,'restaurar atos');throw Error('A mesa voltou, mas faltaram mapas dos atos. Exclua essa mesa e restaure de novo.');}
+          showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
         }
         async function showRecoveries(){
           if(!requireGoogleLogin('recuperar campanhas'))return;
@@ -2622,7 +2676,7 @@ img,svg{-webkit-user-drag:none}
           const imp=document.createElement('button');imp.className='btn';imp.textContent='Importar JSON';imp.onclick=()=>$('recover-import').click();box.append(imp);
           const snap=await getDocs(userCol(uid,'campanhas'));if(uid!==currentUserUid())return;
           for(const d of snap.docs){const row=document.createElement('div');row.className='surface-card p-2';row.textContent=d.data().name+' ';
-            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',()=>{const url=URL.createObjectURL(new Blob([d.data().json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await Promise.all([deleteDoc(d.ref),deleteDoc(userDoc(uid,'campanhasMapas',d.id))]);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
+            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',async()=>{const full=JSON.parse(d.data().json);full.mapa=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',d.id)));full.atos=await readActBackups(uid,d.id,full.arenaV21);const url=URL.createObjectURL(new Blob([JSON.stringify(full)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await Promise.all([deleteDoc(d.ref),deleteDoc(userDoc(uid,'campanhasMapas',d.id)),...actBackupNames(JSON.parse(d.data().json).arenaV21).map(n=>deleteDoc(actBackupRef(uid,d.id,n)))]);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
         }
 
         function mesaStatus(m) {

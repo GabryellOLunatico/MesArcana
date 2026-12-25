@@ -147,6 +147,12 @@ Na arena, o Mestre toca em **Pôr mapa**, escolhe ou cola uma imagem e ajusta as
 
 A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.
 
+## Multiclasse
+
+Em `fichas.html`, o campo **+ Outra classe** (opcional) soma uma segunda classe (ou mais). A ficha segue o Livro do Jogador de 2014: proficiência pelo nível total, PV e dados de vida por classe, espaços de magia somados e o pacto do Bruxo à parte. Salvaguardas vêm só da primeira classe. Quem não tem o atributo 13 vê um aviso, mas pode continuar se o Mestre deixar.
+
+Na ficha gravada, `className` é a primeira classe, `level` é o nível **total** e `multi.list` guarda as outras classes com o nível de cada uma. Os requisitos e o que cada classe dá ficam na lista `classes` de `fichas.html`; os kits liberados pela segunda classe ficam em `multiclasse`, em `ferramentas.js`.
+
 ## Kits e ferramentas
 
 A lista de kits e ferramentas, com as frases, e o que cada raça dá ficam em `ferramentas.js`, que também precisa ir junto na raiz do `main`. O código de cada item é gravado nas fichas dos jogadores: mude o nome ou a frase, mas não o código.

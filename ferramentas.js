@@ -93,6 +93,8 @@
     'Ladino': ['thieves'],
     'Monge': [...ARTESAO, ...INSTRUMENTOS]
   };
+  // o que a classe libera quando NÃO é a primeira (multiclasse): bem menos que acima
+  const multiclasse = { 'Bardo': INSTRUMENTOS, 'Ladino': ['thieves'] };
   // [nome, itens, outros nomes]. Antecedentes do Livro do Jogador; o nome aparece como sugestão na ficha.
   const antecedentes = [
     ['Acólito', []],
@@ -123,5 +125,5 @@
     ...Object.fromEntries(INSTRUMENTOS.map((k) => [k, ['performance']]))
   };
 
-  window.MesaFerramentas = { lista, racas, classes, antecedentes, pericias };
+  window.MesaFerramentas = { lista, racas, classes, multiclasse, antecedentes, pericias };
 })();

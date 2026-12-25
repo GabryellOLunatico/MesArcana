@@ -1890,6 +1890,7 @@ img,svg{-webkit-user-drag:none}
             abilities: cleanAbilities,
             raceBonus: raw.raceBonus && typeof raw.raceBonus === 'object' ? raw.raceBonus : undefined, // controlado por fichas.html
             tools: raw.tools && typeof raw.tools === 'object' ? raw.tools : undefined, // controlado por fichas.html
+            multi: raw.multi && typeof raw.multi === 'object' ? raw.multi : undefined, // controlado por fichas.html
             ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
             speed: String(raw.speed ?? base.speed).slice(0, 40),
             hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
@@ -2561,7 +2562,7 @@ img,svg{-webkit-user-drag:none}
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
-            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,level:x.level,active:x.id===state.activeSheetId}))});return;}
+            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,multi:x.multi,level:x.level,active:x.id===state.activeSheetId}))});return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
             if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}

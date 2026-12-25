@@ -64,6 +64,15 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 /* fica logo abaixo do campo Raça; os outros campos ocupam o espaço que sobrar na linha */
 .idf{grid-auto-flow:row dense}
 #race-card{grid-column:1/-1;background:var(--abyss);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px}
+#multi-add{margin-top:4px;padding:3px 6px;font-size:12px;color:var(--gold2)}
+#multi-card{grid-column:1/-1;background:var(--abyss);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px}
+#multi-card p{margin:4px 0 0;font-size:14px}
+#multi-card select{width:auto;max-width:100%}
+#multi-card label{display:flex;gap:6px;align-items:center}
+#multi-card input[type=number]{width:64px}
+#multi-card input[type=checkbox]{flex:none}
+#multi-card .aviso{color:var(--warn)}
+.mclasse{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
 #race-about{margin:0;font-size:15px}
 #race-more summary{cursor:pointer;color:var(--gold2);font-weight:700;padding:8px 0 4px}
 .tracos{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:0}
@@ -147,8 +156,9 @@ img,svg{-webkit-user-drag:none}
             <p id="race-about" aria-live="polite"></p>
             <details id="race-more"><summary></summary><dl id="race-traits" class="tracos"></dl></details>
           </div>
-          <div><label class="f" for="f-class">Classe</label><select id="f-class"></select></div>
-          <div><label class="f" for="f-level">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
+          <div><label class="f" for="f-class">Classe</label><select id="f-class"></select><select id="multi-add" aria-label="Adicionar outra classe, opcional"></select><small id="multi-hint" class="small">Opcional</small></div>
+          <div><label class="f" for="f-level" id="f-level-label">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
+          <div id="multi-card" hidden></div>
           <div><label class="f" for="f-xp">XP</label><input id="f-xp" type="number" min="0" step="1"><small id="xp-next" class="small" style="display:block;margin-top:2px"></small></div>
           <div><label class="f" for="f-bg">Antecedente</label><input id="f-bg" maxlength="80" list="bg-list"><datalist id="bg-list"></datalist></div>
           <div><label class="f" for="f-align">Tendência</label><input id="f-align" maxlength="60"></div>
@@ -229,7 +239,7 @@ img,svg{-webkit-user-drag:none}
 <div id="toast"></div>
 
 <script src="racas.js?v=2"></script>
-<script src="ferramentas.js"></script>
+<script src="ferramentas.js?v=2"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -288,19 +298,35 @@ SYSTEMS['dnd5e-2014'] = {
     { key: 'religion', label: 'Religião', ability: 'int' },
     { key: 'survival', label: 'Sobrevivência', ability: 'wis' }
   ],
+  /* req, ganha, magia e pacto só servem para multiclasse (Livro do Jogador 2014):
+     req   = atributos que precisam de 13 (lista dentro da lista = basta um deles)
+     ganha = o que a classe dá quando não é a primeira
+     magia = quanto do nível conta para os espaços de magia; com "sub", só vale para essa subclasse */
   classes: [
-    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16 },
-    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13 },
-    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11 },
-    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15 },
-    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16 },
-    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13 },
-    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13 },
-    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12 },
-    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13 },
-    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11 },
-    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
-    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 }
+    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16,
+      req: [['str', 'dex']], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 3, sub: 'Cavaleiro Arcano' },
+    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13,
+      req: ['dex'], ganha: 'armadura leve, 1 perícia de Ladino e Ferramentas de Ladrão', magia: 1 / 3, sub: 'Trapaceiro Arcano' },
+    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11,
+      req: ['int'], ganha: '', magia: 1 },
+    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15,
+      req: ['wis'], ganha: 'armadura leve e média, escudo', magia: 1 },
+    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16,
+      req: ['str', 'cha'], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 2 },
+    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13,
+      req: ['str'], ganha: 'escudo, armas simples e marciais' },
+    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13,
+      req: ['cha'], ganha: 'armadura leve, 1 perícia e 1 instrumento musical', magia: 1 },
+    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12,
+      req: ['cha'], ganha: 'armadura leve, armas simples', pacto: true },
+    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13,
+      req: ['wis'], ganha: 'armadura leve e média, escudo (nada de metal)', magia: 1 },
+    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11,
+      req: ['cha'], ganha: '', magia: 1 },
+    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14,
+      req: ['dex', 'wis'], ganha: 'armadura leve e média, escudo, armas simples e marciais, 1 perícia de Ranger', magia: 1 / 2 },
+    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13,
+      req: ['dex', 'wis'], ganha: 'armas simples e espada curta' }
   ],
   // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
   // Valores da versão mais recente de cada raça para as regras de 2014.
@@ -429,9 +455,41 @@ SYSTEMS['dnd5e-2014'] = {
   initiative(sheet) { return this.mod(sheet.abilities.dex); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
   startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con); },
+  // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
   levelHp(sheet) {
-    const d = this.hitDieOf(sheet), con = this.mod(sheet.abilities.con);
-    return Math.max(1, d + con + (sheet.level - 1) * Math.max(1, Math.floor(d / 2) + 1 + con));
+    const con = this.mod(sheet.abilities.con);
+    return Math.max(1, classesOf(sheet).reduce((hp, c, i) => {
+      const d = this.hitDieOf({ className: c.name });
+      return hp + (c.level - (i ? 0 : 1)) * Math.max(1, Math.floor(d / 2) + 1 + con);
+    }, this.startHp(sheet)));
+  },
+  // "3d10 + 2d6"; classes com o mesmo dado somam juntas
+  hitDiceText(sheet) {
+    const dice = new Map();
+    classesOf(sheet).forEach(c => { const d = this.hitDieOf({ className: c.name }); dice.set(d, (dice.get(d) || 0) + c.level); });
+    return [...dice].map(([d, n]) => n + 'd' + d).join(' + ');
+  },
+  /* atributos que faltam para a classe entrar numa multiclasse, em texto ('' = pode) */
+  missingFor(sheet, className) {
+    const low = (k) => sheet.abilities[k] < 13, label = (k) => this.abilities.find(a => a.key === k).label;
+    return (this.classes.find(c => c.name === className)?.req || [])
+      .map(k => [].concat(k)).filter(any => any.every(low)).map(any => any.map(label).join(' ou ') + ' 13').join(' e ');
+  },
+  // espaços de magia de um conjurador completo, por nível: [1º círculo, 2º círculo, …]
+  slotTable: ['2', '3', '42', '43', '432', '433', '4331', '4332', '43331', '43332', '433321', '433321', '4333211', '4333211',
+    '43332111', '43332111', '433321111', '433331111', '433332111', '433332211'].map(t => [...t].map(Number)),
+  /* { slots: [por círculo], pact: { n, circle } | null }. Só uma classe com magia usa a tabela dela (arredonda para cima);
+     duas ou mais somam os níveis (arredonda para baixo). O pacto do Bruxo é sempre à parte. */
+  spellSlots(sheet) {
+    const all = classesOf(sheet).map(c => ({ ...c, def: this.classes.find(x => x.name === c.name) || {} }));
+    const casters = all.filter(({ def, name, level }) => def.magia && (!def.sub || sheet.multi.arcane.includes(name)) && level >= Math.round(1 / def.magia));
+    const share = ({ level, def }) => level / Math.round(1 / def.magia);
+    const lv = casters.length === 1 ? Math.ceil(share(casters[0])) : casters.reduce((n, c) => n + Math.floor(share(c)), 0);
+    const w = all.find(c => c.def.pacto)?.level || 0;
+    return {
+      slots: this.slotTable[lv - 1] || [],
+      pact: w ? { n: w >= 17 ? 4 : w >= 11 ? 3 : w >= 2 ? 2 : 1, circle: Math.min(5, Math.ceil(w / 2)) } : null
+    };
   },
   startAc(sheet) {
     const cls = this.classes.find(c => c.name === sheet.className) || this.classes[1];
@@ -465,6 +523,7 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     id: `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     system: systemId,
     name, race: race.name, className: cls.name, level: 1, xp: 0,
+    multi: { list: [], arcane: [] },
     background: '', alignment: '', playerName: '', avatarDataUrl: '',
     abilities: { ...S.baseAbilities }, ac: 10, speed: race.speed,
     hpMax: 1, hpCurr: 1, hpTemp: 0,
@@ -477,6 +536,25 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
   return s;
 }
+
+/* ---------- multiclasse ----------
+   sheet.className é a primeira classe e sheet.level é o nível TOTAL (é o que a Arena e o hub leem).
+   sheet.multi = { list, arcane }
+     list:   as outras classes: [{ name, level }]; o nível da primeira é o que sobra do total
+     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano) */
+function cleanMulti(raw, S, className, total) {
+  const list = [];
+  let left = total - 1; // a primeira classe fica com pelo menos 1 nível
+  (Array.isArray(raw?.list) ? raw.list : []).forEach(c => {
+    const level = Math.min(left, Math.floor(Number(c?.level) || 0));
+    if (level < 1 || c.name === className || list.some(x => x.name === c.name) || !S.classes.some(x => x.name === c.name)) return;
+    list.push({ name: c.name, level }); left -= level;
+  });
+  return { list, arcane: S.classes.filter(c => c.sub && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)).map(c => c.name) };
+}
+const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0);
+const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
+const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
 
 /* ---------- bônus de raça ----------
    sheet.raceBonus = { spread, picks, applied }
@@ -549,6 +627,7 @@ const backgroundsOf = (sheet) => (window.MesaFerramentas?.antecedentes || []).fi
 function toolAccess(sheet, tool) {
   const F = window.MesaFerramentas, key = tool.key;
   if (tool.livre || raceTools(sheet).keys.includes(key) || F.classes[sheet.className]?.includes(key)
+    || sheet.multi.list.some(c => F.multiclasse?.[c.name]?.includes(key))
     || backgroundsOf(sheet).some(b => b.itens.includes(key))) return 'regra';
   if (sheet.tools.list.some(t => t.key === key && t.mestre)) return 'mestre';
   return F.pericias[key]?.some(k => (sheet.skillProfs || []).includes(k)) ? 'pericia' : '';
@@ -558,7 +637,9 @@ function toolNeeds(sheet, tool) {
   const F = window.MesaFerramentas, has = (o) => Object.keys(o).filter(n => o[n].includes(tool.key));
   const parts = [['Classe', has(F.classes)], ['Antecedente', F.antecedentes.filter(b => b.itens.includes(tool.key)).map(b => b.nome)],
     ['Perícia', (F.pericias[tool.key] || []).map(k => sys(sheet).skills.find(s => s.key === k)?.label).filter(Boolean)]];
-  return parts.filter(([, l]) => l.length).map(([n, l]) => `${n}: ${l.join(' ou ')}.`).join(' ');
+  const late = sheet.multi.list.find(c => F.classes[c.name]?.includes(tool.key));
+  return parts.filter(([, l]) => l.length).map(([n, l]) => `${n}: ${l.join(' ou ')}.`).join(' ')
+    + (late ? ` ${late.name} só dá este kit como primeira classe.` : '');
 }
 const knowsTool = (sheet, key) => raceTools(sheet).keys.includes(key)
   || (sheet.tools.list.some(t => t.key === key && t.prof) && toolAccess(sheet, toolOf(key)) !== '');
@@ -576,14 +657,16 @@ function sanitize(raw, fallbackId) {
     const n = Number(raw.abilities?.[key]);
     ab[key] = Number.isFinite(n) ? Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))) : base.abilities[key];
   });
+  const className = String(raw.className ?? base.className).slice(0, 50);
+  const level = Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1));
   return {
     ...base,
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
     system: systemId,
     name: String(raw.name ?? base.name).slice(0, 80),
     race: String(raw.race ?? base.race).slice(0, 50),
-    className: String(raw.className ?? base.className).slice(0, 50),
-    level: Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1)),
+    className, level,
+    multi: cleanMulti(raw.multi, S, className, level),
     xp: Math.max(0, Math.floor(Number(raw.xp) || 0)),
     background: String(raw.background ?? '').slice(0, 80),
     alignment: String(raw.alignment ?? '').slice(0, 60),
@@ -770,7 +853,7 @@ function renderCalc(sheet) {
   if (builtFor !== S.id) buildStructure(S);
   $('v-prof').textContent = '+' + S.profBonus(sheet.level);
   $('v-init').textContent = fmt(S.initiative(sheet));
-  $('v-hd').textContent = sheet.level + 'd' + S.hitDieOf(sheet);
+  $('v-hd').textContent = S.hitDiceText(sheet);
   $('v-pp').textContent = S.passivePerception(sheet);
   if (S.xpTable) {
     const can = S.levelForXp(sheet.xp), next = S.xpTable[sheet.level];
@@ -784,6 +867,7 @@ function renderCalc(sheet) {
     document.querySelector(`[data-save="${a.key}"]`).checked = (sheet.saveProfs || []).includes(a.key);
     document.querySelector(`[data-savev="${a.key}"]`).textContent = fmt(S.saveTotal(sheet, a.key));
   });
+  renderMulti(sheet);
   renderTraits(sheet);
   S.skills.forEach(k => {
     document.querySelector(`[data-skill="${k.key}"]`).checked = (sheet.skillProfs || []).includes(k.key);
@@ -845,6 +929,50 @@ let openTool = '';
 function toolRow(t, { cls = '', lado = '', corpo }) {
   const open = openTool === t.key;
   return `<div class="tool ${cls} ${open ? 'aberto' : ''}"><div class="linha"><button class="nome" id="tool-open-${t.key}" data-topen="${t.key}" aria-expanded="${open}">${esc(t.nome)}</button>${lado}</div>${open ? corpo : ''}</div>`;
+}
+
+/* classe, nível e as classes extras. Com uma classe só, aparece apenas "+ Outra classe" */
+let multiBuilt = '';
+function renderMulti(sheet) {
+  const S = sys(sheet), all = classesOf(sheet), extra = sheet.multi.list, multi = extra.length > 0;
+  const free = S.classes.filter(c => !all.some(x => x.name === c.name)), box = $('multi-card');
+  fillSelect($('f-class'), S.classes.filter(c => !extra.some(x => x.name === c.name)).map(c => [c.name, c.name]), sheet.className);
+  $('f-level').min = S.levelMin; $('f-level').max = S.levelMax - extraLevels(sheet);
+  setVal($('f-level'), all[0].level);
+  $('f-level-label').textContent = multi ? 'Nível de ' + sheet.className : 'Nível';
+  // no nível 20 não cabe classe nova, a não ser tirando nível da primeira
+  const add = $('multi-add');
+  $('multi-hint').hidden = multi;
+  add.hidden = !free.length || (sheet.level >= S.levelMax && all[0].level < 2);
+  const opts = free.map(c => [c.name, S.missingFor(sheet, c.name)]);
+  fillSelect(add, [['', '+ Outra classe'], ...opts.filter(o => !o[1]).map(([n]) => [n, n, 'Pode escolher']),
+    ...opts.filter(o => o[1]).map(([n, m]) => [n, `${n} (precisa de ${m})`, 'Falta atributo'])], '');
+  box.hidden = !multi;
+  if (!multi) { box.innerHTML = multiBuilt = ''; return; }
+
+  // só remonta quando a lista de classes muda, para não perder o foco ao digitar o nível
+  const sig = JSON.stringify([sheet.id, all.map(c => c.name)]);
+  if (sig !== multiBuilt) {
+    multiBuilt = sig;
+    box.innerHTML = extra.map((c, i) => `<div class="mclasse"><div class="row">
+        <select data-mclass="${i}" aria-label="${i + 2}ª classe">${S.classes.filter(x => x.name === c.name || free.includes(x)).map(x => `<option ${x.name === c.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <label>Nível <input type="number" min="1" data-mlevel="${i}" aria-label="Nível de ${esc(c.name)}"></label>
+        <button data-mdel="${i}" aria-label="Tirar ${esc(c.name)}">Tirar</button></div>
+        <p>${S.classes.find(x => x.name === c.name).ganha ? 'Você ganha: ' + esc(S.classes.find(x => x.name === c.name).ganha) + '.' : 'Não dá armas nem armaduras novas.'}</p></div>`).join('')
+      + '<div id="multi-info"></div>';
+  }
+  extra.forEach((c, i) => {
+    const el = box.querySelector(`[data-mlevel="${i}"]`);
+    el.max = S.levelMax - sheet.level + c.level; setVal(el, c.level);
+  });
+  const missing = all.map(c => [c.name, S.missingFor(sheet, c.name)]).filter(m => m[1]);
+  const { slots, pact } = S.spellSlots(sheet);
+  $('multi-info').innerHTML = `<p><b>Nível total: ${sheet.level}</b></p>`
+    + missing.map(([n, m]) => `<p class="aviso">${esc(n)} precisa de ${m}. Fale com o Mestre.</p>`).join('')
+    + all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3)
+      .map(([c, sub]) => `<label><input type="checkbox" id="multi-sub-${esc(c.name)}" data-msub="${esc(c.name)}" ${sheet.multi.arcane.includes(c.name) ? 'checked' : ''}>Sou ${sub} (faço magia)</label>`).join('')
+    + (slots.length ? `<p><b>Espaços de magia:</b> ${slots.map((n, i) => `${n} de ${i + 1}º círculo`).join(', ')}.</p>` : '')
+    + (pact ? `<p><b>Magia de Bruxo:</b> ${pact.n} de ${pact.circle}º círculo. Volta no descanso curto.</p>` : '');
 }
 
 function renderTools(sheet) {
@@ -914,11 +1042,9 @@ function renderFields(sheet) {
   fillSelect($('f-system'), Object.values(SYSTEMS).map(x => [x.id, x.label]), sheet.system);
   fillSelect($('f-race'), S.races.map(r => [r.name, r.name, r.group]), sheet.race);
   $('bg-list').innerHTML = (window.MesaFerramentas?.antecedentes || []).map(b => `<option value="${esc(b.nome)}">`).join('');
-  fillSelect($('f-class'), S.classes.map(c => [c.name, c.name]), sheet.className);
   const map = { 'f-name': 'name', 'f-player': 'playerName', 'f-bg': 'background', 'f-align': 'alignment', 'f-speed': 'speed',
-    'f-level': 'level', 'f-xp': 'xp', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
+    'f-xp': 'xp', 'f-ac': 'ac', 'f-hpmax': 'hpMax', 'f-hp': 'hpCurr', 'f-hptemp': 'hpTemp', 'f-coins': 'coins' };
   for (const [id, key] of Object.entries(map)) setVal($(id), sheet[key] ?? '');
-  $('f-level').min = S.levelMin; $('f-level').max = S.levelMax;
   renderAvatar(sheet);
   renderText(sheet);
   renderRaceBonus(sheet);
@@ -926,7 +1052,7 @@ function renderFields(sheet) {
 
 function renderSwitcher() {
   $('sheet-select').innerHTML = sheets.map(s =>
-    `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (Nv ${s.level} ${esc(s.className)})</option>`).join('');
+    `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (Nv ${s.level} ${esc(classLabel(s))})</option>`).join('');
 }
 
 function renderAll() {
@@ -1003,7 +1129,7 @@ async function drawPreview(sheet, kind) {
     text(value, x + w / 2, y + h - 14, '#c9a45c', sans(26, 'bold'), 'center');
   };
   const heading = (t, y) => { text(t, PAD, y, '#c9a45c', font(20, 'bold')); ctx.fillStyle = '#4a3c2a'; ctx.fillRect(PAD, y + 8, W - PAD * 2, 1); };
-  const sub = `${sheet.race} · ${sheet.className} · Nível ${sheet.level}`;
+  const sub = `${sheet.race} · ${classLabel(sheet)} · Nível ${sheet.level}`;
 
   if (kind === 'card') {
     begin(470, 'MESARCANA · CARTÃO DE PERSONAGEM');
@@ -1031,7 +1157,7 @@ async function drawPreview(sheet, kind) {
       text(fmt(S.mod(sheet.abilities[a.key])), x + aw / 2, y + 64, '#c9a45c', sans(32, 'bold'), 'center');
       text(sheet.abilities[a.key], x + aw / 2, y + 90, '#938898', sans(15), 'center');
     });
-    text(`Deslocamento ${sheet.speed}  ·  Percepção passiva ${S.passivePerception(sheet)}  ·  Dado de vida ${sheet.level}d${S.hitDieOf(sheet)}  ·  XP ${(sheet.xp || 0).toLocaleString('pt-BR')}`,
+    text(`Deslocamento ${sheet.speed}  ·  Percepção passiva ${S.passivePerception(sheet)}  ·  Dado de vida ${S.hitDiceText(sheet)}  ·  XP ${(sheet.xp || 0).toLocaleString('pt-BR')}`,
       W / 2, 420, '#b8aeb8', sans(15), 'center', W - PAD * 2);
   } else if (kind === 'sheet') {
     const half = Math.ceil(S.skills.length / 2);
@@ -1116,7 +1242,35 @@ $('btn-jpeg').addEventListener('click', async () => {
   a.download = `${(s.name || 'ficha').replace(/[^\w\-]+/g, '_')}_${previewKind}.jpg`;
   a.click();
 });
-$('f-level').addEventListener('input', (e) => edit(s => { const S = sys(s); s.level = Math.max(S.levelMin, Math.min(S.levelMax, Number(e.target.value) || 1)); }));
+$('f-level').addEventListener('input', (e) => edit(s => {
+  const S = sys(s), extra = extraLevels(s);
+  s.level = extra + Math.max(S.levelMin, Math.min(S.levelMax - extra, Math.floor(Number(e.target.value)) || 1));
+}));
+$('multi-add').addEventListener('change', (e) => {
+  const name = e.target.value; if (!name) return;
+  edit(s => { s.multi.list.push({ name, level: 1 }); s.level = Math.min(sys(s).levelMax, s.level + 1); });
+});
+$('multi-card').addEventListener('input', (e) => {
+  const i = e.target.dataset.mlevel; if (i === undefined) return;
+  edit(s => {
+    const c = s.multi.list[i], others = s.level - c.level;
+    c.level = Math.max(1, Math.min(sys(s).levelMax - others, Math.floor(Number(e.target.value)) || 1));
+    s.level = others + c.level;
+  });
+});
+$('multi-card').addEventListener('change', (e) => {
+  const { mclass, mlevel, msub } = e.target.dataset;
+  if (mclass !== undefined) edit(s => { s.multi.list[mclass].name = e.target.value; });
+  else if (mlevel !== undefined) e.target.value = current().multi.list[mlevel].level; // mostra o que valeu
+  else if (msub) {
+    edit(s => { s.multi.arcane = s.multi.arcane.filter(n => n !== msub).concat(e.target.checked ? msub : []); });
+    $('multi-sub-' + msub)?.focus();
+  }
+});
+$('multi-card').addEventListener('click', (e) => {
+  const i = e.target.dataset.mdel; if (i === undefined) return;
+  edit(s => { s.level -= s.multi.list.splice(i, 1)[0].level; });
+});
 $('f-race').addEventListener('change', (e) => edit(s => {
   // somado à mão em raça de bônus livre: não sabemos em quais atributos, então pergunta de novo
   if (s.raceBonus?.manual && raceOf(s)?.flex) s.raceBonus = null;

@@ -2119,10 +2119,13 @@ syncRm21();
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
   turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
+ // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
+ const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
+  return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
  const addSheet=(sh,owner)=>{if(role!=='Mestre'||!sh)return;const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{},id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
   const ft=(()=>{const s=String(sh.speed??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i);if(m)return parseFloat(m[1].replace(',','.'));m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i);if(m)return parseFloat(m[1].replace(',','.'))/0.3;const n=parseFloat(s);return Number.isFinite(n)?n:30})();const spd=Math.max(1,Math.round(ft/5));
-  const base={name:sh.name,className:(sh.className||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:Number.isFinite(+sh.ac)&&+sh.ac>0?+sh.ac:10,speed:spd,left:spd,level18:sh.level||1,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
+  const base={name:sh.name,className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',hp:sh.hpCurr??sh.hpMax,max:sh.hpMax,ca:Number.isFinite(+sh.ac)&&+sh.ac>0?+sh.ac:10,speed:spd,left:spd,level18:sh.level||1,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),attributes:{forca:md(ab.str),destreza:md(ab.dex),constituicao:md(ab.con),inteligencia:md(ab.int),sabedoria:md(ab.wis),carisma:md(ab.cha)}};
   if(owner)base.owner18=owner;
   if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);msg('Ficha de '+sh.name+' atualizada na arena.')}
   else{const c=spawnCell18('herois');if(!c){msg('Sem espaço livre para o token.');return}
@@ -2164,7 +2167,7 @@ syncRm21();
  const joinBtn21=document.createElement('button');joinBtn21.id='join21';joinBtn21.type='button';joinBtn21.hidden=true;joinBtn21.textContent='Entrar na arena com minha ficha';document.body.append(joinBtn21);
  joinBtn21.onclick=()=>{if(role==='Mestre')return;pickWanted21=true;post({t:'v18:needSheets'});msg('Buscando suas fichas…')};
  const fillSel21=()=>{const sel=$('sheet-sel21');if(!sel)return;const cur=sel.value;
-  sel.innerHTML=sheets21.length?sheets21.map(s=>'<option value="'+esc(s.id)+'">'+esc((s.name||'Sem nome')+' · '+[s.cls,'nv '+(s.level||1)].filter(Boolean).join(' '))+'</option>').join(''):'<option value="">Nenhuma ficha</option>';
+  sel.innerHTML=sheets21.length?sheets21.map(s=>'<option value="'+esc(s.id)+'">'+esc((s.name||'Sem nome')+' · '+[classText21(s.cls,s.level,s.multi),'nv '+(s.level||1)].filter(Boolean).join(' '))+'</option>').join(''):'<option value="">Nenhuma ficha</option>';
   const pre=sheets21.find(s=>s.id===cur)||sheets21.find(s=>s.active);if(pre)sel.value=pre.id;
   $('link-btn21').textContent=role==='Mestre'?'Adicionar à arena':(units.some(u=>u.owner18===myUid21&&!u.removed18)?'Vincular ficha':'Entrar com esta ficha')};
  $('link21').hidden=false;
@@ -2184,7 +2187,7 @@ syncRm21();
  const showJoin21=()=>{joinBtn21.hidden=role==='Mestre'||joinWait21||units.some(u=>u.owner18===myUid21&&!u.removed18)};
  const pickSheet21=list=>{
   if(!list.length){dialog18('Você ainda não tem ficha','<p style="margin:0 0 12px">Crie sua ficha na página de fichas. Depois volte para a mesa e entre na arena com ela.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Agora não</button><a href="fichas.html" target="_top" class="sheet21" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none;font-weight:700">Criar minha ficha</a></div>');return}
-  dialog18('Com qual ficha você entra?','<p style="margin:0 0 10px">Ela vira o seu token. Só você controla ele.</p>'+list.map(s=>'<button type="button" class="sheet21" data-sheet21="'+esc(s.id)+'"><b>'+esc(s.name||'Sem nome')+'</b>'+(s.active?' ★':'')+'<small>'+esc([s.race,s.cls,'nível '+(s.level||1)].filter(Boolean).join(' · '))+'</small></button>').join('')+'<div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
+  dialog18('Com qual ficha você entra?','<p style="margin:0 0 10px">Ela vira o seu token. Só você controla ele.</p>'+list.map(s=>'<button type="button" class="sheet21" data-sheet21="'+esc(s.id)+'"><b>'+esc(s.name||'Sem nome')+'</b>'+(s.active?' ★':'')+'<small>'+esc([s.race,classText21(s.cls,s.level,s.multi),'nível '+(s.level||1)].filter(Boolean).join(' · '))+'</small></button>').join('')+'<div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
   document.querySelectorAll('[data-sheet21]').forEach(b=>b.onclick=()=>{$('dialog18').close();joinWait21=true;showJoin21();post({t:'v18:join',sheetId:b.dataset.sheet21});msg('Enviando sua ficha…');
    clearTimeout(joinT21);joinT21=setTimeout(()=>{if(joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){joinWait21=false;showJoin21();msg('Seu token ainda não apareceu. Se o mestre estiver com a arena aberta, toque de novo em entrar.')}},25000)});
  };

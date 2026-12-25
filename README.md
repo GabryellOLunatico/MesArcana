@@ -75,7 +75,7 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 
 ## Carta de dados
 
-Hub, fichas e arena usam a mesma carta de dados, em `dados.js`: dados escolhidos (podem ser misturados, como 1d6 + 1d8), atributo, modificador e registro valem nas três páginas. Com login, ficam guardados por conta no aparelho; visitante guarda só na aba. As skins também são desenhadas por esse arquivo.
+Hub, fichas e arena usam a mesma carta de dados, em `dados.js`: dados escolhidos (podem ser misturados, como 1d6 + 1d8; para tirar um, toque nele na linha de escolhidos ou use o botão direito), atributo, modificador e registro valem nas três páginas. Com login, ficam guardados por conta no aparelho; visitante guarda só na aba. As skins também são desenhadas por esse arquivo.
 
 ## Ornamentos, animações e sons
 

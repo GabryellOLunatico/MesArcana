@@ -1102,7 +1102,7 @@ function lineSight(a,b){if(!a||!b)return false;if(gridSquare)return squareSight(
 function visibleUnit(i){return master()||units[i].team==='herois'||(!units[i].hidden16&&lineSight(units[0],units[i]));}
 function update13(){document.querySelectorAll('.gm').forEach(e=>e.classList.toggle('hidden',!master()));const u=units[viewing()];const bar=(n,c)=>'<div class="segments">'+Array.from({length:6},(_,i)=>'<i style="background:'+(i<n?c:'#49313c')+'"></i>').join('')+'</div>'; $('action-budget').innerHTML=phase==='combat'?'Ação '+bar(u.attacksLeft,'#91bd80')+'Movimento '+bar(u.left,'#dc9c55'):'Movimento livre';const b=$('endturn');b.disabled=busy||Date.now()<lockedUntil||(phase==='initiative')||(attackMode&&!inRange(selected,attackTarget));b.innerHTML='<span class="turn-arrow">'+(readyEnd()&&!armed&&!attackMode?'➜':'⚄')+'</span>'+(readyEnd()&&!armed&&!attackMode?'Finalizar turno':'Lançar dados');}
 function saveNotes(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([notes],{type:'text/plain;charset=utf-8'}));a.download='MesArcana-notas.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-function leaveSession(){if(confirm('Encerrar sessão local? Notas não salvas serão perdidas.'))location.reload();}
+function leaveSession(){if(window.HOSTED18){if(document.fullscreenElement)document.exitFullscreen();parent.postMessage({t:'v18:leave'},location.origin==='null'?'*':location.origin);return}if(confirm('Encerrar sessão local? Notas não salvas serão perdidas.'))location.reload();}
 
 const renderMarSkin=MesaDados.desenhar,skinDefaults=MesaDados.skinPadrao;
 let diceQueue14=[],diceRunning14=false;
@@ -2176,7 +2176,9 @@ syncRm21();
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
  const board26=()=>({board21,mats21,mat21:matMap21(),map25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
  const snap=()=>JSON.stringify({v:1,event18:event21,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
- const flush=()=>{if(role!=='Mestre'||applying||shut26())return;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return;last=x;post({t:'v18:save',data:x})};
+ const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
+ const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
+ window.takeState21=take; // o painel chama ao fechar a página, quando uma mensagem não chegaria a tempo
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(flush,2500);
  const cleanActs26=l=>(Array.isArray(l)?l:[]).filter(a=>a&&/^[a-z0-9]{1,24}$/.test(a.id)).slice(0,MAX26).map(a=>({id:a.id,name:safeName(a.name||''),pic:String(a.pic||'')}));

@@ -61,7 +61,12 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 #race-bonus:empty{display:none}
 #race-bonus select{width:auto}
 #race-bonus .todo{border-color:var(--gold2)}
-.tracos{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));margin:0}
+/* fica logo abaixo do campo Raça; os outros campos ocupam o espaço que sobrar na linha */
+.idf{grid-auto-flow:row dense}
+#race-card{grid-column:1/-1;background:var(--abyss);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px}
+#race-about{margin:0;font-size:15px}
+#race-more summary{cursor:pointer;color:var(--gold2);font-weight:700;padding:8px 0 4px}
+.tracos{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:0}
 .tracos div{border-left:2px solid var(--gold);padding:1px 0 1px 8px}
 .tracos dt{font-weight:700;color:var(--gold2)}
 .tracos dd{margin:0;font-size:14px}
@@ -133,7 +138,11 @@ img,svg{-webkit-user-drag:none}
           <div><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
           <div><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
           <div><label class="f" for="f-system">Sistema</label><select id="f-system"></select></div>
-          <div><label class="f" for="f-race">Raça</label><select id="f-race"></select></div>
+          <div><label class="f" for="f-race">Raça</label><select id="f-race" aria-describedby="race-about"></select></div>
+          <div id="race-card">
+            <p id="race-about" aria-live="polite"></p>
+            <details id="race-more"><summary></summary><dl id="race-traits" class="tracos"></dl></details>
+          </div>
           <div><label class="f" for="f-class">Classe</label><select id="f-class"></select></div>
           <div><label class="f" for="f-level">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
           <div><label class="f" for="f-xp">XP</label><input id="f-xp" type="number" min="0" step="1"><small id="xp-next" class="small" style="display:block;margin-top:2px"></small></div>
@@ -165,11 +174,6 @@ img,svg{-webkit-user-drag:none}
         <h3>Atributos e salvaguardas</h3>
         <div id="abilities" class="attrs"></div>
         <div id="race-bonus"></div>
-      </section>
-
-      <section class="card" id="race-card">
-        <h3 id="race-title">Traços da raça</h3>
-        <dl id="race-traits" class="tracos"></dl>
       </section>
 
       <section class="card">
@@ -220,7 +224,7 @@ img,svg{-webkit-user-drag:none}
 </main>
 <div id="toast"></div>
 
-<script src="racas.js"></script>
+<script src="racas.js?v=2"></script>
 <script src="ferramentas.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -821,11 +825,16 @@ function traitText(sheet, txt) {
 const traitsOf = (sheet) => (window.MesaRacas?.[sheet.race] || []).map(([n, t]) => [n, traitText(sheet, t)]);
 
 function renderTraits(sheet) {
-  const list = traitsOf(sheet);
-  $('race-card').hidden = !list.length;
-  $('race-title').textContent = 'Traços da raça: ' + sheet.race;
+  const list = traitsOf(sheet), about = window.MesaRacasSobre?.[sheet.race];
+  $('race-about').textContent = about || (!window.MesaRacasSobre ? 'A descrição das raças não carregou. Recarregue a página.'
+    : raceOf(sheet) ? '' : 'Escolha uma raça na lista para ver como ela é.');
+  $('race-about').hidden = !$('race-about').textContent;
+  $('race-more').hidden = !list.length;
+  document.querySelector('#race-more summary').textContent = `O que essa raça faz (${list.length})`;
   $('race-traits').innerHTML = list.map(([n, t]) => `<div><dt>${esc(n)}</dt><dd>${esc(t)}</dd></div>`).join('');
 }
+
+$('race-more').open = matchMedia('(min-width: 700px)').matches; // no celular começa fechado, para não empurrar a ficha
 
 function renderTools(sheet) {
   const S = sys(sheet), rt = raceTools(sheet), shown = toolsOf(sheet);
@@ -1101,6 +1110,7 @@ $('f-race').addEventListener('change', (e) => edit(s => {
   if (r) { s.speed = r.speed; $('f-speed').value = r.speed; }
   if (s.raceBonus) applyRaceBonus(s);
   renderRaceBonus(s);
+  $('race-more').open = true; // acabou de escolher: mostra o que a raça faz
 }));
 $('race-bonus').addEventListener('click', (e) => {
   const act = e.target.dataset.rb; if (!act) return;

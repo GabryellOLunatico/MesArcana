@@ -231,7 +231,7 @@ img,svg{-webkit-user-drag:none}
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
-<script src="dados.js"></script>
+<script src="dados.js?v=3"></script>
 </head>
   <body>
     <header class="site-header">
@@ -996,6 +996,7 @@ img,svg{-webkit-user-drag:none}
           run(renderRegistrationHeaderBadge);
           run(renderGoogleBox);
           run(renderFloatingDiceCard);
+          run(postArenaSheets);
         }
 
         function resetPersonalStateToDefaults() {
@@ -1901,6 +1902,8 @@ img,svg{-webkit-user-drag:none}
             raceBonus: raw.raceBonus && typeof raw.raceBonus === 'object' ? raw.raceBonus : undefined, // controlado por fichas.html
             tools: raw.tools && typeof raw.tools === 'object' ? raw.tools : undefined, // controlado por fichas.html
             multi: raw.multi && typeof raw.multi === 'object' ? raw.multi : undefined, // controlado por fichas.html
+            attackList: Array.isArray(raw.attackList) ? raw.attackList : undefined, // controlado por fichas.html
+            feats: typeof raw.feats === 'string' ? raw.feats.slice(0, 2000) : undefined, // controlado por fichas.html
             ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
             speed: String(raw.speed ?? base.speed).slice(0, 40),
             hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
@@ -2511,8 +2514,8 @@ img,svg{-webkit-user-drag:none}
             if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
               snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
                 let a=null;try{a=JSON.parse(d.json)}catch(_e){}
-                // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha nunca é
-                if(a&&(!first||a.type==='join')&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a,skin:arenaSkin(a.skinId)});}
+                // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada com ficha e ficha mudada nunca são
+                if(a&&(!first||a.type==='join'||a.type==='ficha')&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a,skin:arenaSkin(a.skinId)});}
                 deleteDoc(ch.doc.ref).catch(()=>{});});
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
             if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},err=>reportCloudError(err,'ler arena (público)'));
@@ -2524,7 +2527,7 @@ img,svg{-webkit-user-drag:none}
           on('v21-full','click',()=>frame.requestFullscreen?.());
           on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)send({t:'host:addSheet',sheet:sh});});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
-            const {avatarDataUrl,...lite}=sh;try{await v21Act(activeMesa.id,{type:'join',sheet:lite});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
+            try{await v21Act(activeMesa.id,{type:'join',sheet:arenaSheet(sh)});showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
           on('close-prep-arena-btn','click',closePrepArena);
           on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
@@ -2572,7 +2575,7 @@ img,svg{-webkit-user-drag:none}
           const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
           const map=new Map(visible.map(({n},j)=>[n,j]));
           const hero=u=>u.team==='herois';
-          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sheet21:u.sheet21||null,sig21:u.sig21||null,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
           return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
@@ -2603,6 +2606,14 @@ img,svg{-webkit-user-drag:none}
           });
           return run;
         }
+        // A Arena não usa retrato, inventário nem anotações; sem eles a entrada cabe no limite da jogada.
+        const arenaSheet=({avatarDataUrl,inventory,coins,traits,buffs,tools,...sheet})=>sheet;
+        // Fichas de quem está na tela. Vão quando a Arena pede e de novo sempre que uma ficha muda.
+        let sheetsAsked=false;
+        function postArenaSheets(){
+          const frame=document.querySelector('iframe[data-v21]');
+          if(!sheetsAsked||frame?.dataset.ready!=='1'||!isGoogleAuthenticated())return;
+          frame.contentWindow?.postMessage({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({...arenaSheet(x),cls:x.className,active:x.id===state.activeSheetId}))},location.origin==='null'?'*':location.origin);}
         function v21Act(mid,a){const uid=currentUserUid();if(!db||!uid)return Promise.reject(Error('Sem conexão com a nuvem.'));
           const json=JSON.stringify({...a,skinId:equippedSkinId()});if(json.length>20000)return Promise.reject(Error('Jogada grande demais.'));
           return setDoc(doc(db,...mesaPath(mid,'arenaV21acoes',uid)),{json,seq:Date.now(),at:serverTimestamp()});}
@@ -2613,13 +2624,12 @@ img,svg{-webkit-user-drag:none}
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
-            reply({t:'host:sheets',sheets:(state.sheets||[]).map(x=>({id:x.id,name:x.name,race:x.race,cls:x.className,multi:x.multi,level:x.level,active:x.id===state.activeSheetId}))});return;}
+            sheetsAsked=true;postArenaSheets();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
             if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}
             if(isOwnerOf(mid)){reply({t:'host:addSheet',sheet:sh});return;}
-            const {avatarDataUrl,...lite}=sh;
-            v21Act(mid,{type:'join',sheet:lite}).then(()=>reply({t:'host:joinSent',name:sh.name})).catch(err=>{reportCloudError(err,'entrar com ficha');reply({t:'host:joinFail',text:'Não foi possível enviar a ficha: '+cloudErrorMessage(err)});});return;}
+            v21Act(mid,{type:'join',sheet:arenaSheet(sh)}).then(()=>reply({t:'host:joinSent',name:sh.name})).catch(err=>{reportCloudError(err,'entrar com ficha');reply({t:'host:joinFail',text:'Não foi possível enviar a ficha: '+cloudErrorMessage(err)});});return;}
           if(m&&isGoogleAuthenticated()&&!isOwnerOf(mid)&&d.t==='v18:action'&&d.a&&typeof d.a==='object'){
             v21Act(mid,d.a).catch(err=>{reportCloudError(err,'enviar jogada');showToast('Não foi possível enviar a jogada.');frame.contentWindow?.postMessage({t:'host:reject'},location.origin==='null'?'*':location.origin);});return;}
           if(!m||!isGoogleAuthenticated()||!isOwnerOf(mid))return;

@@ -103,6 +103,25 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 #tool-locked{margin-top:8px}
 #tool-locked summary{cursor:pointer;color:var(--gold2);font-size:13px}
 #tool-locked .tools{margin:8px 0 0}
+.dica{margin:0 0 8px;font-size:14px;color:var(--tx2)}
+.dica[hidden]{display:none}
+.abas .tab{font-size:14px;padding:7px 12px}
+#atk-add{font-size:15px;padding:9px 8px;margin-bottom:8px;border-color:var(--gold);color:var(--gold2)}
+.atk{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:var(--abyss);padding:8px 10px;margin-bottom:8px}
+.atk .linha{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.atk .nome{flex:1 1 150px;min-width:0;padding:6px 0;border:0;background:none;box-shadow:none;text-align:left;font-size:16px;font-weight:700;color:var(--gold2);overflow-wrap:anywhere}
+.atk .nome::before{content:'▸ ';color:var(--gold)}
+.atk.aberto .nome::before{content:'▾ '}
+.atk .num{font-size:13px;color:var(--tx2)}
+.atk .num b{display:block;font:700 17px 'JetBrains Mono',monospace;color:var(--tx)}
+.atk .rolar{padding:8px 14px;font-size:14px}
+.atk .saiu{margin:8px 0 0;padding:6px 10px;border-radius:6px;background:var(--elev);font-size:15px}
+.atk .saiu:empty{display:none}
+.atk .saiu b{font:800 20px 'JetBrains Mono',monospace;color:var(--gold2)}
+.atk .campos{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.atk .campos .marca{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.atk .aviso{margin:6px 0 0;color:var(--warn);font-size:14px}
+.atk .aviso[hidden]{display:none}
 .mono{font-family:'JetBrains Mono',monospace}
 .small{font-size:11px;color:var(--tx3)}
 .preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
@@ -116,7 +135,7 @@ img,svg{-webkit-user-drag:none}
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
-<script src="dados.js"></script>
+<script src="dados.js?v=3"></script>
 </head>
 <body class="fichas-orn">
 <header>
@@ -190,6 +209,27 @@ img,svg{-webkit-user-drag:none}
         <div id="race-bonus"></div>
       </section>
 
+      <section class="card" id="text-card">
+        <h3>Ataques, habilidades e talentos</h3>
+        <div class="row abas" style="margin-bottom:8px">
+          <button class="tab on" data-tt="attacks">Ataques</button>
+          <button class="tab" data-tt="features">Habilidades</button>
+          <button class="tab" data-tt="feats">Talentos</button>
+          <button class="tab" data-tt="traits">Traços</button>
+          <button class="tab" data-tt="inventory">Inventário</button>
+          <button class="tab" data-tt="buffs">Buffs</button>
+        </div>
+        <div id="atk-box">
+          <p id="atk-empty" class="dica">Você ainda não tem ataque. Escolha uma arma ou magia aqui embaixo.</p>
+          <div id="atks"></div>
+          <select id="atk-add" aria-label="Adicionar ataque"></select>
+          <p class="dica" id="atk-arena">Estes ataques vão com você para a Arena.</p>
+        </div>
+        <p id="text-hint" class="dica"></p>
+        <textarea id="f-text" aria-label="Texto da aba selecionada"></textarea>
+        <div id="coins-row" hidden style="margin-top:6px"><label class="f" for="f-coins">Moedas</label><input id="f-coins" maxlength="200"></div>
+      </section>
+
       <section class="card">
         <h3>Proficiências</h3>
         <div id="skills" class="skills"></div>
@@ -202,18 +242,6 @@ img,svg{-webkit-user-drag:none}
         <select id="tool-add" aria-label="Adicionar kit ou ferramenta"></select>
         <details id="tool-locked"><summary></summary><div class="tools"></div></details>
         <p class="small" style="margin:6px 0 0">Toque no nome para ver a descrição. Classe, raça, antecedente e perícias liberam os kits. Marque “Sei usar” para somar a proficiência. Se o Mestre pedir outro atributo, troque ali também.</p>
-      </section>
-
-      <section class="card">
-        <div class="row" style="margin-bottom:8px">
-          <button class="tab on" data-tt="attacks">Ataques</button>
-          <button class="tab" data-tt="features">Características</button>
-          <button class="tab" data-tt="traits">Traços</button>
-          <button class="tab" data-tt="inventory">Inventário</button>
-          <button class="tab" data-tt="buffs">Buffs</button>
-        </div>
-        <textarea id="f-text" aria-label="Texto da aba selecionada"></textarea>
-        <div id="coins-row" hidden style="margin-top:6px"><label class="f" for="f-coins">Moedas</label><input id="f-coins" maxlength="200"></div>
       </section>
     </div>
 
@@ -240,6 +268,7 @@ img,svg{-webkit-user-drag:none}
 
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
+<script src="ataques.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -530,7 +559,7 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     raceBonus: { spread: false, picks: [], applied: {} },
     saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
     tools: { list: [], race: [], ability: {} },
-    attacks: '', features: '', traits: '', inventory: '', coins: '', buffs: ''
+    attacks: '', attackList: [], features: '', feats: '', traits: '', inventory: '', coins: '', buffs: ''
   };
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
@@ -661,6 +690,8 @@ function sanitize(raw, fallbackId) {
   const level = Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1));
   return {
     ...base,
+    // ficha antiga: os ataques saem do texto que o jogador escreveu, e o texto fica guardado
+    attackList: window.MesaAtaques.daFicha({ ...raw, abilities: ab, level, className }),
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
     system: systemId,
     name: String(raw.name ?? base.name).slice(0, 80),
@@ -683,6 +714,7 @@ function sanitize(raw, fallbackId) {
     skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter(k => S.skills.some(s => s.key === k)) : base.skillProfs,
     tools: cleanTools(raw.tools, S),
     attacks: String(raw.attacks ?? '').slice(0, 1000),
+    feats: String(raw.feats ?? '').slice(0, 2000),
     features: String(raw.features ?? '').slice(0, 2000),
     traits: String(raw.traits ?? '').slice(0, 500),
     inventory: String(raw.inventory ?? '').slice(0, 3000),
@@ -818,7 +850,7 @@ function stopCloudListener() { if (unsub) { unsub(); unsub = null; } }
    ============================================================ */
 let builtFor = null;
 let textTab = 'attacks';
-const TEXT_MAX = { attacks: 1000, features: 2000, traits: 500, inventory: 3000, buffs: 1000 };
+const TEXT_MAX = { attacks: 1000, features: 2000, feats: 2000, traits: 500, inventory: 3000, buffs: 1000 };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 /* items: [valor, texto, grupo?]; itens seguidos do mesmo grupo ficam sob um título */
@@ -874,6 +906,7 @@ function renderCalc(sheet) {
     document.querySelector(`[data-roll="${k.key}"]`).textContent = fmt(S.skillTotal(sheet, k));
   });
   renderTools(sheet);
+  renderAttacks(sheet);
   diceCard.atualizar();
 }
 
@@ -887,9 +920,76 @@ function renderText(sheet) {
   const t = $('f-text');
   t.maxLength = TEXT_MAX[textTab];
   setVal(t, sheet[textTab] || '');
-  t.placeholder = { attacks: 'Ex.: Espada longa +5, 1d8+3 cortante', features: 'Habilidades de classe, talentos…', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha', buffs: 'Um buff por linha. Ex.: Bênção: +1d4 em ataques e salvaguardas (1 min)' }[textTab];
+  // nos ataques, o texto é só o que já estava anotado em ficha antiga
+  const atk = textTab === 'attacks';
+  $('atk-box').hidden = !atk;
+  t.hidden = atk && !sheet.attacks && !focused(t);
+  t.style.minHeight = atk ? '70px' : '';
+  $('text-hint').textContent = { attacks: t.hidden ? '' : 'Suas anotações. Só os ataques da lista acima podem ser rolados.',
+    features: 'Escreva o que sua classe sabe fazer. Uma habilidade por linha.', feats: 'Escreva seus talentos. Um por linha.' }[textTab] || '';
+  $('text-hint').hidden = !$('text-hint').textContent;
+  t.placeholder = { attacks: 'Anotações', features: 'Ex.: Fúria: +2 de dano, 2 vezes por dia', feats: 'Ex.: Sortudo: rolo de novo 3 vezes por dia', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha', buffs: 'Um buff por linha. Ex.: Bênção: +1d4 em ataques e salvaguardas (1 min)' }[textTab];
   $('coins-row').hidden = textTab !== 'inventory';
   document.querySelectorAll('[data-tt]').forEach(b => b.classList.toggle('on', b.dataset.tt === textTab));
+}
+
+/* ---------- ataques ----------
+   Tocar no nome abre os campos (um ataque por vez). A lista só é remontada quando os ataques mudam,
+   para não perder o foco ao digitar; os números são atualizados no lugar. */
+let openAtk = '', atkBuilt = '';
+const lastRolls = new Map(); // ficha/ataque -> texto da última rolagem, até sair da página
+const rollKey = (sheet, id) => sheet.id + '/' + id;
+function renderAttacks(sheet) {
+  const S = sys(sheet), A = window.MesaAtaques, list = sheet.attackList, full = list.length >= A.max;
+  $('atk-empty').hidden = list.length > 0;
+  $('atk-arena').hidden = !list.length;
+  const add = $('atk-add');
+  add.disabled = full;
+  if (!add.options.length) fillSelect(add, [['', '+ Adicionar ataque'], ['outro', 'Criar o meu ataque'], ...Object.entries(A.armas).flatMap(([g, l]) => l.map(([n]) => [n, n, g]))], '');
+  const sig = JSON.stringify([sheet.id, openAtk, list.map(a => a.id)]);
+  if (sig !== atkBuilt) {
+    atkBuilt = sig;
+    $('atks').innerHTML = list.map(a => {
+      const open = a.id === openAtk, f = (k, label, extra) => `<div><label class="f" for="atk-${k}">${label}</label><input id="atk-${k}" data-af="${k}" ${extra}></div>`;
+      return `<div class="atk ${open ? 'aberto' : ''}" data-atk="${a.id}"><div class="linha">
+        <button class="nome" data-aopen aria-expanded="${open}"></button>
+        <span class="num">Acerto<b data-v="acerto"></b></span><span class="num">Dano<b data-v="dano"></b></span>
+        <button class="pri rolar" data-aroll>Rolar ataque</button><button class="rolar" data-adano>Só dano</button></div>
+        <p class="aviso" role="status" hidden></p><p class="saiu" role="status"></p>${open ? `<div class="campos">
+        ${f('name', 'Nome', 'maxlength="40"')}
+        ${f('dice', 'Dados do dano', 'maxlength="40" placeholder="Ex.: 1d8"')}
+        <div><label class="f" for="atk-ability">Atributo</label><select id="atk-ability" data-af="ability">${S.abilities.map(x => `<option value="${x.key}">${x.full}</option>`).join('')}</select></div>
+        ${f('range', 'Alcance (metros)', 'type="number" min="1.5" max="100" step="0.5"')}
+        ${f('hit', 'Bônus no acerto', 'type="number" min="-50" max="50"')}
+        ${f('dmg', 'Bônus no dano', 'type="number" min="-50" max="50"')}
+        <label class="marca"><input type="checkbox" data-af="prof">Sei usar (soma proficiência)</label>
+        <label class="marca"><input type="checkbox" data-af="addMod">Somar atributo no dano</label>
+        <button class="dng" data-adel>Tirar ataque</button></div>` : ''}</div>`;
+    }).join('');
+  }
+  list.forEach(a => {
+    const box = document.querySelector(`[data-atk="${a.id}"]`), c = A.conta(sheet, a);
+    box.querySelector('.nome').textContent = a.name || 'Sem nome';
+    box.querySelector('[data-v="acerto"]').textContent = fmt(c.acerto);
+    box.querySelector('[data-v="dano"]').textContent = c.dano || '—';
+    box.querySelectorAll('.rolar').forEach(b => { b.disabled = !c.dados; });
+    const warn = box.querySelector('.aviso');
+    warn.textContent = !c.dados ? 'Escreva os dados do dano assim: 1d8' : !a.name.trim() ? 'Dê um nome para o ataque.' : '';
+    warn.hidden = !warn.textContent;
+    box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
+    box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af]); });
+  });
+}
+function rollAttack(sheet, a, soDano) {
+  const c = window.MesaAtaques.conta(sheet, a); if (!c.dados) return;
+  const r = MesaDados.ataque({ quem: sheet.name, titulo: a.name || 'Ataque', acerto: c.acerto, dados: c.dados, bonus: c.bonus, soDano });
+  const itens = [], big = (n) => `<b>${n}</b>`;
+  if (r.acerto) itens.push(['Para acertar', r.acerto.total]);
+  if (r.dano) itens.push(['Dano', r.dano.total]);
+  const aviso = r.natural === 20 ? 'Tirou 20! Acertou com dano crítico.' : r.natural === 1 ? 'Tirou 1. Errou.' : r.acerto ? 'Se acertar, o dano é este.' : '';
+  lastRolls.set(rollKey(sheet, a.id), itens.map(([l, n]) => `${l}: ${big(n)}`).join(' · ') + (r.natural === 20 || r.natural === 1 ? ' · ' + aviso : ''));
+  renderAttacks(sheet);
+  showRoll({ ...(r.acerto || r.dano), trace: [...(r.acerto?.trace || []), ...(r.dano?.trace || [])] }, { titulo: [sheet.name, a.name].filter(Boolean).join(' · '), itens, aviso });
 }
 
 /* troca os códigos de racas.js pelos números do personagem */
@@ -1162,11 +1262,13 @@ async function drawPreview(sheet, kind) {
   } else if (kind === 'sheet') {
     const half = Math.ceil(S.skills.length / 2);
     const featLines = wrap(sheet.features || '—', W - PAD * 2, sans(16)).slice(0, 14);
-    const attLines = wrap(sheet.attacks || '—', W - PAD * 2, sans(16)).slice(0, 10);
+    const attText = [...sheet.attackList.map(a => { const c = window.MesaAtaques.conta(sheet, a); return `${a.name || 'Sem nome'}: acerto ${fmt(c.acerto)}, dano ${c.dano || '—'}`; }), ...(sheet.attacks ? [sheet.attacks] : [])].join('\n');
+    const attLines = wrap(attText || '—', W - PAD * 2, sans(16)).slice(0, 20);
+    const featsLines = sheet.feats ? wrap(sheet.feats, W - PAD * 2, sans(16)).slice(0, 14) : [];
     const buffLines = sheet.buffs ? wrap(sheet.buffs, W - PAD * 2, sans(16)).slice(0, 8) : [];
     const raceLines = traitsOf(sheet).length ? wrap(traitsOf(sheet).map(t => t[0]).join(' · '), W - PAD * 2, sans(16)).slice(0, 4) : [];
     const toolLines = toolsOf(sheet).length ? wrap(toolsOf(sheet).map(t => t.livre ? t.nome : !toolAccess(sheet, t) ? `${t.nome} (bloqueado)` : `${knowsTool(sheet, t.key) ? '●' : '○'} ${t.nome} ${fmt(S.toolTotal(sheet, t))}`).join('  ·  '), W - PAD * 2, sans(16)).slice(0, 8) : [];
-    const h = 300 + (toolLines.length ? 58 + toolLines.length * 22 : 0) + (raceLines.length ? 58 + raceLines.length * 22 : 0) + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (buffLines.length ? 58 + buffLines.length * 22 : 0);
+    const h = 300 + (toolLines.length ? 58 + toolLines.length * 22 : 0) + (raceLines.length ? 58 + raceLines.length * 22 : 0) + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (featsLines.length ? 58 + featsLines.length * 22 : 0) + (buffLines.length ? 58 + buffLines.length * 22 : 0);
     begin(h, 'MESARCANA · FICHA');
     text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
     text(sub + (sheet.background ? ' · ' + sheet.background : '') + (sheet.alignment ? ' · ' + sheet.alignment : ''), PAD, 120, '#b8aeb8', sans(16), 'left', W - PAD * 2);
@@ -1191,8 +1293,9 @@ async function drawPreview(sheet, kind) {
     heading('Ataques', y); y += 34;
     attLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
     if (raceLines.length) { y += 24; heading('Traços da raça', y); y += 34; raceLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
-    y += 24; heading('Características', y); y += 34;
+    y += 24; heading('Habilidades', y); y += 34;
     featLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; });
+    if (featsLines.length) { y += 24; heading('Talentos', y); y += 34; featsLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
     if (buffLines.length) { y += 24; heading('Buffs', y); y += 34; buffLines.forEach(l => { text(l, PAD, y, '#efe9df', sans(16)); y += 22; }); }
   } else {
     const inv = wrap(sheet.inventory || '—', W - PAD * 2, sans(17)).slice(0, 40);
@@ -1344,6 +1447,33 @@ $('tool-card').addEventListener('click', (e) => {
     showRoll(MesaDados.teste({ quem: sheet.name, titulo: tool.nome, lados: 20, mod: sys(sheet).toolTotal(sheet, tool) }));
   }
 });
+$('atk-add').addEventListener('change', (e) => {
+  const v = e.target.value; e.target.value = ''; if (!v) return;
+  edit(s => {
+    if (s.attackList.length >= window.MesaAtaques.max) return;
+    const id = 'a' + Date.now().toString(36);
+    s.attackList.push({ id, ...(window.MesaAtaques.arma(s, v) || { name: 'Meu ataque', ability: 'str', prof: true, dice: '1d6', addMod: true, hit: 0, dmg: 0, range: 1.5 }) });
+    openAtk = v === 'outro' ? id : ''; // arma da lista já vem pronta; a criada na hora abre para preencher
+  });
+});
+const attackAt = (sheet, el) => sheet?.attackList.find(a => a.id === el.closest('[data-atk]')?.dataset.atk);
+$('atks').addEventListener('input', (e) => {
+  const k = e.target.dataset.af; if (!k) return;
+  edit(s => {
+    const a = attackAt(s, e.target); if (!a) return;
+    a[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    // número pela metade ("-", vazio) vira 0 na ficha, sem mexer no que está sendo digitado
+    Object.assign(a, window.MesaAtaques.limpar([a])[0]);
+  });
+});
+$('atks').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderAttacks(s); })); // mostra o que valeu
+$('atks').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), s = current(), a = b && attackAt(s, b); if (!a) return;
+  if ('aopen' in b.dataset) { openAtk = openAtk === a.id ? '' : a.id; renderAttacks(s); document.querySelector(`[data-atk="${a.id}"] .nome`).focus(); }
+  else if ('aroll' in b.dataset) rollAttack(s, a, false);
+  else if ('adano' in b.dataset) rollAttack(s, a, true);
+  else if ('adel' in b.dataset && confirm(`Tirar o ataque "${a.name}"?`)) edit(x => { x.attackList = x.attackList.filter(y => y.id !== a.id); });
+});
 $('btn-recalc').addEventListener('click', () => {
   edit(s => { const S = sys(s); s.ac = S.startAc(s); s.hpMax = S.levelHp(s); s.hpCurr = s.hpMax; });
   renderAll(); toast('PV e CA recalculados pela classe e pelo nível.');
@@ -1397,7 +1527,7 @@ async function loadSkin(uid) {
     if (user?.uid === uid) mySkin = skin;
   } catch (e) { console.warn('Skin de dados', e); }
 }
-const showRoll = (entry) => MesaDados.mostrar(entry, mySkin);
+const showRoll = (entry, placar) => MesaDados.mostrar(entry, mySkin, placar);
 const diceCard = MesaDados.carta($('dice-card'), {
   ficha: () => {
     const sheet = current(); if (!sheet) return null;

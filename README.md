@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -178,6 +178,15 @@ A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços 
 Em `fichas.html`, o campo **+ Outra classe** (opcional) soma uma segunda classe (ou mais). A ficha segue o Livro do Jogador de 2014: proficiência pelo nível total, PV e dados de vida por classe, espaços de magia somados e o pacto do Bruxo à parte. Salvaguardas vêm só da primeira classe. Quem não tem o atributo 13 vê um aviso, mas pode continuar se o Mestre deixar.
 
 Na ficha gravada, `className` é a primeira classe, `level` é o nível **total** e `multi.list` guarda as outras classes com o nível de cada uma. Os requisitos e o que cada classe dá ficam na lista `classes` de `fichas.html`; os kits liberados pela segunda classe ficam em `multiclasse`, em `ferramentas.js`.
+
+## Ataques, habilidades e talentos
+
+Em `fichas.html`, a aba **Ataques** tem uma lista: a pessoa escolhe a arma ou cria a dela, e **Rolar ataque** mostra o número para acertar e o dano. As armas, as contas e a leitura do texto antigo ficam em `ataques.js`, que precisa ir junto na raiz do `main`.
+
+- Na ficha gravada, os ataques ficam em `attackList`. Ficha antiga não tem esse campo: os ataques saem do texto livre (`attacks`), que continua guardado.
+- **Habilidades** é o campo `features` de sempre; **Talentos** é o campo novo `feats`. Os dois são texto livre.
+- Na Arena, os ataques entram com o personagem. Se a ficha mudar depois, o personagem recebe a mudança sozinho quando o jogador e o Mestre estão com a mesa aberta. O ataque que o Mestre criou ou editou na Arena não é trocado; com nome igual, vale o do Mestre.
+- Os jogadores veem o total para acertar e o dano. A CA e a vida do inimigo ficam só com o Mestre.
 
 ## Kits e ferramentas
 

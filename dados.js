@@ -213,25 +213,73 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     setTimeout(() => tela.remove(), 4800);
   }
 
+  /* ===== dados escolhidos =====
+     Linha logo abaixo dos dados: tocar em "2d6 −" tira um D6; "Limpar" tira todos.
+     Usada pela carta daqui e pela carta da Arena. */
+  function escolhidos(raiz, { aoTirar, aoLimpar }) {
+    raiz.classList.add('md-escolhidos'); raiz.setAttribute('role', 'group'); raiz.setAttribute('aria-label', 'Dados escolhidos');
+    raiz.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.mdTirar) aoTirar(Number(b.dataset.mdTirar)); else aoLimpar();
+    });
+    let antes = null;
+    return function atualizar(pool, lados, aviso) {
+      aviso ??= 'Toque nos dados para somar. Sem escolher, rola 1d' + lados + '.';
+      const grupos = Object.entries(pool).filter(([, n]) => n > 0), agora = JSON.stringify([grupos, aviso]);
+      if (agora === antes) return;
+      antes = agora;
+      const foco = raiz.contains(document.activeElement) ? document.activeElement.dataset.mdTirar : null;
+      raiz.replaceChildren();
+      if (!grupos.length) {
+        const p = document.createElement('span'); p.textContent = aviso; raiz.append(p);
+        return;
+      }
+      for (const [s, n] of grupos) {
+        const b = document.createElement('button'), menos = document.createElement('b');
+        b.type = 'button'; b.dataset.mdTirar = s; b.title = 'Tirar um D' + s; b.setAttribute('aria-label', n + 'd' + s + ': tirar um D' + s);
+        menos.textContent = '−'; b.append(n + 'd' + s, menos); raiz.append(b);
+      }
+      const l = document.createElement('button'); l.type = 'button'; l.className = 'md-limpar'; l.textContent = 'Limpar'; l.setAttribute('aria-label', 'Tirar todos os dados'); raiz.append(l);
+      if (foco) (raiz.querySelector('[data-md-tirar="' + foco + '"]') || raiz.querySelector('button')).focus();
+    };
+  }
+  /* Tira um dado da seleção; sem nenhum escolhido, a carta volta ao D20. */
+  function semUm(pool, s) {
+    const p = { ...pool }; if (p[s] > 1) p[s]--; else delete p[s];
+    return Object.keys(p).length ? { pool: p } : { pool: p, lados: 20 };
+  }
+
+  /* Botão direito num dado tira um. No toque, segurar o dedo não tira: lá vale a linha de escolhidos. */
+  function direitoTira(raiz, ladoDe, aoTirar) {
+    raiz.querySelectorAll('button').forEach((b) => { if (ladoDe(b)) b.title = 'Clique: mais um D' + ladoDe(b) + '. Botão direito: menos um.'; });
+    raiz.addEventListener('contextmenu', (ev) => {
+      const b = ev.target.closest('button'), s = b && Number(ladoDe(b)); if (!s) return;
+      ev.preventDefault();
+      if (ev.pointerType !== 'touch') aoTirar(s);
+    });
+  }
+
   /* ===== a carta =====
      opcoes.ficha()    -> { nome, mods: { str: 2, ... } } ou null
      opcoes.aoRolar(e) -> recebe a rolagem já registrada
      opcoes.linhas     -> quantas rolagens aparecem no registro */
   function carta(raiz, { ficha, aoRolar, linhas = 5 }) {
     raiz.classList.add('md-carta');
-    raiz.innerHTML = '<div class="md-dados" role="group" aria-label="Dados">' + LADOS.map((s) => '<button type="button" data-md-lado="' + s + '">D' + s + '</button>').join('')
-      + '<button type="button" data-md-limpar title="Limpar seleção" aria-label="Limpar seleção">×</button></div>'
+    raiz.innerHTML = '<div class="md-dados" role="group" aria-label="Dados">' + LADOS.map((s) => '<button type="button" data-md-lado="' + s + '">D' + s + '</button>').join('') + '</div><div data-md-escolhidos></div>'
       + '<div class="md-attrs" role="group" aria-label="Atributo como modificador">' + ATRIBUTOS.map(([k, l]) => '<button type="button" data-md-attr="' + k + '"><b>' + l + '</b><span></span></button>').join('') + '</div>'
       + '<div class="md-linha"><label>Modificador<input data-md-mod autocomplete="off" placeholder="Ex.: +3 ou 1d4+3"></label><button type="button" data-md-rolar></button></div>'
       + '<p class="md-erro" role="alert" hidden></p><div class="md-registro" role="log" aria-label="Últimas rolagens"></div>';
     const q = (s) => raiz.querySelector(s), campo = q('[data-md-mod]'), erro = q('.md-erro');
+    const tirar = (s) => { const { pool } = estado(); if (pool[s]) mudar(semUm(pool, s)); };
+    direitoTira(q('.md-dados'), (b) => b.dataset.mdLado, tirar);
+    const mostrarEscolhidos = escolhidos(q('[data-md-escolhidos]'), { aoTirar: tirar, aoLimpar: () => mudar({ pool: {}, lados: 20 }) });
     function atualizar() {
       const c = estado(), mods = ficha()?.mods || {}, grupos = Object.entries(c.pool);
       raiz.querySelectorAll('[data-md-lado]').forEach((b) => {
         const n = c.pool[b.dataset.mdLado] || 0;
-        b.dataset.n = n > 1 ? '×' + n : ''; b.setAttribute('aria-pressed', n > 0 || (!grupos.length && c.lados === Number(b.dataset.mdLado)));
+        b.dataset.n = n > 1 ? '×' + n : ''; b.setAttribute('aria-pressed', n > 0);
       });
-      q('[data-md-limpar]').disabled = !grupos.length;
+      mostrarEscolhidos(c.pool, c.lados);
       raiz.querySelectorAll('[data-md-attr]').forEach((b) => {
         const m = Number(mods[b.dataset.mdAttr]) || 0;
         b.querySelector('span').textContent = (m < 0 ? '' : '+') + m; b.setAttribute('aria-pressed', c.attr === b.dataset.mdAttr);
@@ -251,7 +299,6 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
       const c = estado();
       if (b.dataset.mdLado) mudar({ lados: Number(b.dataset.mdLado), pool: { ...c.pool, [b.dataset.mdLado]: (c.pool[b.dataset.mdLado] || 0) + 1 } });
       else if (b.dataset.mdAttr) mudar({ attr: c.attr === b.dataset.mdAttr ? '' : b.dataset.mdAttr });
-      else if ('mdLimpar' in b.dataset) mudar({ pool: {} });
       else if ('mdRolar' in b.dataset) lancarCarta();
     });
     function lancarCarta() {
@@ -277,6 +324,11 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
 .md-dados{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .md-dados button{font-weight:700;min-height:32px}
 .md-dados button[data-n]::after{content:attr(data-n);position:absolute;top:0;right:4px;font-size:10px;color:#f3d59a}
+.md-escolhidos{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:34px;font-size:12px}
+.md-escolhidos span{color:#b4b4be;font-size:11px;line-height:1.3}
+.md-escolhidos button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:3px 10px;border:1px solid #d4af37;border-radius:99px;background:#3a2d4c;color:#f7e6ad;font:inherit;font-weight:700;cursor:pointer}
+.md-escolhidos button b{font-size:17px;line-height:1;color:#ffb3a7}
+.md-escolhidos .md-limpar{margin-left:auto;border-color:#4a3f2a;background:#1d1822;color:#e9dcc0;font-weight:400}
 .md-attrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .md-attrs button{padding:3px 0;line-height:1.25}
 .md-attrs b{display:block;font-size:10px}
@@ -299,5 +351,5 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
 `;
   document.head.append(css);
 
-  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, texto, mostrar, carta, desenhar, skinPadrao, limparSkin };
+  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, texto, mostrar, carta, escolhidos, direitoTira, semUm, desenhar, skinPadrao, limparSkin };
 })();

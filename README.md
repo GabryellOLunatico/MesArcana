@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `dados.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `dados.js`, `racas.js`, `ferramentas.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -131,3 +131,7 @@ Valem as regras do banco acima, não só a tela: a arena fica num documento (`me
 ## Raças
 
 A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.
+
+## Kits e ferramentas
+
+A lista de kits e ferramentas, com as frases, e o que cada raça dá ficam em `ferramentas.js`, que também precisa ir junto na raiz do `main`. O código de cada item é gravado nas fichas dos jogadores: mude o nome ou a frase, mas não o código.

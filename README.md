@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -179,7 +179,7 @@ No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV volt
 
 ## Raças
 
-A lista de raças, com bônus e deslocamento, fica em `fichas.html`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.
+A lista de raças, com bônus e deslocamento, fica em `regras.js`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.
 
 ## Multiclasse
 
@@ -192,9 +192,19 @@ Na ficha gravada, `className` é a primeira classe, `level` é o nível **total*
 Em `fichas.html`, a aba **Ataques** tem uma lista: a pessoa escolhe a arma ou cria a dela, e **Rolar ataque** mostra o número para acertar e o dano. As armas, as contas e a leitura do texto antigo ficam em `ataques.js`, que precisa ir junto na raiz do `main`.
 
 - Na ficha gravada, os ataques ficam em `attackList`. Ficha antiga não tem esse campo: os ataques saem do texto livre (`attacks`), que continua guardado.
-- **Habilidades** é o campo `features` de sempre; **Talentos** é o campo novo `feats`. Os dois são texto livre.
+- **Habilidades** é o campo `features` de sempre; **Talentos** é o campo `feats` e **Magias** é o campo `spells`. Ficha antiga não tem os dois últimos: abre com eles vazios. Os três são texto livre.
 - Na Arena, os ataques entram com o personagem. Se a ficha mudar depois, o personagem recebe a mudança sozinho quando o jogador e o Mestre estão com a mesa aberta. O ataque que o Mestre criou ou editou na Arena não é trocado; com nome igual, vale o do Mestre.
 - Os jogadores veem o total para acertar e o dano. A CA e a vida do inimigo ficam só com o Mestre.
+
+## A ficha dentro da Arena
+
+O personagem da Arena é ligado à ficha do jogador. As abas **Classe**, **Raça**, **Talentos**, **Habilidades**, **Magias**, **Ataques**, **Buffs** e **Mochila** mostram o que está na ficha, sem escrever de novo.
+
+- As classes, raças, perícias, kits e contas ficam em `regras.js`, usado por `fichas.html` e por `arena.html`, para os números serem sempre os mesmos.
+- O jogador lê da própria ficha. **Escrever** ou **Mudar**, dentro da Arena, grava na ficha dele.
+- O Mestre lê a cópia que veio com o personagem (`ficha32`, só em `arenaV21/private`). Ela muda sozinha quando o jogador e o Mestre estão com a mesa aberta. Os outros jogadores não recebem os textos.
+- Da ficha também vêm nome, raça, classe, nível, atributos, CA, vida máxima, deslocamento e proficiências, que valem nos testes da Arena. A vida atual e o XP da Arena não são trocados.
+- A Arena recebe até 18 mil letras por ficha; se passar, o fim do inventário é cortado primeiro. A ficha guardada continua inteira.
 
 ## Kits e ferramentas
 

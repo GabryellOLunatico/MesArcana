@@ -1909,6 +1909,7 @@ img,svg{-webkit-user-drag:none}
             multi: raw.multi && typeof raw.multi === 'object' ? raw.multi : undefined, // controlado por fichas.html
             attackList: Array.isArray(raw.attackList) ? raw.attackList : undefined, // controlado por fichas.html
             feats: typeof raw.feats === 'string' ? raw.feats.slice(0, 2000) : undefined, // controlado por fichas.html
+            spells: typeof raw.spells === 'string' ? raw.spells.slice(0, 2000) : undefined, // controlado por fichas.html
             ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
             speed: String(raw.speed ?? base.speed).slice(0, 40),
             hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
@@ -2632,7 +2633,10 @@ img,svg{-webkit-user-drag:none}
                 if(a&&(!first||['join','ficha','retrato'].includes(a.type))&&seen[ch.doc.id]!==d.seq){seen[ch.doc.id]=d.seq;send({t:'host:action',uid:ch.doc.id,a,skin:arenaSkin(a.skinId)});}
                 deleteDoc(ch.doc.ref).catch(()=>{});});
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
-            if(db&&!owner){unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(frame.isConnected&&s.exists())send({t:'host:data',data:s.data().json});},err=>reportCloudError(err,'ler arena (público)'));
+            if(db&&!owner){const skinsSent=new Set();unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(!frame.isConnected||!s.exists())return;const data=s.data().json;
+              // skins dos dados dos outros: cada uma vai uma vez, antes da rolagem que a usa
+              try{const skins={};for(const {skin} of JSON.parse(data).rolls||[])if(skin&&!skinsSent.has(skin)){const x=arenaSkin(skin);if(x){skins[skin]=x;skinsSent.add(skin);}}if(Object.keys(skins).length)send({t:'host:skins',skins});}catch(_e){}
+              send({t:'host:data',data});},err=>reportCloudError(err,'ler arena (público)'));
             mapUnsub=onSnapshot(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},err=>reportCloudError(err,'ler mapa'));
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
@@ -2690,7 +2694,9 @@ img,svg{-webkit-user-drag:none}
           const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
           const map=new Map(visible.map(({n},j)=>[n,j]));
           const hero=u=>u.team==='herois';
-          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+          // a vez é de quem os jogadores não veem: vai um lugar vazio, para a tela não dizer que a vez é de outro
+          const secretTurn=full.phase==='combat'&&!map.has(full.active)?[{id18:'oculto',name:'Inimigo',team:'inimigos',className:'',removed18:true,hp:1,max:1,ca:10,speed:0,left:0,q:0,r:0,color:'#51406f',attributes:{},attacks:[{name:'Ataque',attribute:'forca',range:1.5,dice:1,sides:4,bonus:0}],skills:[],effects:[],buffs:[],classInfo:{},defaultAttack:0}]:[];
+          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
           return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
@@ -2722,8 +2728,8 @@ img,svg{-webkit-user-drag:none}
           });
           return run;
         }
-        // A Arena não usa retrato, inventário nem anotações; sem eles a entrada cabe no limite da jogada.
-        const arenaSheet=({avatarDataUrl,inventory,coins,traits,buffs,tools,...sheet})=>sheet;
+        // A Arena recebe a ficha toda, menos a imagem, que vai reduzida à parte (sheetFace).
+        const arenaSheet=({avatarDataUrl,...sheet})=>sheet;
         // Fichas de quem está na tela. Vão quando a Arena pede e de novo sempre que uma ficha muda.
         let sheetsAsked=false;
         function postArenaSheets(){
@@ -2747,7 +2753,8 @@ img,svg{-webkit-user-drag:none}
         }
         async function joinWithSheet(mid,sh){
           const face=await sheetFace(sh),a={type:'join',sheet:arenaSheet(sh)};
-          // ficha com muito texto: entra sem a imagem, e a arena a pede logo depois
+          // ficha com muito texto: entra só com o principal e sem a imagem, e a arena pede o resto logo depois
+          if(JSON.stringify(a).length>=19500)for(const k of ['inventory','traits','buffs','spells','features','feats'])delete a.sheet[k];
           if(face&&JSON.stringify({...a,face}).length<19500)a.face=face;
           return v21Act(mid,a);
         }
@@ -2769,6 +2776,11 @@ img,svg{-webkit-user-drag:none}
           if(d.t==='v18:leave'){$('close-session-arena-btn')?.click();$('close-prep-arena-btn')?.click();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
             sheetsAsked=true;postArenaSheets();sendFaces();return;}
+          // texto escrito dentro da arena (talentos, habilidades…): fica guardado na ficha de quem escreveu
+          if(m&&isGoogleAuthenticated()&&d.t==='v18:fichaTexto'){
+            const sh=(state.sheets||[]).find(x=>x.id===d.sheetId),max={features:2000,feats:2000,spells:2000,traits:500,inventory:3000,buffs:1000,coins:200}[d.campo];
+            if(!sh||!max||typeof d.texto!=='string'){reply({t:'host:fichaTexto',ok:false});return;}
+            sh[d.campo]=d.texto.slice(0,max);persistLocal();scheduleUserSync();refreshPersonalUI();reply({t:'host:fichaTexto',ok:true});return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
             if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}
@@ -3145,7 +3157,7 @@ const mid=state.activeSessionMesaId;const key=uid&&mid&&(isOwnerOf(mid)||myReq()
 const equippedSkinId=()=>skinOwned.has(equippedSkin)?equippedSkin:'padrao';
 // Skin pronta para a Arena; null = dado padrão da Arena.
 function arenaSkin(id){const item=typeof id==='string'&&skinCatalog.get(id);if(!item)return null;try{return cleanSkin(item.skin);}catch{return null;}}
-function sendArenaSkin(){document.querySelector('iframe[data-v21]')?.contentWindow?.postMessage({t:'host:skin',skin:arenaSkin(equippedSkinId())},location.origin==='null'?'*':location.origin);}
+function sendArenaSkin(){document.querySelector('iframe[data-v21]')?.contentWindow?.postMessage({t:'host:skin',id:equippedSkinId(),skin:arenaSkin(equippedSkinId())},location.origin==='null'?'*':location.origin);}
 window.addEventListener('message',e=>{const frame=document.querySelector('iframe[data-v21]');if(frame&&e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.t==='v18:ready')sendArenaSkin();});
 function refreshSkinPanel(){sendArenaSkin();if($('skin-modal')?.classList.contains('open'))renderSkinList();}
 function openSkinPanel(tab='skins'){if(tab==='builder'&&!canBuild())return;skinSync();skinTab=tab;$('skin-modal').classList.add('open');renderSkinList();}

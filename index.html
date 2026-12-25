@@ -230,6 +230,7 @@ img,svg{-webkit-user-drag:none}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
 <script src="ornamentos.js"></script>
+<script src="reportar.js"></script>
 <script src="dados.js"></script>
 </head>
   <body>
@@ -261,6 +262,7 @@ img,svg{-webkit-user-drag:none}
             <span id="header-reg-label">Registrar no Site</span>
           </button>
           <span data-som="btn btn-sm" data-som-rotulo="som-rotulo"></span>
+          <span data-bug="btn btn-sm"></span>
           <button type="button" id="open-rules-btn" class="btn btn-sm">Regras</button>
           <button type="button" id="header-new-mesa-btn" class="btn btn-primary btn-sm">+ Criar Mesa</button>
         </div>
@@ -2897,6 +2899,7 @@ const {desenhar:renderMarSkin,skinPadrao:skinDefaults,limparSkin:cleanSkin}=wind
 let skinCatalog=new Map(), skinOwned=new Set(), equippedSkin='padrao', skinUid='', skinUnsubs=[], rollUnsub=null, rollKey='', skinTab='skins', skinPreview=null;
 const elite=()=>isGoogleAuthenticated() && cloudUser.emailVerified && cloudUser.email==='gabryellpvp@gmail.com';
 let builderAllowed=false, builderUnsub=null, editingSkin=null;
+window.MesaBug.dono=elite;
 const canBuild=()=>elite()||(isGoogleAuthenticated()&&builderAllowed);
 const canEdit=item=>elite()||(canBuild()&&item?.creatorUid===skinUid);
 const skinRoot=()=>['artifacts',appId,'public','data','skins'];

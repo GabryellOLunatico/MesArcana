@@ -1518,19 +1518,25 @@ img,svg{-webkit-user-drag:none}
               getDocFromServer(doc(db,...mesaPath(mesaId,'arenaPrivada','monstros'))),
               getDocFromServer(doc(db,...mesaPath(mesaId,'anotacoesMestre','principal'))),
               getDocFromServer(prepRef(mesaId)),
-              getDocsFromServer(collection(db,...mesaPath(mesaId,'pedidos'))),
-              getDocsFromServer(collection(db,...mesaPath(mesaId,'iniciativas')))
+              getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','private'))),
+              getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','public'))),
+              getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','scene'))),
+              ...['pedidos','iniciativas','arenaV21acoes','skinRolls'].map(c=>getDocsFromServer(collection(db,...mesaPath(mesaId,c))))
             ]);
             const arena = parts[0].data() || null;
-            const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null};
-            const progress = arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep;
-            const backup = progress && await arcConfirm('Salvar o progresso em Campanhas recuperáveis antes de excluir?', 'Salvar e excluir', 'Excluir sem backup', true);
+            const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null};
+            const archiveJson = JSON.stringify(archive);
+            // Sempre true/false: em arcConfirm, null quer dizer que o Mestre desistiu de excluir.
+            const progress = Boolean(arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep || archive.arenaV21);
+            const fits = new TextEncoder().encode(archiveJson).length <= 1000000; // um documento do Firestore guarda até 1 MB
+            if (progress && !fits && !await arcConfirm('O progresso desta mesa é grande demais para guardar em Campanhas recuperáveis. Excluir mesmo assim, sem backup?', 'Excluir sem backup')) return false;
+            const backup = progress && fits && await arcConfirm('Salvar o progresso em Campanhas recuperáveis antes de excluir?', 'Salvar e excluir', 'Excluir sem backup', true);
             if (backup === null) return false;
             if (currentUserUid() !== uid) throw Error('Conta alterada durante a exclusão.');
-            const refs = [...parts.slice(0,4).filter(x=>x.exists()).map(x=>x.ref),...parts.slice(4).flatMap(x=>x.docs.map(d=>d.ref))];
+            const refs = [...parts.slice(0,7).filter(x=>x.exists()).map(x=>x.ref),...parts.slice(7).flatMap(x=>x.docs.map(d=>d.ref))];
             if (refs.length + 1 + Number(Boolean(backup)) > 500) throw Error('Mesa grande demais para exclusão atômica.');
             const batch = writeBatch(db);
-            if (backup) batch.set(userDoc(uid,'campanhas',mesaId),{json:JSON.stringify(archive),name:data.name,updatedAt:Date.now()});
+            if (backup) batch.set(userDoc(uid,'campanhas',mesaId),{json:archiveJson,name:data.name,updatedAt:Date.now()});
             refs.forEach(r=>batch.delete(r));
             batch.delete(ref);
             await batch.commit();
@@ -2583,6 +2589,7 @@ img,svg{-webkit-user-drag:none}
           if(a.privateArena) batch.set(doc(db,...mesaPath(id,'arenaPrivada','monstros')),a.privateArena);
           if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
           if(typeof a.prep?.json==='string') batch.set(prepRef(id),{json:a.prep.json,ownerUid:uid,updatedAt:Date.now()});
+          if(typeof a.arenaV21==='string') batch.set(doc(db,...mesaPath(id,'arenaV21','private')),{json:a.arenaV21,at:serverTimestamp()});
           await batch.commit(); showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
         }
         async function showRecoveries(){

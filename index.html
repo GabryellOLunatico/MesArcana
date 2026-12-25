@@ -774,6 +774,7 @@ img,svg{-webkit-user-drag:none}
             pedidoRef(mesaId, uid),
             (snap) => {
               if (!isGoogleAuthenticated() || currentUserUid() !== uid) return;
+              if (!snap.exists() && snap.metadata.fromCache) return; // sem rede: ainda não dá para saber
               const st = snap.exists() ? snap.data().status : null;
               const prev = myReq()[mesaId] || null;
               if (st) myReq()[mesaId] = st;
@@ -789,6 +790,7 @@ img,svg{-webkit-user-drag:none}
               }
               persistLocal();
               applyAccessGate();
+              reopenArena();
               refreshMesas();
             },
             (err) => { delete accessWatch.mine[mesaId]; reportCloudError(err, 'pedidos/usuário — mesa ' + mesaId); }
@@ -854,7 +856,7 @@ img,svg{-webkit-user-drag:none}
               await deleteDoc(pedidoRef(mesaId, currentUserUid()));
               delete myReq()[mesaId];
               stopArena(mesaId);
-              if (state.activeSessionMesaId === mesaId) state.activeSessionMesaId = null;
+              if (state.activeSessionMesaId === mesaId) { state.activeSessionMesaId = null; rememberArena(null); }
               persistLocal();
               refreshMesas();
             }
@@ -1254,6 +1256,7 @@ img,svg{-webkit-user-drag:none}
           renderGoogleBox();
           startUserSync(user);
           syncAccessWatch(cloudSyncedIds);
+          reopenArena();
           refreshMesas();
         }
 
@@ -1392,6 +1395,7 @@ img,svg{-webkit-user-drag:none}
                 if (isGoogleAuthenticated()) {
                   setCloudStatus('online', `Conectado como ${state.registration.email || state.registration.name}: mesas e fichas sincronizando.`);
                   syncAccessWatch(remoteIds);
+                  if (reopenArena()) changed = true;
                   publishPendingMesas();
                 } else {
                   setCloudStatus('guest', 'Modo visitante: mesas públicas carregadas. Faça login com Google para criar ou participar.');
@@ -1553,8 +1557,8 @@ img,svg{-webkit-user-drag:none}
               const pic = mapPicOf(await getDocFromServer(mapPicRefs(mesaId)[0]));
               if (pic) batch.set(userDoc(uid,'campanhasMapas',mesaId),pic);
             }
-            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^ato(mapa)?-/.test(x.id));
-            if (backup) for (const x of acts) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
+            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^ato(mapa)?-|^aba$/.test(x.id));
+            if (backup) for (const x of acts.filter(x=>x.id!=='aba')) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
             acts.forEach(x=>batch.delete(x.ref));
             mapPicRefs(mesaId).forEach(r=>batch.delete(r));
             await batch.commit();
@@ -2479,6 +2483,108 @@ img,svg{-webkit-user-drag:none}
           const close=()=>{dlg.close();dlg.remove();}; dlg.oncancel=()=>dlg.remove(); $('initiative-later').onclick=close;
           $('initiative-roll').onclick=async()=>{const btn=$('initiative-roll');btn.disabled=true; const raw=1+Math.floor(Math.random()*20), dex=calcMod(sh.abilities.dex), bonus=Math.max(-100,Math.min(100,Math.trunc(Number($('initiative-bonus').value)||0))); try {await setDoc(doc(db,...mesaPath(m,'iniciativas',uid)),{uid,roundId:i.id,name:sh.name,raw,dex,bonus,total:raw+dex+bonus});initiativePromptKey=key;close();showToast('Iniciativa: '+(raw+dex+bonus));}catch(e){btn.disabled=false;showToast('Não foi possível enviar a iniciativa.');}};
         }
+        /* Arena aberta nesta aba. Fica guardada para reabrir sozinha se a página recarregar
+           (F5, celular que descarta a aba, ida à página de fichas). Fechar a arena apaga a marca. */
+        const ARENA_OPEN_KEY = 'mesarcana.arenaAberta';
+        let arenaToReopen = null;
+        try { arenaToReopen = JSON.parse(sessionStorage.getItem(ARENA_OPEN_KEY)); } catch (_e) { /* sem armazenamento */ }
+        function rememberArena(open) {
+          arenaToReopen = null;
+          try {
+            if (open) sessionStorage.setItem(ARENA_OPEN_KEY, JSON.stringify(open));
+            else sessionStorage.removeItem(ARENA_OPEN_KEY);
+          } catch (_e) { /* sem armazenamento */ }
+        }
+        // Só reabre com a lista de mesas já confirmada pela nuvem e com a permissão valendo.
+        function reopenArena() {
+          const want = arenaToReopen, uid = currentUserUid();
+          if (!want || !uid || state.activeSessionMesaId) return false;
+          if (want.uid !== uid) { rememberArena(null); return false; }
+          const mesa = state.mesas.find((m) => m.id === want.mid);
+          if (!mesa || !cloudSyncedIds.has(want.mid)) return false;
+          const owner = isOwnerOf(want.mid);
+          if (!owner && myReq()[want.mid] !== 'aprovado') return false;
+          if (owner && !mesa.started && !want.prep) { rememberArena(null); return false; } // sessão já finalizada
+          arenaToReopen = null;
+          prepArenaMesaId = owner && !mesa.started ? want.mid : null;
+          state.activeSessionMesaId = want.mid;
+          return true;
+        }
+
+        /* Só uma aba do Mestre comanda a mesa por vez. Com duas, a parada gravaria o estado velho por cima
+           do novo e cada jogada seria rolada duas vezes. A última a abrir assume; a outra fecha a arena. */
+        const TAB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        function claimArena(mid, frame, onTaken) {
+          const ref = doc(db, ...mesaPath(mid, 'arenaV21', 'aba'));
+          let stop = () => {}, over = false;
+          setDoc(ref, { aba: TAB_ID, at: serverTimestamp() }).then(() => {
+            if (over || !frame.isConnected) return;
+            stop = onSnapshot(ref, (s) => {
+              if (over || !frame.isConnected || s.metadata.fromCache || !s.exists() || s.data().aba === TAB_ID) return;
+              onTaken();
+            }, (err) => reportCloudError(err, 'acompanhar aba do Mestre'));
+          }).catch((err) => reportCloudError(err, 'assumir a arena'));
+          return () => { over = true; stop(); };
+        }
+        async function arenaTaken(mid, wasPrep) {
+          if (state.activeSessionMesaId !== mid) return;
+          rememberArena(null);
+          state.activeSessionMesaId = null;
+          prepArenaMesaId = null;
+          refreshMesas();
+          if (!await arcConfirm('Você abriu esta arena em outra aba ou aparelho. Ela foi fechada aqui para uma não apagar o que a outra salva.', 'Usar aqui', 'Entendi')) return;
+          if (state.activeSessionMesaId || !isOwnerOf(mid)) return;
+          prepArenaMesaId = wasPrep && !state.mesas.find((m) => m.id === mid)?.started ? mid : null;
+          state.activeSessionMesaId = mid;
+          refreshMesas();
+        }
+
+        /* Cópia da arena do Mestre neste aparelho. Gravar aqui é imediato; na nuvem leva um instante, e quem
+           fecha a página nesse instante perdia as últimas mudanças. since guarda as versões da nuvem de onde
+           esta cópia partiu: ela só vale ao reabrir se a nuvem ainda estiver em uma delas. */
+        const arenaRevs = {};
+        const v21Key = (mid) => 'mesarcana.v21:' + currentUserUid() + ':' + mid + ':true';
+        function keepArenaLocal(mid, data) {
+          const revs = arenaRevs[mid] = arenaRevs[mid] || [''], rev = TAB_ID + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          try {
+            localStorage.removeItem(v21Key(mid) + ':rev'); // nunca deixa a marca apontando para outra cópia
+            localStorage.setItem(v21Key(mid), data);
+            localStorage.setItem(v21Key(mid) + ':rev', JSON.stringify({ rev, since: revs }));
+          } catch (_e) { /* aparelho sem espaço: a nuvem continua recebendo */ }
+          revs.push(rev);
+          return { rev, saved: () => {
+            const i = revs.indexOf(rev);
+            if (i > 0) revs.splice(0, i); // a nuvem chegou nesta versão
+            try { if (JSON.parse(localStorage.getItem(v21Key(mid) + ':rev'))?.rev === rev) localStorage.removeItem(v21Key(mid) + ':rev'); } catch (_e) { /* sem armazenamento */ }
+          } };
+        }
+        function newestArena(mid, cloud) {
+          const cloudRev = cloud?.rev || '';
+          arenaRevs[mid] = [cloudRev];
+          try {
+            const mark = JSON.parse(localStorage.getItem(v21Key(mid) + ':rev')), local = localStorage.getItem(v21Key(mid));
+            if (local && mark && mark.rev !== cloudRev && mark.since.includes(cloudRev)) { JSON.parse(local); return { data: local, unsaved: true }; }
+          } catch (_e) { /* cópia ilegível: vale a nuvem */ }
+          return { data: cloud?.json || null, unsaved: false };
+        }
+        function saveArena(mid, data, preparing) {
+          const copy = keepArenaLocal(mid, data);
+          if (!db) return;
+          try {
+            const put = v21Writes(mid, data, preparing, copy.rev);
+            v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(copy.saved);
+            v21Pending.catch((err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); });
+          } catch (_err) { showToast('Não foi possível salvar Arena V21.'); }
+        }
+        // Página saindo da tela: busca o último estado na hora, sem esperar o próximo salvamento.
+        function saveArenaNow() {
+          const mid = state.activeSessionMesaId, frame = document.querySelector('iframe[data-v21]');
+          if (!mid || frame?.dataset.ready !== '1' || !isOwnerOf(mid)) return;
+          let data = null;
+          try { data = frame.contentWindow.takeState21?.(); } catch (_e) { /* página aberta como arquivo */ }
+          if (data) saveArena(mid, data, prepArenaMesaId === mid);
+        }
+
         function renderSessionLaunchBox() {
           const box = $('active-session-launch-box');
           if (!box) return;
@@ -2497,22 +2603,29 @@ img,svg{-webkit-user-drag:none}
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
           let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{}, mapUnsub=()=>{};
+          let tabUnsub=()=>{};
+          const stopAll=()=>{unsub();sceneUnsub();actUnsub();mapUnsub();tabUnsub();};
+          rememberArena({uid:currentUserUid(),mid:activeMesa.id,prep:preparing});
           frame.addEventListener('load',async()=>{
             const mid=activeMesa.id;
-            let data=owner?read():null;
-            if(db&&owner){try{const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())data=s.data().json;}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
+            stopAll(); // a arena recarregou sozinha: sem isso cada jogada chegaria duas vezes
+            delete frame.dataset.ready;
+            let data=owner?read():null,unsaved=false;
+            if(db&&owner){tabUnsub=claimArena(mid,frame,()=>arenaTaken(mid,preparing));
+              try{await Promise.race([v21Pending.catch(()=>{}),new Promise(ok=>setTimeout(ok,4000))]);const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())({data,unsaved}=newestArena(mid,s.data()));}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
             send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
-              if(!preparing)send({t:'host:flush'});
+              if(!preparing||unsaved)send({t:'host:flush'});
               // parou montando outro ato: a imagem dele não vai para os jogadores; a arena volta sozinha ao ato da mesa
               let secret=false;try{const x=JSON.parse(data||'{}');secret=Boolean(x.acts?.length&&x.act!==x.actLive);}catch(_e){}
               if(db)loadMapPic(mid,preparing||secret).then(pic=>{if(pic&&frame.isConnected)send({t:'host:map',pic});}).catch(err=>{reportCloudError(err,'carregar mapa');showToast('Não deu para abrir a imagem do mapa.');});
               prepArenaQueue=prepArenaQueue.filter(x=>{if(x.mid===mid)postEncounter(frame,x);return x.mid!==mid;});
             }
-            if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),snap=>{if(!frame.isConnected)return;
+            // includeMetadataChanges: avisa quando a nuvem confirma a lista vazia; sem isso a 1ª jogada depois de reabrir se perdia
+            if(db&&owner&&!preparing){let first=true;const seen={};actUnsub=onSnapshot(collection(db,...mesaPath(mid,'arenaV21acoes')),{includeMetadataChanges:true},snap=>{if(!frame.isConnected)return;
               snap.docChanges().forEach(ch=>{if(ch.type==='removed')return;const d=ch.doc.data()||{};
                 let a=null;try{a=JSON.parse(d.json)}catch(_e){}
                 // jogada velha (de antes de o mestre abrir a arena) é descartada; entrada, ficha mudada e imagem nunca são
@@ -2523,7 +2636,7 @@ img,svg{-webkit-user-drag:none}
             mapUnsub=onSnapshot(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},err=>reportCloudError(err,'ler mapa'));
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
-          const observer=new MutationObserver(()=>{if(!frame.isConnected){unsub();sceneUnsub();actUnsub();mapUnsub();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
+          const observer=new MutationObserver(()=>{if(!frame.isConnected){stopAll();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
           on('v21-full','click',()=>frame.requestFullscreen?.());
           on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)sheetFace(sh).then(face=>send({t:'host:addSheet',sheet:sh,face}));});
@@ -2552,6 +2665,7 @@ img,svg{-webkit-user-drag:none}
               } catch (err) { reportCloudError(err, 'fechar arena'); showToast('Não foi possível salvar a sessão. A arena permanece aberta.'); return; }
             }
             state.activeSessionMesaId = null;
+            rememberArena(null);
             persistLocal();
             refreshMesas();
           });
@@ -2571,7 +2685,7 @@ img,svg{-webkit-user-drag:none}
         const v21TooBig=json=>new TextEncoder().encode(json).length>950000;
         // Prepara a gravação da arena: o estado completo do Mestre e, com a mesa em sessão, o que os jogadores veem.
         // A lista de atos fica só no do Mestre; os jogadores recebem apenas o ato de agora.
-        function v21Writes(mid,data,preparing){
+        function v21Writes(mid,data,preparing,rev){
           const full=JSON.parse(data),actAt=(full.acts||[]).findIndex(a=>a.id===full.act);
           const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
           const map=new Map(visible.map(({n},j)=>[n,j]));
@@ -2579,7 +2693,7 @@ img,svg{-webkit-user-drag:none}
           const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:[],buffs:[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})),walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??0,turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
-          return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
+          return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp()});};
         }
         /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
            só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */
@@ -2589,8 +2703,8 @@ img,svg{-webkit-user-drag:none}
           if(d.get)return Promise.all(actRefs(mid,d.get).map(r=>getDoc(r))).then(([a,b])=>({json:a.data()?.json||null,pic:mapPicOf(b)}));
           // tudo num lote só: ou a troca inteira vale, ou nada muda
           const run=v21Pending=Promise.all([v21Pending,mapPicPending].map(p=>p.catch(()=>{}))).then(async()=>{
-            const b=writeBatch(db),live=mapPicRefs(mid),pic=p=>({id:String(p.id),src:String(p.src),at:serverTimestamp()});
-            v21Writes(mid,d.data,preparing)(b);
+            const b=writeBatch(db),live=mapPicRefs(mid),pic=p=>({id:String(p.id),src:String(p.src),at:serverTimestamp()}),rev=TAB_ID+'-ato'+Date.now().toString(36);
+            v21Writes(mid,d.data,preparing,rev)(b);
             if(d.put){
               const [ref,picRef]=actRefs(mid,d.put.id);
               if(v21TooBig(d.put.json))throw Error('Ato excede limite de armazenamento');
@@ -2602,7 +2716,8 @@ img,svg{-webkit-user-drag:none}
             if(d.del)actRefs(mid,d.del).forEach(r=>b.delete(r));
             if('map' in d)live.slice(0,preparing?1:2).forEach(r=>d.map?b.set(r,pic(d.map)):b.delete(r));
             await b.commit();
-            try{localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);}catch(_e){}
+            arenaRevs[mid]=[rev];
+            try{localStorage.removeItem(v21Key(mid)+':rev');localStorage.setItem(v21Key(mid),d.data);}catch(_e){}
             return {};
           });
           return run;
@@ -2650,6 +2765,8 @@ img,svg{-webkit-user-drag:none}
           const mid=state.activeSessionMesaId, m=state.mesas.find(x=>x.id===mid);
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
+          // "Encerrar sessão" dentro da arena faz o mesmo que o botão de cima, em vez de recarregar
+          if(d.t==='v18:leave'){$('close-session-arena-btn')?.click();$('close-prep-arena-btn')?.click();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
             sheetsAsked=true;postArenaSheets();sendFaces();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
@@ -2668,11 +2785,7 @@ img,svg{-webkit-user-drag:none}
           if(d.t==='v18:monstersAdded'){onEncounterPlaced(d);return;}
           if(preparing&&d.t==='v18:scene'){showToast('Arena em preparação: só você viu a cena.');return;}
           if(d.t==='v18:save'&&typeof d.data==='string'){
-            try{localStorage.setItem('mesarcana.v21:'+currentUserUid()+':'+mid+':true',d.data);
-              if(!db)return;
-              const put=v21Writes(mid,d.data,preparing);
-              v21Pending=v21Pending.catch(()=>{}).then(()=>{const b=writeBatch(db);put(b);return b.commit();});v21Pending.catch(err=>{reportCloudError(err,'salvar arena');showToast('Falha na sincronização V21.');});
-            }catch(err){showToast('Não foi possível salvar Arena V21.');}
+            saveArena(mid,d.data,preparing);
           }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(err=>reportCloudError(err,'salvar cena'));else showToast('Cena grande demais para compartilhar.');}
         });
 
@@ -3614,6 +3727,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           if (prepArenaMesaId !== mid) return;
           prepArenaMesaId = null;
           state.activeSessionMesaId = null;
+          rememberArena(null);
           persistLocal();
           refreshMesas();
           showToast('Arena guardada. Os jogadores só verão quando você iniciar a sessão.');
@@ -4392,11 +4506,13 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           });
 
           window.addEventListener('pagehide', () => {
+            saveArenaNow();
             persistLocal();
           });
 
           document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {
+              saveArenaNow();
               persistLocal();
             }
           });

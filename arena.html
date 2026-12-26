@@ -1724,7 +1724,7 @@ showDice14=function(){
   if(idx>=e.trace.length){const d20=e.trace.filter(d=>d.s===20),d=d20.find(d=>d.used18)||(d20.length===1?d20[0]:null);if(d?.n===20)playSound('nat20');if(d?.n===1)playSound('nat1');
    p.textContent='Total: '+e.total;box.title=e.detail;setTimeout(showDice14,reducedMotion()?400:1350);return}
   const d=e.trace[idx++],el=document.createElement('div'),cv=document.createElement('canvas'),b=document.createElement('b');
-  b.textContent='D'+d.s+': '+d.n+(d.used18?' ✓':'');if(d.used18)b.className='chosen18';cv.width=640;cv.height=460;cv.dataset.medal17="true";el.className=d.s===100?'pair22':e.skin?.effect==='magic'?'magic22':'';el.append(cv,b);tray.replaceChildren(el);p.textContent='Dado '+idx+'/'+e.trace.length;
+  b.textContent='D'+d.s+': '+d.n+(d.used18?' ✓':'');if(d.used18)b.className='chosen18';cv.width=640;cv.height=460;cv.dataset.medal17="true";el.className=d.s===100?'pair22':MesaDados.efeitoAmplo(e.skin)?'magic22':'';el.append(cv,b);tray.replaceChildren(el);p.textContent='Dado '+idx+'/'+e.trace.length;
   if([4,6,8,10,12,20,100].includes(d.s))renderMarSkin(cv,e.skin,d.s,d.n, reducedMotion()||e.trace.length>10);else cv.hidden=true;
   setTimeout(step,reducedMotion()?110:e.trace.length>10?135:960);
  };step();

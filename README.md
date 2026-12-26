@@ -77,6 +77,8 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 
 Hub, fichas e arena usam a mesma carta de dados, em `dados.js`: dados escolhidos (podem ser misturados, como 1d6 + 1d8; para tirar um, toque nele na linha de escolhidos ou use o botão direito), atributo, modificador e registro valem nas três páginas. Com login, ficam guardados por conta no aparelho; visitante guarda só na aba. As skins também são desenhadas por esse arquivo.
 
+O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz sagrada, natureza ou estrelas. Para criar outro, acrescente a função em `EFEITOS` e o nome em `skinEnums.effect`. O Criador de Skins leva uma cópia desse arquivo dentro dele: ao mudar o desenho aqui, atualize a cópia.
+
 ## Ornamentos, animações e sons
 
 As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons e faíscas). Os sons são gerados pelo navegador, sem arquivos de áudio.

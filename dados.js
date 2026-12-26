@@ -8,8 +8,162 @@
   const ATRIBUTOS = [['str', 'FOR'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR']];
   const MAX_REGISTRO = 40, MAX_DADOS = 100;
 
-  /* ===== desenho do dado e skins ===== */
-function desenhar(cv,p,sides,raw,staticPreview=false){const start=performance.now();let ctx=cv.getContext('2d');const crystalLayer=document.createElement('canvas');crystalLayer.width=cv.width;crystalLayer.height=cv.height;const crystalCtx=crystalLayer.getContext('2d');let textureImg=null,angles=[0,0,0],auto=false,models=[],rolling={raw,start,spins:[0,1,2].map(()=>Math.PI*2*(2+Math.floor(Math.random()*3)))};if(p.texture){const im=new Image();im.onload=()=>textureImg=im;im.src=p.texture;}
+  /* ===== efeitos ao redor do dado =====
+     Cada um recebe o contexto já centrado no dado e desenha até o raio r.
+     A loja mostra um instante parado: o desenho precisa ficar bom em qualquer momento, sem piscar.
+     Para um efeito novo, acrescente a função aqui e o nome em skinEnums.effect. */
+  const VOLTA = Math.PI * 2, OURO = 2.39996;
+  const acaso = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  function brilho(ctx, x, y, r, cor, forca) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, cor(forca)); g.addColorStop(1, cor(0));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function folha(ctx, t) {
+    ctx.beginPath(); ctx.moveTo(-t, 0);
+    ctx.quadraticCurveTo(-t * .1, -t * .75, t, 0); ctx.quadraticCurveTo(-t * .1, t * .75, -t, 0);
+    ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-t * 1.3, 0); ctx.lineTo(t * .7, 0); ctx.stroke();
+  }
+  function estrela(ctx, x, y, t) {
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, d = k % 2 ? t * .22 : t; ctx.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d); }
+    ctx.closePath(); ctx.fill();
+  }
+  const EFEITOS = {
+    lightning(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      for (let j = 0; j < 6; j++) brilho(ctx, Math.cos(j * VOLTA / 6) * r * .62, Math.sin(j * VOLTA / 6) * r * .62, r * .4, cor1, .2);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const risco = (pontos, grosso) => {
+        const traco = () => { ctx.beginPath(); pontos.forEach((q) => ctx.lineTo(...q)); ctx.stroke(); };
+        ctx.strokeStyle = cor1(.3); ctx.lineWidth = grosso * 4; traco();
+        ctx.strokeStyle = tinta; ctx.lineWidth = grosso * 1.7; traco();
+        ctx.strokeStyle = cor2(.95); ctx.lineWidth = grosso * .7; traco();
+      };
+      // Cada raio troca de forma quando está apagado; as fases diferentes mantêm sempre vários acesos.
+      for (let j = 0; j < 11; j++) {
+        const fase = time * .9 + j * .618, forma = Math.floor(fase), semente = j * 31 + (forma % 997) * 7;
+        opaco(Math.sin((fase - forma) * Math.PI) ** .6);
+        const a = j * VOLTA / 11 + (acaso(semente) - .5) * .4, pontos = [];
+        for (let k = 0; k <= 7; k++) {
+          const d = r * (.45 + .52 * k / 7), q = a + (acaso(semente + k + 1) - .5) * .3;
+          pontos.push([Math.cos(q) * d, Math.sin(q) * d]);
+        }
+        risco(pontos, r * .012);
+        const [x, y] = pontos[4], q = a + (j % 2 ? .6 : -.6);
+        risco([[x, y], [x + Math.cos(q) * r * .1, y + Math.sin(q) * r * .1], [x + Math.cos(q * 1.04) * r * .2, y + Math.sin(q * 1.04) * r * .2]], r * .007);
+      }
+    },
+    poison(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      for (let j = 0; j < 14; j++) {
+        const a = j * OURO + time * .15, d = r * (.6 + .1 * Math.sin(time * .7 + j));
+        brilho(ctx, Math.cos(a) * d, Math.sin(a) * d, r * (.26 + .08 * acaso(j)), j % 3 ? cor1 : cor2, .32);
+      }
+      for (let j = 0; j < 46; j++) {
+        const fase = (acaso(j) + time * (.1 + .08 * acaso(j + 50))) % 1;
+        const x = (acaso(j + 9) * 2 - 1) * r * .86 + Math.sin(time * 1.6 + j) * r * .03, y = r * (.92 - fase * 1.84);
+        const t = r * (.018 + .062 * acaso(j + 20) ** 2) * (.6 + fase * .6);
+        opaco(Math.max(0, Math.min(1, (1 - Math.hypot(x, y) / r) * 7, fase * 6, (1 - fase) * 6)));
+        ctx.beginPath(); ctx.arc(x, y, t, 0, VOLTA);
+        ctx.fillStyle = cor1(.4); ctx.fill(); ctx.strokeStyle = tinta; ctx.lineWidth = Math.max(1, t * .2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x - t * .35, y - t * .35, t * .24, 0, VOLTA); ctx.fillStyle = cor2(.95); ctx.fill();
+      }
+    },
+    shadow(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      for (let j = 0; j < 16; j++) {
+        const a = j * OURO - time * .2, d = r * (.6 + .08 * Math.sin(time * .6 + j * 2));
+        brilho(ctx, Math.cos(a) * d, Math.sin(a) * d, r * .3, j % 4 ? cor1 : cor2, j % 4 ? .5 : .16);
+      }
+      // Tentáculos: largos junto ao dado, finos na ponta.
+      for (let j = 0; j < 12; j++) {
+        const a = j * VOLTA / 12 + time * .16, alcance = .84 + .13 * Math.sin(time * .8 + j * 1.7), lado = [[], []];
+        for (let k = 0; k <= 12; k++) {
+          const t = k / 12, d = r * (.42 + (alcance - .42) * t), q = a + t * .75 + Math.sin(time * 1.1 + j + t * 4) * .13 * t;
+          const largo = r * .07 * (1 - t) ** .8, x = Math.cos(q) * d, y = Math.sin(q) * d;
+          lado[0].push([x - Math.sin(q) * largo, y + Math.cos(q) * largo]); lado[1].unshift([x + Math.sin(q) * largo, y - Math.cos(q) * largo]);
+        }
+        ctx.beginPath(); lado.flat().forEach((q) => ctx.lineTo(...q)); ctx.closePath();
+        opaco(.92); ctx.fillStyle = tinta; ctx.fill();
+        opaco(.6); ctx.strokeStyle = cor2(.8); ctx.lineWidth = r * .007; ctx.stroke();
+      }
+    },
+    holy(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      brilho(ctx, 0, 0, r, cor1, .5);
+      for (let j = 0; j < 24; j++) {
+        const longo = j % 2 === 0, d = r * (longo ? .98 : .8) * (.95 + .05 * Math.sin(time * 1.3 + j * 2)), meio = longo ? .055 : .035;
+        ctx.save(); ctx.rotate(j * VOLTA / 24 + time * .1);
+        const g = ctx.createLinearGradient(r * .4, 0, d, 0);
+        g.addColorStop(0, cor2(.9)); g.addColorStop(.5, cor1(.55)); g.addColorStop(1, cor1(0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r * .35, 0); ctx.lineTo(d, -d * meio); ctx.lineTo(d, d * meio); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.strokeStyle = tinta;
+      for (const [d, l] of [[.76, .014], [.8, .005]]) { ctx.lineWidth = r * l; ctx.beginPath(); ctx.arc(0, 0, r * d, 0, VOLTA); ctx.stroke(); }
+      ctx.fillStyle = cor2(1);
+      for (let j = 0; j < 22; j++) {
+        const a = j * OURO, fase = (acaso(j) + time * .12) % 1, d = r * (.6 + .36 * fase);
+        opaco(Math.sin(fase * Math.PI)); estrela(ctx, Math.cos(a) * d, Math.sin(a) * d, r * (.018 + .022 * acaso(j + 5)));
+      }
+    },
+    nature(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      brilho(ctx, 0, 0, r * .98, cor1, .4);
+      ctx.lineCap = 'round';
+      // Dois cipós trançados em volta do dado, com folhas presas.
+      for (let k = 0; k < 2; k++) {
+        const onda = (q) => r * (.75 + .045 * Math.sin(q * 7 + k * Math.PI + time * .5));
+        ctx.beginPath(); for (let j = 0; j <= 120; j++) { const q = j * VOLTA / 120; ctx.lineTo(Math.cos(q) * onda(q), Math.sin(q) * onda(q)); }
+        ctx.strokeStyle = k ? cor2(.75) : cor1(1); ctx.lineWidth = r * .02; ctx.stroke();
+        for (let j = 0; j < 14; j++) {
+          const q = j * VOLTA / 14 + k * .22, fora = j % 2 ? 1 : -1;
+          ctx.save(); ctx.translate(Math.cos(q) * (onda(q) + fora * r * .05), Math.sin(q) * (onda(q) + fora * r * .05));
+          ctx.rotate(q + fora * .9 + Math.sin(time + j) * .15);
+          ctx.fillStyle = (j + k) % 3 ? cor1(.95) : cor2(.95); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = r * .006; folha(ctx, r * .055); ctx.restore();
+        }
+      }
+      // Folhas soltas ao vento.
+      for (let j = 0; j < 16; j++) {
+        const fase = (acaso(j) + time * .07) % 1, a = j * OURO + fase * 2.2, d = r * (.62 + .32 * fase);
+        opaco(Math.sin(fase * Math.PI)); ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(a * 2 + time * .8);
+        ctx.scale(1, .5 + .5 * Math.abs(Math.cos(time + j))); ctx.fillStyle = tinta; ctx.strokeStyle = cor2(.7); ctx.lineWidth = r * .006; folha(ctx, r * (.03 + .03 * acaso(j + 3))); ctx.restore();
+      }
+    },
+    stars(ctx, { r, time, cor1, cor2, tinta, opaco }) {
+      for (let j = 0; j < 9; j++) { const a = j * OURO + time * .08; brilho(ctx, Math.cos(a) * r * .58, Math.sin(a) * r * .58, r * .4, j % 3 ? cor1 : cor2, j % 3 ? .3 : .16); }
+      // Três órbitas inclinadas, cada uma com um cometa.
+      for (let k = 0; k < 3; k++) {
+        ctx.save(); ctx.rotate(k * Math.PI / 3 + .3);
+        ctx.strokeStyle = cor2(.28); ctx.lineWidth = r * .006; ctx.beginPath(); ctx.ellipse(0, 0, r * .93, r * .56, 0, 0, VOLTA); ctx.stroke();
+        const a = time * (.7 + k * .15) + k * 2;
+        ctx.strokeStyle = tinta; ctx.lineCap = 'round';
+        for (let j = 0; j < 22; j++) { opaco((1 - j / 22) ** 1.5); ctx.lineWidth = r * .026 * (1 - j / 24); ctx.beginPath(); ctx.ellipse(0, 0, r * .93, r * .56, 0, a - (j + 1) * .045, a - j * .045); ctx.stroke(); }
+        opaco(1); ctx.fillStyle = cor2(1); estrela(ctx, Math.cos(a) * r * .93, Math.sin(a) * r * .56, r * .062);
+        ctx.restore();
+      }
+      for (let j = 0; j < 60; j++) {
+        const a = j * OURO + time * .03, d = r * (.5 + .46 * acaso(j)), t = r * (.006 + .012 * acaso(j + 7));
+        opaco(.35 + .65 * (.5 + .5 * Math.sin(time * 1.5 + j * 2))); ctx.fillStyle = j % 3 ? cor2(1) : tinta;
+        if (j % 5) { ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, t, 0, VOLTA); ctx.fill(); } else estrela(ctx, Math.cos(a) * d, Math.sin(a) * d, t * 2.8);
+      }
+    }
+  };
+  /* Efeitos que passam bem além do dado: ele é desenhado menor para sobrar espaço, e a Arena alarga a tela. */
+  const efeitoAmplo = (skin) => skin?.effect === 'magic' || Object.hasOwn(EFEITOS, skin?.effect ?? '');
+
+  /* Vale desenhar agora? Página, janela ou rolagem podem esconder o dado. */
+  function aVista(cv) {
+    if (document.hidden || cv.checkVisibility?.() === false) return false;
+    const q = cv.getBoundingClientRect();
+    return q.width > 0 && q.bottom > 0 && q.right > 0 && q.top < innerHeight && q.left < innerWidth;
+  }
+
+  /* ===== desenho do dado e skins =====
+     staticPreview: dado sem rolagem (loja). O efeito em volta continua vivo enquanto está à vista,
+     menos com "reduzir movimento" ligado ou com data-parado no canvas.
+     controle (opcional, usado pelo Criador de Skins) mantém o dado vivo na tela:
+     { skin() -> skin atual, lados, angulos: [x, y, z], rolar: resultado pedido ou null, aoParar(resultado) } */
+function desenhar(cv,p,sides,raw,staticPreview=false,controle=null){const start=performance.now();let ctx=cv.getContext('2d');const crystalLayer=document.createElement('canvas');crystalLayer.width=cv.width;crystalLayer.height=cv.height;const crystalCtx=crystalLayer.getContext('2d');let textureImg=null,angles=[0,0,0],auto=false,models=[],rolling={raw,start,spins:[0,1,2].map(()=>Math.PI*2*(2+Math.floor(Math.random()*3)))};
+let textura='';function usarTextura(){const src=p.texture||'';if(src===textura)return;textura=src;textureImg=null;if(src){const im=new Image();im.onload=()=>{if(textura===src)textureImg=im;};im.src=src;}}usarTextura();
+function acompanhar(now){p=controle.skin();usarTextura();if(controle.lados!==sides){sides=controle.lados;rolling=null;setup(sides);}if(controle.rolar){raw=controle.rolar;controle.rolar=null;setup(raw);rolling={raw,start:staticPreview?-1e9:now,spins:[0,1,2].map(()=>Math.PI*2*(2+Math.floor(Math.random()*3)))};}if(!rolling)angles=controle.angulos;}
 const phi=(1+Math.sqrt(5))/2;
           const norm=v=>{const n=Math.hypot(...v);return v.map(x=>x/n)};
           const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), sub=(a,b)=>a.map((x,i)=>x-b[i]), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -29,6 +183,12 @@ function drawEffect(p,cx,cy,scale,now,alpha){
  const time=now/1000, power=p.effectStrength/100; if(p.effectGradient==='none')p={...p,effectColor2:p.effectColor};
  const rgba=(h,a)=>`rgba(${rgb(h).join(',')},${Math.max(0,Math.min(1,a))})`;
  ctx.save();ctx.globalAlpha=alpha*power;
+ if(Object.hasOwn(EFEITOS,p.effect)){
+   const r=Math.min(scale*1.55,cy-6,cv.height-cy-6,cx-6,cv.width-cx-6);
+   ctx.translate(cx,cy);
+   EFEITOS[p.effect](ctx,{r,time,cor1:a=>rgba(p.effectColor,a),cor2:a=>rgba(p.effectColor2,a),tinta:paint(p.effectGradient,p.effectColor,p.effectColor2,0,0,r*.7),opaco:v=>{ctx.globalAlpha=alpha*power*v;}});
+   ctx.restore();return;
+ }
  if(p.effect==='magic'){
    const r=Math.min(scale*1.55,cy-12,cv.height-cy-12,cx-12,cv.width-cx-12), a=time*.23;
    ctx.translate(cx,cy);const glow=ctx.createRadialGradient(0,0,r*.55,0,0,r*1.04);glow.addColorStop(0,rgba(p.effectColor,0));glow.addColorStop(.8,rgba(p.effectColor2,.23));glow.addColorStop(1,rgba(p.effectColor,0));ctx.fillStyle=glow;ctx.fillRect(-r*1.04,-r*1.04,r*2.08,r*2.08);
@@ -82,13 +242,15 @@ if(['stone','bone','metal','gold','obsidian','resin','crystal','pearl','ice','la
 if(materialCache.size>20)materialCache.clear();materialCache.set(key,c);return c;}
 function materialFinish(p,n,cx,cy,scale){let rough=p.roughness/100,reflect=p.shine/100;const l=norm([.65,.8,1]),h=norm([l[0],l[1],l[2]+1]);let spec=Math.pow(Math.max(0,dot(n,h)),4+65*(1-rough));let metallic=['metal','gold','obsidian'].includes(p.material),glass=['crystal','ice','resin','pearl'].includes(p.material);let g=ctx.createRadialGradient(cx+scale*.52,cy-scale*.55,0,cx+scale*.52,cy-scale*.55,scale*(.7+rough));let power=Math.min(.85,reflect*(spec*.7+(metallic?.22:glass?.15:.03))*(1-rough*.65));g.addColorStop(0,`rgba(255,250,230,${power})`);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(cx-scale*2,cy-scale*2,scale*4,scale*4);if(p.material==='pearl'){ctx.globalAlpha=.22*reflect;ctx.fillStyle=paint('linear',p.materialAccent,p.materialEnd,cx,cy,scale);ctx.fillRect(cx-scale*2,cy-scale*2,scale*4,scale*4);ctx.globalAlpha=1;}}
 
-function draw(now){if(!cv.isConnected || now-start>4800)return;if(auto&&!rolling)angles[1]+=0.012;const anchored=cv.dataset.medal17==="true";let t=rolling?Math.min(1,(now-rolling.start)/(anchored?720:1750)):1,e=1-(1-t)**3;ctx.clearRect(0,0,cv.width,cv.height);models.forEach((m,i)=>{let scale=p.effect==='magic'?(models.length===2?94:132):(models.length===2?115:180),cx=models.length===2?165+i*310:cv.width/2,cy=anchored?cv.height/2:220-(rolling?Math.abs(Math.sin(t*4*Math.PI))*55*(1-t):0);let a=rolling?rolling.spins.map(x=>x*(1-e)):angles;let tr=v=>rot(m.basis.map(b=>dot(b,v)),...a),proj=v=>[cx+v[0]*scale,cy-v[1]*scale],vv=m.v.map(tr);ctx.save();ctx.translate(cx,400);ctx.scale(1,.2);let sh=ctx.createRadialGradient(0,0,0,0,0,scale);sh.addColorStop(0,'#000c');sh.addColorStop(1,'#0000');ctx.fillStyle=sh;ctx.fillRect(-scale,-scale,scale*2,scale*2);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);const outline=vv.map(proj).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const half=points=>{let h=[];for(const q of points){while(h.length>=2&&turn(h[h.length-2],h[h.length-1],q)<=0)h.pop();h.push(q);}return h;};const hull=half(outline).slice(0,-1).concat(half([...outline].reverse()).slice(0,-1));hull.forEach((q,j)=>j?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.clip('evenodd');drawEffect(p,cx,cy,scale,now,rolling?Math.min(1,(1-t)*5):.8);ctx.restore();m.faces.map(f=>({f,n:tr(f.normal),c:tr(f.center)})).filter(o=>o.n[2]>.001).sort((a,b)=>a.c[2]-b.c[2]).forEach(({f,n,c})=>{let pts=f.ids.map(j=>proj(vv[j])),[x,y]=proj(c),l=Math.max(0,dot(n,norm([.65,.8,1]))),strength=.35+p.light/100*l,shine=p.shine/100*(['metal','gold','obsidian'].includes(p.material)?1:['crystal','ice','pearl','resin'].includes(p.material)?.85:.4);const mainCtx=ctx, crystal=p.material==='crystal'&&p.crystalTips>0;if(crystal){ctx=crystalCtx;ctx.clearRect(0,0,cv.width,cv.height);}ctx.save();ctx.beginPath();pts.forEach((q,j)=>j?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();let g;const lx=cx+scale*.707,ly=cy-scale*.707,dx=cx-scale*.707,dy=cy+scale*.707;
+const vivo=!!controle||(staticPreview&&p.effect!=='none'&&p.effectStrength>0&&!('parado' in cv.dataset)&&!matchMedia('(prefers-reduced-motion: reduce)').matches);let ultimo=-1e9;
+function draw(now){if(!cv.isConnected || (!vivo&&now-start>4800))return;
+if(vivo&&(!aVista(cv)||(!controle&&now-ultimo<30))){requestAnimationFrame(draw);return;}ultimo=now;if(controle)acompanhar(now);if(auto&&!rolling)angles[1]+=0.012;const anchored=cv.dataset.medal17==="true";let t=rolling?Math.min(1,(now-rolling.start)/(anchored?720:1750)):1,e=1-(1-t)**3;ctx.clearRect(0,0,cv.width,cv.height);models.forEach((m,i)=>{let scale=efeitoAmplo(p)?(models.length===2?94:132):(models.length===2?115:180),cx=models.length===2?165+i*310:cv.width/2,cy=anchored?cv.height/2:220-(rolling?Math.abs(Math.sin(t*4*Math.PI))*55*(1-t):0);let a=rolling?rolling.spins.map(x=>x*(1-e)):angles;let tr=v=>rot(m.basis.map(b=>dot(b,v)),...a),proj=v=>[cx+v[0]*scale,cy-v[1]*scale],vv=m.v.map(tr);ctx.save();ctx.translate(cx,400);ctx.scale(1,.2);let sh=ctx.createRadialGradient(0,0,0,0,0,scale);sh.addColorStop(0,'#000c');sh.addColorStop(1,'#0000');ctx.fillStyle=sh;ctx.fillRect(-scale,-scale,scale*2,scale*2);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);const outline=vv.map(proj).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const half=points=>{let h=[];for(const q of points){while(h.length>=2&&turn(h[h.length-2],h[h.length-1],q)<=0)h.pop();h.push(q);}return h;};const hull=half(outline).slice(0,-1).concat(half([...outline].reverse()).slice(0,-1));hull.forEach((q,j)=>j?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.clip('evenodd');drawEffect(p,cx,cy,scale,now,rolling?Math.min(1,(1-t)*5):.8);ctx.restore();m.faces.map(f=>({f,n:tr(f.normal),c:tr(f.center)})).filter(o=>o.n[2]>.001).sort((a,b)=>a.c[2]-b.c[2]).forEach(({f,n,c})=>{let pts=f.ids.map(j=>proj(vv[j])),[x,y]=proj(c),l=Math.max(0,dot(n,norm([.65,.8,1]))),strength=.35+p.light/100*l,shine=p.shine/100*(['metal','gold','obsidian'].includes(p.material)?1:['crystal','ice','pearl','resin'].includes(p.material)?.85:.4);const mainCtx=ctx, crystal=p.material==='crystal'&&p.crystalTips>0;if(crystal){ctx=crystalCtx;ctx.clearRect(0,0,cv.width,cv.height);}ctx.save();ctx.beginPath();pts.forEach((q,j)=>j?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();let g;const lx=cx+scale*.707,ly=cy-scale*.707,dx=cx-scale*.707,dy=cy+scale*.707;
 const shade=(h,position)=>color(h,.48+.42*l+p.light/100*(.12+.22*position),shine*65*position**3);
-if(p.gradientMode==='radial'){g=ctx.createRadialGradient(lx,ly,0,lx,ly,scale*2);g.addColorStop(0,shade(mixHex(p.body,p.gradientColor,p.gradientStrength/100),1));g.addColorStop(1-p.gradientStop/100,shade(mixHex(p.body,p.gradientMiddle,p.gradientStrength/100),.5));g.addColorStop(1,shade(p.body,0));}else{g=ctx.createLinearGradient(dx,dy,lx,ly);g.addColorStop(0,shade(p.body,0));if(p.gradientMode==='linear')g.addColorStop(p.gradientStop/100,shade(mixHex(p.body,p.gradientMiddle,p.gradientStrength/100),.5));g.addColorStop(1,shade(p.gradientMode==='linear'?mixHex(p.body,p.gradientColor,p.gradientStrength/100):p.body,1));}ctx.globalAlpha=p.opacity/100;ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=paint(p.edgeGradient,p.edge,p.edgeEnd,cx,cy,scale);ctx.lineWidth=2;ctx.stroke();ctx.clip();ctx.save();let tu=norm(sub(m.v[f.ids[0]],f.center)),tv=cross(tu,f.normal),ru=tr(tv),uu=tr(tu);ctx.transform(ru[0],-ru[1],-uu[0],uu[1],x,y);ctx.globalAlpha=p.textureStrength/100*p.opacity/100;ctx.drawImage(textureImg||materialTile(p),-scale,-scale,scale*2,scale*2);ctx.restore();ctx.save();ctx.globalAlpha=p.opacity/100;materialFinish(p,n,cx,cy,scale);ctx.restore();pts.forEach((q,j)=>{let z=pts[(j+1)%pts.length],b=p.bevel/100;ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(...z);ctx.lineTo(z[0]+(x-z[0])*b,z[1]+(y-z[1])*b);ctx.lineTo(q[0]+(x-q[0])*b,q[1]+(y-q[1])*b);ctx.closePath();ctx.fillStyle=( (q[0]+z[0])/2-x )-((q[1]+z[1])/2-y)>0?'#ffffff30':'#0009';ctx.fill();});if(crystal){ctx.restore();ctx.save();ctx.globalCompositeOperation='destination-out';for(const q of pts){const radius=Math.max(1,Math.hypot(q[0]-x,q[1]-y)*.75);const fade=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],radius);fade.addColorStop(0,`rgba(0,0,0,${p.crystalTips/100})`);fade.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fade;ctx.fillRect(q[0]-radius,q[1]-radius,radius*2,radius*2);}ctx.restore();ctx=mainCtx;ctx.drawImage(crystalLayer,0,0);ctx.save();}let up=norm(sub(m.v[f.ids[0]],f.center)),r=tr(cross(up,f.normal)),u=tr(up);ctx.transform(r[0],-r[1],-u[0],u[1],x,y);let radius=Math.min(...f.ids.map(j=>Math.hypot(...sub(m.v[j],f.center))));ctx.font=`bold ${scale*radius*(String(f.value).length>1?.72:.95)}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#080609';ctx.lineWidth=3;ctx.strokeText(f.value,0,1.5);ctx.fillStyle=paint(p.inkGradient,p.ink,p.inkEnd,0,0,scale*radius*.5);ctx.fillText(f.value,0,0);ctx.restore();});});if(rolling&&t===1){rolling=null;angles=[0,0,0];}if(!staticPreview || now-start<500 || (p.texture&&!textureImg&&now-start<4500))requestAnimationFrame(draw);}
+if(p.gradientMode==='radial'){g=ctx.createRadialGradient(lx,ly,0,lx,ly,scale*2);g.addColorStop(0,shade(mixHex(p.body,p.gradientColor,p.gradientStrength/100),1));g.addColorStop(1-p.gradientStop/100,shade(mixHex(p.body,p.gradientMiddle,p.gradientStrength/100),.5));g.addColorStop(1,shade(p.body,0));}else{g=ctx.createLinearGradient(dx,dy,lx,ly);g.addColorStop(0,shade(p.body,0));if(p.gradientMode==='linear')g.addColorStop(p.gradientStop/100,shade(mixHex(p.body,p.gradientMiddle,p.gradientStrength/100),.5));g.addColorStop(1,shade(p.gradientMode==='linear'?mixHex(p.body,p.gradientColor,p.gradientStrength/100):p.body,1));}ctx.globalAlpha=p.opacity/100;ctx.fillStyle=g;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=paint(p.edgeGradient,p.edge,p.edgeEnd,cx,cy,scale);ctx.lineWidth=2;ctx.stroke();ctx.clip();ctx.save();let tu=norm(sub(m.v[f.ids[0]],f.center)),tv=cross(tu,f.normal),ru=tr(tv),uu=tr(tu);ctx.transform(ru[0],-ru[1],-uu[0],uu[1],x,y);ctx.globalAlpha=p.textureStrength/100*p.opacity/100;ctx.drawImage(textureImg||materialTile(p),-scale,-scale,scale*2,scale*2);ctx.restore();ctx.save();ctx.globalAlpha=p.opacity/100;materialFinish(p,n,cx,cy,scale);ctx.restore();pts.forEach((q,j)=>{let z=pts[(j+1)%pts.length],b=p.bevel/100;ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(...z);ctx.lineTo(z[0]+(x-z[0])*b,z[1]+(y-z[1])*b);ctx.lineTo(q[0]+(x-q[0])*b,q[1]+(y-q[1])*b);ctx.closePath();ctx.fillStyle=( (q[0]+z[0])/2-x )-((q[1]+z[1])/2-y)>0?'#ffffff30':'#0009';ctx.fill();});if(crystal){ctx.restore();ctx.save();ctx.globalCompositeOperation='destination-out';for(const q of pts){const radius=Math.max(1,Math.hypot(q[0]-x,q[1]-y)*.75);const fade=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],radius);fade.addColorStop(0,`rgba(0,0,0,${p.crystalTips/100})`);fade.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fade;ctx.fillRect(q[0]-radius,q[1]-radius,radius*2,radius*2);}ctx.restore();ctx=mainCtx;ctx.drawImage(crystalLayer,0,0);ctx.save();}let up=norm(sub(m.v[f.ids[0]],f.center)),r=tr(cross(up,f.normal)),u=tr(up);ctx.transform(r[0],-r[1],-u[0],u[1],x,y);let radius=Math.min(...f.ids.map(j=>Math.hypot(...sub(m.v[j],f.center))));ctx.font=`bold ${scale*radius*(String(f.value).length>1?.72:.95)}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#080609';ctx.lineWidth=3;ctx.strokeText(f.value,0,1.5);ctx.fillStyle=paint(p.inkGradient,p.ink,p.inkEnd,0,0,scale*radius*.5);ctx.fillText(f.value,0,0);ctx.restore();});});if(rolling&&t===1){rolling=null;angles=[0,0,0];if(controle){controle.angulos=angles;controle.aoParar?.(raw);}}if(vivo || !staticPreview || now-start<500 || (p.texture&&!textureImg&&now-start<4500))requestAnimationFrame(draw);}
 
-setup(raw);if(staticPreview){rolling=null;angles=[0,0,0];}requestAnimationFrame(draw);}
+setup(raw);if(staticPreview||controle){rolling=null;angles=[0,0,0];}requestAnimationFrame(draw);}
 const skinPadrao={"materialAccent": "#ffd078", "materialGradient": "none", "materialEnd": "#a96eff", "material": "metal", "body": "#25202e", "gradientMode": "none", "gradientColor": "#813bc4", "gradientMiddle": "#354bb0", "gradientStop": 50.0, "gradientAngle": 45.0, "gradientStrength": 100.0, "ink": "#eac779", "inkGradient": "none", "inkEnd": "#fff5ce", "edge": "#100c15", "edgeGradient": "none", "edgeEnd": "#b18aef", "roughness": 30.0, "textureStrength": 65.0, "shine": 65.0, "light": 65.0, "opacity": 100.0, "crystalTips": 75.0, "bevel": 9.0, "effect": "none", "effectColor": "#ff5420", "effectColor2": "#ffd66b", "effectGradient": "linear", "effectStrength": 75.0, "name": "Obsidiana", "slug": "obsidiana", "rarity": "Comum", "description": "", "price": 0.0};
-const skinEnums={"materialGradient": ["none", "linear", "radial"], "material": ["metal", "crystal", "stone", "wood", "resin", "gold", "obsidian", "marble", "lava", "ice", "bone", "cosmic", "pearl"], "gradientMode": ["none", "linear", "radial"], "inkGradient": ["none", "linear", "radial"], "edgeGradient": ["none", "linear", "radial"], "effect": ["none", "fire", "ice", "magic"], "effectGradient": ["linear", "radial", "none"], "rarity": ["Comum", "Rara", "Épica", "Lendária", "Mítica"]};
+const skinEnums={"materialGradient": ["none", "linear", "radial"], "material": ["metal", "crystal", "stone", "wood", "resin", "gold", "obsidian", "marble", "lava", "ice", "bone", "cosmic", "pearl"], "gradientMode": ["none", "linear", "radial"], "inkGradient": ["none", "linear", "radial"], "edgeGradient": ["none", "linear", "radial"], "effect": ["none", "fire", "ice", "magic", "lightning", "poison", "shadow", "holy", "nature", "stars"], "effectGradient": ["linear", "radial", "none"], "rarity": ["Comum", "Rara", "Épica", "Lendária", "Mítica"]};
 function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)throw Error('JSON MAR versão 1 necessário.');const p={schema:x.schema,version:1};for(const [k,d] of Object.entries(skinPadrao)){let v=x[k]??d;if(typeof d==='number'){v=Number(v);if(!Number.isFinite(v))throw Error('Número inválido: '+k);v=Math.max(k==='gradientStop'?5:0,Math.min(k==='price'?100000:k==='gradientAngle'?360:k==='gradientStop'?95:100,v));}else{if(typeof v!=='string')throw Error('Campo inválido: '+k);if(skinEnums[k]&&!skinEnums[k].includes(v))throw Error('Opção inválida: '+k);if(/^#[0-9a-f]{6}$/i.test(d)&&!/^#[0-9a-f]{6}$/i.test(v))throw Error('Cor inválida: '+k);v=v.slice(0,k==='description'?2000:120);}p[k]=v;}if(!/^[a-z0-9-]{1,64}$/.test(p.slug)||p.slug==='padrao'||!p.name.trim())throw Error('Nome ou identificador inválido.');p.texture=x.texture||'';if(typeof p.texture!=='string'||p.texture.length>600000||(p.texture&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.texture)))throw Error('Textura inválida ou muito grande.');return p;}
 
   /* ===== estado compartilhado =====
@@ -384,5 +546,5 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
 `;
   document.head.append(css);
 
-  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, ataque, texto, mostrar, carta, escolhidos, direitoTira, semUm, desenhar, skinPadrao, limparSkin };
+  window.MesaDados = { usar, estado, mudar, aoMudar, limpar, criar, registrar, rolar, teste, ataque, texto, mostrar, carta, escolhidos, direitoTira, semUm, desenhar, efeitoAmplo, skinPadrao, skinEnums, limparSkin };
 })();

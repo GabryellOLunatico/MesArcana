@@ -205,7 +205,8 @@ img,svg{-webkit-user-drag:none}
 .vitrine-texto h3{font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1.25;color:var(--accent-gold)}
 .vitrine-texto p{font-size:13px;line-height:1.45;color:var(--text-secondary)}
 .vitrine-dados{flex:1;min-width:0;min-height:174px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity}
-.vitrine-item{flex:1 0 150px;display:grid;align-content:start;justify-items:center;scroll-snap-align:start;text-align:center}
+.vitrine-item{flex:0 0 150px;display:grid;align-content:start;justify-items:center;scroll-snap-align:start;text-align:center}
+.vitrine-item:first-child{margin-left:auto}.vitrine-item:last-child{margin-right:auto}
 .vitrine-dado{width:100%;display:grid;justify-items:center;border-radius:var(--radius-md);cursor:pointer}
 .vitrine-dado canvas{width:150px;height:108px}
 .vitrine-dado:hover canvas{filter:brightness(1.15)}

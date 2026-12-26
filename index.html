@@ -249,6 +249,9 @@ img,svg{-webkit-user-drag:none}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
+<link rel="stylesheet" href="celular.css?v=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
 <script src="dados.js?v=3"></script>
@@ -2629,7 +2632,7 @@ img,svg{-webkit-user-drag:none}
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
           const pickHtml='<select id="v21-sheet-pick" class="select w-auto" aria-label="Ficha para adicionar à arena">'+(state.sheets||[]).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===state.activeSheetId?' selected':'')+'>'+escapeHtml(x.name||'Sem nome')+'</option>').join('')+'</select>';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):''}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}</div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allowfullscreen></iframe></div>`;
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="arena-barra flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):''}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}<button type="button" id="v34-voltar" class="btn btn-violet so-celular">Voltar ao mapa</button></div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allow="fullscreen; screen-wake-lock" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
           const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
@@ -2673,7 +2676,12 @@ img,svg{-webkit-user-drag:none}
           });
           const observer=new MutationObserver(()=>{if(!frame.isConnected){stopAll();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});
           frame.src='arena.html';
-          on('v21-full','click',()=>frame.requestFullscreen?.());
+          // No celular a arena abre cobrindo a tela; ☰, dentro dela, mostra os botões da mesa.
+          const celular=()=>matchMedia('(max-width:650px),(max-height:500px) and (pointer:coarse)').matches, shell=box.querySelector('.arena-shell');
+          const cheia=(v)=>{frame.classList.toggle('cheia',v);shell.classList.remove('menu-aberto');$('v21-full').textContent=v?'Sair da tela cheia':'Tela cheia';};
+          if(celular())cheia(true);
+          on('v21-full','click',()=>{if(frame.classList.contains('cheia'))cheia(false);else if(celular()||!frame.requestFullscreen)cheia(true);else frame.requestFullscreen();});
+          shell.querySelector('.arena-barra').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='v21-full')shell.classList.remove('menu-aberto');});
           on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)sheetFace(sh).then(face=>send({t:'host:addSheet',sheet:sh,face}));});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
             try{await joinWithSheet(activeMesa.id,sh);showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
@@ -2804,6 +2812,7 @@ img,svg{-webkit-user-drag:none}
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           // "Encerrar sessão" dentro da arena faz o mesmo que o botão de cima, em vez de recarregar
+          if(d.t==='v34:menu'){frame.closest('.arena-shell')?.classList.toggle('menu-aberto');return;}
           if(d.t==='v18:leave'){$('close-session-arena-btn')?.click();$('close-prep-arena-btn')?.click();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
             sheetsAsked=true;postArenaSheets();sendFaces();return;}

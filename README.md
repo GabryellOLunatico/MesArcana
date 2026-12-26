@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -82,6 +82,15 @@ O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz 
 ## Vitrine da loja
 
 A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, a vitrine some.
+
+## No celular
+
+O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px de largura) e deitada (tela baixa com toque). Ele carrega por último e não muda o computador.
+
+- A arena abre cobrindo a tela. O botão **☰**, dentro dela, mostra os botões da mesa: iniciar sessão, convidar, adicionar ficha e fechar.
+- A fila de botões do Mestre desliza para o lado e inclui NPC e Cena. O mapa ocupa o espaço que sobra e a câmera vai até quem joga.
+- Com a arena aberta, a tela não apaga sozinha, nos navegadores que permitem. Se o Mestre troca de aplicativo, a mesa para até ele voltar.
+- O `manifest.webmanifest` deixa instalar o site: no Android, menu do Chrome → **Adicionar à tela inicial**; no iPhone, **Compartilhar → Adicionar à Tela de Início**. Os ícones ficam em `mar/`.
 
 ## Ornamentos, animações e sons
 

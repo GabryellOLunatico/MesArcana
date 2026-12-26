@@ -3,8 +3,14 @@
    O nome do ataque escolhe a animação: "Machado grande" gira pesado, "Mordida" fecha os dentes, "Raio de gelo" é um feixe azul.
    Um estilo é "forma.elemento" (ex.: "mordida.veneno"). O Mestre manda esse texto junto com o ataque, e a mesa toda vê igual.
 
+   Quem joga pode trocar a animação de um ataque, mesmo sem combinar com a arma: fica em ataque.anim, no mesmo formato.
+   Um lado vazio é automático: "circulo." muda só o desenho e ".fogo" muda só o elemento.
+
    MesaAnim.estilo(ataque, metros)  -> estilo do ataque; metros = distância até o alvo
    MesaAnim.estiloBuff(buff)        -> estilo do buff
+   MesaAnim.opcoes(qual, valor)     -> <option>s para escolher; qual = 'forma' ou 'elemento'
+   MesaAnim.partes(anim)            -> [forma, elemento] escolhidos; '' = automático
+   MesaAnim.nome(estilo)            -> "Círculo mágico, Fogo"
    MesaAnim.tocar(caixa, opções)    -> desenha no <g> do mapa e limpa sozinho */
 (() => {
   'use strict';
@@ -41,30 +47,53 @@
     ['orbe', /\bbola|\borbe|\bglobo|esfera|jato|\bcusp|\bflame\b|chama\b/], ['toque', /toque|touch|drain|infligir|shock/]
   ];
   const DE_PERTO = ['corte', 'pesado', 'estocada', 'lanca', 'impacto', 'garras', 'mordida', 'chicote', 'toque'];
-  const DE_LONGE = ['flecha', 'dardo', 'arremesso', 'pedra', 'orbe', 'feixe', 'relampago', 'sopro', 'misseis'];
-  const MAGICAS = ['orbe', 'feixe', 'misseis', 'toque', 'sopro'];
+  const DE_LONGE = ['flecha', 'dardo', 'arremesso', 'pedra', 'orbe', 'feixe', 'relampago', 'sopro', 'misseis', 'circulo'];
+  const MAGICAS = ['circulo', 'orbe', 'feixe', 'misseis', 'toque', 'sopro'];
   const BUFFS = ['protecao', 'forca', 'bencao', 'maldicao'];
+
+  /* nomes que aparecem para escolher */
+  const NOMES = {
+    Armas: { corte: 'Corte', pesado: 'Golpe pesado', estocada: 'Estocada', lanca: 'Lança', impacto: 'Pancada', chicote: 'Chicote', flecha: 'Flecha', dardo: 'Lança arremessada', arremesso: 'Arma arremessada', pedra: 'Pedra' },
+    Criaturas: { garras: 'Garras', mordida: 'Mordida', sopro: 'Sopro' },
+    Magia: { circulo: 'Círculo mágico', orbe: 'Bola de energia', feixe: 'Raio de energia', relampago: 'Relâmpago', misseis: 'Mísseis mágicos', toque: 'Toque mágico' }
+  };
+  const NOMES_ELEMENTO = { fisico: 'Sem elemento', fogo: 'Fogo', gelo: 'Gelo', eletrico: 'Elétrico', trovao: 'Trovão', acido: 'Ácido', veneno: 'Veneno', necrotico: 'Necrótico', radiante: 'Radiante', arcano: 'Arcano', psiquico: 'Psíquico', natureza: 'Natureza', agua: 'Água' };
+  const NOMES_FORMA = Object.assign({}, ...Object.values(NOMES));
 
   const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const limpo = (t) => t.replace(/[^a-z0-9]+/g, ' ').trim();
   const achar = (lista, t) => lista.find(([, re]) => re.test(t));
 
+  function partes(anim) {
+    const [f, el] = String(anim ?? '').split('.');
+    return [Object.hasOwn(NOMES_FORMA, f) ? f : '', Object.hasOwn(CORES, el ?? '') ? el : ''];
+  }
+  const nome = (e) => { const [f, el] = partes(e); return NOMES_FORMA[f] + (el === 'fisico' ? '' : ', ' + NOMES_ELEMENTO[el]); };
+  const nomeElemento = (e) => NOMES_ELEMENTO[e];
+  function opcoes(qual, valor) {
+    const l = (o) => Object.entries(o).map(([k, n]) => '<option value="' + k + '"' + (k === valor ? ' selected' : '') + '>' + n + '</option>').join('');
+    return '<option value="">' + (qual === 'forma' ? 'Automática' : 'Automático') + '</option>' + (qual === 'forma' ? Object.entries(NOMES).map(([g, o]) => '<optgroup label="' + g + '">' + l(o) + '</optgroup>').join('') : l(NOMES_ELEMENTO));
+  }
+
   function estilo(ataque, metros = 1.5) {
+    const [querForma, querElemento] = partes(ataque?.anim);
     const bruto = simples(ataque?.name), tudo = limpo(bruto), nome = limpo(bruto.split(/[(·]/)[0]);
     const modo = ataque?.animation ?? 'auto', alcance = Number(ataque?.range) || 1.5;
     let elemento = achar(ELEMENTOS, nome)?.[0] ?? achar(ELEMENTOS, tudo)?.[0] ?? 'fisico';
     let forma = (achar(FORMAS, nome) ?? achar(FORMAS, tudo))?.[0];
     // chicote e lança longa batem de longe sem sair da mão
     const longe = modo === 'ranged' || (modo !== 'melee' && metros > 1.6 && alcance > 3.1);
-    if (!forma) {
+    if (querForma) forma = querForma;
+    else if (!forma) {
       forma = /cortante/.test(tudo) ? 'corte' : /concuss/.test(tudo) ? 'impacto' : elemento !== 'fisico' ? 'toque' : /perfurante/.test(tudo) ? 'lanca' : longe ? 'flecha' : 'corte';
     }
-    if (longe && DE_PERTO.includes(forma) && forma !== 'chicote') {
+    if (querForma) { /* quem escolheu manda, de perto ou de longe */ } else if (longe && DE_PERTO.includes(forma) && forma !== 'chicote') {
       forma = forma === 'lanca' ? 'dardo' : ['corte', 'pesado', 'estocada', 'impacto'].includes(forma) ? 'arremesso' : 'orbe';
     } else if (modo === 'melee' && DE_LONGE.includes(forma)) {
       forma = forma === 'flecha' ? 'estocada' : forma === 'pedra' ? 'impacto' : 'toque';
     }
-    if (elemento === 'fisico' && MAGICAS.includes(forma)) elemento = forma === 'sopro' ? 'fogo' : 'arcano';
+    if (querElemento) elemento = querElemento;
+    else if (elemento === 'fisico' && MAGICAS.includes(forma)) elemento = forma === 'sopro' ? 'fogo' : 'arcano';
     return forma + '.' + elemento;
   }
 
@@ -296,12 +325,21 @@
     linha(p, 'M-15 0H-3', e, 4); linha(p, 'M-4 -6V6', b, 3); el(p, 'path', { d: 'M-3 -4L14 -3L20 0L14 3L-3 4Z', fill: a, stroke: b, 'stroke-width': 1 });
   }
 
+  /* círculo mágico: anéis, estrela de seis pontas e marcas em volta */
+  function selo(p, [a, b, e], r) {
+    el(p, 'circle', { r, fill: e, 'fill-opacity': 0.22, stroke: b, 'stroke-width': 2.4 }); el(p, 'circle', { r: r * 0.78, fill: 'none', stroke: b, 'stroke-width': 1.2 });
+    const k = r * 0.78, x = (k * 0.866).toFixed(1), y = (k / 2).toFixed(1);
+    [0, 180].forEach((g) => el(p, 'path', { d: 'M0 ' + -k + 'L' + x + ' ' + y + 'H-' + x + 'Z', fill: 'none', stroke: a, 'stroke-width': 1.5, transform: 'rotate(' + g + ')' }));
+    vezes(12, (i) => linha(p, i % 3 ? 'M0 ' + -r * 0.84 + 'V' + -r * 0.94 : 'M-3 ' + -r * 0.89 + 'H3M0 ' + -r * 0.82 + 'V' + -r * 0.96, a, 1.3, { transform: 'rotate(' + i * 30 + ')' }));
+  }
+
   const limita = (v, a, b) => Math.max(a, Math.min(b, v));
   /* quanto tempo até o golpe chegar */
   function chegada(forma, d) {
     if (forma === 'flecha' || forma === 'dardo') return limita(d * 0.75, 170, 420);
     if (forma === 'arremesso' || forma === 'pedra') return limita(d * 1.1, 260, 560);
     if (forma === 'orbe' || forma === 'misseis') return limita(d * 1.15, 280, 600);
+    if (forma === 'circulo') return limita(300 + d * 0.6, 340, 560);
     return { feixe: 130, relampago: 110, sopro: 260, chicote: 230, pesado: 230, lanca: 210, mordida: 250, toque: 190 }[forma] ?? 130;
   }
 
@@ -328,6 +366,14 @@
       if (!errou) c.anima(p, [{ transform: px(x1, 0), opacity: 1 }, { transform: px(x1, 0), opacity: 0 }], 70, dur);
       c.anima(q, [{ transform: 'translate(0,0)', easing: 'ease-out' }, { transform: 'translate(0,' + -s * alto + 'px)', offset: 0.5, easing: 'ease-in' }, { transform: 'translate(0,0)' }], dur);
       c.anima(giro, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + (forma === 'pedra' ? 400 : 900) + 'deg)' }], dur, 0, 'linear');
+    } else if (forma === 'circulo') {
+      // abre debaixo de quem ataca, manda as faíscas e abre outro debaixo do alvo
+      [[0, 0, 34, 0], [errou ? d + 6 : d, fuga, 42, dur * 0.45]].forEach(([x, y, r, quando], i) => {
+        const p = el(el(g, 'g', { transform: 'translate(' + x + ' ' + y + ')' }), 'g', {}), gira = i ? -1 : 1;
+        selo(p, cor, r);
+        c.anima(p, [{ transform: 'scale(.15) rotate(' + -140 * gira + 'deg)', opacity: 0 }, { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.35 }, { transform: 'scale(1) rotate(' + 50 * gira + 'deg)', opacity: 1, offset: 0.72 }, { transform: 'scale(1.18) rotate(' + 80 * gira + 'deg)', opacity: 0 }], 860, quando);
+      });
+      vezes(9, (i, f) => c.anima(el(g, 'circle', { r: sorte(2, 4.5), fill: i % 2 ? a : b }), [{ transform: px(0, 0) + ' scale(.4)', opacity: 0 }, { transform: px(d * 0.5, lado() * sorte(8, 30)), opacity: 1, offset: 0.5 }, { transform: px(d, fuga) + ' scale(.5)', opacity: 0 }], dur * 0.6, dur * 0.2 + f * dur * 0.25, 'ease-in-out'));
     } else if (forma === 'orbe') {
       const p = el(g, 'g', {}), n = el(p, 'g', {});
       rastro(12, 7, [b, e, a]);
@@ -471,5 +517,5 @@
     c.fechar();
   }
 
-  window.MesaAnim = { estilo, estiloBuff, valido, tocar };
+  window.MesaAnim = { estilo, partes, opcoes, nome, nomeElemento, estiloBuff, valido, tocar };
 })();

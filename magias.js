@@ -363,6 +363,7 @@
       for (const [k, n] of Object.entries(TAM)) if (m[k] !== undefined) por(k, String(m[k] ?? '').slice(0, n));
       for (const k of ['conc', 'ritual', 'cura']) if (m[k] !== undefined) por(k, m[k] === true);
       if (m.circulo !== undefined) { const n = Math.max(0, Math.min(9, Math.trunc(Number(m.circulo)) || 0)); if (n !== base?.circulo) r.circulo = n; }
+      const anim = window.MesaAtaques.limparAnim(m.anim); if (anim) r.anim = anim;
       if (m.teste !== undefined) por('teste', TESTES[m.teste] ? m.teste : '');
       return r;
     });
@@ -370,8 +371,8 @@
   const VAZIA = { nome: '', circulo: 0, tempo: '1 ação', alcance: '', duracao: '', conc: false, ritual: false, comp: '', teste: '', dano: '', cura: false, efeito: '', maior: '' };
   /* dano que o jogador escreveu vale como está: não cresce com o nível nem soma o atributo de novo */
   const inteira = (m) => ({ ...VAZIA, ...porKey.get(m.key), ...m, ...(m.dano !== undefined && { cresce: false, soma: false }) });
-  /* pronta = igual à do livro, sem nada mudado pelo jogador */
-  const pronta = (m) => porKey.has(m.key) && Object.keys(limpar([m])[0]).length === 2;
+  /* pronta = igual à do livro; a animação é só visual e não conta como mudança */
+  const pronta = (m) => porKey.has(m.key) && Object.keys(limpar([m])[0]).filter((k) => k !== 'anim').length === 2;
   const daFicha = (sheet) => limpar(sheet?.spellList).map(inteira).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
 
   /* o atributo é o da classe que tem a magia; quem não é de classe com magia usa o maior entre INT, SAB e CAR */
@@ -402,7 +403,7 @@
   function ataques(sheet) {
     return daFicha(sheet).filter((m) => m.teste === 'ataque' && !m.cura && m.nome && m.dano).map((m) => {
       const c = conta(sheet, m), longe = /(\d+(?:,\d+)?) m\b/.exec(m.alcance);
-      return { id: m.id, name: m.nome, ability: c.atributo, prof: true, dice: conta(sheet, { ...m, soma: false }).dano, addMod: !!m.soma, hit: 0, dmg: 0, range: longe ? parseFloat(longe[1].replace(',', '.')) : 1.5 };
+      return { id: m.id, name: m.nome, ability: c.atributo, prof: true, dice: conta(sheet, { ...m, soma: false }).dano, addMod: !!m.soma, hit: 0, dmg: 0, ...(m.anim && { anim: m.anim }), range: longe ? parseFloat(longe[1].replace(',', '.')) : 1.5 };
     });
   }
   const tem = (sheet) => new Set(daFicha(sheet).map((m) => simples(m.nome)));

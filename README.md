@@ -84,6 +84,7 @@ As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.j
 - O botão **Som** no topo liga e desliga; a escolha fica salva no aparelho e vale para hub, fichas e arena. No celular, dentro da arena, o ajuste fica em **Ficha → Config.**, junto com o volume.
 - Quem usa "reduzir movimento" no aparelho não vê as animações.
 - Na arena, `animacoes.js` escolhe a animação pelo **nome do ataque**: "Machado grande", "Mordida", "Arco longo" e "Raio de gelo" têm desenhos diferentes. O elemento (fogo, gelo, veneno, radiante…) muda a cor e o impacto. Para um nome novo, acrescente a palavra em `FORMAS` ou `ELEMENTOS`.
+- Na ficha, o botão **✦ Animação** de cada ataque (e de cada magia que rola ataque) troca a animação e o elemento por qualquer outro, com prévia. É só visual, e a mesa toda vê a escolha.
 
 ## Reportar bug
 

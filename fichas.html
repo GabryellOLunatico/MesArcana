@@ -123,6 +123,14 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .atk textarea{min-height:70px}
 .atk .larga{grid-column:1/-1}
 .atk .editar{padding:8px 12px;font-size:14px}
+.anim{display:grid;gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:8px}
+.anim .dica{grid-column:1/-1;margin:0}
+.anim[hidden],.atk .editar[hidden]{display:none}
+.anim label span{display:block;font-size:12px;font-weight:700;color:var(--gold2);margin-bottom:2px}
+.anim .palco{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.anim svg{flex:1 1 240px;max-width:420px;min-width:0;background:#26332a;border:1px solid var(--line);border-radius:8px}
+.anim svg text{text-anchor:middle;font:14px Georgia,serif;fill:#fff}
+.anim svg .fx-text{font:bold 18px Georgia,serif;paint-order:stroke;stroke:#170e19;stroke-width:3;stroke-linejoin:round}
 .atk .botoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 .atk .botoes p{flex:1 1 100%;margin:0}
 #guia{margin:10px 0}#guia summary{cursor:pointer;color:var(--gold2);font-size:14px;padding:6px 0}#guia ol{margin:4px 0 8px;padding-left:22px;font-size:14px;color:var(--tx2)}#guia li{margin:4px 0}
@@ -334,9 +342,10 @@ img,svg{-webkit-user-drag:none}
 
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="ataques.js?v=3"></script>
+<script src="animacoes.js?v=2"></script>
+<script src="ataques.js?v=4"></script>
 <script src="regras.js?v=2"></script>
-<script src="magias.js?v=1"></script>
+<script src="magias.js?v=2"></script>
 <script src="buffs.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -692,6 +701,34 @@ function renderText(sheet) {
   renderSuggestions(sheet);
 }
 
+/* ---------- animação do ataque na Arena ----------
+   Vale para ataque e para magia que rola ataque. Fica em item.anim (animacoes.js); vazio = automática. */
+const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animBox = () => `<div class="anim larga"><p class="dica"><b>Animação na Arena.</b> Pode ser qualquer uma, até sem combinar com a arma. Todos na mesa veem. Não muda o dano.</p>
+  <label><span>Animação</span><select data-anim="forma">${window.MesaAnim.opcoes('forma')}</select></label>
+  <label><span>Elemento</span><select data-anim="elemento">${window.MesaAnim.opcoes('elemento')}</select></label>
+  <div class="palco"><button data-aver>▶ Ver</button><svg viewBox="0 0 280 120" role="img" aria-label="Prévia da animação"><g class="de"><g><circle r="19" fill="#5b4a8f" stroke="#d6b77a" stroke-width="2"/><text y="5">Você</text></g></g><g class="para"><g><circle r="19" fill="#8a3440" stroke="#d6b77a" stroke-width="2"/><text y="5">Alvo</text></g></g><g class="fx"></g></svg></div></div>`;
+const palcoDe = (range) => (range > 3.1 ? { de: { x: 50, y: 68 }, para: { x: 220, y: 68 }, metros: 9 } : { de: { x: 112, y: 68 }, para: { x: 161, y: 68 }, metros: 1.5 });
+/* a = ataque no formato de ataques.js */
+function fillAnim(box, a) {
+  const el = box.querySelector('.anim'); if (!el || !a) return;
+  const A = window.MesaAnim, p = palcoDe(a.range), [forma, elemento] = A.partes(a.anim);
+  el.querySelector('[data-anim="forma"]').value = forma; el.querySelector('[data-anim="elemento"]').value = elemento;
+  // mostra o que a automática escolheria
+  const [f, e] = A.estilo({ ...a, anim: '' }, p.metros).split('.'), [, comForma] = A.estilo({ ...a, anim: forma + '.' }, p.metros).split('.');
+  el.querySelector('[data-anim="forma"] option').textContent = 'Automática: ' + A.nome(f + '.fisico');
+  el.querySelector('[data-anim="elemento"] option').textContent = 'Automático: ' + A.nomeElemento(forma ? comForma : e);
+  for (const k of ['de', 'para']) el.querySelector('.' + k).setAttribute('transform', `translate(${p[k].x} ${p[k].y})`);
+}
+function playAnim(box, a) {
+  if (semMovimento()) return toast('Seu aparelho está com "reduzir movimento" ligado. Por isso a animação não toca.');
+  const el = box.querySelector('.anim'), fx = el.querySelector('.fx'), p = palcoDe(a.range), token = (k) => () => el.querySelector(`.${k} > g`);
+  fx.replaceChildren();
+  window.MesaAnim.tocar(fx, { tipo: 'hit', de: p.de, para: p.para, estilo: window.MesaAnim.estilo(a, p.metros), rotulo: '', cor: '#ff9d83', quem: token('de'), alvo: token('para') });
+}
+/* trocar uma das escolhas já mostra como fica */
+const animOf = (el) => [...el.closest('.anim').querySelectorAll('[data-anim]')].map(x => x.value).join('.').replace(/^\.$/, '');
+
 /* ---------- ataques ----------
    Tocar no nome abre os campos (um ataque por vez). A lista só é remontada quando os ataques mudam,
    para não perder o foco ao digitar; os números são atualizados no lugar. */
@@ -733,8 +770,8 @@ function renderAttacks(sheet) {
       return `<div class="atk ${open ? 'aberto' : ''}" data-atk="${a.id}"><div class="linha">
         <button class="nome" data-aopen aria-expanded="${open}"></button>
         <span class="num">Acerto<b data-v="acerto"></b></span><span class="num">Dano<b data-v="dano"></b></span>
-        <button class="pri rolar" data-aroll>Rolar ataque</button><button class="rolar" data-adano>Só dano</button><button class="editar" data-aedit>✎ Editar</button></div>
-        <p class="aviso" role="status" hidden></p><p class="saiu" role="status"></p>${!open ? '' : A.pronto(sheet, a) ? `<div class="desc" data-v="info"></div><button class="dng" data-adel>Tirar ataque</button>` : `<div class="campos">
+        <button class="pri rolar" data-aroll>Rolar ataque</button><button class="rolar" data-adano>Só dano</button><button class="editar" data-aanim>✦ Animação</button><button class="editar" data-aedit>✎ Editar</button></div>
+        <p class="aviso" role="status" hidden></p><p class="saiu" role="status"></p>${!open ? '' : A.pronto(sheet, a) ? `<div class="desc" data-v="info"></div>${animBox()}<button class="dng" data-adel>Tirar ataque</button>` : `<div class="campos">
         ${f('name', 'Nome', 'maxlength="40"')}
         ${f('dice', 'Dados do dano', 'maxlength="40" placeholder="Ex.: 1d8"')}
         <div><label class="f" for="atk-ability">Atributo</label><select id="atk-ability" data-af="ability">${S.abilities.map(x => `<option value="${x.key}">${x.full}</option>`).join('')}</select></div>
@@ -743,6 +780,7 @@ function renderAttacks(sheet) {
         ${f('dmg', 'Bônus no dano', 'type="number" min="-50" max="50"')}
         <label class="marca"><input type="checkbox" data-af="prof">Sei usar (soma proficiência)</label>
         <label class="marca"><input type="checkbox" data-af="addMod">Somar atributo no dano</label>
+        ${animBox()}
         <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-aopen>Pronto</button><button class="dng" data-adel>Tirar ataque</button></div></div>`}</div>`;
     }).join('');
   }
@@ -759,6 +797,7 @@ function renderAttacks(sheet) {
     warn.hidden = !warn.textContent;
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
     box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af]); });
+    fillAnim(box, a);
   });
 }
 /* ---------- magias ----------
@@ -777,8 +816,8 @@ function renderSpells(sheet) {
       return `<div class="atk ${open ? 'aberto' : ''}" data-mag="${m.id}"><div class="linha">
         <button class="nome" data-mopen aria-expanded="${open}"></button>
         <span class="num">Conjurar<b data-v="tempo"></b></span><span class="num">Alcance<b data-v="alcance"></b></span>
-        <button class="pri rolar" data-mroll></button><button class="editar" data-medit>✎ Editar</button></div><p class="saiu" role="status"></p>
-        ${open ? `<div class="desc" data-v="linhas"></div>${M.pronta(prop(m.id)) ? '<button class="dng" data-mdel>Tirar magia</button>' : `<div class="campos">
+        <button class="pri rolar" data-mroll></button><button class="editar" data-manim hidden>✦ Animação</button><button class="editar" data-medit>✎ Editar</button></div><p class="saiu" role="status"></p>
+        ${open ? `<div class="desc" data-v="linhas"></div>${animBox()}${M.pronta(prop(m.id)) ? '<button class="dng" data-mdel>Tirar magia</button>' : `<div class="campos">
         ${f('nome', 'Nome')}
         <div><label class="f" for="mag-circulo">Círculo</label><select id="mag-circulo" data-mf="circulo">${Array.from({ length: 10 }, (_, i) => `<option value="${i}">${M.circulo(i)}</option>`).join('')}</select></div>
         ${f('tempo', 'Tempo de conjuração', 'list="mag-tempos"')}
@@ -794,6 +833,7 @@ function renderSpells(sheet) {
         <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-mopen>Pronto</button><button class="dng" data-mdel>Tirar magia</button></div></div>`}` : ''}</div>`;
     }).join('');
   }
+  const deAtaque = new Map(M.ataques(sheet).map(a => [a.id, a]));
   list.forEach(m => {
     const box = document.querySelector(`[data-mag="${m.id}"]`), dado = rollOf(sheet, m), b = box.querySelector('[data-mroll]'), li = box.querySelector('[data-v="linhas"]');
     box.querySelector('.nome').textContent = (m.nome || 'Sem nome') + ' · ' + M.circulo(m.circulo);
@@ -803,6 +843,10 @@ function renderSpells(sheet) {
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, m.id)) || '';
     if (li) putHtml(li, M.linhas(sheet, m).filter(([n]) => !['Tempo de conjuração', 'Alcance'].includes(n)).map(([n, v]) => `<b>${n}:</b> ${esc(v)}`).join(' · ') + (box.querySelector('.campos') || !m.efeito ? '' : `<br>${esc(m.efeito)}`));
     box.querySelectorAll('[data-mf]').forEach(el => { if (el.type === 'checkbox') el.checked = m[el.dataset.mf]; else setVal(el, m[el.dataset.mf]); });
+    // só a magia que rola ataque aparece nas ações da Arena
+    const at = deAtaque.get(m.id), an = box.querySelector('.anim');
+    box.querySelector('[data-manim]').hidden = !at;
+    if (an) { an.hidden = !at; fillAnim(box, at); }
   });
   const semClasse = !classesOf(sheet).some(c => M.LETRAS[c.name]), busca = $('mag-busca').value.trim(), soClasse = $('mag-classe').checked && !semClasse;
   $('mag-classe-l').hidden = semClasse;
@@ -1362,6 +1406,11 @@ $('atk-sug').addEventListener('click', (e) => {
 });
 const attackAt = (sheet, el) => sheet?.attackList.find(a => a.id === el.closest('[data-atk]')?.dataset.atk);
 $('atks').addEventListener('input', (e) => {
+  if (e.target.dataset.anim) {
+    const anim = animOf(e.target), box = e.target.closest('[data-atk]'), id = box.dataset.atk;
+    edit(s => { s.attackList = window.MesaAtaques.limpar(s.attackList.map(a => (a.id === id ? { ...a, anim } : a))); });
+    return playAnim(box, attackAt(current(), box));
+  }
   const k = e.target.dataset.af; if (!k) return;
   edit(s => {
     const a = attackAt(s, e.target); if (!a) return;
@@ -1379,6 +1428,8 @@ $('atks').addEventListener('click', (e) => {
     else { const n = copyName(a.name, s.attackList.map(x => x.name), 40); addAttack(() => ({ ...a, name: n }), true, a.id); toast(`Criei "${n}". O ataque pronto ficou como estava.`); }
     $('atk-name')?.focus();
   }
+  else if ('aver' in b.dataset) playAnim(b.closest('[data-atk]'), a);
+  else if ('aanim' in b.dataset) { openAtk = a.id; renderAttacks(s); $('atks').querySelector('[data-anim]').focus(); }
   else if ('aopen' in b.dataset) { openAtk = openAtk === a.id ? '' : a.id; renderAttacks(s); document.querySelector(`[data-atk="${a.id}"] .nome`).focus(); }
   else if ('aroll' in b.dataset) rollAttack(s, a, false);
   else if ('adano' in b.dataset) rollAttack(s, a, true);
@@ -1397,12 +1448,19 @@ $('mag-box').addEventListener('click', (e) => {
     else { const nome = copyName(m.nome, s.spellList.map(x => M.inteira(x).nome), M.TAM.nome, 'minha'); addSpells([{ key: m.key, nome, dano: M.conta(s, m).dano }], true); toast(`Criei "${nome}". A magia pronta ficou como estava.`); }
     $('mag-nome')?.focus();
   }
+  else if ('aver' in b.dataset) playAnim(b.closest('[data-mag]'), window.MesaMagias.ataques(s).find(x => x.id === id));
+  else if ('manim' in b.dataset) { openMag = id; renderSpells(s); $('mags').querySelector('[data-anim]').focus(); }
   else if ('mopen' in b.dataset) { openMag = openMag === id ? '' : id; renderSpells(s); document.querySelector(`[data-mag="${id}"] .nome`).focus(); }
   else if ('mroll' in b.dataset) { const m = window.MesaMagias.daFicha(s).find(x => x.id === id); rollAttack(s, rollOf(s, m), m.teste !== 'ataque' || m.cura, m.cura); }
   else if ('mdel' in b.dataset && confirm(`Tirar a magia "${window.MesaMagias.daFicha(s).find(x => x.id === id).nome}"?`)) edit(x => { x.spellList = x.spellList.filter(m => m.id !== id); });
 });
 $('mags').addEventListener('input', (e) => {
-  const k = e.target.dataset.mf, id = e.target.closest('[data-mag]')?.dataset.mag; if (!k) return;
+  const k = e.target.dataset.anim ? 'anim' : e.target.dataset.mf, box = e.target.closest('[data-mag]'), id = box?.dataset.mag; if (!k) return;
+  if (k === 'anim') {
+    const anim = animOf(e.target);
+    edit(s => { s.spellList = window.MesaMagias.limpar(s.spellList.map(m => (m.id === id ? { ...m, anim } : m))); });
+    return playAnim(box, window.MesaMagias.ataques(current()).find(x => x.id === id));
+  }
   edit(s => { s.spellList = window.MesaMagias.limpar(s.spellList.map(m => (m.id === id ? { ...m, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } : m))); });
 });
 $('mags').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderSpells(s); }));

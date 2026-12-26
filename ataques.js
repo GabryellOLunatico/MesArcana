@@ -5,6 +5,7 @@
      ability: atributo do ataque (str, dex, …)     prof:   soma a proficiência no acerto
      dice:    dados do dano, como "1d8 + 1d6"      addMod: soma o atributo no dano
      hit/dmg: bônus extra no acerto e no dano      range:  alcance em metros
+     anim:    animação que o jogador escolheu (animacoes.js); sem ela, o nome do ataque decide
    Ficha antiga não tem attackList: os ataques saem do texto livre (sheet.attacks), que continua guardado. */
 (() => {
   'use strict';
@@ -91,6 +92,9 @@
   const fixo = (sheet, a, soma) => a.dmg + (a.addMod && soma === mod(sheet, a.ability) ? 0 : soma);
   const textoDados = (l) => l.map((d) => d.dice + 'd' + d.sides).join(' + ');
 
+  /* só o formato; o que não existir em animacoes.js vale como automático */
+  const limparAnim = (v) => (/^[a-z]{0,12}\.[a-z]{0,12}$/.test(v) && v !== '.' ? v : '');
+
   function limpar(lista) {
     const ids = new Set();
     return (Array.isArray(lista) ? lista : []).filter((a) => a && typeof a === 'object').slice(0, MAX).map((a, i) => {
@@ -101,7 +105,8 @@
       return {
         id, name: String(a.name ?? '').slice(0, 40), ability: ATRIBUTOS[a.ability] ? a.ability : 'str', prof: a.prof !== false,
         dice: String(a.dice ?? '').slice(0, 40), addMod: a.addMod !== false, hit: inteiro(a.hit, 50), dmg: inteiro(a.dmg, 50),
-        range: Number.isFinite(alcance) && alcance > 0 ? Math.max(1.5, Math.min(100, alcance)) : 1.5
+        range: Number.isFinite(alcance) && alcance > 0 ? Math.max(1.5, Math.min(100, alcance)) : 1.5,
+        ...(limparAnim(a.anim) && { anim: a.anim })
       };
     });
   }
@@ -205,7 +210,7 @@
       for (let i = 2; usados.has(simples(name)); i++) name = base + ' ' + i;
       usados.add(simples(name));
       return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
-        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', proficient: a.prof, ficha: true }];
+        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), proficient: a.prof, ficha: true }];
     });
   }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });
@@ -222,5 +227,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, limparAnim, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
 })();

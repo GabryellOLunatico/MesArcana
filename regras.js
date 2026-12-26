@@ -367,17 +367,23 @@ function resumo(s) {
     abilities: obj(s.abilities), ac: num(s.ac), speed: txt(s.speed, 40), hpMax: num(s.hpMax), hpTemp: num(s.hpTemp),
     saveProfs: keys(s.saveProfs), skillProfs: keys(s.skillProfs), tools: obj(s.tools), attackList: Array.isArray(s.attackList) ? s.attackList : undefined
   };
+  for (const k of ['spellList', 'buffList']) if (Array.isArray(s[k]) && s[k].length) r[k] = s[k];
   for (const [k, n] of Object.entries(TEXTOS)) r[k] = txt(s[k], n);
   // texto demais: corta do fim do que faz menos falta no combate
   for (const k of ['inventory', 'traits', 'buffs', 'attacks', 'spells', 'features', 'feats']) {
     const over = JSON.stringify(r).length - LIMITE;
     if (over <= 0) break;
+    // antes das habilidades, encurta as frases das magias que o jogador criou
+    if (k === 'features' && r.spellList) { r.spellList = r.spellList.map(m => (m?.efeito ? { ...m, efeito: String(m.efeito).slice(0, 80) } : m)); if (JSON.stringify(r).length <= LIMITE) break; }
     r[k] = r[k].slice(0, Math.max(0, r[k].length - over));
   }
+  while (r.spellList?.length && JSON.stringify(r).length > LIMITE) r.spellList = r.spellList.slice(0, -1);
   return r;
 }
+/* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
+const LEITURA = 2;
 function assinatura(sheet) {
-  const t = JSON.stringify(resumo(sheet));
+  const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(36) + '.' + t.length;
 }
@@ -389,7 +395,7 @@ function completar(raw) {
   return { ...raw, level, abilities, multi: cleanMulti(raw.multi, S, raw.className, level), tools: cleanTools(raw.tools, S),
     saveProfs: raw.saveProfs || [], skillProfs: raw.skillProfs || [] };
 }
-const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha' };
+const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha' }; // atributo das magias de cada classe
 /* os números da ficha, prontos para a Arena mostrar e usar nos testes */
 function numeros(raw) {
   const s = completar(raw), S = sys(s), { slots, pact } = S.spellSlots(s);
@@ -407,5 +413,5 @@ function numeros(raw) {
 const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
 
 window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, classLabel, raceOf,
-  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, numeros, raca };
+  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
 })();

@@ -97,7 +97,7 @@ As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.j
 O botão **Reportar bug** no topo das três páginas (`reportar.js`) grava o relato em `artifacts/{appId}/public/data/bugs`, com a página, o aparelho e os últimos erros de script. É preciso estar com a conta Google.
 
 - A leitura é aberta e o relato não leva nome, conta nem e-mail do jogador.
-- No hub, o dono do site vê todos os relatos dentro da mesma janela, põe o selo dourado da MesArcana, com um olho (relato visto), e marca como resolvido.
+- No hub, o dono do site vê todos os relatos dentro da mesma janela e marca cada um como visto (selo dourado com um olho) ou resolvido (selo dourado com um D20).
 - Os jogadores veem na mesma janela os relatos com selo e os que enviaram daquele aparelho.
 - Só funciona depois de publicar o arquivo `firestore.rules` deste repositório em **Firestore → Regras**.
 

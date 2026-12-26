@@ -494,6 +494,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
+<link rel="stylesheet" href="celular.css?v=2">
 <script src="ornamentos.js"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
@@ -510,7 +511,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <header>
  <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V18</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
- <div class="utility"><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
+ <div class="utility"><button id="menu34" type="button" onclick="menu34()" title="Botões da mesa" aria-label="Botões da mesa">☰</button><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
 </header>
 <nav class="ribbon" aria-label="Painéis da arena">
  <button class="medallion" data-panel="char" onclick="toggle('char')" title="Ficha do personagem" aria-label="Ficha do personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3.1"/><path d="M8 10.5h8l-1 4.2 4 4.5H5l4-4.5Z"/><path d="M5.5 22h13"/></svg></span><span class="med-label">Ficha</span></button>
@@ -537,7 +538,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
    <button class="command" id="attack-command" onclick="startAttack()"><span class="symbol">⚔</span>Atacar</button>
    <button class="command" id="buff-command" onclick="openBuff()"><span class="symbol">✧</span>Buff</button>
    <button class="command" id="prepare-command" onclick="showPreparation()"><span class="symbol">⛨</span>Preparar</button>
- </div><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
+ </div><button type="button" id="mais34" onclick="mais34()" aria-expanded="false" aria-controls="actions"></button><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
  <div class="command-body">
   <div><div id="guide22" aria-live="polite"></div><button type="button" id="respawn28" class="gm hidden" onclick="place28()" title="Escolher a casa onde as fichas surgem">⚑ Ponto de respawn</button><div id="stats"></div><details><summary>Outras ações <small class="sum22">correr, esquivar, ajudar, passar turno…</small></summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
   <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Encerrar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
@@ -859,7 +860,10 @@ function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMo
 function showContext30(){const c=$('char');if($('context').getBoundingClientRect?.().bottom>c.getBoundingClientRect?.().bottom)c.scrollTop=$('tabs').offsetTop-4}
 function resetSelection(){selected=null;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode='idle'}
 function changeRole(){if(busy){$('role').value=master()?'Jogador':'Mestre';return}editorMode=false;resetSelection();draw();msg(master()?'Modo Mestre. Controle os monstros e a mesa.':'Modo Jogador. Controle Zacar no seu turno.')}
-function openDice(){$('dice').classList.remove('hidden');if(innerWidth<=650)$('char').classList.add('hidden');syncDock()}
+function openDice(){
+ // No celular a carta de dados tampava o alvo do ataque. O botão grande já rola o acerto e o dano.
+ if(attackMode&&celular34()){for(const p of ['dice','char','mini'])$(p).classList.add('hidden');return syncDock()}
+ $('dice').classList.remove('hidden');if(celular34())$('char').classList.add('hidden');syncDock()}
 function updateAttackDice(){
  const a=selected===null?null:units[selected],b=attackTarget===null?null:units[attackTarget],ready=attackMode&&canAttack(selected)&&inRange(selected,attackTarget);
  $('attack-roll').classList.toggle('hidden',!attackMode);
@@ -1030,6 +1034,8 @@ function roll(){
  result.hidden=false;result.textContent='D'+sides+': '+base+' '+signed(extra)+' = '+total;
  addRoll(i,'Rolagem livre',trace,total,base+' (D'+sides+') '+signed(extra)+' (modificador) = '+total);playSound('roll');
 }
+/* Celular em pé (tela estreita) ou deitado (tela baixa com toque). */
+const celular34=()=>innerWidth<=650||matchMedia('(max-height:500px) and (pointer:coarse)').matches;
 function layoutDock(){
  const mini=$('mini'),char=$('char');if(!mini?.getBoundingClientRect||!char?.getBoundingClientRect||typeof innerHeight==='undefined')return;
  const top=char.getBoundingClientRect().top;const bottom=mini.classList.contains('hidden')?innerHeight-12:mini.getBoundingClientRect().top-8;
@@ -1037,15 +1043,17 @@ function layoutDock(){
  // em tela baixa a ficha passa por cima do minimapa: sem isso só cabiam os botões, e o texto da aba ficava escondido
  char.style.setProperty('--char-max',Math.max(120,bottom-top,Math.min(innerHeight-top-12,400))+'px');
 }
-function toggle(id){immersiveState=null;$(id).classList.toggle('hidden');if(innerWidth<=650&&!$(id).classList.contains('hidden')){if(id==='char')$('dice').classList.add('hidden');if(id==='dice')$('char').classList.add('hidden')}syncDock()}
+function toggle(id){immersiveState=null;$(id).classList.toggle('hidden');if(celular34()&&!$(id).classList.contains('hidden')){for(const o of ['char','dice','mini'])if(o!==id&&id!=='actions')$(o).classList.add('hidden')}syncDock()}
 function syncDock(){document.querySelectorAll('nav button[data-panel]').forEach(b=>b.setAttribute('aria-expanded',!$(b.dataset.panel).classList.contains('hidden')));document.body.classList.toggle('commands-visible',!$('actions').classList.contains('hidden'));layoutDock()}
 function immersive(){
  const ps=[...document.querySelectorAll('.panel')];if(immersiveState){ps.forEach(p=>p.classList.toggle('hidden',!immersiveState.includes(p.id)));immersiveState=null}else{immersiveState=ps.filter(p=>!p.classList.contains('hidden')).map(p=>p.id);if(!immersiveState.length){$('actions').classList.remove('hidden');$('mini').classList.remove('hidden');immersiveState=null}else ps.forEach(p=>p.classList.add('hidden'))}syncDock()
 }
 function full(){if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>msg('Tela cheia indisponível.'));else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>msg('Tela cheia indisponível.'));else msg('Tela cheia indisponível.')}
 function setCamera(c){camera=c;$('map').setAttribute('viewBox',[c.x,c.y,c.w,c.h].join(' '));const r=$('cameraRect');if(r)for(const [k,v] of Object.entries({x:c.x,y:c.y,width:c.w,height:c.h}))r.setAttribute(k,v)}
+/* Zoom em que uma casa do mapa fica com esses pixels na tela: no celular 2.6 deixava a casa menor que um dedo. */
+function zoomPara34(px){const r=$('map').getBoundingClientRect?.(),e=r?Math.min(r.width/MAP_W,r.height/MAP_H):0;return e>0?px/(S*Math.sqrt(3)*e):1}
 function focusCamera(cx,cy,z=zoom,animate=true){
- zoom=Math.min(2.6,Math.max(1,z));const w=MAP_W/zoom,h=MAP_H/zoom,clamp=(x,max)=>Math.min(max,Math.max(0,x)),end={x:clamp(cx-w/2,MAP_W-w),y:clamp(cy-h/2,MAP_H-h),w,h};
+ zoom=Math.min(Math.max(2.6,zoomPara34(76)),Math.max(1,z));const w=MAP_W/zoom,h=MAP_H/zoom,clamp=(x,max)=>Math.min(max,Math.max(0,x)),end={x:clamp(cx-w/2,MAP_W-w),y:clamp(cy-h/2,MAP_H-h),w,h};
  const id=++cameraAnim,start={...camera};if(!animate||reducedMotion()||typeof requestAnimationFrame!=='function'){setCamera(end);return}
  let t0;function frame(t){if(id!==cameraAnim)return;if(t0===undefined)t0=t;const k=Math.min(1,(t-t0)/420),e=1-Math.pow(1-k,3);setCamera(Object.fromEntries(Object.keys(end).map(p=>[p,start[p]+(end[p]-start[p])*e])));if(k<1)requestAnimationFrame(frame)}requestAnimationFrame(frame)
 }
@@ -1732,7 +1740,7 @@ showDice14=function(){
 
 $('tabs').innerHTML=tabs.map(([i,t,icon])=>'<button data-tab="'+i+'" onclick="showTab('+i+')"><span class="symbol" aria-hidden="true">'+icon+'</span>'+t+'</button>').join('');
 if(typeof window!=='undefined'){setupGestures();window.addEventListener('resize',layoutDock);$('roll-history').addEventListener('toggle',layoutDock);if(typeof ResizeObserver!=='undefined')(()=>{const ro=new ResizeObserver(layoutDock);ro.observe($('mini'));ro.observe($('actions'))})()}
-if(!(window.parent!==window&&window.name==='arena-v18')){try{loadPresets()}catch(e){console.warn('MesArcana: sem salvamento local',e)}}units.forEach((u,i)=>{u.id18??='default'+i;u.level18??=1;u.xp18??=0;u.cover18??=0;u.react18??=0;u.bonusLeft18??=0});showTab(0);draw();syncDock();renderHistory();if(innerWidth<=650){$('char').classList.add('hidden');const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,1.5,false);syncDock()}
+if(!(window.parent!==window&&window.name==='arena-v18')){try{loadPresets()}catch(e){console.warn('MesArcana: sem salvamento local',e)}}units.forEach((u,i)=>{u.id18??='default'+i;u.level18??=1;u.xp18??=0;u.cover18??=0;u.react18??=0;u.bonusLeft18??=0});showTab(0);draw();syncDock();renderHistory();if(celular34()){$('char').classList.add('hidden');$('mini').classList.add('hidden');syncDock();const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,zoomPara34(44),false)}
 
 
 /* ===== V18 · ajustes de revisão ===== */
@@ -2347,7 +2355,7 @@ syncRm21();
  /* ===== modo de preparação: o painel principal decide se a mesa está em preparação ou em sessão ===== */
  let hubMode21='';
  const baseToggleMode21=toggleMode18,baseStartCombat21=startCombat;
- toggleMode18=function(){if(!hubMode21)return baseToggleMode21.apply(this,arguments);msg(hubMode21==='preparacao'?'Só você vê esta arena. Use "Iniciar Sessão", acima da arena, para abrir aos jogadores.':'Mesa em sessão: os jogadores aprovados veem a arena.')};
+ toggleMode18=function(){if(!hubMode21)return baseToggleMode21.apply(this,arguments);if(celular34()&&hubMode21==='preparacao')return menu34();msg(hubMode21==='preparacao'?'Só você vê esta arena. Use "Iniciar Sessão", acima da arena, para abrir aos jogadores.':'Mesa em sessão: os jogadores aprovados veem a arena.')};
  startCombat=function(){if(hubMode21==='preparacao'&&phase==='idle')return msg('Arena em preparação. Inicie a sessão para começar o combate.');return baseStartCombat21.apply(this,arguments)};
  // Encontros do roteiro entram ocultos. Nome e ND do bestiário SRD trazem a ficha completa; os outros usam a tabela por ND.
  const addMonsters21=d=>{
@@ -3007,6 +3015,37 @@ if(window.MesaSom){
  syncSound(MesaSom.pref);MesaSom.aoMudar(syncSound);
 }
 applyAnimations();
+
+/* ===== Celular ===== */
+/* Abre os botões da mesa (iniciar sessão, convidar, fechar), que ficam na página de fora. */
+function menu34(){if(window.parent!==window)parent.postMessage({t:'v34:menu'},location.origin==='null'?'*':location.origin)}
+/* No celular o painel de ações começa curto, para sobrar mapa; ▴ mostra o resto. */
+function mais34(v){const b=$('mais34');v=v??document.body.classList.contains('curto');document.body.classList.toggle('curto',!v);
+ b.innerHTML=(v?'▾':'▴')+'<small>'+(v?'Menos':'Mais')+'</small>';b.setAttribute('aria-expanded',!!v);b.title=v?'Mostrar menos':'Mostrar cura, descanso e outras ações';$('actions').scrollTop=0;layoutDock()}
+mais34(false);
+{
+ if(window.parent!==window&&window.name==='arena-v18')document.body.classList.add('hospedada');
+ // A altura do painel de ações muda com o que ele mostra; o mapa ocupa só o que sobra.
+ if(window.ResizeObserver)new ResizeObserver(()=>layoutDock()).observe($('actions'));
+ const centro=()=>{
+  const ok=i=>units[i]&&!units[i].removed18&&visibleUnit(i),meu=units.findIndex((u,i)=>ok(i)&&canControl(i)&&u.team==='herois');
+  const i=phase==='combat'&&ok(active)?active:meu>=0?meu:units.findIndex((u,i)=>ok(i)),c=units[i]&&cells.get(key(units[i].q,units[i].r));
+  return c};
+ // No celular o mapa não cabe inteiro num tamanho que dê para tocar: a câmera vai até quem joga.
+ let vez='',girou=celular34()&&innerWidth>innerHeight;
+ const ver=(z)=>{const c=celular34()&&centro();if(c)focusCamera(c.x,c.y,z||zoom)};
+ const draw0=draw;draw=function(){
+  const r=draw0.apply(this,arguments),v=phase==='combat'?round+':'+active:'';
+  document.body.classList.toggle('lutando',phase==='combat');
+  if(v!==vez){vez=v;if(v)setTimeout(ver,60)}
+  return r};
+ addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.t==='host:init')setTimeout(()=>ver(zoomPara34(44)),120)});
+ addEventListener('resize',()=>{const d=celular34()&&innerWidth>innerHeight;if(d!==girou){girou=d;layoutDock();ver(zoomPara34(44))}});
+ // A tela não apaga sozinha durante o jogo. Se a do Mestre apaga, a mesa inteira para.
+ let trava=null;
+ const acorda=async()=>{if(document.visibilityState!=='visible'||trava&&!trava.released||!celular34())return;try{trava=await navigator.wakeLock?.request('screen')}catch(e){}};
+ document.addEventListener('visibilitychange',acorda);document.addEventListener('pointerup',acorda);acorda();
+}
 </script>
 </body>
 </html>

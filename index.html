@@ -3196,7 +3196,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         // Prévia de skin (loja, minhas skins e Elite Builder): não entra no registro.
         function animateArcaneDice(label, sides, raw, mod, skinId) {
           const D = window.MesaDados;
-          D.mostrar(D.criar({ titulo: label, trace: [{ s: sides, n: raw }], total: raw + mod }), skinId === 'preview' && elite() ? skinPreview : arenaSkin(skinId));
+          D.mostrar(D.criar({ titulo: label, trace: [{ s: sides, n: raw }], total: raw + mod }), skinId === 'preview' && canBuild() ? skinPreview : arenaSkin(skinId));
         }
 
         function showMyRoll(entry) {

@@ -77,6 +77,8 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 
 Hub, fichas e arena usam a mesma carta de dados, em `dados.js`: dados escolhidos (podem ser misturados, como 1d6 + 1d8; para tirar um, toque nele na linha de escolhidos ou use o botão direito), atributo, modificador e registro valem nas três páginas. Com login, ficam guardados por conta no aparelho; visitante guarda só na aba. As skins também são desenhadas por esse arquivo.
 
+O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz sagrada, natureza ou estrelas. Para criar outro, acrescente a função em `EFEITOS` e o nome em `skinEnums.effect`. O Criador de Skins leva uma cópia desse arquivo dentro dele: ao mudar o desenho aqui, atualize a cópia.
+
 ## Vitrine da loja
 
 A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, a vitrine some.

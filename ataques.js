@@ -13,15 +13,17 @@
   const MAX = 20;
 
   /* [nome, dado, alcance em metros, tipo]
-     tipo: 'f' força · 'd' destreza · 'a' acuidade (o maior dos dois) · 'm' magia · 't' truque (ganha dados no nível 5, 11 e 17) */
+     tipo: 'f' força · 'd' destreza · 'a' acuidade (o maior dos dois) · 'g' golpe de monge (acuidade, o dado cresce com o nível)
+           'm' magia · 'n' magia que soma o atributo no dano · 't' truque (ganha dados no nível 5, 11 e 17)
+     Só entram magias em que se rola ataque; as que pedem salvaguarda ou acertam sozinhas não são ataque na Arena. */
   const ARMAS = {
     'Armas de perto': [
-      ['Adaga', '1d4', 6, 'a'], ['Alabarda', '1d10', 3, 'f'], ['Azagaia', '1d6', 9, 'f'], ['Bordão', '1d6', 1.5, 'f'],
+      ['Adaga', '1d4', 6, 'a'], ['Alabarda', '1d10', 3, 'f'], ['Azagaia', '1d6', 9, 'f'], ['Bordão', '1d6', 1.5, 'f'], ['Bordão (2 mãos)', '1d8', 1.5, 'f'],
       ['Chicote', '1d4', 3, 'a'], ['Cimitarra', '1d6', 1.5, 'a'], ['Clava', '1d4', 1.5, 'f'], ['Clava grande', '1d8', 1.5, 'f'],
-      ['Espada curta', '1d6', 1.5, 'a'], ['Espada grande', '2d6', 1.5, 'f'], ['Espada longa', '1d8', 1.5, 'f'],
+      ['Espada curta', '1d6', 1.5, 'a'], ['Espada grande', '2d6', 1.5, 'f'], ['Espada longa', '1d8', 1.5, 'f'], ['Espada longa (2 mãos)', '1d10', 1.5, 'f'],
       ['Foice curta', '1d4', 1.5, 'f'], ['Glaive', '1d10', 3, 'f'], ['Lança', '1d6', 6, 'f'], ['Lança de montaria', '1d12', 3, 'f'],
       ['Lança longa', '1d10', 3, 'f'], ['Maça', '1d6', 1.5, 'f'], ['Maça estrela', '1d8', 1.5, 'f'], ['Machadinha', '1d6', 6, 'f'],
-      ['Machado de batalha', '1d8', 1.5, 'f'], ['Machado grande', '1d12', 1.5, 'f'], ['Malho', '2d6', 1.5, 'f'], ['Mangual', '1d8', 1.5, 'f'],
+      ['Machado de batalha', '1d8', 1.5, 'f'], ['Machado de batalha (2 mãos)', '1d10', 1.5, 'f'], ['Machado grande', '1d12', 1.5, 'f'], ['Malho', '2d6', 1.5, 'f'], ['Mangual', '1d8', 1.5, 'f'],
       ['Martelo de guerra', '1d8', 1.5, 'f'], ['Martelo leve', '1d4', 6, 'f'], ['Picareta de guerra', '1d8', 1.5, 'f'],
       ['Rapieira', '1d8', 1.5, 'a'], ['Tridente', '1d6', 6, 'f']
     ],
@@ -29,11 +31,36 @@
       ['Arco curto', '1d6', 24, 'd'], ['Arco longo', '1d8', 45, 'd'], ['Besta de mão', '1d6', 9, 'd'], ['Besta leve', '1d8', 24, 'd'],
       ['Besta pesada', '1d10', 30, 'd'], ['Dardo', '1d4', 6, 'a'], ['Funda', '1d4', 9, 'd']
     ],
+    'Sem arma': [
+      ['Garras', '1d6', 1.5, 'f'], ['Golpe de monge', '1d4', 1.5, 'g'], ['Mordida', '1d6', 1.5, 'f']
+    ],
     'Magias de ataque': [
-      ['Chicote de espinhos', '1d6', 9, 't'], ['Rajada mística', '1d10', 36, 'm'], ['Raio de fogo', '1d10', 36, 't'],
-      ['Raio de gelo', '1d8', 18, 't'], ['Raio guia', '4d6', 36, 'm'], ['Toque arrepiante', '1d8', 36, 't'], ['Toque chocante', '1d8', 1.5, 't']
+      ['Arma espiritual', '1d8', 18, 'n'], ['Chicote de espinhos', '1d6', 9, 't'], ['Flecha ácida', '4d4', 27, 'm'], ['Infligir ferimentos', '3d10', 1.5, 'm'],
+      ['Lâmina de chamas', '3d6', 1.5, 'm'], ['Orbe cromático', '3d8', 27, 'm'], ['Produzir chama', '1d8', 9, 't'], ['Raio adoecente', '2d8', 18, 'm'],
+      ['Raio ardente', '2d6', 36, 'm'], ['Raio de bruxa', '1d12', 9, 'm'], ['Raio de fogo', '1d10', 36, 't'], ['Raio de gelo', '1d8', 18, 't'],
+      ['Raio guia', '4d6', 36, 'm'], ['Rajada mística', '1d10', 36, 'm'], ['Toque arrepiante', '1d8', 36, 't'], ['Toque chocante', '1d8', 1.5, 't'],
+      ['Toque vampírico', '3d6', 1.5, 'm']
     ]
   };
+  /* os que cada classe mais usa: aparecem primeiro para escolher */
+  const DA_CLASSE = {
+    Guerreiro: ['Espada longa', 'Espada grande', 'Machado de batalha', 'Lança', 'Arco longo', 'Besta leve'],
+    Ladino: ['Adaga', 'Espada curta', 'Rapieira', 'Arco curto', 'Besta de mão'],
+    Mago: ['Raio de fogo', 'Raio de gelo', 'Toque chocante', 'Toque arrepiante', 'Raio ardente', 'Bordão', 'Adaga'],
+    Clérigo: ['Maça', 'Martelo de guerra', 'Raio guia', 'Arma espiritual', 'Infligir ferimentos', 'Besta leve'],
+    Paladino: ['Espada longa', 'Espada grande', 'Martelo de guerra', 'Maça', 'Azagaia'],
+    Bárbaro: ['Machado grande', 'Espada grande', 'Malho', 'Machadinha', 'Azagaia'],
+    Bardo: ['Rapieira', 'Espada curta', 'Adaga', 'Besta de mão'],
+    Bruxo: ['Rajada mística', 'Raio de bruxa', 'Toque arrepiante', 'Toque vampírico', 'Adaga', 'Besta leve'],
+    Druida: ['Produzir chama', 'Chicote de espinhos', 'Lâmina de chamas', 'Cimitarra', 'Bordão'],
+    Feiticeiro: ['Raio de fogo', 'Raio de gelo', 'Orbe cromático', 'Raio adoecente', 'Raio ardente', 'Adaga'],
+    'Guardiao (Ranger)': ['Arco longo', 'Espada curta', 'Espada longa', 'Arco curto', 'Machadinha'],
+    Monge: ['Golpe de monge', 'Bordão', 'Espada curta', 'Dardo']
+  };
+  /* nomes que as pessoas usam no lugar do nome do livro */
+  const APELIDOS = { faca: 'Adaga', punhal: 'Adaga', cajado: 'Bordão', espadao: 'Espada grande', 'espada bastarda': 'Espada longa', espada: 'Espada longa', katana: 'Espada longa',
+    florete: 'Rapieira', machadao: 'Machado grande', machado: 'Machado de batalha', martelo: 'Martelo de guerra', marreta: 'Malho', arco: 'Arco curto', besta: 'Besta leve',
+    garra: 'Garras', 'eldritch blast': 'Rajada mística', 'fire bolt': 'Raio de fogo', 'explosao mistica': 'Rajada mística' };
   const MAGIA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int' };
   const todas = Object.values(ARMAS).flat();
 
@@ -51,6 +78,17 @@
     });
     return l.length <= 6 && l.every((d) => d && d.dice >= 1 && d.dice <= 20 && d.sides >= 2 && d.sides <= 100) ? l : null;
   }
+  /* O dano do jeito que a pessoa escreve: "1D8+3", "2d6 cortante", "1d8/1d10" (vale o primeiro).
+     Volta { dados, soma }, ou null quando não há dado nenhum. */
+  function dano(txt) {
+    let resto = String(txt ?? '').toLowerCase().replace(/[−–]/g, '-').split(/\/|\bou\b/)[0];
+    const l = [];
+    resto = resto.replace(/([+-]?)\s*(\d*)d(\d+)/g, (all, s, n, f) => { l.push(s === '-' ? 'x' : (n || 1) + 'd' + f); return ' '; });
+    const d = l.length ? dados(l.join('+')) : null;
+    return d && { dados: d, soma: [...resto.matchAll(/([+-])\s*(\d{1,2})(?!\d)/g)].reduce((t, m) => t + Number(m[1] + m[2]), 0) };
+  }
+  /* bônus fixo além dos dados; "1d8+3" com o atributo já somando 3 é o mesmo 3, não soma duas vezes */
+  const fixo = (sheet, a, soma) => a.dmg + (a.addMod && soma === mod(sheet, a.ability) ? 0 : soma);
   const textoDados = (l) => l.map((d) => d.dice + 'd' + d.sides).join(' + ');
 
   function limpar(lista) {
@@ -69,24 +107,36 @@
   }
 
   function daArma(sheet, [name, dice, range, tipo]) {
-    const magia = tipo === 'm' || tipo === 't', nivel = Number(sheet.level) || 1;
+    const magia = 'mnt'.includes(tipo), nivel = Number(sheet.level) || 1;
     const ability = magia ? MAGIA[sheet.className] || 'cha' : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
     const n = tipo === 't' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : 0;
-    return { name, ability, prof: true, dice: n ? dice.replace(/^\d+/, n) : dice, addMod: !magia, hit: 0, dmg: 0, range };
+    const golpe = tipo === 'g' && '1d' + (nivel >= 17 ? 10 : nivel >= 11 ? 8 : nivel >= 5 ? 6 : 4);
+    return { name, ability, prof: true, dice: golpe || (n ? dice.replace(/^\d+/, n) : dice), addMod: !magia || tipo === 'n', hit: 0, dmg: 0, range };
   }
   const arma = (sheet, nome) => { const a = todas.find((x) => x[0] === nome); return a ? daArma(sheet, a) : null; };
-  /* a arma de nome mais longo que aparece no texto: "Espada longa +1" é a Espada longa */
-  const reconhecer = (txt) => todas.filter((a) => (' ' + simples(txt) + ' ').includes(' ' + simples(a[0]) + ' ')).sort((a, b) => b[0].length - a[0].length)[0];
+  /* pronto = igual ao da lista; o que o jogador mudou é dele */
+  const pronto = (sheet, a) => { const p = arma(sheet, a.name); return !!p && Object.keys(p).every((k) => p[k] === a[k]); };
+  /* a arma de nome mais longo que aparece no texto: "Espada longa +1" é a Espada longa. Sem ela, vale o apelido ("Faca"),
+     só em linha curta, para não pegar anotação como "treinar com o arco do meu pai" */
+  const chave = (txt) => ' ' + simples(txt).split(' ').map((p) => (p.length > 3 ? p.replace(/s$/, '') : p)).join(' ') + ' ';
+  const maior = (l) => l.sort((a, b) => b[0].length - a[0].length)[0];
+  function reconhecer(txt) {
+    const k = chave(txt), a = maior(todas.filter((x) => k.includes(chave(x[0]))));
+    if (a) return a;
+    const nomes = simples(txt).split(' ').filter((p) => p && !/\d/.test(p));
+    const ap = nomes.length <= 5 && maior(Object.entries(APELIDOS).filter(([x]) => k.includes(chave(x))));
+    return ap ? todas.find((x) => x[0] === ap[1]) : undefined;
+  }
 
   /* Lê o texto livre das fichas antigas, um ataque por linha: "Espada longa +5, 1d8+3 cortante".
      Linha sem dado de dano e sem nome de arma conhecida é só anotação. */
-  function lerTexto(sheet) {
+  function lerTexto(sheet, texto = sheet.attacks, serve = () => true) {
     const lista = [];
-    for (const linha of String(sheet.attacks || '').replace(/[−–]/g, '-').split(/[\n;]/)) {
+    for (const linha of String(texto || '').replace(/[−–]/g, '-').split(/[\n;]/)) {
       const achados = [...linha.matchAll(/(\d{0,2})d(\d{1,3})((?:\s*\+\s*\d{0,2}d\d{1,3})*)(?:\s*([+-])\s*(\d{1,2}(?!\d*d)|for\b|des\b|con\b|int\b|sab\b|car\b))?/gi)];
       const d20 = achados.length > 1 ? achados.find((m) => m[2] === '20') : null;
       const dano = achados.find((m) => m !== d20), conhecida = reconhecer(linha);
-      if (!dano && !conhecida) continue;
+      if (!dano && !conhecida || !serve(linha, dano, conhecida)) continue;
       const a = conhecida ? daArma(sheet, conhecida) : { ability: '', prof: true, dice: '', addMod: true, hit: 0, dmg: 0, range: 1.5 };
       const resto = achados.reduce((t, m) => t.replace(m[0], ' | '), linha);
 
@@ -124,19 +174,40 @@
   }
   const daFicha = (sheet) => (Array.isArray(sheet?.attackList) ? limpar(sheet.attackList) : lerTexto(sheet || {}));
 
+  /* Ataques que a pessoa escreveu num campo de texto e que ainda não estão na lista, para virar ataque com um toque.
+     Fica de fora o que tem dado mas não é ataque: cura, bônus, magia que pede salvaguarda. */
+  const NAO_ATAQUE = /\bcur(a|ar|o|e)\b|salvaguarda|resist|metade|m[ií]sse|bola de fogo|furtiv|inspira|\bpv\b|b[eê]n[cç][aã]o|dado de vida|(^|[^\dd\s])\s*\+\s*\d{0,2}d\d+\s+(em|de|no|na|nos|nas)\b/i;
+  const CAMPOS = { attacks: () => true, features: (l, d) => d, feats: (l, d) => d, inventory: (l, d, c) => c };
+  function sugestoes(sheet, campo) {
+    const tem = new Set(limpar(sheet.attackList).map((a) => chave(a.name)));
+    return Object.keys(CAMPOS).filter((k) => k === campo || campo === 'attacks')
+      .flatMap((k) => lerTexto(sheet, sheet[k], (l, d, c) => (c && 'mnt'.includes(c[3])) || !NAO_ATAQUE.test(l) && CAMPOS[k](l, d, c)))
+      .filter((a) => dano(a.dice) && !tem.has(chave(a.name)) && tem.add(chave(a.name))).slice(0, 8);
+  }
+
   /* números prontos para mostrar e rolar */
   function conta(sheet, a) {
-    const m = mod(sheet, a.ability), l = dados(a.dice), bonus = (a.addMod ? m : 0) + a.dmg;
+    const m = mod(sheet, a.ability), d = dano(a.dice), l = d && d.dados, bonus = (a.addMod ? m : 0) + (d ? fixo(sheet, a, d.soma) : a.dmg);
     return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, dano: l ? textoDados(l) + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '') : '' };
   }
 
   /* ===== Arena ===== */
-  const paraArena = (sheet) => daFicha(sheet).flatMap((a) => {
-    const l = dados(a.dice), name = a.name.trim();
-    if (!l || !name) return []; // ataque ainda pela metade na ficha
-    return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
-      bonus: a.dmg, ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', proficient: a.prof, ficha: true }];
-  });
+  function paraArena(sheet) {
+    const usados = new Set();
+    // magia em que se rola ataque entra sozinha; se o mesmo nome já está nos ataques, vale o de lá
+    const lista = daFicha(sheet), nomes = new Set(lista.map((a) => chave(a.name)));
+    const magias = (window.MesaMagias && sheet.className ? window.MesaMagias.ataques(sheet) : []).filter((a) => !nomes.has(chave(a.name)));
+    return [...lista, ...magias].flatMap((a) => {
+      const d = dano(a.dice);
+      if (!d) return []; // sem dado de dano não dá para rolar; a ficha avisa
+      const l = d.dados, base = a.name.trim() || 'Ataque';
+      let name = base; // a jogada é achada pelo nome, então dois ataques não podem ter o mesmo
+      for (let i = 2; usados.has(simples(name)); i++) name = base + ' ' + i;
+      usados.add(simples(name));
+      return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
+        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', proficient: a.prof, ficha: true }];
+    });
+  }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });
   const ehBasico = (a) => a.name === 'Ataque básico' && a.dice === 1 && a.sides === 6 && !a.bonus && !a.damageAttribute && !a.extraDice?.length && !a.onHit;
   /* Troca só o que veio da ficha. O que o Mestre criou ou editou na Arena fica, e vale mais quando o nome é igual. */
@@ -149,5 +220,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, arma, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
 })();

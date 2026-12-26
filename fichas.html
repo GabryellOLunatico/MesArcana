@@ -107,7 +107,27 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .dica{margin:0 0 8px;font-size:14px;color:var(--tx2)}
 .dica[hidden]{display:none}
 .abas .tab{font-size:14px;padding:7px 12px}
-#atk-add{font-size:15px;padding:9px 8px;margin-bottom:8px;border-color:var(--gold);color:var(--gold2)}
+#atk-prontos h4,.tit{margin:4px 0 2px;font-size:15px;color:var(--gold2)}
+.escolhas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.escolhas button{font-size:15px;padding:9px 12px;text-align:left}
+.escolhas button small{display:block;font-size:12px;color:var(--tx2)}
+.escolhas button:disabled{border-color:var(--gold);color:var(--gold2);opacity:1}
+#atk-todos,.todos{margin:10px 0}
+#atk-todos summary,.todos summary{cursor:pointer;color:var(--gold2);font-size:14px;padding:6px 0}
+#atk-lista h5{margin:10px 0 6px;font-size:13px;color:var(--tx2)}
+#atk-sug{border:1px dashed var(--gold);border-radius:8px;padding:10px 10px 0;margin-top:10px}
+#atk-sug[hidden]{display:none}
+#mag-circ button.on{border-color:var(--gold);color:var(--gold2)}
+.atk .desc{margin:4px 0;font-size:14px;color:var(--tx2)}
+.atk .desc b{color:var(--tx)}
+.atk textarea{min-height:70px}
+.atk .larga{grid-column:1/-1}
+.atk .editar{padding:8px 12px;font-size:14px}
+.atk .botoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.atk .botoes p{flex:1 1 100%;margin:0}
+#guia{margin:10px 0}#guia summary{cursor:pointer;color:var(--gold2);font-size:14px;padding:6px 0}#guia ol{margin:4px 0 8px;padding-left:22px;font-size:14px;color:var(--tx2)}#guia li{margin:4px 0}
+.small a{color:var(--gold2)}
+.marca{display:flex;gap:6px;align-items:center;cursor:pointer}
 .atk{border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;background:var(--abyss);padding:8px 10px;margin-bottom:8px}
 .atk .linha{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .atk .nome{flex:1 1 150px;min-width:0;padding:6px 0;border:0;background:none;box-shadow:none;text-align:left;font-size:16px;font-weight:700;color:var(--gold2);overflow-wrap:anywhere}
@@ -227,13 +247,53 @@ img,svg{-webkit-user-drag:none}
           <button class="tab" data-tt="buffs">Buffs</button>
         </div>
         <div id="atk-box">
-          <p id="atk-empty" class="dica">Você ainda não tem ataque. Escolha uma arma ou magia aqui embaixo.</p>
+          <p id="atk-empty" class="dica">Você ainda não tem ataque.</p>
           <div id="atks"></div>
-          <select id="atk-add" aria-label="Adicionar ataque"></select>
+          <div id="atk-prontos">
+            <h4>Escolha seus ataques</h4>
+            <p class="dica">Toque para pôr na ficha. Eles aparecem nas ações da Arena.</p>
+            <div id="atk-classe" class="escolhas"></div>
+            <button id="atk-outro">Criar o meu ataque</button>
+            <details id="atk-todos"><summary>Ver todas as armas e magias</summary><div id="atk-lista"></div></details>
+          </div>
+          <p id="atk-cheio" class="dica" hidden></p>
+        </div>
+        <div id="mag-box" hidden>
+          <p id="mag-empty" class="dica">Você ainda não tem magia.</p>
+          <div id="mags"></div>
+          <h4 class="tit">Escolha suas magias</h4>
+          <p class="dica">Toque para pôr na ficha. Elas aparecem na Arena, na aba Magias. As que rolam ataque aparecem também nas ações.</p>
+          <div class="row" style="margin-bottom:8px"><input id="mag-busca" type="search" placeholder="Procurar magia" aria-label="Procurar magia" maxlength="40" style="max-width:240px">
+            <label id="mag-classe-l" class="marca"><input type="checkbox" id="mag-classe" checked>Só da minha classe</label></div>
+          <div id="mag-circ" class="row" style="margin-bottom:8px"></div>
+          <div id="mag-lista" class="escolhas"></div>
+          <button id="mag-outra">Criar a minha magia</button>
+          <p id="mag-cheio" class="dica" hidden></p>
+          <datalist id="mag-tempos"><option value="1 ação"><option value="1 ação bônus"><option value="1 reação"><option value="1 minuto"><option value="10 minutos"><option value="1 hora"></datalist>
+          <p class="small" style="margin:8px 0">Números das magias: <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener">SRD 5.1</a>, de Wizards of the Coast LLC, licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, traduzidos e resumidos.</p>
+        </div>
+        <div id="buff-box" hidden>
+          <p id="buff-empty" class="dica">Você ainda não tem buff.</p>
+          <div id="buffs"></div>
+          <h4 class="tit">Escolha seus buffs</h4>
+          <p class="dica">Toque para pôr na ficha. Eles aparecem na Arena, no botão Buff.</p>
+          <div id="buff-classe" class="escolhas"></div>
+          <button id="buff-outro">Criar o meu buff</button>
+          <details class="todos"><summary>Ver todos os buffs</summary><div id="buff-lista" class="escolhas"></div></details>
+          <details id="guia"><summary>Como fazer o seu buff</summary><ol>
+            <li>Dê um nome.</li>
+            <li>Escolha o que ele muda: o acerto, a CA ou o dano. Se não soma número, escolha <b>Só um aviso</b>.</li>
+            <li>Ponha o número. De 1 a 2 é o normal. De 3 a 5 é forte.</li>
+            <li>Diga quantos turnos dura e em quem vale. Um minuto são 10 turnos.</li>
+            <li>Para enfraquecer um inimigo, use número com menos, como -2.</li>
+            <li>Mostre para o Mestre antes de usar.</li></ol></details>
+          <p id="buff-cheio" class="dica" hidden></p>
+          <p class="small" style="margin:8px 0">Números dos buffs: <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener">SRD 5.1</a>, de Wizards of the Coast LLC, licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, traduzidos e resumidos.</p>
         </div>
         <p id="text-hint" class="dica"></p>
         <textarea id="f-text" aria-label="Texto da aba selecionada"></textarea>
         <div id="coins-row" hidden style="margin-top:6px"><label class="f" for="f-coins">Moedas</label><input id="f-coins" maxlength="200"></div>
+        <div id="atk-sug" hidden><p class="dica"></p><div class="escolhas"></div></div>
       </section>
 
       <section class="card">
@@ -274,8 +334,10 @@ img,svg{-webkit-user-drag:none}
 
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="ataques.js?v=2"></script>
-<script src="regras.js?v=1"></script>
+<script src="ataques.js?v=3"></script>
+<script src="regras.js?v=2"></script>
+<script src="magias.js?v=1"></script>
+<script src="buffs.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -317,7 +379,7 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     raceBonus: { spread: false, picks: [], applied: {} },
     saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
     tools: { list: [], race: [], ability: {} },
-    attacks: '', attackList: [], features: '', feats: '', spells: '', traits: '', inventory: '', coins: '', buffs: ''
+    attacks: '', attackList: [], spellList: [], buffList: [], features: '', feats: '', spells: '', traits: '', inventory: '', coins: '', buffs: ''
   };
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
@@ -376,6 +438,8 @@ function sanitize(raw, fallbackId) {
     ...base,
     // ficha antiga: os ataques saem do texto que o jogador escreveu, e o texto fica guardado
     attackList: window.MesaAtaques.daFicha({ ...raw, abilities: ab, level, className }),
+    spellList: window.MesaMagias.limpar(raw.spellList),
+    buffList: window.MesaBuffs.limpar(raw.buffList),
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
     system: systemId,
     name: String(raw.name ?? base.name).slice(0, 80),
@@ -594,6 +658,8 @@ function renderCalc(sheet) {
   });
   renderTools(sheet);
   renderAttacks(sheet);
+  renderSpells(sheet);
+  renderBuffs(sheet);
   diceCard.atualizar();
 }
 
@@ -609,17 +675,21 @@ function renderText(sheet) {
   t.maxLength = TEXTOS[textTab];
   setVal(t, sheet[textTab] || '');
   // nos ataques, o texto é só o que já estava anotado em ficha antiga
-  const atk = textTab === 'attacks';
+  const atk = textTab === 'attacks', mag = textTab === 'spells', buf = textTab === 'buffs', lista = atk || mag || buf;
   $('atk-box').hidden = !atk;
-  t.hidden = atk && !sheet.attacks && !focused(t);
-  t.style.minHeight = atk ? '70px' : '';
-  $('text-hint').textContent = { attacks: t.hidden ? '' : 'Suas anotações. Só os ataques da lista acima podem ser rolados.',
+  $('mag-box').hidden = !mag;
+  $('buff-box').hidden = !buf;
+  // o mesmo vale para magias e buffs, depois que estão na lista
+  t.hidden = lista && !sheet[textTab] && !focused(t);
+  t.style.minHeight = lista ? '70px' : '';
+  $('text-hint').textContent = { attacks: t.hidden ? '' : 'Suas anotações. Para atacar na Arena, o ataque precisa estar na lista acima.',
     features: 'Escreva o que sua classe sabe fazer. Uma habilidade por linha.', feats: 'Escreva seus talentos. Um por linha.',
-    spells: 'Escreva suas magias. Uma por linha.' }[textTab] || '';
+    spells: t.hidden ? '' : 'Suas anotações.', buffs: t.hidden ? '' : 'Suas anotações.' }[textTab] || '';
   $('text-hint').hidden = !$('text-hint').textContent;
-  t.placeholder = { attacks: 'Anotações', features: 'Ex.: Fúria: +2 de dano, 2 vezes por dia', feats: 'Ex.: Sortudo: rolo de novo 3 vezes por dia', spells: 'Ex.: Mísseis mágicos (1º círculo): 3 dardos, 1d4+1 cada', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha', buffs: 'Um buff por linha. Ex.: Bênção: +1d4 em ataques e salvaguardas (1 min)' }[textTab];
+  t.placeholder = { attacks: 'Anotações', features: 'Ex.: Fúria: +2 de dano, 2 vezes por dia', feats: 'Ex.: Sortudo: rolo de novo 3 vezes por dia', spells: 'Anotações', traits: 'Personalidade, ideais, vínculos, defeitos', inventory: 'Um item por linha', buffs: 'Anotações' }[textTab];
   $('coins-row').hidden = textTab !== 'inventory';
   document.querySelectorAll('[data-tt]').forEach(b => b.classList.toggle('on', b.dataset.tt === textTab));
+  renderSuggestions(sheet);
 }
 
 /* ---------- ataques ----------
@@ -628,12 +698,33 @@ function renderText(sheet) {
 let openAtk = '', atkBuilt = '';
 const lastRolls = new Map(); // ficha/ataque -> texto da última rolagem, até sair da página
 const rollKey = (sheet, id) => sheet.id + '/' + id;
+/* só troca o conteúdo quando muda, para não perder o foco nem o toque */
+function putHtml(el, html) { if (el._html !== html) { el.innerHTML = html; el._html = html; } }
+/* o que a pessoa escreveu em texto e pode virar ataque; na aba Ataques aparece o de todas as abas */
+let found = [];
+function renderSuggestions(sheet) {
+  const A = window.MesaAtaques, M = window.MesaMagias, B = window.MesaBuffs, mag = textTab === 'spells', buf = textTab === 'buffs';
+  found = buf ? (sheet.buffList.length < B.max ? B.sugestoes(sheet) : []) : mag ? (sheet.spellList.length < M.max ? M.sugestoes(sheet) : []) : sheet.attackList.length < A.max ? A.sugestoes(sheet, textTab) : [];
+  $('atk-sug').hidden = !found.length;
+  $('atk-sug').firstElementChild.textContent = 'Achei isto no que você escreveu. Toque para virar ' + (buf ? 'buff:' : mag ? 'magia:' : 'ataque:');
+  if (buf) return putHtml($('atk-sug').lastElementChild, found.map((b, i) => { const x = B.inteiro(sheet, b); return `<button data-sug="${i}">+ ${esc(x.nome)}<small>${B.muda(x)}</small></button>`; }).join(''));
+  if (mag) return putHtml($('atk-sug').lastElementChild, found.map((m, i) => { const x = M.inteira(m); return `<button data-sug="${i}">+ ${esc(x.nome)}<small>${m.key ? esc(M.circulo(x.circulo) + ' · ' + x.tempo) : 'Complete depois'}</small></button>`; }).join('')
+    + (found.length > 1 ? '<button data-sug="todas">Pôr todas</button>' : ''));
+  putHtml($('atk-sug').lastElementChild, found.map((a, i) => { const c = A.conta(sheet, a); return `<button data-sug="${i}">+ ${esc(a.name)}<small>Acerto ${fmt(c.acerto)} · Dano ${c.dano}</small></button>`; }).join(''));
+}
 function renderAttacks(sheet) {
   const S = sys(sheet), A = window.MesaAtaques, list = sheet.attackList, full = list.length >= A.max;
   $('atk-empty').hidden = list.length > 0;
-  const add = $('atk-add');
-  add.disabled = full;
-  if (!add.options.length) fillSelect(add, [['', '+ Adicionar ataque'], ['outro', 'Criar o meu ataque'], ...Object.entries(A.armas).flatMap(([g, l]) => l.map(([n]) => [n, n, g]))], '');
+  const tem = new Set(list.map(a => a.name)), escolha = (n) => {
+    const a = A.arma(sheet, n), c = A.conta(sheet, a);
+    return `<button data-pronto="${esc(n)}" ${full || tem.has(n) ? 'disabled' : ''}>${tem.has(n) ? '✓ ' : '+ '}${esc(n)}<small>Acerto ${fmt(c.acerto)} · Dano ${c.dano}</small></button>`;
+  };
+  const daClasse = [...new Set(classesOf(sheet).flatMap(c => A.daClasse[c.name] || []))];
+  putHtml($('atk-classe'), daClasse.map(escolha).join(''));
+  putHtml($('atk-lista'), Object.entries(A.armas).map(([g, l]) => `<h5>${esc(g)}</h5><div class="escolhas">${l.map(([n]) => escolha(n)).join('')}</div>`).join(''));
+  $('atk-outro').disabled = full;
+  $('atk-cheio').hidden = !full; $('atk-cheio').textContent = `Cabem ${A.max} ataques. Tire um para pôr outro.`;
+  renderSuggestions(sheet);
   const sig = JSON.stringify([sheet.id, openAtk, list.map(a => a.id)]);
   if (sig !== atkBuilt) {
     atkBuilt = sig;
@@ -642,8 +733,8 @@ function renderAttacks(sheet) {
       return `<div class="atk ${open ? 'aberto' : ''}" data-atk="${a.id}"><div class="linha">
         <button class="nome" data-aopen aria-expanded="${open}"></button>
         <span class="num">Acerto<b data-v="acerto"></b></span><span class="num">Dano<b data-v="dano"></b></span>
-        <button class="pri rolar" data-aroll>Rolar ataque</button><button class="rolar" data-adano>Só dano</button></div>
-        <p class="aviso" role="status" hidden></p><p class="saiu" role="status"></p>${open ? `<div class="campos">
+        <button class="pri rolar" data-aroll>Rolar ataque</button><button class="rolar" data-adano>Só dano</button><button class="editar" data-aedit>✎ Editar</button></div>
+        <p class="aviso" role="status" hidden></p><p class="saiu" role="status"></p>${!open ? '' : A.pronto(sheet, a) ? `<div class="desc" data-v="info"></div><button class="dng" data-adel>Tirar ataque</button>` : `<div class="campos">
         ${f('name', 'Nome', 'maxlength="40"')}
         ${f('dice', 'Dados do dano', 'maxlength="40" placeholder="Ex.: 1d8"')}
         <div><label class="f" for="atk-ability">Atributo</label><select id="atk-ability" data-af="ability">${S.abilities.map(x => `<option value="${x.key}">${x.full}</option>`).join('')}</select></div>
@@ -652,31 +743,152 @@ function renderAttacks(sheet) {
         ${f('dmg', 'Bônus no dano', 'type="number" min="-50" max="50"')}
         <label class="marca"><input type="checkbox" data-af="prof">Sei usar (soma proficiência)</label>
         <label class="marca"><input type="checkbox" data-af="addMod">Somar atributo no dano</label>
-        <button class="dng" data-adel>Tirar ataque</button></div>` : ''}</div>`;
+        <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-aopen>Pronto</button><button class="dng" data-adel>Tirar ataque</button></div></div>`}</div>`;
     }).join('');
   }
   list.forEach(a => {
     const box = document.querySelector(`[data-atk="${a.id}"]`), c = A.conta(sheet, a);
     box.querySelector('.nome').textContent = a.name || 'Sem nome';
+    const info = box.querySelector('[data-v="info"]');
+    if (info) info.textContent = `Alcance: ${a.range.toLocaleString('pt-BR')} m · Atributo: ${S.abilities.find(x => x.key === a.ability).full}`;
     box.querySelector('[data-v="acerto"]').textContent = fmt(c.acerto);
     box.querySelector('[data-v="dano"]').textContent = c.dano || '—';
     box.querySelectorAll('.rolar').forEach(b => { b.disabled = !c.dados; });
     const warn = box.querySelector('.aviso');
-    warn.textContent = !c.dados ? 'Escreva os dados do dano assim: 1d8' : !a.name.trim() ? 'Dê um nome para o ataque.' : '';
+    warn.textContent = !c.dados ? 'Falta o dano. Escreva assim: 1d8. Sem isso, ele não aparece na Arena.' : !a.name.trim() ? 'Dê um nome para o ataque.' : '';
     warn.hidden = !warn.textContent;
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
     box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af]); });
   });
 }
-function rollAttack(sheet, a, soDano) {
+/* ---------- magias ----------
+   Igual aos ataques: escolhe pronta ou cria, e tocar no nome abre os campos. As prontas ficam em magias.js. */
+let openMag = '', magBuilt = '', magCirc = 0;
+function renderSpells(sheet) {
+  const M = window.MesaMagias, list = M.daFicha(sheet), full = list.length >= M.max;
+  $('mag-empty').hidden = list.length > 0;
+  const sig = JSON.stringify([sheet.id, openMag, list.map(m => m.id)]);
+  if (sig !== magBuilt) {
+    magBuilt = sig;
+    const prop = (id) => sheet.spellList.find(m => m.id === id);
+    const f = (k, label, extra = '') => `<div><label class="f" for="mag-${k}">${label}</label><input id="mag-${k}" data-mf="${k}" maxlength="${M.TAM[k]}" ${extra}></div>`;
+    $('mags').innerHTML = list.map(m => {
+      const open = m.id === openMag;
+      return `<div class="atk ${open ? 'aberto' : ''}" data-mag="${m.id}"><div class="linha">
+        <button class="nome" data-mopen aria-expanded="${open}"></button>
+        <span class="num">Conjurar<b data-v="tempo"></b></span><span class="num">Alcance<b data-v="alcance"></b></span>
+        <button class="pri rolar" data-mroll></button><button class="editar" data-medit>✎ Editar</button></div><p class="saiu" role="status"></p>
+        ${open ? `<div class="desc" data-v="linhas"></div>${M.pronta(prop(m.id)) ? '<button class="dng" data-mdel>Tirar magia</button>' : `<div class="campos">
+        ${f('nome', 'Nome')}
+        <div><label class="f" for="mag-circulo">Círculo</label><select id="mag-circulo" data-mf="circulo">${Array.from({ length: 10 }, (_, i) => `<option value="${i}">${M.circulo(i)}</option>`).join('')}</select></div>
+        ${f('tempo', 'Tempo de conjuração', 'list="mag-tempos"')}
+        ${f('alcance', 'Alcance', 'placeholder="Ex.: 18 m"')}
+        ${f('duracao', 'Duração', 'placeholder="Ex.: 1 minuto"')}
+        ${f('comp', 'Componentes', 'placeholder="V, S, M"')}
+        <div><label class="f" for="mag-teste">Teste</label><select id="mag-teste" data-mf="teste"><option value="">Nenhum</option>${Object.entries(M.TESTES).map(([k, n]) => `<option value="${k}">${k === 'ataque' ? n : 'O alvo testa ' + n}</option>`).join('')}</select></div>
+        ${f('dano', 'Dano ou cura', 'placeholder="Ex.: 2d8 fogo"')}
+        <label class="marca"><input type="checkbox" data-mf="conc">Concentração</label>
+        <label class="marca"><input type="checkbox" data-mf="ritual">Ritual</label>
+        <label class="marca"><input type="checkbox" data-mf="cura">É cura</label>
+        <div class="larga"><label class="f" for="mag-efeito">O que ela faz</label><textarea id="mag-efeito" data-mf="efeito" maxlength="${M.TAM.efeito}"></textarea></div>
+        <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-mopen>Pronto</button><button class="dng" data-mdel>Tirar magia</button></div></div>`}` : ''}</div>`;
+    }).join('');
+  }
+  list.forEach(m => {
+    const box = document.querySelector(`[data-mag="${m.id}"]`), dado = rollOf(sheet, m), b = box.querySelector('[data-mroll]'), li = box.querySelector('[data-v="linhas"]');
+    box.querySelector('.nome').textContent = (m.nome || 'Sem nome') + ' · ' + M.circulo(m.circulo);
+    box.querySelector('[data-v="tempo"]').textContent = m.tempo || '—';
+    box.querySelector('[data-v="alcance"]').textContent = m.alcance || '—';
+    b.hidden = !dado; b.textContent = m.cura ? 'Rolar cura' : m.teste === 'ataque' ? 'Rolar ataque' : 'Rolar dano';
+    box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, m.id)) || '';
+    if (li) putHtml(li, M.linhas(sheet, m).filter(([n]) => !['Tempo de conjuração', 'Alcance'].includes(n)).map(([n, v]) => `<b>${n}:</b> ${esc(v)}`).join(' · ') + (box.querySelector('.campos') || !m.efeito ? '' : `<br>${esc(m.efeito)}`));
+    box.querySelectorAll('[data-mf]').forEach(el => { if (el.type === 'checkbox') el.checked = m[el.dataset.mf]; else setVal(el, m[el.dataset.mf]); });
+  });
+  const semClasse = !classesOf(sheet).some(c => M.LETRAS[c.name]), busca = $('mag-busca').value.trim(), soClasse = $('mag-classe').checked && !semClasse;
+  $('mag-classe-l').hidden = semClasse;
+  putHtml($('mag-circ'), busca ? '' : Array.from({ length: 10 }, (_, i) => `<button data-circ="${i}" class="${i === magCirc ? 'on' : ''}">${i ? i + 'º círculo' : 'Truques'}</button>`).join(''));
+  const tem = new Set(sheet.spellList.filter(m => m.nome === undefined).map(m => m.key)), opts = M.escolher(sheet, magCirc, busca, soClasse);
+  putHtml($('mag-lista'), opts.map(m => `<button data-magia="${m.key}" ${full || tem.has(m.key) ? 'disabled' : ''}>${tem.has(m.key) ? '✓ ' : '+ '}${esc(m.nome)}<small>${esc((busca ? M.circulo(m.circulo) + ' · ' : '') + m.tempo + ' · ' + m.alcance)}${m.conc ? ' · Concentração' : ''}</small></button>`).join('')
+    || `<p class="dica">${busca ? 'Nenhuma magia com esse nome.' : 'Sua classe não tem magia deste círculo.'}</p>`);
+  $('mag-outra').disabled = full;
+  $('mag-cheio').hidden = !full; $('mag-cheio').textContent = `Cabem ${M.max} magias. Tire uma para pôr outra.`;
+}
+/* ---------- buffs ----------
+   Mesmo jeito dos ataques e das magias. Os prontos ficam em buffs.js. */
+let openBuff = '', buffBuilt = '';
+const turnosDe = (n) => n + (n === 1 ? ' turno' : ' turnos');
+function renderBuffs(sheet) {
+  const B = window.MesaBuffs, list = B.daFicha(sheet), full = list.length >= B.max;
+  $('buff-empty').hidden = list.length > 0;
+  const sig = JSON.stringify([sheet.id, openBuff, list.map(b => b.id)]);
+  if (sig !== buffBuilt) {
+    buffBuilt = sig;
+    const sel = (k, label, o) => `<div><label class="f" for="buff-${k}">${label}</label><select id="buff-${k}" data-bf="${k}">${Object.entries(o).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>`;
+    const num = (k, label, min, max, step = 1) => `<div><label class="f" for="buff-${k}">${label}</label><input id="buff-${k}" data-bf="${k}" type="number" min="${min}" max="${max}" step="${step}"></div>`;
+    $('buffs').innerHTML = list.map(b => {
+      const open = b.id === openBuff;
+      return `<div class="atk ${open ? 'aberto' : ''}" data-buff="${b.id}"><div class="linha">
+        <button class="nome" data-bopen aria-expanded="${open}"></button>
+        <span class="num">Muda<b data-v="muda"></b></span><span class="num">Dura<b data-v="turnos"></b></span>
+        <button class="editar" data-bedit>✎ Editar</button></div><p class="aviso" role="status" hidden></p>
+        ${!open ? '' : b.key ? '<div class="desc" data-v="info"></div><button class="dng" data-bdel>Tirar buff</button>' : `<div class="campos">
+        <div><label class="f" for="buff-nome">Nome</label><input id="buff-nome" data-bf="nome" maxlength="${B.TAM.nome}"></div>
+        ${sel('tipo', 'O que muda', B.TIPOS)}
+        ${num('valor', 'Quanto soma', -50, 50)}
+        ${num('turnos', 'Turnos', 1, 20)}
+        ${sel('alvo', 'Em quem vale', B.ALVOS)}
+        ${num('alcance', 'Alcance (metros)', 0, 100, 0.5)}
+        <div class="larga"><label class="f" for="buff-efeito">O que ele faz</label><textarea id="buff-efeito" data-bf="efeito" maxlength="${B.TAM.efeito}"></textarea></div>
+        <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-bopen>Pronto</button><button class="dng" data-bdel>Tirar buff</button></div></div>`}</div>`;
+    }).join('');
+  }
+  list.forEach(b => {
+    const box = document.querySelector(`[data-buff="${b.id}"]`), info = box.querySelector('[data-v="info"]'), warn = box.querySelector('.aviso');
+    box.querySelector('.nome').textContent = b.nome || 'Sem nome';
+    box.querySelector('[data-v="muda"]').textContent = B.muda(b);
+    box.querySelector('[data-v="turnos"]').textContent = turnosDe(b.turnos);
+    warn.textContent = b.tipo !== 'condition' && !b.valor ? 'Falta o número. Sem isso, ele não aparece na Arena.' : '';
+    warn.hidden = !warn.textContent;
+    if (info) info.textContent = `${b.efeito} ${B.ALVOS[b.alvo]}${b.alcance ? ', até ' + b.alcance.toLocaleString('pt-BR') + ' m' : ''}.`;
+    box.querySelectorAll('[data-bf]').forEach(el => setVal(el, b[el.dataset.bf]));
+    const v = box.querySelector('#buff-valor'); if (v) v.disabled = b.tipo === 'condition';
+  });
+  const tem = new Set(sheet.buffList.map(b => b.key)), { daClasse, outros } = B.escolher(sheet);
+  const escolha = (b) => `<button data-bpronto="${b.key}" ${full || tem.has(b.key) ? 'disabled' : ''}>${tem.has(b.key) ? '✓ ' : '+ '}${esc(b.nome)}<small>${B.muda(b)} · ${turnosDe(b.turnos)}</small></button>`;
+  putHtml($('buff-classe'), daClasse.map(escolha).join(''));
+  putHtml($('buff-lista'), outros.map(escolha).join(''));
+  $('buff-outro').disabled = full;
+  $('buff-cheio').hidden = !full; $('buff-cheio').textContent = `Cabem ${B.max} buffs. Tire um para pôr outro.`;
+}
+function addBuff(b, open, depois) {
+  edit(s => {
+    const id = 'b' + Date.now().toString(36);
+    putAfter(s.buffList, { ...b, id }, depois);
+    s.buffList = window.MesaBuffs.limpar(s.buffList);
+    openBuff = open ? id : '';
+  });
+}
+/* a magia como ataque de ataques.js, para usar a mesma rolagem; null = não tem dado para rolar */
+function rollOf(sheet, m) {
+  const c = window.MesaMagias.conta(sheet, m), a = { id: m.id, name: m.nome || 'Magia', ability: c.atributo, prof: true, dice: c.dano, addMod: false, hit: 0, dmg: 0 };
+  return window.MesaAtaques.conta(sheet, a).dados && a;
+}
+function addSpells(l, open) {
+  edit(s => {
+    const t = Date.now().toString(36), novas = l.map((m, i) => ({ ...m, id: 'm' + t + i }));
+    s.spellList = window.MesaMagias.limpar([...s.spellList, ...novas]);
+    openMag = open ? novas[0].id : '';
+  });
+}
+function rollAttack(sheet, a, soDano, cura) {
   const c = window.MesaAtaques.conta(sheet, a); if (!c.dados) return;
   const r = MesaDados.ataque({ quem: sheet.name, titulo: a.name || 'Ataque', acerto: c.acerto, dados: c.dados, bonus: c.bonus, soDano });
   const itens = [], big = (n) => `<b>${n}</b>`;
   if (r.acerto) itens.push(['Para acertar', r.acerto.total]);
-  if (r.dano) itens.push(['Dano', r.dano.total]);
+  if (r.dano) itens.push([cura ? 'Cura' : 'Dano', r.dano.total]);
   const aviso = r.natural === 20 ? 'Tirou 20! Acertou com dano crítico.' : r.natural === 1 ? 'Tirou 1. Errou.' : r.acerto ? 'Se acertar, o dano é este.' : '';
   lastRolls.set(rollKey(sheet, a.id), itens.map(([l, n]) => `${l}: ${big(n)}`).join(' · ') + (r.natural === 20 || r.natural === 1 ? ' · ' + aviso : ''));
-  renderAttacks(sheet);
+  renderAttacks(sheet); renderSpells(sheet);
   showRoll({ ...(r.acerto || r.dano), trace: [...(r.acerto?.trace || []), ...(r.dano?.trace || [])] }, { titulo: [sheet.name, a.name].filter(Boolean).join(' · '), itens, aviso });
 }
 
@@ -934,8 +1146,10 @@ async function drawPreview(sheet, kind) {
     const attText = [...sheet.attackList.map(a => { const c = window.MesaAtaques.conta(sheet, a); return `${a.name || 'Sem nome'}: acerto ${fmt(c.acerto)}, dano ${c.dano || '—'}`; }), ...(sheet.attacks ? [sheet.attacks] : [])].join('\n');
     const attLines = wrap(attText || '—', W - PAD * 2, sans(16)).slice(0, 20);
     const featsLines = sheet.feats ? wrap(sheet.feats, W - PAD * 2, sans(16)).slice(0, 14) : [];
-    const spellLines = sheet.spells ? wrap(sheet.spells, W - PAD * 2, sans(16)).slice(0, 20) : [];
-    const buffLines = sheet.buffs ? wrap(sheet.buffs, W - PAD * 2, sans(16)).slice(0, 8) : [];
+    const spellText = [...window.MesaMagias.daFicha(sheet).map(m => `${m.nome} (${window.MesaMagias.circulo(m.circulo)}, ${m.tempo})`), ...(sheet.spells ? [sheet.spells] : [])].join('\n');
+    const spellLines = spellText ? wrap(spellText, W - PAD * 2, sans(16)).slice(0, 20) : [];
+    const buffText = [...window.MesaBuffs.daFicha(sheet).map(b => `${b.nome}: ${window.MesaBuffs.muda(b)}, ${turnosDe(b.turnos)}`), ...(sheet.buffs ? [sheet.buffs] : [])].join('\n');
+    const buffLines = buffText ? wrap(buffText, W - PAD * 2, sans(16)).slice(0, 8) : [];
     const raceLines = traitsOf(sheet).length ? wrap(traitsOf(sheet).map(t => t[0]).join(' · '), W - PAD * 2, sans(16)).slice(0, 4) : [];
     const toolLines = toolsOf(sheet).length ? wrap(toolsOf(sheet).map(t => t.livre ? t.nome : !toolAccess(sheet, t) ? `${t.nome} (bloqueado)` : `${knowsTool(sheet, t.key) ? '●' : '○'} ${t.nome} ${fmt(S.toolTotal(sheet, t))}`).join('  ·  '), W - PAD * 2, sans(16)).slice(0, 8) : [];
     const h = 300 + (toolLines.length ? 58 + toolLines.length * 22 : 0) + (raceLines.length ? 58 + raceLines.length * 22 : 0) + half * 26 + 70 + attLines.length * 22 + 60 + featLines.length * 22 + 40 + (featsLines.length ? 58 + featsLines.length * 22 : 0) + (spellLines.length ? 58 + spellLines.length * 22 : 0) + (buffLines.length ? 58 + buffLines.length * 22 : 0);
@@ -1118,14 +1332,33 @@ $('tool-card').addEventListener('click', (e) => {
     showRoll(MesaDados.teste({ quem: sheet.name, titulo: tool.nome, lados: 20, mod: sys(sheet).toolTotal(sheet, tool) }));
   }
 });
-$('atk-add').addEventListener('change', (e) => {
-  const v = e.target.value; e.target.value = ''; if (!v) return;
+/* Editar um pronto cria outro com o nome "… (meu)", para o jogador mudar; o pronto fica como estava */
+function copyName(nome, usados, max, meu = 'meu') {
+  for (let i = 1; ; i++) { const fim = ` (${meu}${i > 1 ? ' ' + i : ''})`, n = nome.slice(0, max - fim.length) + fim; if (!usados.includes(n)) return n; }
+}
+/* põe na lista logo depois do item de onde veio, ou no fim */
+function putAfter(list, item, id) { const i = list.findIndex(x => x.id === id); list.splice(i < 0 ? list.length : i + 1, 0, item); }
+function addAttack(make, open, depois) {
   edit(s => {
     if (s.attackList.length >= window.MesaAtaques.max) return;
     const id = 'a' + Date.now().toString(36);
-    s.attackList.push({ id, ...(window.MesaAtaques.arma(s, v) || { name: 'Meu ataque', ability: 'str', prof: true, dice: '1d6', addMod: true, hit: 0, dmg: 0, range: 1.5 }) });
-    openAtk = v === 'outro' ? id : ''; // arma da lista já vem pronta; a criada na hora abre para preencher
+    putAfter(s.attackList, { ...make(s), id }, depois);
+    openAtk = open ? id : ''; // arma da lista já vem pronta; a criada na hora abre para preencher
   });
+}
+$('atk-prontos').addEventListener('click', (e) => {
+  const n = e.target.closest('[data-pronto]')?.dataset.pronto;
+  if (n) { addAttack(s => window.MesaAtaques.arma(s, n)); toast(n + ' está nos seus ataques.'); }
+});
+$('atk-outro').addEventListener('click', () => {
+  addAttack(() => ({ name: 'Meu ataque', ability: 'str', prof: true, dice: '1d6', addMod: true, hit: 0, dmg: 0, range: 1.5 }), true);
+  $('atk-name')?.select();
+});
+$('atk-sug').addEventListener('click', (e) => {
+  const i = e.target.closest('[data-sug]')?.dataset.sug, a = found[i];
+  if (textTab === 'buffs') { if (a) { addBuff(a); toast(window.MesaBuffs.inteiro(current(), a).nome + ' está nos seus buffs.'); } }
+  else if (textTab === 'spells') { if (i) { const l = i === 'todas' ? found : [a]; addSpells(l); toast(l.length > 1 ? 'Magias na sua lista.' : window.MesaMagias.inteira(a).nome + ' está nas suas magias.'); } }
+  else if (a) { addAttack(() => a); toast(a.name + ' está nos seus ataques.'); }
 });
 const attackAt = (sheet, el) => sheet?.attackList.find(a => a.id === el.closest('[data-atk]')?.dataset.atk);
 $('atks').addEventListener('input', (e) => {
@@ -1140,11 +1373,59 @@ $('atks').addEventListener('input', (e) => {
 $('atks').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderAttacks(s); })); // mostra o que valeu
 $('atks').addEventListener('click', (e) => {
   const b = e.target.closest('button'), s = current(), a = b && attackAt(s, b); if (!a) return;
-  if ('aopen' in b.dataset) { openAtk = openAtk === a.id ? '' : a.id; renderAttacks(s); document.querySelector(`[data-atk="${a.id}"] .nome`).focus(); }
+  if ('aedit' in b.dataset) {
+    if (!window.MesaAtaques.pronto(s, a)) { openAtk = a.id; renderAttacks(s); }
+    else if (s.attackList.length >= window.MesaAtaques.max) return toast($('atk-cheio').textContent);
+    else { const n = copyName(a.name, s.attackList.map(x => x.name), 40); addAttack(() => ({ ...a, name: n }), true, a.id); toast(`Criei "${n}". O ataque pronto ficou como estava.`); }
+    $('atk-name')?.focus();
+  }
+  else if ('aopen' in b.dataset) { openAtk = openAtk === a.id ? '' : a.id; renderAttacks(s); document.querySelector(`[data-atk="${a.id}"] .nome`).focus(); }
   else if ('aroll' in b.dataset) rollAttack(s, a, false);
   else if ('adano' in b.dataset) rollAttack(s, a, true);
   else if ('adel' in b.dataset && confirm(`Tirar o ataque "${a.name}"?`)) edit(x => { x.attackList = x.attackList.filter(y => y.id !== a.id); });
 });
+$('mag-box').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), s = current(); if (!b || !s) return;
+  const { magia, circ } = b.dataset, id = b.closest('[data-mag]')?.dataset.mag;
+  if (magia) { addSpells([{ key: magia }]); toast(window.MesaMagias.inteira({ key: magia }).nome + ' está nas suas magias.'); }
+  else if (circ) { magCirc = Number(circ); renderSpells(s); }
+  else if (b.id === 'mag-outra') { addSpells([{ nome: 'Minha magia' }], true); $('mag-nome')?.select(); }
+  else if ('medit' in b.dataset) {
+    const M = window.MesaMagias, own = s.spellList.find(m => m.id === id), m = M.inteira(own);
+    if (!M.pronta(own)) { openMag = id; renderSpells(s); }
+    else if (s.spellList.length >= M.max) return toast($('mag-cheio').textContent);
+    else { const nome = copyName(m.nome, s.spellList.map(x => M.inteira(x).nome), M.TAM.nome, 'minha'); addSpells([{ key: m.key, nome, dano: M.conta(s, m).dano }], true); toast(`Criei "${nome}". A magia pronta ficou como estava.`); }
+    $('mag-nome')?.focus();
+  }
+  else if ('mopen' in b.dataset) { openMag = openMag === id ? '' : id; renderSpells(s); document.querySelector(`[data-mag="${id}"] .nome`).focus(); }
+  else if ('mroll' in b.dataset) { const m = window.MesaMagias.daFicha(s).find(x => x.id === id); rollAttack(s, rollOf(s, m), m.teste !== 'ataque' || m.cura, m.cura); }
+  else if ('mdel' in b.dataset && confirm(`Tirar a magia "${window.MesaMagias.daFicha(s).find(x => x.id === id).nome}"?`)) edit(x => { x.spellList = x.spellList.filter(m => m.id !== id); });
+});
+$('mags').addEventListener('input', (e) => {
+  const k = e.target.dataset.mf, id = e.target.closest('[data-mag]')?.dataset.mag; if (!k) return;
+  edit(s => { s.spellList = window.MesaMagias.limpar(s.spellList.map(m => (m.id === id ? { ...m, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } : m))); });
+});
+$('mags').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderSpells(s); }));
+['input', 'change'].forEach(ev => $(ev === 'input' ? 'mag-busca' : 'mag-classe').addEventListener(ev, () => { const s = current(); if (s) renderSpells(s); }));
+$('buff-box').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), s = current(); if (!b || !s) return;
+  const B = window.MesaBuffs, id = b.closest('[data-buff]')?.dataset.buff, x = B.daFicha(s).find(y => y.id === id);
+  if (b.dataset.bpronto) { const p = { key: b.dataset.bpronto }; addBuff(p); toast(B.inteiro(s, p).nome + ' está nos seus buffs.'); }
+  else if (b.id === 'buff-outro') { addBuff({ nome: 'Meu buff', tipo: 'attack', valor: 1, turnos: 1, alvo: 'self', alcance: 0, efeito: '' }, true); $('guia').open = true; $('buff-nome')?.select(); }
+  else if ('bedit' in b.dataset) {
+    if (!x.key) { openBuff = id; renderBuffs(s); }
+    else if (s.buffList.length >= B.max) return toast($('buff-cheio').textContent);
+    else { const { key, classes, ...resto } = x, nome = copyName(x.nome, B.daFicha(s).map(y => y.nome), B.TAM.nome); addBuff({ ...resto, nome }, true, id); toast(`Criei "${nome}". O buff pronto ficou como estava.`); }
+    $('buff-nome')?.focus();
+  }
+  else if ('bopen' in b.dataset) { openBuff = openBuff === id ? '' : id; renderBuffs(s); document.querySelector(`[data-buff="${id}"] .nome`).focus(); }
+  else if ('bdel' in b.dataset && confirm(`Tirar o buff "${x.nome}"?`)) edit(y => { y.buffList = y.buffList.filter(z => z.id !== id); });
+});
+$('buffs').addEventListener('input', (e) => {
+  const k = e.target.dataset.bf, id = e.target.closest('[data-buff]')?.dataset.buff; if (!k) return;
+  edit(s => { s.buffList = window.MesaBuffs.limpar(s.buffList.map(b => (b.id === id ? { ...b, [k]: e.target.value } : b))); });
+});
+$('buffs').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderBuffs(s); }));
 $('btn-recalc').addEventListener('click', () => {
   edit(s => { const S = sys(s); s.ac = S.startAc(s); s.hpMax = S.levelHp(s); s.hpCurr = s.hpMax; });
   renderAll(); toast('PV e CA recalculados pela classe e pelo nível.');

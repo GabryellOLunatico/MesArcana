@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -189,12 +189,36 @@ Na ficha gravada, `className` é a primeira classe, `level` é o nível **total*
 
 ## Ataques, habilidades e talentos
 
-Em `fichas.html`, a aba **Ataques** tem uma lista: a pessoa escolhe a arma ou cria a dela, e **Rolar ataque** mostra o número para acertar e o dano. As armas, as contas e a leitura do texto antigo ficam em `ataques.js`, que precisa ir junto na raiz do `main`.
+Em `fichas.html`, a aba **Ataques** tem ataques prontos: primeiro os da classe, depois todas as armas e magias em que se rola ataque. Um toque põe o ataque na ficha e nas ações da Arena. A pessoa também pode criar o dela, e **Rolar ataque** mostra o número para acertar e o dano. As armas, as contas e a leitura do texto antigo ficam em `ataques.js`, que precisa ir junto na raiz do `main`.
 
 - Na ficha gravada, os ataques ficam em `attackList`. Ficha antiga não tem esse campo: os ataques saem do texto livre (`attacks`), que continua guardado.
+- O dano pode ser escrito como `1d8+3` ou `1d8 cortante`. Nome comum também vale no texto: "Faca" vira Adaga, "Espadão" vira Espada grande (`APELIDOS`).
+- Ataque escrito em Habilidades, Talentos ou Inventário não vira ataque sozinho. A ficha reconhece e oferece um botão para pôr na lista. Cura, bônus e magia com salvaguarda ficam de fora.
 - **Habilidades** é o campo `features` de sempre; **Talentos** é o campo `feats` e **Magias** é o campo `spells`. Ficha antiga não tem os dois últimos: abre com eles vazios. Os três são texto livre.
 - Na Arena, os ataques entram com o personagem. Se a ficha mudar depois, o personagem recebe a mudança sozinho quando o jogador e o Mestre estão com a mesa aberta. O ataque que o Mestre criou ou editou na Arena não é trocado; com nome igual, vale o do Mestre.
 - Os jogadores veem o total para acertar e o dano. A CA e a vida do inimigo ficam só com o Mestre.
+
+## Magias
+
+A aba **Magias** da ficha funciona como a de ataques: a pessoa escolhe magias prontas ou cria a dela, com tempo de conjuração, alcance, duração, concentração, ritual, componentes, teste, dano e o que ela faz. As prontas ficam em `magias.js`, que precisa ir junto na raiz do `main`.
+
+- Na ficha, as magias ficam em `spellList`. A magia pronta grava só o código (`key`) e o que o jogador mudou nela. Pode mudar nome e frase em `magias.js`, mas não o código.
+- O texto livre de antes (`spells`) continua guardado, como anotações. A ficha reconhece as magias escritas nele e oferece botões para pôr na lista.
+- Na Arena, a aba Magias mostra tudo de cada magia. A magia em que se rola ataque aparece também no campo de ações. A que pede salvaguarda mostra o número que o alvo precisa tirar; a Arena não rola essa salvaguarda sozinha.
+- Os números vêm do System Reference Document 5.1 (SRD 5.1), de Wizards of the Coast LLC, disponível em https://dnd.wizards.com/resources/systems-reference-document, com a licença Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode), traduzidos e resumidos. O crédito aparece nas abas Magias e Buffs e precisa continuar lá. É a 5ª edição de 2014, a mesma do resto do site.
+- Cinco magias do Livro do Jogador não estão no SRD: chicote de espinhos, orbe cromático, raio adoecente, raio de bruxa e bruxaria. As outras magias do livro que não estão no SRD ficaram de fora; o jogador pode criar a dele.
+
+## Buffs
+
+A aba **Buffs** da ficha segue o mesmo jeito: buffs prontos da classe, **Criar o meu buff** e um guia curto. Os prontos ficam em `buffs.js`, que também precisa ir na raiz do `main`.
+
+- Na ficha, ficam em `buffList`. O texto livre de antes (`buffs`) continua guardado, como anotações.
+- Cada buff muda uma coisa só: acerto, CA ou dano, por até 20 turnos. O que a Arena não soma entra como aviso. Onde o livro usa dado, vale um número perto da média.
+- Na Arena, o jogador usa os buffs dele na aba Buffs, na vez dele. Gasta 1 ação, e quem aplica é a tela do Mestre, como nos ataques.
+
+## Editar o que já vem pronto
+
+O botão **✎ Editar** de um ataque, magia ou buff pronto cria outro, com "(meu)" ou "(minha)" no nome, para o jogador mudar. O pronto fica como estava. Só o dono muda a própria ficha: vida, buffs e o que o Mestre mexe durante o jogo ficam no personagem da Arena e não voltam para a ficha.
 
 ## A ficha dentro da Arena
 

@@ -415,6 +415,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23[hidden]{display:none}
 /* em tela baixa, a carta de dados sai de trás do painel de ações */
 @media(min-width:1001px) and (max-height:880px){body.commands-visible:has(#attacks23:not([hidden])) #dice{right:458px}}
+#attacks23 .falta23{margin:5px 0 0;font-size:12px;color:#ffe3a1}
 #attacks23 h4{margin:0 0 4px;font-size:11px;color:#edcf8e}
 #attacks23 .list23{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:114px;overflow:auto;scrollbar-width:thin}
 #attacks23 button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;width:100%;padding:4px 7px;text-align:left;border:1px solid #785e42;border-radius:6px;background:#170f1b;color:#ebd6ac;font-size:11px;line-height:1.25}
@@ -425,6 +426,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23 button.now23{border-color:#ffe3a1;box-shadow:inset 0 0 0 1px #ffe3a1}
 #attacks23 button:disabled{opacity:.6;cursor:default}
 .panel#char{z-index:5}
+.spell30{border-top:1px solid #6c543d;padding:5px 0}.spell30 summary{cursor:pointer;font-size:13px;color:#f2dfb4}.spell30 small{color:#c9b48e;font-size:11px}
 .line30{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#b8a78c}
 .line30.sabe{color:#f2dfb4;font-weight:700}
 #text30{width:100%;box-sizing:border-box;font:inherit;font-size:16px}
@@ -511,10 +513,12 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
 <script src="dados.js?v=3"></script>
-<script src="ataques.js?v=2"></script>
+<script src="ataques.js?v=3"></script>
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=1"></script>
+<script src="regras.js?v=2"></script>
+<script src="magias.js?v=1"></script>
+<script src="buffs.js?v=1"></script>
 </head>
 <body class="arena-orn">
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
@@ -710,9 +714,20 @@ function classData30(u){
   +(n.kits.length?'<div class="block"><h4>Kits e ferramentas</h4>'+lines30(n.kits)+'</div>':'')+'<p class="subtle">Em destaque: o que o personagem sabe fazer melhor.</p>'
 }
 const attrKeys30={str:'forca',dex:'destreza',con:'constituicao',int:'inteligencia',wis:'sabedoria',cha:'carisma'};
+/* magias escolhidas na ficha; tocar no nome abre os dados. A aba é redesenhada a cada jogada, então as abertas ficam guardadas */
+const openSpells30=new Set();
+function toggleSpell30(e,id){e.open?openSpells30.add(id):openSpells30.delete(id)}
+function spellList30(u,s){
+ if(!s?.abilities||!(master()||isOwner30(u)))return '';
+ const l=MesaMagias.daFicha(s);
+ if(!l.length)return canWrite30(u)&&ownSheet30(u)?'<p class="subtle">Na página Fichas, na aba Magias, você escolhe magias prontas.</p>':'';
+ let c=-1;
+ return '<div class="block text30"><h4>Magias</h4>'+l.map(m=>{const id=u.id18+'/'+m.id,head=m.circulo!==c?'<p class="subtle">'+(m.circulo?MesaMagias.circulo(m.circulo):'Truques')+'</p>':'';c=m.circulo;
+  return head+'<details class="spell30" data-spell="'+esc(id)+'" '+(openSpells30.has(id)?'open ':'')+'ontoggle="toggleSpell30(this,this.dataset.spell)"><summary><b>'+esc(m.nome||'Sem nome')+'</b> <small>'+esc(m.tempo)+(m.conc?' · Concentração':'')+'</small></summary>'+MesaMagias.linhas(s,m).map(([a,b])=>'<p><b>'+a+':</b> '+esc(b)+'</p>').join('')+(m.efeito?'<p>'+esc(m.efeito)+'</p>':'')+'</details>'}).join('')+'</div>'
+}
 function spellSheet30(u){
  const s=sheetData30(u),n=s?.abilities&&s.className?MesaRegras.numeros(s):null;
- return '<div class="stack">'+(n?.magia?'<div class="block text30"><h4>Espaços de magia</h4><p>'+esc(n.magia)+'.</p>'+(n.conjura?'<p>Dificuldade das suas magias: <b>'+spellDC18(u)+'</b></p>':'')+'</div>':'')+sheetText30(u,'spells','Magias')+'</div>'
+ return '<div class="stack">'+(n?.magia?'<div class="block text30"><h4>Espaços de magia</h4><p>'+esc(n.magia)+'.</p>'+(n.conjura?'<p>Dificuldade das suas magias: <b>'+spellDC18(u)+'</b></p>':'')+'</div>':'')+spellList30(u,s)+(s?.spells||!s?.spellList?.length?sheetText30(u,'spells',s?.spellList?.length?'Anotações de magia':'Magias'):'')+'</div>'
 }
 function raceSheet30(u){
  if(u.team!=='herois')return esc(u.race);
@@ -767,10 +782,12 @@ const buffTargets={self:'Próprio personagem',ally:'Aliados (inclui você)',enem
 function buffCandidates(i,p){return units.map((u,j)=>({u,j})).filter(({u,j})=>alive(u)&&visibleUnit(j)&&distance(units[i],u)<=(p.range??1.5)&&lineSight(units[i],u)&&(p.target==='self'?i===j:p.target==='ally'?units[i].team===u.team:p.target==='enemy'?units[i].team!==u.team:true))}
 function effectSheet(u,i){
  const list=u.effects.length?u.effects.map(e=>'<div class="effect-row"><span><b>'+esc(e.name)+'</b><br><small class="'+(e.value<0?'effect-negative':'effect-positive')+'">'+esc(effectLabel(e))+' · '+e.remaining+' turno(s)</small></span><button '+(!(master()||!window.HOSTED18&&canAct(i))?'disabled':'')+' onclick="removeEffect('+i+','+e.id+')" aria-label="Remover condição">×</button></div>').join(''):'<p class="subtle">Nenhuma condição ativa.</p>';
+ /* a explicação de cada buff só aparece para o dono e o Mestre */
+ const own=u.team==='herois'&&(master()||isOwner30(u))?MesaBuffs.paraArena(sheetData30(u)):[],noteOf=p=>own.find(b=>b.name===p.name)?.note||'';
  const presets=u.buffs.length?u.buffs.map((p,j)=>{
- const targets=buffCandidates(i,p);return '<div class="preset-card"><strong>'+esc(p.name)+'</strong><p class="subtle">'+effectLabel(p)+' · '+p.duration+' turno(s) · '+buffTargets[p.target]+'</p><div class="field"><label for="buff-target-'+j+'">Alvo</label><select id="buff-target-'+j+'">'+targets.map(({u,j:k})=>'<option value="'+k+'">'+esc(u.name)+'</option>').join('')+'</select></div><div class="preset-row"><button '+(!canAct(i)||!targets.length?'disabled':'')+' onclick="useBuff('+i+','+j+')">Aplicar</button>'+(master()?'<button onclick="editBuff('+i+','+j+')">Editar</button>':'')+'</div></div>'
- }).join(''):'<p class="subtle">Nenhum buff cadastrado na ficha.</p>';
- return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+'</div><h4>Buffs prontos</h4>'+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
+ const targets=buffCandidates(i,p);return '<div class="preset-card"><strong>'+esc(p.name)+'</strong><p class="subtle">'+effectLabel(p)+' · '+p.duration+' turno(s) · '+buffTargets[p.target]+'</p>'+(noteOf(p)?'<p>'+esc(noteOf(p))+'</p>':'')+'<div class="field"><label for="buff-target-'+j+'">Alvo</label><select id="buff-target-'+j+'">'+targets.map(({u,j:k})=>'<option value="'+k+'">'+esc(u.name)+'</option>').join('')+'</select></div><div class="preset-row"><button '+(!canAttack(i)||!targets.length?'disabled':'')+' onclick="useBuff('+i+','+j+')">Aplicar</button>'+(master()?'<button onclick="editBuff('+i+','+j+')">Editar</button>':'')+'</div></div>'
+ }).join(''):'<p class="subtle">'+(isOwner30(u)?'Você ainda não tem buff. Escolha os seus na página Fichas, na aba Buffs.':'Nenhum buff cadastrado na ficha.')+'</p>';
+ return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+'</div><h4>Buffs prontos</h4>'+(u.buffs.length&&canControl(i)?'<p class="subtle">'+(phase==='combat'?'Usar um buff gasta 1 ação.':'Espere o combate começar para usar.')+'</p>':'')+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
 }
 function buffEditor(u,i,j){
  const p=j<0?{name:'',kind:'attack',value:0,duration:1,target:'self'}:u.buffs[j];
@@ -783,8 +800,8 @@ function saveBuff(i){
  try{const e=validateEffect($('effect-kind').value,Number($('effect-value').value),Number($('effect-duration').value));const p={...e,name,target:targetType,range:Math.max(0,Number($('buff-range').value)||0)};if(j===-1)u.buffs.push(p);else u.buffs[j]=p;savePresets();draw();msg(name+' salvo na ficha de '+u.name+'.')}catch(e){msg(e.message)}
 }
 function deleteBuff(i,j){if(!master()||busy||!units[i]?.buffs[j])return;units[i].buffs.splice(j,1);savePresets();draw();msg('Buff removido da ficha.')}
-function useBuff(i,j){
- if(!canAttack(i)||!units[i]?.buffs[j])return;const p=units[i].buffs[j],target=Number($('buff-target-'+j).value);
+function useBuff(i,j,target=Number($('buff-target-'+j)?.value)){
+ if(!canAttack(i)||!units[i]?.buffs[j])return;const p=units[i].buffs[j];
  if(!buffCandidates(i,p).some(x=>x.j===target)){msg('Alvo indisponível para esse buff.');return}
  const existing=units[target].effects.find(e=>e.name===p.name&&e.kind===p.kind&&e.source===i);
  if(existing){existing.value=p.value;existing.remaining=p.duration}else{const e=addEffect(target,p.name,p);e.source=i}
@@ -798,7 +815,7 @@ function endEffects(i){for(const e of units[i].effects)e.remaining--;units[i].ef
 function preparationSheetOld(u,i){
  return '<div class="stack"><div class="block"><h4>Preparação de '+esc(u.name)+'</h4><p>'+ (u.preparedNext?'Preparação reservada: +1 ataque no próximo turno.':'Nenhuma preparação reservada.')+'</p><p class="subtle">Ataques neste turno: '+u.attacksLeft+'. Preparar consome um ataque disponível agora e reserva um ataque adicional para o seu próximo turno. Não altera a ordem da mesa.</p><button class="wide" '+(!canAttack(i)||u.preparedNext?'disabled':'')+' onclick="prepareAttack('+i+')">Preparar próximo turno</button></div></div>'
 }
-function selectMode(mode,i=master()?active:0){selected=i;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode=mode}
+function selectMode(mode,i=master()?active:player18){selected=i;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode=mode}
 function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;prepareAttack(active)}
 function openBuff(){if(busy)return;selectMode('buff');showTab(5);draw()}
 function startMove(){const i=phase==='idle'?(master()?(selected!==null&&canControl(selected)?selected:units.findIndex((u,j)=>canControl(j))):player18):(master()&&selected!==null&&units[selected].hidden16&&!turnOrder.includes(selected)?selected:active);if(!canAct(i)){msg('Movimento apenas no turno do personagem que você controla.');return;}if(phase==='combat'&&i!==active&&units[i].hidden16&&units[i].secretRound18!==round){units[i].left=units[i].speed;units[i].secretRound18=round}selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')}
@@ -843,7 +860,7 @@ function editHex(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
 function changeMoveSpeed(value){const n=Number(value);if([260,360,550].includes(n)){moveDelay=n;savePrefs33();savePresets();msg('Velocidade ajustada.');}}
 function renderContext(){
  const i=viewing(),u=units[i];let h;
- switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=(u.team==='herois'?sheetText30(u,'buffs','Buffs da ficha'):'')+effectSheet(u,i);break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
+ switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i)+(u.team==='herois'&&(master()||isOwner30(u))&&String(sheetData30(u)?.buffs||'').trim()?sheetText30(u,'buffs','Anotações de buff'):'');break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
  $('context').innerHTML=h;
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
  $('tabs').querySelectorAll('button').forEach(b=>{const on=+b.dataset.tab===tab;b.classList.toggle('tab-active',on);b.setAttribute('aria-pressed',on)});
@@ -2284,7 +2301,8 @@ syncRm21();
   u.attacks=MesaAtaques.juntar(old,MesaAtaques.paraArena(sh));
   u.defaultAttack=Math.max(0,at(def));u.attack=u.attacks[u.defaultAttack];
   if(u.prepared18){const a=at(ready);u.prepared18=a<0?null:{...u.prepared18,a}}
-  const {attackList,...sheet}=MesaRegras.resumo(sh);
+  u.buffs=MesaBuffs.juntar(u.buffs,MesaBuffs.paraArena(sh));
+  const {attackList,...sheet}=MesaRegras.resumo(sh);if(sheet.spellList)sheet.spellList=MesaMagias.limpar(sheet.spellList);if(sheet.buffList)sheet.buffList=MesaBuffs.limpar(sheet.buffList);
   if(sheet.hpMax>0){ // página antiga manda só ataques e textos
    const st=statsOf30(sh),full=u.hp>=u.max;
    if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max); // a vida de agora é a da Arena
@@ -2620,6 +2638,12 @@ syncRm21();
     const r=lastRoll30;if(!r)return done21(uid,'O ataque não saiu. Tente de novo.',true);
     // os jogadores veem os números de quem atacou; a CA e a vida do alvo ficam com o Mestre
     done21(uid,r.who+' atacou '+r.target+' com '+r.name+'. Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'));
+   }else if(a.type==='buff'){
+    if(phase!=='combat')return done21(uid,'Buffs só durante o combate.',true);
+    const j=units.findIndex(u=>u.id18===a.target&&!u.removed18&&!u.hidden16),b=units[i].buffs.findIndex(x=>x.name===a.name);
+    if(b<0)return done21(uid,'Seus buffs mudaram. Escolha de novo.',true);
+    if(j<0||!canAttack(i)||!buffCandidates(i,units[i].buffs[b]).some(x=>x.j===j))return done21(uid,'Buff recusado: alvo fora do alcance ou sem ação sobrando.',true);
+    useBuff(i,b,j);done21(uid,units[i].name+' usou '+a.name+' em '+units[j].name+'.');
    }else if(a.type==='end'){
     resetSelection();const who=units[i].name;next();done21(uid,'Turno de '+who+' encerrado.');
    }
@@ -2795,6 +2819,12 @@ syncRm21();
   const u=units[selected],t=units[attackTarget],atk=currentAttack(u),c=attackChoice;
   ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c,name:atk?.name})});
  };
+ const baseBuff21=useBuff;
+ useBuff=function(i,j){
+  if(role==='Mestre')return baseBuff21.apply(this,arguments);
+  const p=units[i]?.buffs[j],t=units[Number($('buff-target-'+j)?.value)];if(!p||!t||!canAttack(i))return;
+  ask21('Usar buff',units[i].name+' usa '+p.name+(t===units[i]?'':' em '+t.name)+'. Isso gasta 1 ação.',()=>send21({type:'buff',unit:units[i].id18,target:t.id18,name:p.name}));
+ };
  next=function(){
   if(role==='Mestre')return baseNext21.apply(this,arguments);
   if(phase!=='combat'||busy||!canControl(active))return;
@@ -2802,15 +2832,15 @@ syncRm21();
  };
  action18=function(k){
   if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
-  msg('Na mesa online, por enquanto: mover, atacar e passar a vez. Peça ao mestre para as outras ações.');
+  msg('Na mesa online, por enquanto: mover, atacar, usar buff e passar a vez. Peça ao mestre para as outras ações.');
  };
  startAttack=function(skill=null,preset=null){
   if(role!=='Mestre'&&skill!==null)return msg('Habilidades ainda não funcionam na mesa online. Use um ataque ou peça ao mestre.');
   return baseStart21.apply(this,arguments);
  };
- for(const name of ['prepareAttack','useBuff','openBuff','showPreparation','spell18','hide16','search18','ambush16']){
+ for(const name of ['prepareAttack','showPreparation','spell18','hide16','search18','ambush16']){
   const f=window[name];if(typeof f!=='function')continue;
-  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
+  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar, usar buff e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
  }
 
  
@@ -2927,14 +2957,16 @@ function guide22(){
 /* Painel de ataques: mostra o que o personagem pode fazer agora; tocar em um ataque já o prepara. */
 function attacks23(){
  const box=$('attacks23'),i=viewing(),u=units[i];if(!box)return;
- box.hidden=phase!=='combat'||combatOver()||editorMode||!u||!alive(u)||!canControl(i);
+ // fora do combate o jogador já confere os ataques que trouxe da ficha
+ const calm=phase==='idle'&&!master()&&u?.team==='herois';
+ box.hidden=!calm&&(phase!=='combat'||combatOver())||editorMode||!u||!alive(u)||!canControl(i);
  if(box.hidden){box.innerHTML='';box.dataset.h23='';return}
- const free=i===active&&canAttack(i),why=i!==active?'Aguarde o turno de '+u.name:busy?'Aguarde a animação terminar':'Sem ação para atacar neste turno';
+ const free=!calm&&i===active&&canAttack(i),why=calm?'Espere o combate começar':i!==active?'Aguarde o turno de '+u.name:busy?'Aguarde a animação terminar':'Sem ação para atacar neste turno';
  const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4><div class="list23">'+u.attacks.map((a,j)=>{
   const hits=attackHits(i,a),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
   return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
- }).join('')+'</div>';
+ }).join('')+'</div>'+(ownSheet30(u)&&!u.attacks.some(a=>a.ficha)?'<p class="falta23">Sua ficha ainda não tem ataque. Escolha os seus na página Fichas.</p>':'');
  if(box.dataset.h23!==h){box.dataset.h23=h;const top=box.querySelector('.list23')?.scrollTop||0;box.innerHTML=h;box.querySelector('.list23').scrollTop=top}
 }
 function clarity22(){

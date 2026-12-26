@@ -195,7 +195,7 @@ Em `fichas.html`, a aba **Ataques** tem ataques prontos: primeiro os da classe, 
 - O dano pode ser escrito como `1d8+3` ou `1d8 cortante`. Nome comum também vale no texto: "Faca" vira Adaga, "Espadão" vira Espada grande (`APELIDOS`).
 - Ataque escrito em Habilidades, Talentos ou Inventário não vira ataque sozinho. A ficha reconhece e oferece um botão para pôr na lista. Cura, bônus e magia com salvaguarda ficam de fora.
 - **Habilidades** é o campo `features` de sempre; **Talentos** é o campo `feats` e **Magias** é o campo `spells`. Ficha antiga não tem os dois últimos: abre com eles vazios. Os três são texto livre.
-- Na Arena, os ataques entram com o personagem. Se a ficha mudar depois, o personagem recebe a mudança sozinho quando o jogador e o Mestre estão com a mesa aberta. O ataque que o Mestre criou ou editou na Arena não é trocado; com nome igual, vale o do Mestre.
+- Na Arena, os ataques entram com o personagem. Se a ficha mudar depois, o personagem recebe a mudança sozinho quando o jogador e o Mestre estão com a mesa aberta. No personagem de um jogador, o Mestre não cria nem muda ataque, magia ou habilidade: muda só a vida, os buffs e as condições. O ataque que ele tinha criado antes continua, e ele pode tirar; com nome igual, vale a ficha. Nos personagens do Mestre e nos inimigos ele muda tudo.
 - Os jogadores veem o total para acertar e o dano. A CA e a vida do inimigo ficam só com o Mestre.
 
 ## Magias

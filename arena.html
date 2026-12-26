@@ -735,9 +735,13 @@ function raceSheet30(u){
  const r=MesaRegras.raca({race,level:s?.level||u.level18||1,abilities});
  return '<div class="stack"><div class="block text30"><h4>'+esc(race||'Sem raça')+'</h4>'+(r.sobre?'<p>'+esc(r.sobre)+'</p>':'')+'</div>'+(r.tracos.length?'<div class="block text30"><h4>O que essa raça faz</h4>'+r.tracos.map(([n,t])=>'<p><b>'+esc(n)+':</b> '+esc(t)+'</p>').join('')+'</div>':'')+'</div>'
 }
+/* Personagem de jogador: ataques, magias e habilidades só mudam na ficha dele. O Mestre muda vida, buffs e condições. */
+const ofPlayer30=u=>u?.team==='herois'&&!!u.owner18,canEdit30=u=>master()&&!ofPlayer30(u);
+/* o ataque que o Mestre criou no personagem antes desta regra ele ainda pode tirar */
+const canDrop30=(u,a)=>canEdit30(u)||master()&&!!u?.ficha32&&!!a&&!a.ficha&&u.attacks.length>1;
 function attackSheet(u,i){
- const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(master()?'<button onclick="editAttack('+i+','+j+')">Editar</button><button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
- return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(master()?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':'')+'</div>'
+ const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
+ return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(canEdit30(u)?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':master()?'<p class="subtle">Só quem joga com '+esc(u.name)+' muda os ataques, na ficha.</p>':'')+'</div>'
 }
 function attackEditor(u,i,j){
  const a=j<0?{name:'',attribute:'forca',range:'',dice:1,sides:8,bonus:0,damageAttribute:'',animation:'auto'}:u.attacks[j];
@@ -746,9 +750,9 @@ function attackEditor(u,i,j){
  const styles=[['auto','Automática por alcance'],['melee','Corte próximo'],['ranged','Projétil']].map(([k,v])=>'<option value="'+k+'"'+((a.animation??'auto')===k?' selected':'')+'>'+v+'</option>').join('');
  return '<h4>'+ (j<0?'Cadastrar ataque da ficha':'Editar '+esc(a.name))+'</h4><input type="hidden" id="attack-edit-index" value="'+j+'"><div class="field"><label for="preset-attack-name">Nome do ataque</label><input id="preset-attack-name" maxlength="60" value="'+esc(a.name)+'" placeholder="Ex.: Espada longa"></div><div class="field"><label for="preset-attribute">Atributo de acerto</label><select id="preset-attribute">'+attrs+'</select></div><div class="field"><label for="preset-hit">Bônus extra de acerto</label><input id="preset-hit" type="number" min="-50" max="50" step="1" value="'+(a.hitBonus||0)+'"></div><div class="field"><label for="preset-range">Alcance (m)</label><input id="preset-range" type="number" min="0.1" max="100" step="0.1" value="'+a.range+'"></div><div class="pair"><div class="field"><label for="preset-dice">Quantidade de dados</label><input id="preset-dice" type="number" min="1" max="20" step="1" value="'+a.dice+'"></div><div class="field"><label for="preset-sides">Faces do dado</label><input id="preset-sides" type="number" min="2" max="1000" step="1" value="'+a.sides+'"></div></div><div class="field"><label for="preset-extra-dice">Dados extras de dano (somados)</label><input id="preset-extra-dice" maxlength="40" value="'+esc(diceText(extraDice(a)))+'" placeholder="Ex.: 1d8"></div><div class="field"><label for="preset-damage">Bônus fixo de dano</label><input id="preset-damage" type="number" min="-50" max="50" step="1" value="'+a.bonus+'"></div><div class="field"><label for="preset-damage-attribute">Atributo do dano</label><select id="preset-damage-attribute">'+damageAttrs+'</select></div><div class="field"><label for="preset-animation">Animação</label><select id="preset-animation">'+styles+'</select></div>'+(a.onHit?'<p class="subtle">Efeito vinculado: '+esc(a.onHit.name)+' · '+effectLabel(a.onHit)+'</p>':'')+'<label><input type="checkbox" id="attack-prof18" '+(a.proficient!==false?'checked':'')+'> Arma proficiente</label><label><input type="checkbox" id="attack-hide18" '+(a.keepHidden16?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveAttack('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editAttack('+i+',-1)">Novo</button><button '+(u.attacks.length===1?'disabled':'')+' onclick="deleteAttack('+i+','+j+')">Remover</button></div>':'')
 }
-function editAttack(i,j){if(!master()||busy||!units[i]||j<-1||j>=units[i].attacks.length)return;$('attack-editor').innerHTML=attackEditor(units[i],i,j)}
+function editAttack(i,j){if(!canEdit30(units[i])||busy||!units[i]||j<-1||j>=units[i].attacks.length)return;$('attack-editor').innerHTML=attackEditor(units[i],i,j)}
 function saveAttack(i){
- if(!master()||busy||!units[i])return;
+ if(!canEdit30(units[i])||busy||!units[i])return;
  const u=units[i],j=Number($('attack-edit-index').value),name=safeName($('preset-attack-name').value),attribute=$('preset-attribute').value,range=Number($('preset-range').value),dice=Number($('preset-dice').value),sides=Number($('preset-sides').value),bonus=Number($('preset-damage').value),hitBonus=Math.max(-50,Math.min(50,Math.trunc(Number($('preset-hit').value))||0));
  if(!name||!Object.hasOwn(attributeNames,attribute)||!Number.isFinite(range)||range<.1||range>100||!Number.isInteger(dice)||dice<1||dice>20||!Number.isInteger(sides)||sides<2||sides>1000||!Number.isInteger(bonus)||Math.abs(bonus)>50||!Number.isInteger(j)||j<-1||j>=u.attacks.length){msg('Preencha nome, alcance (0,1–100 m), dados e modificador válidos.');return}
  const damageAttribute=$('preset-damage-attribute').value||'',animation=$('preset-animation').value||'auto';if(damageAttribute&&!Object.hasOwn(attributeNames,damageAttribute)||!['auto','melee','ranged'].includes(animation)){msg('Atributo de dano ou animação inválido.');return}
@@ -757,14 +761,14 @@ function saveAttack(i){
  u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg(name+' salvo na ficha de '+u.name+'.')
 }
 function setDefaultAttack(i,j){if(!master()||busy||!units[i]?.attacks[j])return;const u=units[i];u.defaultAttack=j;u.attack=u.attacks[j];savePresets();resetAttackSelection();draw();msg('Ataque padrão: '+u.attack.name+'.')}
-function deleteAttack(i,j){if(!master()||busy||!units[i]?.attacks[j]||units[i].attacks.length<=1)return;const u=units[i];u.attacks.splice(j,1);if(u.defaultAttack===j)u.defaultAttack=0;else if(u.defaultAttack>j)u.defaultAttack--;u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg('Ataque removido da ficha.')}
+function deleteAttack(i,j){if(!canDrop30(units[i],units[i]?.attacks[j])||busy||!units[i]?.attacks[j]||units[i].attacks.length<=1)return;const u=units[i];u.attacks.splice(j,1);if(u.defaultAttack===j)u.defaultAttack=0;else if(u.defaultAttack>j)u.defaultAttack--;u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg('Ataque removido da ficha.')}
 function resetAttackSelection(){target=null;attackMode=false;attackTarget=null;skillIndex=null;attackChoice=0;actionMode='idle'}
 
 function skillSheet(u,i){
  const linked=u.attacks.map((a,j)=>a.onHit?'<div class="block stack"><h4>'+esc(a.onHit.name)+'</h4><div><b>Vinculada a '+esc(a.name)+'</b><p class="subtle">'+effectLabel(a.onHit)+' por '+a.onHit.duration+' turnos do alvo. Aplica após o acerto.</p></div><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar '+esc(a.name)+'</button></div>':'').join('');
  return '<div class="stack"><div class="block"><h4>Atributos</h4><p class="subtle">'+esc(attributeSheet(u))+'</p></div>'+linked+ (u.skills.length?u.skills.map((s,j)=>{
  const effect=s.effect;return '<div class="block stack"><h4>'+esc(s.name)+'</h4><div><b>Ataque</b> · '+meter(u.attack.range)+' · '+damageLabel(damageAttack(u))+'<p class="subtle">Usa o ataque base até a ficha ser detalhada.</p></div><div><b>Debuff</b><p class="subtle">'+(effect?esc(effectKinds[effect.kind])+' '+signed(effect.value)+' · '+effect.duration+' turno(s) do alvo após acerto':'A configurar pelo mestre.')+'</p></div>'+
- (master()?'<div class="field"><label for="skill-kind-'+j+'">Efeito</label><select id="skill-kind-'+j+'">'+effectOptions(effect?.kind??'ca')+'</select></div><div class="pair"><div class="field"><label>Modificador</label><input id="skill-value-'+j+'" type="number" min="-50" max="0" step="1" value="'+(effect?.value??'')+'" placeholder="-2"></div><div class="field"><label>Turnos</label><input id="skill-duration-'+j+'" type="number" min="1" max="20" step="1" value="'+(effect?.duration??'')+'" placeholder="1"></div></div><label><input type="checkbox" id="skill-keep18-'+j+'" '+(s.keepHidden18?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveSkill('+i+','+j+')">Salvar efeito</button>':'')+
+ (canEdit30(u)?'<div class="field"><label for="skill-kind-'+j+'">Efeito</label><select id="skill-kind-'+j+'">'+effectOptions(effect?.kind??'ca')+'</select></div><div class="pair"><div class="field"><label>Modificador</label><input id="skill-value-'+j+'" type="number" min="-50" max="0" step="1" value="'+(effect?.value??'')+'" placeholder="-2"></div><div class="field"><label>Turnos</label><input id="skill-duration-'+j+'" type="number" min="1" max="20" step="1" value="'+(effect?.duration??'')+'" placeholder="1"></div></div><label><input type="checkbox" id="skill-keep18-'+j+'" '+(s.keepHidden18?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveSkill('+i+','+j+')">Salvar efeito</button>':'')+
  '<button '+(!canAttack(i)||!effect?'disabled':'')+' onclick="startAttack('+j+')">Usar '+esc(s.name)+'</button></div>'
  }).join(''):linked?'':'<p class="subtle">Nenhuma habilidade especial cadastrada.</p>')+'</div>'
 }
@@ -773,7 +777,7 @@ function validateEffect(kind,value,duration){
  return {kind,value:kind==='condition'||kind==='ca_half'?0:value,duration}
 }
 function saveSkill(i,j){
- if(!master()||busy||!units[i]?.skills[j])return;
+ if(!canEdit30(units[i])||busy||!units[i]?.skills[j])return;
  const raw=$('skill-value-'+j).value,dur=$('skill-duration-'+j).value;
  if(!raw.trim()||!dur.trim()){msg('Preencha o modificador e a duração do debuff.');return}
  try{const e=validateEffect($('skill-kind-'+j).value,Number(raw),Number(dur));if(e.value>0)throw Error('O debuff precisa ter valor negativo ou zero.');units[i].skills[j].effect=e;units[i].skills[j].keepHidden18=$('skill-keep18-'+j).checked;savePresets();renderContext();msg('Debuff de '+units[i].skills[j].name+' configurado.')}catch(e){msg(e.message)}
@@ -1560,11 +1564,11 @@ function xpPanel18(){
 }
 function manualXP18(){if(!master()||!players18().length)return;const i=+$('xp-player18').value,n=+$('xp-amount18').value,reason=safeName($('xp-reason18').value);if(!n||!reason||!int18(n,-10000000,10000000))return msgDialog18('Informe um ajuste inteiro e o motivo.');xp18(i,n,reason);savePresets();xpPanel18();draw();}
 function newSkill18(i){
- if(!master())return;
+ if(!canEdit30(units[i]))return;
  dialog18('Cadastrar habilidade','<label>Nome<input id="newskill-name18" maxlength="60"></label><label>Efeito<select id="newskill-kind18">'+effectOptions('condition')+'</select></label><label>Valor do efeito<input id="newskill-val18" type="number" value="0"></label><label>Duração em turnos<input id="newskill-turns18" type="number" value="1"></label><label><input id="newskill-hide18" type="checkbox"> Manter ocultação após o ataque</label><button onclick="saveNewSkill18('+i+')">Salvar habilidade</button>');
 }
 function saveNewSkill18(i){
- if(!master())return;
+ if(!canEdit30(units[i]))return;
  const name=safeName($('newskill-name18').value);if(!name)return msgDialog18('Informe o nome da habilidade.');
  try{const effect=validateEffect($('newskill-kind18').value,+$('newskill-val18').value,+$('newskill-turns18').value);units[i].skills.push({name,effect,keepHidden18:$('newskill-hide18').checked});savePresets();close18();draw();msg('Habilidade '+name+' cadastrada.')}catch(e){msgDialog18(e.message)}
 }
@@ -1574,7 +1578,7 @@ function profile18(i){
  dialog18('Perfil · '+u.name,'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+
  (master()&&u.team==='inimigos'?'<button onclick="profileEdit18('+i+')">Editar ficha</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button>':'')+
  (master()&&u.team==='inimigos'?'<button onclick="enemy18('+i+')">Editar inimigo</button><button onclick="selectEnemy18('+i+')">Controlar no mapa</button>':'')+
- (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':''));
+ (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button>'+(canEdit30(u)?'<button onclick="newSkill18('+i+')">Nova habilidade</button>':'')+'<button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':''));
 }
 function selectEnemy18(i){close18();selected=i;draw()}
 function removePrompt18(i){
@@ -2298,7 +2302,7 @@ syncRm21();
  /* A ficha entra no personagem: ataques, textos, números e proficiências. O ataque que o Mestre criou na Arena continua. */
  const applySheet30=(u,sh)=>{
   const old=u.attacks||[],at=n=>u.attacks.findIndex(a=>a.name===n),def=old[u.defaultAttack]?.name,ready=old[u.prepared18?.a]?.name;
-  u.attacks=MesaAtaques.juntar(old,MesaAtaques.paraArena(sh));
+  u.attacks=MesaAtaques.juntar(old,MesaAtaques.paraArena(sh),ofPlayer30(u));
   u.defaultAttack=Math.max(0,at(def));u.attack=u.attacks[u.defaultAttack];
   if(u.prepared18){const a=at(ready);u.prepared18=a<0?null:{...u.prepared18,a}}
   u.buffs=MesaBuffs.juntar(u.buffs,MesaBuffs.paraArena(sh));

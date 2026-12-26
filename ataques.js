@@ -210,9 +210,11 @@
   }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });
   const ehBasico = (a) => a.name === 'Ataque básico' && a.dice === 1 && a.sides === 6 && !a.bonus && !a.damageAttribute && !a.extraDice?.length && !a.onHit;
-  /* Troca só o que veio da ficha. O que o Mestre criou ou editou na Arena fica, e vale mais quando o nome é igual. */
-  function juntar(atuais, novos) {
-    const mestre = (atuais || []).filter((a) => !a.ficha && !ehBasico(a)), dele = new Set(mestre.map((a) => simples(a.name)));
+  /* Troca só o que veio da ficha. O que o Mestre criou na Arena fica. Com nome igual, vale a ficha se o personagem
+     é de um jogador (deJogador), porque só ele muda os ataques dele; nos outros, vale o do Mestre. */
+  function juntar(atuais, novos, deJogador) {
+    const daFicha = new Set(deJogador ? novos.map((a) => simples(a.name)) : []);
+    const mestre = (atuais || []).filter((a) => !a.ficha && !ehBasico(a) && !daFicha.has(simples(a.name))), dele = new Set(mestre.map((a) => simples(a.name)));
     const ficha = novos.filter((a) => !dele.has(simples(a.name))).map((a) => {
       const antes = (atuais || []).find((x) => x.ficha && x.name === a.name);
       return antes?.keepHidden16 ? { ...a, keepHidden16: true } : a;

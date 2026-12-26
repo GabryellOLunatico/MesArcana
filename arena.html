@@ -494,7 +494,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
-<link rel="stylesheet" href="celular.css?v=1">
+<link rel="stylesheet" href="celular.css?v=2">
 <script src="ornamentos.js"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
@@ -538,7 +538,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
    <button class="command" id="attack-command" onclick="startAttack()"><span class="symbol">⚔</span>Atacar</button>
    <button class="command" id="buff-command" onclick="openBuff()"><span class="symbol">✧</span>Buff</button>
    <button class="command" id="prepare-command" onclick="showPreparation()"><span class="symbol">⛨</span>Preparar</button>
- </div><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
+ </div><button type="button" id="mais34" onclick="mais34()" aria-expanded="false" aria-controls="actions"></button><button class="close" onclick="toggle('actions')" aria-label="Ocultar comandos" title="Ocultar comandos">−</button></div>
  <div class="command-body">
   <div><div id="guide22" aria-live="polite"></div><button type="button" id="respawn28" class="gm hidden" onclick="place28()" title="Escolher a casa onde as fichas surgem">⚑ Ponto de respawn</button><div id="stats"></div><details><summary>Outras ações <small class="sum22">correr, esquivar, ajudar, passar turno…</small></summary><div id="commands18"></div></details><p id="action-budget"></p><p id="moveinfo"></p><details id="attack-roll" class="hidden"><summary>Opções do ataque</summary><p id="attack-dice-info"></p><label for="adv16">Vantagem / desvantagem</label><select id="adv16"><option value="0">Normal</option><option value="1">Vantagem</option><option value="-1">Desvantagem</option><option value="2">Ambas</option></select><button id="cancel-attack" onclick="cancelAttack()">Cancelar ataque</button></details><p id="attack-result" role="status"></p><button id="confirm" onclick="move()">Confirmar destino</button></div>
   <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Encerrar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
@@ -860,7 +860,10 @@ function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMo
 function showContext30(){const c=$('char');if($('context').getBoundingClientRect?.().bottom>c.getBoundingClientRect?.().bottom)c.scrollTop=$('tabs').offsetTop-4}
 function resetSelection(){selected=null;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode='idle'}
 function changeRole(){if(busy){$('role').value=master()?'Jogador':'Mestre';return}editorMode=false;resetSelection();draw();msg(master()?'Modo Mestre. Controle os monstros e a mesa.':'Modo Jogador. Controle Zacar no seu turno.')}
-function openDice(){$('dice').classList.remove('hidden');if(innerWidth<=650)$('char').classList.add('hidden');syncDock()}
+function openDice(){
+ // No celular a carta de dados tampava o alvo do ataque. O botão grande já rola o acerto e o dano.
+ if(attackMode&&celular34()){for(const p of ['dice','char','mini'])$(p).classList.add('hidden');return syncDock()}
+ $('dice').classList.remove('hidden');if(celular34())$('char').classList.add('hidden');syncDock()}
 function updateAttackDice(){
  const a=selected===null?null:units[selected],b=attackTarget===null?null:units[attackTarget],ready=attackMode&&canAttack(selected)&&inRange(selected,attackTarget);
  $('attack-roll').classList.toggle('hidden',!attackMode);
@@ -3016,6 +3019,10 @@ applyAnimations();
 /* ===== Celular ===== */
 /* Abre os botões da mesa (iniciar sessão, convidar, fechar), que ficam na página de fora. */
 function menu34(){if(window.parent!==window)parent.postMessage({t:'v34:menu'},location.origin==='null'?'*':location.origin)}
+/* No celular o painel de ações começa curto, para sobrar mapa; ▴ mostra o resto. */
+function mais34(v){const b=$('mais34');v=v??document.body.classList.contains('curto');document.body.classList.toggle('curto',!v);
+ b.innerHTML=(v?'▾':'▴')+'<small>'+(v?'Menos':'Mais')+'</small>';b.setAttribute('aria-expanded',!!v);b.title=v?'Mostrar menos':'Mostrar cura, descanso e outras ações';$('actions').scrollTop=0;layoutDock()}
+mais34(false);
 {
  if(window.parent!==window&&window.name==='arena-v18')document.body.classList.add('hospedada');
  // A altura do painel de ações muda com o que ele mostra; o mapa ocupa só o que sobra.

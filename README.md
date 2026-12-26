@@ -89,6 +89,7 @@ O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px
 
 - A arena abre cobrindo a tela. O botão **☰**, dentro dela, mostra os botões da mesa: iniciar sessão, convidar, adicionar ficha e fechar.
 - A fila de botões do Mestre desliza para o lado e inclui NPC e Cena. O mapa ocupa o espaço que sobra e a câmera vai até quem joga.
+- O painel de ações começa curto; **Mais** mostra cura, descanso, respawn e outras ações. Ao atacar, a carta de dados não abre: toque no alvo e no botão grande.
 - Com a arena aberta, a tela não apaga sozinha, nos navegadores que permitem. Se o Mestre troca de aplicativo, a mesa para até ele voltar.
 - O `manifest.webmanifest` deixa instalar o site: no Android, menu do Chrome → **Adicionar à tela inicial**; no iPhone, **Compartilhar → Adicionar à Tela de Início**. Os ícones ficam em `mar/`.
 

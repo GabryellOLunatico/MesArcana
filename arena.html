@@ -459,7 +459,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #map.pic25 #board polygon.attack-target{fill:#ff3b2888;stroke:#fff}
 #map.pic25 #board polygon:hover{stroke:#ffe0a4}
 #map.pic25 #fog18 polygon{opacity:1}
-#map.pic25.all25 #fog18 polygon{opacity:.35}
+#map.pic25.all25 #fog18 polygon,#map.claro38 #fog18 polygon{opacity:.35}
 #miniSvg image~polygon:not(.wall):not(.route):not(.attack-target){fill:transparent}
 .map25{width:min(460px,78vw)}
 #dialog18 .map25 button{margin:0;padding:10px}
@@ -2032,8 +2032,12 @@ var VISION18=8,visCache18=null,tableName18='Mesa sem nome';try{tableName18=local
 function renameTable18(){if(!master())return;dialog18('Nome da mesa','<label>Nome da mesa em andamento<input id="tbl18" maxlength="50" value="'+esc(tableName18)+'"></label><button onclick="saveTable18()">Salvar</button>')}
 function saveTable18(){const n=safeName($('tbl18').value);if(!n)return msgDialog18('Informe o nome da mesa.');tableName18=n;try{localStorage.setItem('mesarcana18-table',n)}catch(e){}close18();draw()}
 function heroes18(){return units.map((u,i)=>i).filter(i=>units[i].team==='herois'&&alive(units[i])&&!units[i].removed18)}
-function visCells18(){if(visCache18)return visCache18;const set=new Set(),hs=heroes18();
- for(const [k,c] of cells)for(const h of hs){const u=units[h];if(distance(u,c)>(u.vision18||VISION18))continue;if(key(u.q,u.r)===k||lineSight(u,{q:c.q,r:c.r})){set.add(k);break}}
+/* Quem ilumina o mapa para os jogadores: os heróis vivos e os escondidos (olhos38, que o painel manda sem mostrar o token).
+   Com o grupo todo caído, valem os caídos: a tela não pode ficar toda preta. */
+let verTudo38=false,olhos38=[];
+function visao38(){const l=[...heroes18().map(i=>units[i]),...olhos38];return l.length?l:units.filter(u=>u.team==='herois'&&!u.removed18)}
+function visCells18(){if(visCache18)return visCache18;const set=new Set(),hs=visao38();
+ for(const [k,c] of cells)for(const u of hs){if(distance(u,c)>(u.vision18||VISION18))continue;if(key(u.q,u.r)===k||lineSight(u,{q:c.q,r:c.r})){set.add(k);break}}
  return visCache18=set}
 const visibleUnit0=visibleUnit;
 visibleUnit=function(i){const u=units[i];if(master()||u.team==='herois')return visibleUnit0(i);if(u.hidden16)return false;return visCells18().has(key(u.q,u.r))};
@@ -2041,6 +2045,8 @@ visibleUnit=function(i){const u=units[i];if(master()||u.team==='herois')return v
  const r=document.createElementNS('http://www.w3.org/2000/svg','g');r.id='rings18';r.setAttribute('pointer-events','none');g.after(r)})();
 function renderVision18(){const fog=$('fog18'),rg=$('rings18');if(!fog)return;
  if(master()){fog.innerHTML='';rg.innerHTML=heroes18().map(i=>{const u=units[i],c=cells.get(key(u.q,u.r)),side=(2*Math.floor((u.vision18||VISION18)/METERS_PER_HEX)+1)*SQ;return c&&gridSquare?'<rect x="'+(c.x-side/2)+'" y="'+(c.y-side/2)+'" width="'+side+'" height="'+side+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':c?'<circle cx="'+c.x+'" cy="'+c.y+'" r="'+((u.vision18||VISION18)*Math.sqrt(3)*S)+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':''}).join('');return}
+ // claro: o Mestre abriu o mapa, ou ninguém do grupo entrou ainda e o mapa não foi marcado como escondido
+ $('map').classList.toggle('claro38',verTudo38||(!visao38().length&&map25?.all!==false));
  rg.innerHTML='';const vis=visCells18(),polys=document.querySelectorAll('#board polygon');let h='',n=0;
  for(const [k] of cells){const pl=polys[n++];if(pl&&!vis.has(k))h+='<polygon points="'+pl.getAttribute('points')+'"/>'}fog.innerHTML=h}
 function navGm18(){const m=master();[...document.querySelectorAll('.gm18')].forEach(b=>{b.classList.toggle('hidden',!m);b.hidden=!m;b.disabled=!m});
@@ -2050,7 +2056,11 @@ function navGm18(){const m=master();[...document.querySelectorAll('.gm18')].forE
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h9.5a2 2 0 012 2V15"/><path d="M8 4.5a2 2 0 000 4h.01V17a2.5 2.5 0 002.5 2.5H18a2 2 0 002-2V16.5h-9.5"/><path d="M11 9.5h5.5M11 12.5h4"/></svg>','Cena','Cenas (somente mestre)','toggleCut18()');
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21h12M7.5 21c.2-3.2 1.7-5.2 4-6.6-2.3.4-4.1-.7-4.9-2.5l3.4-3.6-.4-3 2.4 1.5C13 4.9 14.6 4 16.4 4.2c2.4 2.6 3.2 5.8 2.8 9.8-.2 2.6-.7 4.9-1 7"/><circle cx="12.6" cy="8.4" r=".6" fill="currentColor" stroke="none"/></svg>','NPC','Criar NPC (somente mestre)',"npcNext18=true;enemy18(-1)");
  mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12a5.5 5.5 0 0111 0v4.2L15.8 19H8.2L6.5 16.2z"/><path d="M6.8 8.6C4.6 7.8 3.6 6 3.5 3.8c2 .3 3.4 1.4 4.2 3M17.2 8.6c2.2-.8 3.2-2.6 3.3-4.8-2 .3-3.4 1.4-4.2 3"/><path d="M9.5 12.5l1.8 1M14.5 12.5l-1.8 1M12 15v2.5"/></svg>','Inimigo','Criar inimigo (somente mestre)',"npcNext18=false;enemy18(-1)");
- mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.3" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-4.5 3.5 3 4-4.5 5 5"/></svg>','Pôr mapa','Usar uma imagem como mapa (somente mestre)','openMap25()')})();
+ mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.3" cy="9.5" r="1.6"/><path d="M3.5 17.5l5-4.5 3.5 3 4-4.5 5 5"/></svg>','Pôr mapa','Usar uma imagem como mapa (somente mestre)','openMap25()');
+ mk('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>','Visão','','visao38Troca()').id='visao38'})();
+/* vale também no combate e sem imagem de mapa; os inimigos longe do grupo continuam escondidos */
+function visao38Troca(){if(!master())return;verTudo38=!verTudo38;draw();try{savePresets()}catch(e){}msg(verTudo38?'Os jogadores veem o mapa todo. Inimigos longe continuam escondidos.':'Os jogadores veem só perto deles.')}
+{const d38=draw;draw=function(){const r=d38.apply(this,arguments),b=$('visao38'),t=verTudo38?'Jogadores veem o mapa todo. Toque para mostrar só perto deles':'Mostrar o mapa todo aos jogadores';b.classList.toggle('on18',verTudo38);b.setAttribute('aria-pressed',verTudo38);b.title=t;b.setAttribute('aria-label',t);return r}}
 draw();
 
 /* ===== MAPAS IMPORTADOS =====
@@ -2123,7 +2133,7 @@ function saveMap21Local(){if(hostedNow21())return;try{localStorage.setItem('mesa
 /* ===== IMAGEM COMO MAPA =====
    O estado da mesa leva só {id, all}. A figura (até 700 KB) fica num documento à parte,
    para não ser gravada de novo a cada jogada. Ela aparece quando os dois ids são iguais. */
-let map25=null,pic25=null,url25='',draft25=null,sent25=null,open25=0;
+var map25=null;let pic25=null,url25='',draft25=null,sent25=null,open25=0;
 const MAP25_MAX=700000,mini25=document.createElementNS(SVGNS21,'image');
 const cleanMap25=m=>m&&typeof m.id==='string'&&m.id&&m.id.length<=40?{id:m.id,all:m.all!==false}:null;
 function setPic25(p){
@@ -2353,7 +2363,7 @@ syncRm21();
  const uid33=i=>units[i]?.id18||'',at33=id=>units.findIndex(u=>u.id18===id);
  // chat e testes apontam para o personagem pelo código: a posição na lista é outra na tela de cada um
  const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33,sinal:sinal35,feito:done34});
- const snap=()=>JSON.stringify({v:1,...talk33(),event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const snap=()=>JSON.stringify({v:1,...talk33(),verTudo38,event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
  window.takeState21=take; // o painel chama ao fechar a página, quando uma mensagem não chegaria a tempo
@@ -2370,6 +2380,7 @@ syncRm21();
   serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
   if(role==='Mestre'){acts26=cleanActs26(d.acts);act26=String(d.act||'');live26=String(d.actLive||'')}
   chat18=(Array.isArray(d.chat)?d.chat:[]).map(m=>({...m,to:m.to==null?null:at33(m.to)}));requests18=(Array.isArray(d.tests)?d.tests:[]).map(t=>({...t,i:at33(t.u)})).filter(t=>t.i>=0);
+  verTudo38=d.verTudo38===true;olhos38=(Array.isArray(d.olhos38)?d.olhos38:[]).filter(o=>Number.isFinite(o?.q)&&Number.isFinite(o?.r));
   setBoard26(d);const w=new Set(d.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
   turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}if(role==='Mestre')window.zerar35?.();draw()};

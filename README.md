@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -91,7 +91,8 @@ O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px
 - A fila de botões do Mestre desliza para o lado e inclui NPC e Cena. O mapa ocupa o espaço que sobra e a câmera vai até quem joga.
 - O painel de ações começa curto; **Mais** mostra cura, descanso, respawn e outras ações. Ao atacar, a carta de dados não abre: toque no alvo e no botão grande.
 - Com a arena aberta, a tela não apaga sozinha, nos navegadores que permitem. Se o Mestre troca de aplicativo, a mesa para até ele voltar.
-- O `manifest.webmanifest` deixa instalar o site: no Android, menu do Chrome → **Adicionar à tela inicial**; no iPhone, **Compartilhar → Adicionar à Tela de Início**. Os ícones ficam em `mar/`.
+- O botão **Baixar aplicativo** (`instalar.js`) aparece no hub só no celular. No Android, abre a instalação do navegador; no iPhone, mostra os passos (**Compartilhar → Adicionar à Tela de Início**), porque a Apple não deixa o site instalar sozinho. Dentro do WhatsApp, Instagram e parecidos, ensina a abrir no Chrome ou no Safari.
+- O aplicativo é o próprio site: atualiza junto com o `main`. O `sw.js` não guarda arquivos, só mostra um aviso quando falta internet. Nome, cores e ícones ficam no `manifest.webmanifest` e em `mar/`.
 
 ## Ornamentos, animações e sons
 

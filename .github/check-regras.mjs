@@ -7,7 +7,7 @@ const emulador = spawn('java', ['-jar', process.argv[2], '--host', '127.0.0.1', 
 let saida = ''; for (const s of [emulador.stdout, emulador.stderr]) s.on('data', (d) => { saida += d; });
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
 const conta = (uid, provedor = 'google.com') => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/teste', aud: 'teste', sub: uid, user_id: uid, iat: 1, exp: 9999999999, firebase: { sign_in_provider: provedor, identities: {} } })}.`;
-const valor = (v) => (typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v });
+const valor = (v) => (Array.isArray(v) ? { arrayValue: { values: v.map(valor) } } : v && typeof v === 'object' ? { mapValue: campos(v) } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v });
 const campos = (o) => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, valor(v)])) });
 async function pede(uid, metodo, caminho, dados) {
   const mascara = metodo === 'PATCH' && dados?.$so ? '?' + dados.$so.map((k) => 'updateMask.fieldPaths=' + k).join('&') : '';
@@ -25,6 +25,12 @@ const M = '/artifacts/app/public/data/mesas/m1', C = 'a'.repeat(36), C2 = 'b'.re
 const pedido = (uid, status, codigo) => ({ uid, name: uid, status, ...(codigo && { codigo }) });
 const entra = (uid, status, codigo) => pede(uid, 'PATCH', `${M}/pedidos/${uid}`, pedido(uid, status, codigo));
 
+// a mesma consulta que pistas.js faz; sem `para`, pede a lista toda
+async function lista(uid, para) {
+  const where = para && { fieldFilter: { field: { fieldPath: 'para' }, op: 'ARRAY_CONTAINS_ANY', value: valor(para) } };
+  const r = await fetch(`${BASE}${M}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'pistas' }], ...(where && { where }) } }) });
+  return r.ok ? (await r.json()).filter((x) => x.document).map((x) => x.document.name.split('/').pop()).sort().join() : 'negado';
+}
 await confere('Mestre cria a mesa', true, pede('mestre', 'PATCH', M, { name: 'Mesa', ownerUid: 'mestre' }));
 await confere('sem convite criado, ninguém entra direto', false, entra('ana', 'aprovado', C));
 await confere('jogador não cria convite', false, pede('ana', 'PATCH', `${M}/convite/atual`, { codigo: C }));
@@ -38,6 +44,28 @@ await confere('jogador não entra com o nome de outro', false, pede('ana', 'PATC
 await confere('antes de entrar, não lê a arena', false, pede('ana', 'GET', `${M}/arenaV21/public`));
 await confere('com o código certo, entra direto', true, entra('ana', 'aprovado', C));
 await confere('depois de entrar, lê a arena', true, pede('ana', 'GET', `${M}/arenaV21/public`));
+const pista = (para, x) => ({ tipo: 'carta', titulo: 'Carta', texto: 'Oi', img: '', em: 1, para, ...x });
+await confere('Mestre guarda uma pista só dele', true, pede('mestre', 'PATCH', `${M}/pistas/segredo`, pista([])));
+await confere('Mestre mostra uma pista a todos', true, pede('mestre', 'PATCH', `${M}/pistas/todos`, pista(['*'])));
+await confere('Mestre mostra uma pista só para a Ana', true, pede('mestre', 'PATCH', `${M}/pistas/daana`, pista(['ana'])));
+await confere('Mestre mostra uma pista só para outro', true, pede('mestre', 'PATCH', `${M}/pistas/doze`, pista(['ze'])));
+await confere('jogador não lê a pista guardada', false, pede('ana', 'GET', `${M}/pistas/segredo`));
+await confere('jogador não lê a pista de outro', false, pede('ana', 'GET', `${M}/pistas/doze`));
+await confere('jogador recebe as de todos e a dele', 'daana,todos', lista('ana', ['*', 'ana']));
+await confere('jogador não lista todas as pistas', 'negado', lista('ana'));
+await confere('jogador não pede as pistas de outro', 'negado', lista('ana', ['*', 'ze']));
+await confere('quem não foi aprovado não recebe pistas', 'negado', lista('ze', ['*', 'ze']));
+await confere('Mestre lista todas', 'daana,doze,segredo,todos', lista('mestre'));
+await confere('jogador não cria pista', false, pede('ana', 'PATCH', `${M}/pistas/falsa`, pista(['*'])));
+await confere('jogador não muda quem vê', false, pede('ana', 'PATCH', `${M}/pistas/daana`, pista(['*'])));
+await confere('texto grande demais é recusado', false, pede('mestre', 'PATCH', `${M}/pistas/grande`, pista([], { texto: 'a'.repeat(6001) })));
+await confere('jogador arruma o quadro', true, pede('ana', 'PATCH', `${M}/quadro/atual`, { p: { todos: { x: 1, y: 2 } }, f: {}, n: { n1: { t: 'Quem?' } } }));
+await confere('jogador lê o quadro', true, pede('ana', 'GET', `${M}/quadro/atual`));
+await confere('quem não foi aprovado não mexe no quadro', false, pede('ze', 'PATCH', `${M}/quadro/atual`, { p: {} }));
+await confere('quem não foi aprovado não lê o quadro', false, pede('ze', 'GET', `${M}/quadro/atual`));
+await confere('campo estranho no quadro é recusado', false, pede('ana', 'PATCH', `${M}/quadro/atual`, { outro: 'x' }));
+await confere('jogador não apaga o quadro', false, pede('ana', 'DELETE', `${M}/quadro/atual`));
+await confere('jogador não lê o endereço do Discord', false, pede('ana', 'GET', `${M}/anotacoesMestre/discord`));
 await confere('e continua sem ler o estado do Mestre', false, pede('ana', 'GET', `${M}/arenaV21/private`));
 await confere('pedido comum continua valendo', true, entra('bia', 'pendente'));
 await confere('pedido comum não se aprova sozinho', false, entra('bia', 'aprovado'));

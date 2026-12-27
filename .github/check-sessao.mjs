@@ -20,6 +20,8 @@ const falso = await readFile(new URL('./firebase-falso.js', import.meta.url), 'u
 /* ── a "nuvem" ── */
 const dados = new Map(), paginas = new Set();
 const HORA = '__hora__', carimba = (v) => JSON.parse(JSON.stringify(v), (_k, x) => (x === HORA ? { __ms: Date.now() } : x));
+const mapa = (v) => v && typeof v === 'object' && !Array.isArray(v) && !v.__ms;
+const funde = (a, b) => { const r = { ...a }; for (const [k, v] of Object.entries(b)) if (v === '__apaga__') delete r[k]; else r[k] = mapa(v) ? funde(mapa(r[k]) ? r[k] : {}, v) : v; return r; };
 async function nuvem(txt) {
   const [acao, a] = JSON.parse(txt);
   if (acao === 'get') return JSON.stringify(dados.get(a) ?? null);
@@ -29,7 +31,7 @@ async function nuvem(txt) {
   for (const [tipo, path, v, junta] of a) {
     if (tipo === 'delete') dados.delete(path);
     else if (tipo === 'update' && !dados.has(path)) throw Error('not-found ' + path);
-    else dados.set(path, tipo === 'update' || junta ? { ...dados.get(path), ...carimba(v) } : carimba(v));
+    else dados.set(path, junta ? funde(dados.get(path) || {}, carimba(v)) : tipo === 'update' ? { ...dados.get(path), ...carimba(v) } : carimba(v));
   }
   const mudou = a.map((x) => x[1]);
   for (const p of paginas) p.evaluate((m) => window.__mudou?.(m), mudou).catch(() => {});
@@ -189,6 +191,65 @@ await passo('Sinal no mapa chega dos dois lados e sai da nuvem', async () => {
   if (!await ate(() => am.evaluate(() => document.querySelector('#sinal35').childElementCount > 0))) return false;
   await am.evaluate((k) => sinalizar35(k), casa);
   return await ate(() => aj.evaluate(() => document.querySelector('#sinal35').textContent === 'Mestre')) && ate(() => !acaoNaNuvem());
+});
+/* ── pistas, quadro e Discord ── */
+const discord = [];
+const jan = (p, q) => p.evaluate((x) => document.querySelector('.jan37 ' + x).click(), q);
+const pistasNuvem = () => [...dados].filter(([k]) => k.startsWith(`${base2}/pistas/`)).map(([k, v]) => ({ id: k.split('/').pop(), ...v }));
+await passo('Mestre liga o Discord da mesa', async () => {
+  await M.ctx.route('https://discord.com/**', (r) => { if (r.request().method() === 'POST') discord.push(r.request().postDataJSON()); return r.fulfill({ status: r.request().method() === 'POST' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' }, body: '' }); });
+  await mestre.evaluate(() => document.querySelector('.arena-barra [data-discord-mesa]').click());
+  await mestre.waitForSelector('#url37');
+  await mestre.fill('#url37', 'https://exemplo.com/api/webhooks/1/x'); await jan(mestre, '[data-d=guardar]');
+  if (dados.has(`${base2}/anotacoesMestre/discord`)) throw Error('guardou um endereço que não é do Discord');
+  await mestre.fill('#url37', 'https://discord.com/api/webhooks/123456789012345678/' + 'a'.repeat(68)); await jan(mestre, '[data-d=testar]');
+  if (!await ate(() => discord.length === 1)) return false;
+  await ate(() => mestre.evaluate(() => !document.querySelector('.jan37 [data-d=guardar]').disabled));
+  await jan(mestre, '[data-d=guardar]');
+  if (!await ate(() => dados.get(`${base2}/anotacoesMestre/discord`)?.rolagens === true)) return false;
+  await jan(mestre, '[data-d=fechar]');
+});
+await passo('Mestre guarda uma carta e o jogador não vê', async () => {
+  await am.evaluate(() => document.querySelector('#pistas37').click());
+  await mestre.waitForSelector('.jan37 [data-p=novo]'); await jan(mestre, '[data-p=novo]');
+  await mestre.fill('.jan37 [data-k=titulo]', 'Carta do prefeito'); await mestre.fill('.jan37 [data-k=texto]', 'Venham @everyone');
+  await jan(mestre, '[data-p=guardar]');
+  if (!await ate(() => pistasNuvem().length === 1) || pistasNuvem()[0].para.length) return false;
+  await jogador.waitForTimeout(500);
+  return aj.evaluate(() => !document.querySelector('#pistas37').hidden && document.querySelector('#pistasdot37').hidden);
+});
+await passo('Mestre mostra a carta no meio da sessão e ela chega ao jogador', async () => {
+  await mestre.waitForSelector('.jan37 [data-p=todos]'); await jan(mestre, '[data-p=todos]');
+  await jogador.waitForSelector('.nova37'); if (!(await jogador.textContent('.nova37')).includes('Carta do prefeito')) return false;
+  if (!await ate(() => aj.evaluate(() => !document.querySelector('#pistasdot37').hidden))) return false;
+  await jogador.click('.nova37 .forte');
+  if (!(await jogador.textContent('.doc37')).includes('Venham @everyone')) return false;
+  return ate(() => aj.evaluate(() => document.querySelector('#pistasdot37').hidden));
+});
+await passo('Quadro: jogador move, anota e liga; o Mestre vê', async () => {
+  const quadro = () => dados.get(`${base2}/quadro/atual`), id = pistasNuvem()[0].id;
+  await jan(jogador, '[data-p=voltar]'); await jan(jogador, '[data-p=quadro]'); await jan(mestre, '[data-p=quadro]');
+  const c = await jogador.locator('.cartao37').boundingBox();
+  await jogador.mouse.move(c.x + 30, c.y + 30); await jogador.mouse.down(); await jogador.mouse.move(c.x + 90, c.y + 130, { steps: 5 }); await jogador.mouse.up();
+  if (!await ate(() => quadro()?.p?.[id]?.y > 100)) return false;
+  await jan(jogador, '[data-p=nota]'); await jogador.fill('.arc-dialog input', 'Quem escreveu?'); await jogador.click('.arc-dialog-primary');
+  if (!await ate(() => mestre.evaluate(() => document.querySelectorAll('.cartao37').length === 2))) return false;
+  await jan(jogador, '[data-p=fio]'); await jogador.click('.cartao37.nota'); await jogador.click('.cartao37:not(.nota)');
+  return ate(() => mestre.evaluate(() => document.querySelectorAll('.mural37 line').length === 1));
+});
+await passo('Discord recebe a pista e a rolagem, sem chamar ninguém', async () => {
+  await jan(jogador, '[data-p=fechar]'); await jan(mestre, '[data-p=fechar]');
+  await am.evaluate(() => addRoll(units.findIndex((u) => u.owner18 === 'jogador' && !u.removed18), 'Percepção', [{ s: 20, n: 7 }], 9, ''));
+  const tudo = () => discord.map((x) => x.content).join('\n');
+  if (!await ate(() => tudo().includes('Carta do prefeito') && /Percepção: \*\*9\*\*|Percepção\*?\*?: \*\*9/.test(tudo()))) throw Error(tudo());
+  return discord.every((x) => x.allowed_mentions.parse.length === 0);
+});
+await passo('Mestre recolhe a carta e ela some do jogador', async () => {
+  await am.evaluate(() => document.querySelector('#pistas37').click()); await mestre.waitForSelector('.jan37 .item37'); await jan(mestre, '.item37');
+  await jan(mestre, '[data-p=recolher]'); if (!await ate(() => !pistasNuvem()[0].para.length)) return false;
+  await jan(mestre, '[data-p=fechar]');
+  await aj.evaluate(() => document.querySelector('#pistas37').click());
+  const ok = await ate(() => jogador.evaluate(() => document.querySelector('.jan37 .vazio37')?.textContent.includes('Nenhuma pista'))); await jan(jogador, '[data-p=fechar]'); return ok;
 });
 if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
 /* ── outro sistema: um combate inteiro com a ficha livre ── */

@@ -47,6 +47,16 @@ O guia da primeira sessão aparece para quem ainda não abriu nenhuma sessão, e
 
 `.github/check-regras.mjs` testa `firestore.rules` no emulador oficial do Firestore.
 
+## Pistas e quadro
+
+O Mestre prepara cartas, bilhetes, fotos ou documentos em **Pistas** (botão 📜 da arena, cartão da mesa ou roteiro) e mostra a todos ou só a alguns jogadores. Cada um fica em `mesas/{id}/pistas/{pista}`; o campo `para` diz quem lê (`[]` só o Mestre, `['*']` todos, ou a lista de contas), e as regras do Firestore garantem isso. A imagem é reduzida para até 180 mil letras. Limite de 60 documentos por mesa.
+
+O **Quadro** junta as pistas já mostradas. Todos da mesa podem mover, ligar e anotar. Ele fica em `mesas/{id}/quadro/atual`. A tela é `pistas.js`, com `pistas.css`. **Precisa das regras novas publicadas.**
+
+## Discord
+
+O Mestre cola o endereço de um webhook do Discord, e o navegador dele manda para o canal o começo e o fim da sessão, os combates, as rolagens à vista e as pistas mostradas a todos (`discord.js`). Só sai mensagem com a arena do Mestre aberta. O endereço permite escrever no canal, por isso fica em `mesas/{id}/anotacoesMestre/discord`, que só o Mestre lê. Nada disso precisa de servidor nem de regra nova.
+
 ## Combate rápido
 
 `combate.js` carrega depois de `arena.html` e traz:

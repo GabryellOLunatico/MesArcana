@@ -21,3 +21,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Abrir index.html, arena.html e fichas.html
         run: node .github/check-pages.mjs
+      - name: Jogar uma sessão curta
+        run: node .github/check-sessao.mjs

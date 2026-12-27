@@ -367,6 +367,8 @@ button.on18{border-color:#f3d59a!important;box-shadow:0 0 10px #e6c486aa!importa
 #cutplay18 .frame{max-width:min(860px,92vw)}#cutm18 img,#cutm18 video{max-width:100%;max-height:50vh;display:block;margin:0 auto 14px;border:1px solid #6d5632}#cutplay18 button:disabled{opacity:.5;cursor:default}#cut18 .up18{display:block;font-size:11px}#cut18 .up18 input{width:100%;margin-top:3px;font-size:11px}
 #join21{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;padding:12px 22px;border-radius:999px;border:1px solid #e8cc86;background:linear-gradient(180deg,#e2c07a,#a9834f);color:#141106;font:800 15px/1.2 inherit;box-shadow:0 6px 24px rgba(0,0,0,.55);cursor:pointer;animation:myturn21 1.6s ease-in-out infinite}
 #join21[hidden]{display:none}
+#fora34{position:fixed;top:calc(var(--bar) + 8px);left:50%;transform:translateX(-50%);z-index:61;box-sizing:border-box;width:max-content;max-width:min(520px,calc(100vw - 16px));display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #e8cc86;border-radius:10px;background:#2b1a12;color:#fbe6bd;font-size:15px;line-height:1.35;box-shadow:0 6px 24px #000c}
+#fora34[hidden],#fora34 button[hidden]{display:none}#fora34 button{flex:none;min-height:40px;padding:6px 12px;border:1px solid #af8e58;border-radius:6px;background:#3a2616;color:#f6dfb2;font:inherit;font-weight:700;cursor:pointer}
 #board polygon.m21.reach{stroke:#b6ec9c;stroke-width:3;filter:brightness(1.22)}#board polygon.m21.route{stroke:#ffe3a4;stroke-width:3.5;filter:brightness(1.45)}#board polygon.m21.attack-reach{stroke:#e98b7d;stroke-width:3}#board polygon.m21.attack-target{stroke:#ff4d3d;stroke-width:4;filter:brightness(1.25)}
 #terrain18 .map21{display:grid;gap:6px}#terrain18 .map21 label.file21{display:block;text-align:center;padding:7px 4px;border:1px solid #f3d59a;border-radius:6px;background:#3a2a1c;cursor:pointer;font-weight:700}#terrain18 .map21 input[type=number]{width:100%;padding:5px;border-radius:6px;border:1px solid #9b7a49;background:#1a1322;color:#f3d59a}#terrain18 .map21 small{color:#cdb07a;line-height:1.35}
 #table18{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;flex-shrink:1;min-width:0}
@@ -2246,9 +2248,13 @@ syncRm21();
  const shut26=()=>lock26||hubMode21==='sessao'&&act26!==live26; // trocando de ato, ou com um ato que ainda não é o da mesa: nada é publicado
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
  const board26=()=>({board21,mats21,mat21:matMap21(),map25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
+ /* Mestre fora. A jogada fica na nuvem até a arena do Mestre dizer que resolveu e salvou.
+    done34: código da última jogada resolvida de cada jogador. Vai junto com o estado da mesa, então a mesma
+    jogada nunca vale duas vezes, mesmo se o aparelho do Mestre fechar no meio. */
+ let done34={},fora34=false,mudo34=false,guard34=false,jid34='',sent34=0,data34=0;
  const uid33=i=>units[i]?.id18||'',at33=id=>units.findIndex(u=>u.id18===id);
  // chat e testes apontam para o personagem pelo código: a posição na lista é outra na tela de cada um
- const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33});
+ const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33,feito:done34});
  const snap=()=>JSON.stringify({v:1,...talk33(),event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
@@ -2259,7 +2265,7 @@ syncRm21();
  const setBoard26=d=>{loadBoard21(d.board21||null,d.mats21||{},d.mat21||{});map25=cleanMap25(d.map25);spawn28=cleanSpawn28(d.spawn28);for(const c of cells.values()){delete c.tex;delete c.anim}
   if(Array.isArray(d.walls)){const w=new Set(d.walls);for(const[k,c]of cells)c.wall=w.has(k)}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}};
- const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;
+ const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;done34=d.feito&&typeof d.feito==='object'?d.feito:{};
   if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:Array.isArray(u.effects)?u.effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
   else if(role!=='Mestre'&&Array.isArray(d.units))units.forEach(u=>{u.removed18=true}); // ninguém à vista neste ato
   effectSeq=Math.max(effectSeq,...units.flatMap(u=>u.effects.map(e=>+e.id||0)));
@@ -2314,7 +2320,7 @@ syncRm21();
  const syncSheet30=()=>{
   if(role==='Mestre'){let any=false;for(const u of units){if(u.team!=='herois'||u.owner18||u.removed18)continue;const sh=sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18);if(sh&&u.sig21!==MesaRegras.assinatura(sh)){applySheet30(u,sh);any=true}}
    if(any){savePresets();draw()}return}
-  const u=units.find(x=>x.owner18===myUid21&&!x.removed18),sh=u&&!pending21&&sheetOf30(u);if(!sh)return;
+  const u=units.find(x=>x.owner18===myUid21&&!x.removed18),sh=u&&!pending21&&!longe34()&&sheetOf30(u);if(!sh)return;
   const sig=MesaRegras.assinatura(sh);if(u.sig21===sig)return;
   if(sent30.sig!==sig)sent30={sig,n:0,at:0};
   if(sent30.n>=3||Date.now()-sent30.at<20000)return;
@@ -2334,7 +2340,7 @@ syncRm21();
    if(units.filter(u=>u.team==='herois'&&!u.owner18&&!u.removed18&&setFace31(u,faceOf31(u))).length){savePresets();draw()}
    return}
   const u=units.find(u=>u.owner18===myUid21&&!u.removed18),f=u&&faceOf31(u);
-  if(!f||u.face31===f.key||pending21||joinWait21)return;
+  if(!f||u.face31===f.key||pending21||joinWait21||longe34())return;
   const s=sent31[f.key]||={n:0,at:0};if(s.n>=3||Date.now()-s.at<15000)return; // o mestre pode estar fora: tenta de novo, poucas vezes
   if(!autoFree30())return;
   s.n++;s.at=auto30=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
@@ -2568,13 +2574,36 @@ syncRm21();
   if(!list.length){dialog18('Você ainda não tem ficha','<p style="margin:0 0 12px">Crie sua ficha na página de fichas. Depois volte para a mesa e entre na arena com ela.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Agora não</button><a href="fichas.html" target="_top" class="sheet21" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none;font-weight:700">Criar minha ficha</a></div>');return}
   dialog18('Com qual ficha você entra?','<p style="margin:0 0 10px">Ela vira o seu token. Só você controla ele.</p>'+list.map(s=>'<button type="button" class="sheet21" data-sheet21="'+esc(s.id)+'"><b>'+esc(s.name||'Sem nome')+'</b>'+(s.active?' ★':'')+'<small>'+esc([s.race,classText21(s.cls,s.level,s.multi),'nível '+(s.level||1)].filter(Boolean).join(' · '))+'</small></button>').join('')+'<div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
   document.querySelectorAll('[data-sheet21]').forEach(b=>b.onclick=()=>{$('dialog18').close();joinWait21=true;showJoin21();post({t:'v18:join',sheetId:b.dataset.sheet21});msg('Enviando sua ficha…');
-   clearTimeout(joinT21);joinT21=setTimeout(()=>{if(joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){joinWait21=false;showJoin21();msg('Seu token ainda não apareceu. Se o mestre estiver com a arena aberta, toque de novo em entrar.')}},25000)});
+   clearTimeout(joinT21);joinT21=setTimeout(()=>{if(!data34)return;if(joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){joinWait21=false;showJoin21();msg('Seu token ainda não apareceu. Se o mestre estiver com a arena aberta, toque de novo em entrar.')}},25000)});
  };
  const ask21=(title,text,yes)=>{dialog18(title,'<p style="margin:0 0 12px">'+esc(text)+'</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="yes21" style="font-weight:700">Confirmar</button></div>');$('yes21').onclick=()=>{$('dialog18').close();yes()}};
- const send21=a=>{pending21=true;resetSelection();post({t:'v18:action',a});msg('Jogada enviada. Aguardando a mesa…');draw();clearTimeout(pendT21);pendT21=setTimeout(()=>{if(pending21){pending21=false;msg('A mesa não respondeu. Confira se o mestre está com a arena aberta e tente de novo.');draw()}},15000)};
+ const vez34=()=>phase+(phase==='combat'?':'+round+':'+uid33(active):'');
+ const longe34=()=>fora34||mudo34;
+ const barra34=document.createElement('div');barra34.id='fora34';barra34.hidden=true;barra34.setAttribute('role','status');
+ barra34.innerHTML='<span></span><button type="button">Cancelar jogada</button>';document.body.append(barra34);
+ barra34.lastChild.onclick=()=>{post({t:'v18:cancelar',jid:jid34});pending21=guard34=false;clearTimeout(pendT21);msg('Jogada cancelada.');aviso34();draw()};
+ const aviso34=()=>{
+  barra34.hidden=role==='Mestre'||!longe34();if(barra34.hidden)return;
+  barra34.firstChild.textContent=(fora34?'O Mestre saiu da arena.':'O Mestre não está respondendo.')+(guard34?' Sua jogada está guardada e vale quando ele voltar.':' O jogo continua quando ele voltar.');
+  barra34.lastChild.hidden=!guard34};
+ const guarda34=()=>{if(!pending21||guard34)return;guard34=true;clearTimeout(pendT21);msg('Jogada guardada. Ela vale quando o Mestre voltar.');aviso34()};
+ const semResposta34=()=>{
+  if(!pending21)return;
+  // sem nada novo desde o envio, quem sumiu foi o Mestre: a jogada continua guardada na nuvem
+  if(data34<=sent34){mudo34=true;return guarda34()}
+  pending21=false;msg('A mesa não respondeu. Tente de novo.');draw()};
+ const espera34=ms=>{clearTimeout(pendT21);pendT21=setTimeout(semResposta34,ms)};
+ const mestre34=fora=>{
+  if(role==='Mestre'||fora===fora34)return;fora34=fora;
+  if(fora){if(pending21)guarda34();else msg('Espere o Mestre voltar.')}
+  else{mudo34=false;if(guard34){guard34=false;sent34=Date.now();espera34(15000)}msg('O Mestre voltou.');syncSheet30();syncFaces31();if(outbox33.length)pump33()}
+  aviso34()};
+ const send21=a=>{pending21=true;guard34=false;resetSelection();jid34=newId33();sent34=Date.now();post({t:'v18:action',a:{...a,jid:jid34,vez:vez34()}});msg('Jogada enviada. Aguardando a mesa…');draw();if(longe34())guarda34();else espera34(15000)};
  const done21=(uid,text,own=false)=>{event21={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),uid,text:String(text).slice(0,400),own};savePresets()};
- const run21=async(uid,a)=>{
+ const run21=async(uid,a,tarde)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
+  // jogada que esperou o Mestre voltar: só vale se a mesa ainda está no mesmo momento
+  if(tarde&&['move','attack','buff','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
   if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
@@ -2658,8 +2687,10 @@ syncRm21();
  let chatT33=null;
  const pump33=()=>{
   clearTimeout(chatT33);const m=outbox33[0];if(!m)return;
-  if(pending21||Date.now()-auto30<3000){chatT33=setTimeout(pump33,700);return}
+  if(pending21||joinWait21||longe34()||Date.now()-auto30<3000){chatT33=setTimeout(pump33,700);return}
+  if(m.n>=3&&data34<=sent34){mudo34=true;m.n=0;aviso34();chatT33=setTimeout(pump33,700);return} // fica na fila até o Mestre voltar
   if(m.n>=3){outbox33.shift();if(!$('chatin18').value)$('chatin18').value=m.text;renderChat18();msg('A mensagem não chegou. O Mestre precisa estar com a arena aberta.');return pump33()}
+  if(!m.n)sent34=Date.now();
   m.n++;post({t:'v18:action',a:{type:'chat',id:m.id,text:m.text}});chatT33=setTimeout(pump33,6000)};
  const baseChat33=sendChat18;
  sendChat18=function(){
@@ -2679,7 +2710,6 @@ syncRm21();
   savePresets();return p.then(yes=>{ask33=null;savePresets();return yes})};
  let asked33='',askT33=null;
  const answer33=(id,yes,n=0)=>{clearTimeout(askT33);if(ask33?.id!==id||n>=3)return;post({t:'v18:action',a:{type:'reacao',id,yes}});askT33=setTimeout(()=>answer33(id,yes,n+1),5000)};
- const wait33=ms=>{clearTimeout(pendT21);pendT21=setTimeout(()=>{if(pending21){pending21=false;msg('A mesa não respondeu. Confira se o mestre está com a arena aberta e tente de novo.');draw()}},ms)};
  const playerAsk33=ask=>{
   const before=ask33;ask33=ask&&typeof ask==='object'?ask:null;
   if(before&&before.id!==ask33?.id&&opportunity18){opportunity18=null;$('dialog18').close();msg('O Mestre já decidiu a reação.')}
@@ -2688,8 +2718,8 @@ syncRm21();
    opportunity18={resolve:yes=>{msg(yes?'Você usou a reação.':'Você deixou passar.');answer33(id,yes)}};
    dialog18('Ataque de oportunidade','<p>'+esc(String(ask33.foe))+' está saindo de perto. Quer usar sua reação para atacar?</p><button onclick="answerOpportunity18(true)">Usar reação</button><button onclick="answerOpportunity18(false)">Deixar passar</button>')}
   // a jogada de quem anda fica parada até a resposta: não é falta de conexão
-  if(pending21&&ask33&&before?.id!==ask33.id){wait33(180000);msg('Esperando a reação de '+ask33.who+'…')}
-  else if(pending21&&before&&!ask33)wait33(15000)};
+  if(pending21&&ask33&&before?.id!==ask33.id){espera34(180000);msg('Esperando a reação de '+ask33.who+'…')}
+  else if(pending21&&before&&!ask33)espera34(15000)};
  /* Teste pedido pelo Mestre: abre sozinho; se outra janela estiver aberta, espera ela fechar. */
  let shown33='',told33=null,had33=null;
  const prompt33=()=>{
@@ -2763,7 +2793,11 @@ syncRm21();
   if(str){const fell33=playFx21(ev?.fx);playRolls33(d.rolls,fell33);
    if(d.end&&d.end.id!==seenEnd33){seenEnd33=d.end.id;if(!init){const e=d.end;said=true;setTimeout(()=>showEnd33(e),fell33?2500:400)}}if(me>=0&&news33(me,init||mine))said=true;
    if(outbox33.length&&chat18.some(m=>m.id===outbox33[0].id)){outbox33.shift();pump33()}}
-  if(init||mine){pending21=false;clearTimeout(pendT21)}
+  if(!init){data34=Date.now();if(mudo34){mudo34=false;syncFaces31();if(outbox33.length)pump33()}}
+  // duas jogadas resolvidas juntas chegam num estado só, com o texto da última: vale o código de cada uma
+  if(init||mine||pending21&&jid34&&done34[myUid21]===jid34){if(!init&&pending21&&!mine)msg('Sua jogada entrou.');pending21=guard34=false;clearTimeout(pendT21)}
+  else if(guard34&&!fora34){guard34=false;espera34(15000)}
+  aviso34();
   if(str)playerAsk33(d.ask);setTimeout(prompt33,0);
   if(pending21){draw();return}
   // já tem personagem: a pergunta "com qual ficha você entra?" não faz mais sentido
@@ -2829,12 +2863,16 @@ syncRm21();
   if(d.t==='host:init'){window.__init21=true;if(d.modo){hubMode21=d.modo;sessionMode18=d.modo}if(d.role!=='Mestre')sessionMode18='sessao'; // só chega estado aos jogadores com a mesa em sessão
    if(d.cura)rest27={short:+d.cura.short||0,long:+d.cura.long||0};role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre'){applyPlayer21(d.data,false);syncFaces31()}
+  else if(d.t==='host:mestre')mestre34(!!d.fora);
   else if(d.t==='host:faces'){faces31=d.faces||{};syncFaces31()}
-  else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null;
+  else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null,jid=String(act?.jid||'').slice(0,24);
+   const marca=x=>{if(jid)done34={...done34,[uid]:x}},feito=()=>{marca(jid);flush();post({t:'v18:feito',uid,jid})}; // o painel só apaga a jogada da nuvem depois disso
+   const ja=()=>jid&&[jid,jid+'*'].includes(done34[uid]); // com * começou e não terminou: também não repete
+   if(ja())return feito();
    // não esperam a jogada em andamento: a reação é justamente o que ela está esperando
-   if(act?.type==='chat')return void chatIn33(uid,act);
-   if(act?.type==='reacao'){if(ask33?.uid===uid&&ask33.id===act.id)answerOpportunity18(!!act.yes);return}
-   q21=q21.then(()=>{remoteSkin21=skin;remoteSkinId33=String(act?.skinId||'padrao');return run21(uid,act)}).catch(err=>console.warn('MesArcana: jogada remota',err))}
+   if(act?.type==='chat')return void chatIn33(uid,act).finally(feito);
+   if(act?.type==='reacao'){if(ask33?.uid===uid&&ask33.id===act.id)answerOpportunity18(!!act.yes);return feito()}
+   q21=q21.then(()=>{remoteSkin21=skin;remoteSkinId33=String(act?.skinId||'padrao');if(ja())return;marca(jid+'*');return run21(uid,act,!!d.tarde)}).catch(err=>console.warn('MesArcana: jogada remota',err)).then(feito)}
   else if(d.t==='host:skin'){hubSkin21=d.skin||null;skinId33=String(d.id||'padrao')}
   else if(d.t==='host:skins')Object.assign(skins33,d.skins);
   else if(d.t==='host:dado'){const e=MesaDados.limpar(d.entry);if(e?.trace.length)playSound('roll'),queueDice14([e.quem,e.titulo].filter(Boolean).join(' · '),e.trace,e.total,e.detalhe,d.skin||skinDefaults)}

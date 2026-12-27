@@ -24,7 +24,8 @@ rules_version = '2';
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
 //   - users/{uid}/**             -> exclusivo do dono da conta
 //       ` skinLicenses           -> dono so resgata skin gratuita (ou a que criou);
-//                                  licencas pagas vem do servidor (Admin SDK).
+//                                  licencas pagas vem do servidor (Admin SDK);
+//                                  o dono apaga as suas ao excluir a conta.
 //   - Qualquer outro caminho     -> negado.
 // =====================================================================
 //
@@ -262,7 +263,9 @@ service cloud.firestore {
                 && getAfter(skinDoc(appId, skinId)).data.creatorUid == me())
             )
           );
-          allow update, delete: if isElite();
+          allow update: if isElite();
+          // O dono pode apagar as suas ao excluir a conta.
+          allow delete: if isElite() || (signedIn() && uid == me());
         }
       }
     }

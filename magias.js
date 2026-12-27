@@ -1,5 +1,6 @@
 /* MesArcana · magias da ficha D&D 5e (2014)
-   Usado por fichas.html (escolher as magias) e por arena.html (mostrar as do personagem). Precisa de regras.js e ataques.js.
+   Usado por fichas.html (escolher as magias) e por arena.html (mostrar as do personagem), com regras.js e ataques.js.
+   A aba Livros do index.html (consulta.js) usa só a lista de magias prontas.
 
    Números das magias: System Reference Document 5.1 (SRD 5.1), de Wizards of the Coast LLC, com a licença
    Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode), traduzidos e resumidos.
@@ -426,5 +427,5 @@
     return prontas.filter((m) => (b ? simples(m.nome).includes(b) : m.circulo === circ) && (!soClasse || letras.some((x) => m.classes.includes(x))));
   }
 
-  window.MesaMagias = { max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, linhas, circulo, ataques, sugestoes, escolher };
+  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, linhas, circulo, ataques, sugestoes, escolher };
 })();

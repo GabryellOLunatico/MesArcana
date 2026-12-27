@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `guia.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -18,50 +18,7 @@ Em `index.html`, procure `COLE_AQUI` (bloco `FIREBASE_CONFIG`) e cole a config d
 No console do Firebase:
 - **Authentication → Sign-in method**: ative *Anônimo* (convidados) e *Google* (login com Gmail; informe um e-mail de suporte).
 - **Authentication → Settings → Authorized domains**: adicione `gabryellolunatico.github.io`.
-- **Firestore → Regras** (mesas, permissão para jogar e dados privados de cada conta). **Troque as regras antigas por estas**:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    // Mesas: todos veem a lista; só o Mestre (dono) altera.
-    match /artifacts/{appId}/public/data/mesas/{mesaId} {
-      function logado() { return request.auth != null; }
-      function mesaAtual() { return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)); }
-      function souMestre() { return logado() && mesaAtual().data.ownerUid == request.auth.uid; }
-      function souAprovado() {
-        return logado()
-          && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(request.auth.uid))
-          && get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(request.auth.uid)).data.status == 'aprovado';
-      }
-
-      allow read: if logado();
-      allow create: if logado() && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if logado() && resource.data.ownerUid == request.auth.uid;
-
-      // Pedidos para participar: o jogador cria o próprio (sempre "pendente"); só o Mestre decide.
-      match /pedidos/{userId} {
-        allow read: if logado() && (request.auth.uid == userId || souMestre());
-        allow create: if logado() && request.auth.uid == userId && request.resource.data.status == 'pendente';
-        allow update: if souMestre() || (logado() && request.auth.uid == userId && resource.data.status == 'recusado' && request.resource.data.status == 'pendente');
-        allow delete: if souMestre() || (logado() && request.auth.uid == userId);
-      }
-
-      // Arena: só o Mestre e os jogadores aprovados leem; só o Mestre grava.
-      match /arena/{docId} {
-        allow read: if souMestre() || souAprovado();
-        allow write: if souMestre();
-      }
-    }
-
-    // Perfil, fichas e crônicas: só o dono da conta lê e escreve.
-    match /artifacts/{appId}/users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}
-```
+- **Firestore → Regras**: apague o que está lá e cole o conteúdo de [`firestore.rules`](firestore.rules). O GitHub não publica as regras sozinho: repita isso sempre que o arquivo mudar.
 
 Sem a config do Firebase o site funciona normalmente, só que sem sincronização entre aparelhos e sem permissão de jogadores (tudo fica local).
 
@@ -72,6 +29,14 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 - Sem login, a pessoa joga como convidado (anônimo) e vê as mesas e a arena normalmente.
 - Com login, as mesas ficam ligadas à conta e o Mestre pode mestrar de qualquer aparelho. Quem já tinha mesas como convidado mantém todas ao entrar.
 - Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear o login do Google. Nesse caso, abra o link no Chrome/Safari.
+
+## Convite e guia
+
+**Convidar jogadores** oferece dois links. O que entra direto leva um código guardado em `mesas/{id}/convite/atual`, que só o Mestre lê; as regras do Firestore conferem o código. Trocar o link, recusar ou remover um jogador muda o código. Sem as regras novas publicadas, só funciona o convite com aprovação.
+
+O guia da primeira sessão aparece para quem ainda não abriu nenhuma sessão, em `index.html` e, dentro da arena, em `guia.js`.
+
+`.github/check-regras.mjs` testa `firestore.rules` no emulador oficial do Firestore.
 
 ## Combate rápido
 

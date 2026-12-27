@@ -1,11 +1,11 @@
 // Firebase de mentira para os testes: os dados ficam no processo do Node (window.__nuvem) e várias páginas veem os mesmos.
-// window.__uid é a conta; window.__semRede = true imita a internet caída.
+// window.__uid é a conta; window.__semRede = true imita a internet caída; window.__visitante = true abre sem login.
 const uid = window.__uid || 'mestre';
 const user = { uid, displayName: uid, email: uid + '@example.com', emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'x' };
-const auth = { currentUser: user, authStateReady: async () => {} };
+const auth = { currentUser: window.__visitante ? null : user, authStateReady: async () => {} };
 export const initializeApp = () => ({}), getApp = () => ({}), getAuth = () => auth;
 export const onAuthStateChanged = (_a, f) => { window.__authCb = f; setTimeout(() => f(auth.currentUser), 20); return () => {}; };
-export const signInWithPopup = async () => ({ user }), reauthenticateWithPopup = async () => ({ user });
+export const signInWithPopup = async () => { if (!auth.currentUser) { auth.currentUser = user; window.__authCb?.(user); } return { user }; }, reauthenticateWithPopup = async () => ({ user });
 export const signOut = async () => { auth.currentUser = null; window.__authCb?.(null); };
 export const deleteUser = async () => { window.__contaApagada = true; auth.currentUser = null; window.__authCb?.(null); };
 export class GoogleAuthProvider { setCustomParameters() {} }

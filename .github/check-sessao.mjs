@@ -24,6 +24,8 @@ async function nuvem(txt) {
   const [acao, a] = JSON.parse(txt);
   if (acao === 'get') return JSON.stringify(dados.get(a) ?? null);
   if (acao === 'list') { const n = a.split('/').length + 1; return JSON.stringify([...dados].filter(([k]) => k.startsWith(a + '/') && k.split('/').length === n)); }
+  // a regra do convite direto, como em firestore.rules (check-regras.mjs testa as de verdade)
+  for (const [, path, v] of a) if (/\/pedidos\//.test(path) && v?.codigo && v.codigo !== dados.get(path.replace(/pedidos\/.*/, 'convite/atual'))?.codigo) throw Error('permission-denied');
   for (const [tipo, path, v, junta] of a) {
     if (tipo === 'delete') dados.delete(path);
     else if (tipo === 'update' && !dados.has(path)) throw Error('not-found ' + path);
@@ -38,16 +40,16 @@ const acha = (fim) => [...dados].find(([k]) => k.endsWith(fim))?.[1];
 /* ── páginas ── */
 const browser = await chromium.launch();
 const erros = [];
-async function pessoa(uid, celular = true) {
+async function pessoa(uid, celular = true, visitante = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: celular, hasTouch: celular, serviceWorkers: 'block' });
   await ctx.exposeFunction('__nuvem', nuvem);
-  await ctx.addInitScript((u) => { window.__uid = u; }, uid);
+  await ctx.addInitScript(([u, v]) => { window.__uid = u; window.__visitante = v; }, [uid, visitante]);
   await ctx.route(/^https:/, (r) => (/firebasejs/.test(r.request().url())
     ? r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: falso }) : r.abort()));
-  const abrir = async () => {
+  const abrir = async (hash = '') => {
     const p = await ctx.newPage(); paginas.add(p); p.on('close', () => paginas.delete(p));
     p.on('pageerror', (e) => erros.push(`${uid}: ${e.message}`));
-    await p.goto(base); return p;
+    await p.goto(base + hash); return p;
   };
   return { ctx, abrir };
 }
@@ -63,6 +65,12 @@ const visivel = (p, v) => p.evaluate((x) => { Object.defineProperty(document, 'v
 const M = await pessoa('mestre'), J = await pessoa('jogador');
 let mestre = await M.abrir(), am, aj, jogador, mid;
 
+const guia = (p) => p.evaluate(() => { const g = document.querySelector('#guia-mesas'); return g.hidden ? '' : g.textContent; });
+await passo('Quem chega pela primeira vez vê o guia', async () => {
+  if (!await ate(async () => (await guia(mestre)).includes('Vou mestrar'))) return false;
+  await mestre.evaluate(() => document.querySelector('#guia-mesas [data-guia="mestre"]').click());
+  return (await guia(mestre)).includes('passo 1 de 4');
+});
 await passo('Mestre cria a mesa, monta a arena e inicia a sessão', async () => {
   await mestre.waitForTimeout(500);
   await mestre.evaluate(() => document.querySelector('#mesas-create-btn').click());
@@ -73,6 +81,8 @@ await passo('Mestre cria a mesa, monta a arena e inicia a sessão', async () => 
   await mestre.waitForTimeout(400);
   await mestre.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetWidth && b.textContent.trim().startsWith('Entrar na arena para montar')).click());
   await arena(mestre);
+  const faixa = (t) => ate(() => mestre.frames().find((f) => f.name() === 'arena-v18').evaluate((x) => { const g = document.querySelector('#guia36'); return !g.hidden && g.textContent.includes(x); }, t));
+  if (!await faixa('Passo 2 de 4')) return false;
   mid = await mestre.evaluate(() => document.querySelector('[data-start-mesa]').dataset.startMesa);
   await mestre.evaluate(() => document.querySelector('.arena-barra [data-start-mesa]').click());
   await mestre.waitForTimeout(400);
@@ -181,6 +191,42 @@ await passo('Sinal no mapa chega dos dois lados e sai da nuvem', async () => {
   return await ate(() => aj.evaluate(() => document.querySelector('#sinal35').textContent === 'Mestre')) && ate(() => !acaoNaNuvem());
 });
 if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
+/* ── convite ── */
+const convidar = async (modo) => {
+  await mestre.evaluate((id) => document.querySelector(`[data-share-mesa="${id}"]`).click(), mid);
+  await mestre.waitForSelector('.convite36[open]');
+  if (!await ate(() => mestre.evaluate(() => document.querySelector('#link36').value.includes('#mesa=')))) throw Error('o link não apareceu');
+  await mestre.evaluate((m) => document.querySelector(`.convite36 [value=${m}]`).click(), modo);
+  const link = await mestre.evaluate(() => document.querySelector('#link36').value);
+  await mestre.evaluate(() => document.querySelector('.convite36 [data-c36=fechar]').click());
+  return link.slice(link.indexOf('#'));
+};
+const status = (uid) => dados.get(`${base2}/pedidos/${uid}`)?.status;
+const convidado = await pessoa('convidado', true, true), atrasado = await pessoa('atrasado'), comum = await pessoa('comum');
+let linkVelho, pc;
+await passo('Convite direto: o visitante entra com o Google e já está na mesa', async () => {
+  linkVelho = await convidar('direto');
+  pc = await convidado.abrir(linkVelho);
+  await pc.waitForSelector('#registration-modal.open'); if (pc.url().includes('#mesa=')) throw Error('o código ficou no endereço');
+  await pc.evaluate(() => document.querySelector('#google-login-btn').click());
+  if (!await ate(() => status('convidado') === 'aprovado')) return false;
+  await pc.waitForSelector('dialog[open] .arc-dialog-primary'); await pc.evaluate(() => document.querySelector('dialog[open] .arc-dialog-primary').click());
+  return arena(pc);
+});
+await passo('Convite com aprovação: continua esperando o Mestre', async () => {
+  const link = await convidar('aprovar'), p = await comum.abrir(link); await p.waitForTimeout(1200);
+  const ok = !status('comum'); await p.close(); return ok;
+});
+await passo('Mestre remove o convidado: o link antigo não entra mais', async () => {
+  const antes = acha(`${mid}/convite/atual`).codigo;
+  await mestre.evaluate((id) => document.querySelector(`[data-players-mesa="${id}"]`).click(), mid);
+  await mestre.evaluate(() => document.querySelector('[data-decide$="|convidado|recusado"]').click());
+  await mestre.waitForTimeout(300);
+  await mestre.evaluate(() => document.querySelector('dialog[open] .arc-dialog-primary')?.click());
+  if (!await ate(() => status('convidado') === 'recusado') || acha(`${mid}/convite/atual`).codigo === antes) return false;
+  const p = await atrasado.abrir(linkVelho), ok = await ate(() => status('atrasado') === 'pendente'); await p.close(); await pc.close(); return ok;
+});
+for (const k of [...dados.keys()]) if (/\/(convidado|atrasado|comum)(\/|$)/.test(k)) dados.delete(k);
 const excluir = async (p) => {
   await p.evaluate(() => { document.querySelector('#v34-voltar')?.click(); document.querySelector('#close-session-arena-btn')?.click(); });
   await p.waitForTimeout(400);

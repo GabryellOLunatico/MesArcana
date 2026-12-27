@@ -488,6 +488,13 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #card26 small{display:block;font-size:14px;letter-spacing:2px;color:#d8b97a}#card26 b{display:block;margin-top:4px;font-size:24px;overflow-wrap:anywhere}
 @keyframes card26{0%,100%{opacity:0}12%,85%{opacity:1}}
 /* ponto de respawn */
+/* ===== guia.js: primeira sessão ===== */
+#guia36{position:fixed;z-index:28;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);width:min(440px,calc(100vw - 20px));box-sizing:border-box;padding:12px 14px;border:1px solid #e1bb7b;border-radius:10px;background:#2d2242f7;box-shadow:0 6px 24px #000a;color:#f2dfb4;font-size:15px}
+#guia36[hidden],:is(.editor-mode,.marcando35,.placing28,.lutando) #guia36{display:none}#guia36>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#guia36 b{color:#ffe3a1;font-size:17px}#guia36 p{margin:4px 0 10px;line-height:1.4}#guia36 nav{display:flex;flex-wrap:wrap;gap:8px}
+#guia36 button{min-height:44px;padding:8px 12px;font-size:15px;border-radius:8px}#guia36 nav button{flex:1 1 auto}#guia36>div button{min-width:44px;padding:0}#guia36 .forte36{background:#d8ab60;border-color:#d8ab60;color:#1a1220;font-weight:700;text-shadow:none}
+@media(max-width:650px){#guia36{top:calc(var(--bar) + 132px)}}
+/* no PC fica no vão entre a ficha e as ações */
+@media(min-width:1050px){#guia36{left:calc(50vw - 86px);width:400px}}
 /* ===== combate.js: magia em área, desfazer, régua e sinal ===== */
 #rapido35{display:flex;gap:8px;margin:0 0 10px}#rapido35.hidden{display:none}#rapido35 button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;font-size:14px;border-radius:8px}
 #rapido35 small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;opacity:.8}#rapido35 #refazer35{flex:0 0 44px;font-size:20px;padding:0}#rapido35 [hidden]{display:none}
@@ -3149,5 +3156,6 @@ mais34(false);
 }
 </script>
 <script src="combate.js?v=1"></script>
+<script src="guia.js?v=1"></script>
 </body>
 </html>

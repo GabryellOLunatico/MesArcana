@@ -1,0 +1,49 @@
+// Firebase de mentira para os testes: os dados ficam no processo do Node (window.__nuvem) e várias páginas veem os mesmos.
+// window.__uid é a conta; window.__semRede = true imita a internet caída.
+const uid = window.__uid || 'mestre';
+const user = { uid, displayName: uid, email: uid + '@example.com', emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'x' };
+const auth = { currentUser: user, authStateReady: async () => {} };
+export const initializeApp = () => ({}), getApp = () => ({}), getAuth = () => auth;
+export const onAuthStateChanged = (_a, f) => { window.__authCb = f; setTimeout(() => f(auth.currentUser), 20); return () => {}; };
+export const signInWithPopup = async () => ({ user }), reauthenticateWithPopup = async () => ({ user });
+export const signOut = async () => { auth.currentUser = null; window.__authCb?.(null); };
+export const deleteUser = async () => { window.__contaApagada = true; auth.currentUser = null; window.__authCb?.(null); };
+export class GoogleAuthProvider { setCustomParameters() {} }
+
+const HORA = '__hora__';
+export const getFirestore = () => ({}), serverTimestamp = () => HORA;
+const rede = async () => { while (window.__semRede) await new Promise((r) => setTimeout(r, 50)); };
+const nuvem = async (...a) => { await rede(); return JSON.parse(await window.__nuvem(JSON.stringify(a))); };
+const junta = (a, s) => [a?.path, ...s].filter(Boolean).join('/');
+export const doc = (a, ...s) => { const path = junta(a, s); return { path, id: path.split('/').pop() }; };
+export const collection = (a, ...s) => ({ path: junta(a, s), col: true });
+export const query = (c, ...w) => ({ ...c, where: w.filter((x) => x?.campo) }), where = (campo, _op, valor) => ({ campo, valor }), orderBy = () => null, limit = () => null;
+const meta = { fromCache: false, hasPendingWrites: false };
+const abre = (v) => (v && typeof v === 'object' ? (v.__ms ? { toMillis: () => v.__ms, seconds: v.__ms / 1000, toDate: () => new Date(v.__ms) } : Array.isArray(v) ? v.map(abre) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abre(x)]))) : v);
+const umDoc = (ref, v) => ({ id: ref.id, ref, metadata: meta, exists: () => v != null, data: () => (v == null ? undefined : abre(v)) });
+const lista = (docs, mudou) => ({ docs, size: docs.length, empty: !docs.length, metadata: meta, forEach: (f) => docs.forEach(f), docChanges: () => mudou });
+const ler = async (r) => umDoc(r, await nuvem('get', r.path));
+const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => v[w.campo] === w.valor));
+export const getDoc = ler, getDocFromServer = ler;
+export const getDocs = async (c) => lista((await lerCol(c)).map((x) => x[2]), []), getDocsFromServer = getDocs;
+const grava = (ops) => nuvem('write', ops);
+const op = { set: (r, v, o) => ['set', r.path, v, !!o?.merge], update: (r, v) => ['update', r.path, v], delete: (r) => ['delete', r.path] };
+export const setDoc = (...a) => grava([op.set(...a)]), updateDoc = (...a) => grava([op.update(...a)]), deleteDoc = (r) => grava([op.delete(r)]);
+export const addDoc = async (c, v) => { const r = doc(c, 'd' + Math.random().toString(36).slice(2)); await setDoc(r, v); return r; };
+const lote = () => { const ops = []; return { ops, set: (...a) => ops.push(op.set(...a)), update: (...a) => ops.push(op.update(...a)), delete: (r) => ops.push(op.delete(r)) }; };
+export const writeBatch = () => { const l = lote(); return { ...l, commit: () => grava(l.ops) }; };
+export const runTransaction = async (_d, f) => { const l = lote(), r = await f({ ...l, get: ler }); await grava(l.ops); return r; };
+const ouvintes = new Set();
+window.__mudou = (paths) => { for (const o of ouvintes) if (paths.some((p) => (o.r.col ? p.startsWith(o.r.path + '/') : p === o.r.path))) o.ver(); };
+export const onSnapshot = (r, ...a) => {
+  const f = a.find((x) => typeof x === 'function'), o = { r }; let antes = new Map(), vez = Promise.resolve(), vivo = true;
+  o.ver = () => { vez = vez.then(async () => {
+    if (!r.col) { const s = await ler(r); if (vivo) f(s); return; }
+    const agora = await lerCol(r), novo = new Map(agora.map(([p, v]) => [p, JSON.stringify(v)])), mudou = [];
+    for (const [p, , s] of agora) if (!antes.has(p)) mudou.push({ type: 'added', doc: s }); else if (antes.get(p) !== novo.get(p)) mudou.push({ type: 'modified', doc: s });
+    for (const p of antes.keys()) if (!novo.has(p)) mudou.push({ type: 'removed', doc: umDoc(doc(null, p), null) });
+    antes = novo; if (vivo) f(lista(agora.map((x) => x[2]), mudou));
+  }).catch((e) => console.error('firebase falso', e)); };
+  ouvintes.add(o); setTimeout(o.ver, 10);
+  return () => { vivo = false; ouvintes.delete(o); };
+};

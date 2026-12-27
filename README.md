@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -90,9 +90,27 @@ O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px
 - A arena abre cobrindo a tela. O botão **☰**, dentro dela, mostra os botões da mesa: iniciar sessão, convidar, adicionar ficha e fechar.
 - A fila de botões do Mestre desliza para o lado e inclui NPC e Cena. O mapa ocupa o espaço que sobra e a câmera vai até quem joga.
 - O painel de ações começa curto; **Mais** mostra cura, descanso, respawn e outras ações. Ao atacar, a carta de dados não abre: toque no alvo e no botão grande.
-- Com a arena aberta, a tela não apaga sozinha, nos navegadores que permitem. Se o Mestre troca de aplicativo, a mesa para até ele voltar.
+- Com a arena aberta, a tela não apaga sozinha, nos navegadores que permitem. Se o Mestre troca de aplicativo, os jogadores são avisados e a jogada deles fica guardada até ele voltar.
 - O botão **Baixar aplicativo** (`instalar.js`) aparece no hub só no celular. No Android, abre a instalação do navegador; no iPhone, mostra os passos (**Compartilhar → Adicionar à Tela de Início**), porque a Apple não deixa o site instalar sozinho. Dentro do WhatsApp, Instagram e parecidos, ensina a abrir no Chrome ou no Safari.
 - O aplicativo é o próprio site: atualiza junto com o `main`. O `sw.js` não guarda arquivos, só mostra um aviso quando falta internet. Nome, cores e ícones ficam no `manifest.webmanifest` e em `mar/`.
+
+## Quando o Mestre sai
+
+As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21acoes/{uid}` até a arena dele resolver e salvar o resultado; só então sai da nuvem.
+
+- No celular, ao trocar de aplicativo, a página grava `fora` em `arenaV21/public` e os jogadores veem o aviso. No computador, isso só acontece ao fechar a página.
+- Se a internet do Mestre cai, o jogador recebe o aviso depois de 15 segundos sem resposta. Ele pode cancelar a jogada guardada.
+- O estado da mesa guarda o código da última jogada de cada jogador (`feito`), para nenhuma valer duas vezes.
+- Uma jogada guardada só vale se a vez ainda é a mesma e se tem até 6 horas.
+- `node .github/check-sessao.mjs` joga uma sessão curta e confere tudo isso, com um Firebase de mentira.
+
+## Privacidade e conta
+
+`privacidade.html` diz o que o site guarda. Se passar a guardar algo novo, atualize a página. **Excluir minha conta** fica na janela do cadastro e apaga os dados e a conta Google do Firebase. Para apagar também as licenças de skin, publique o `firestore.rules` deste repositório.
+
+## Aba Livros
+
+`consulta.js` mostra magias, condições e ações em português, com base no SRD 5.1 (Creative Commons Attribution 4.0). Mantenha a citação da fonte. Não coloque links para cópias dos livros.
 
 ## Ornamentos, animações e sons
 

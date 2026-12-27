@@ -1,0 +1,179 @@
+// Joga uma sessão curta com um Mestre e um jogador em Chromium headless e um Firebase de mentira.
+// Depois, os dois excluem a conta. Falha se uma jogada se perde ou vale duas vezes quando o Mestre sai e volta, ou se
+// sobra dado de conta excluída.
+// Uso: node .github/check-sessao.mjs   (precisa do pacote "playwright")
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+  try { const b = await readFile(join(process.cwd(), path || 'index.html')); res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'text/html; charset=utf-8' }); res.end(b); }
+  catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const falso = await readFile(new URL('./firebase-falso.js', import.meta.url), 'utf8');
+
+/* ── a "nuvem" ── */
+const dados = new Map(), paginas = new Set();
+const HORA = '__hora__', carimba = (v) => JSON.parse(JSON.stringify(v), (_k, x) => (x === HORA ? { __ms: Date.now() } : x));
+async function nuvem(txt) {
+  const [acao, a] = JSON.parse(txt);
+  if (acao === 'get') return JSON.stringify(dados.get(a) ?? null);
+  if (acao === 'list') { const n = a.split('/').length + 1; return JSON.stringify([...dados].filter(([k]) => k.startsWith(a + '/') && k.split('/').length === n)); }
+  for (const [tipo, path, v, junta] of a) {
+    if (tipo === 'delete') dados.delete(path);
+    else if (tipo === 'update' && !dados.has(path)) throw Error('not-found ' + path);
+    else dados.set(path, tipo === 'update' || junta ? { ...dados.get(path), ...carimba(v) } : carimba(v));
+  }
+  const mudou = a.map((x) => x[1]);
+  for (const p of paginas) p.evaluate((m) => window.__mudou?.(m), mudou).catch(() => {});
+  return 'null';
+}
+const acha = (fim) => [...dados].find(([k]) => k.endsWith(fim))?.[1];
+
+/* ── páginas ── */
+const browser = await chromium.launch();
+const erros = [];
+async function pessoa(uid, celular = true) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: celular, hasTouch: celular, serviceWorkers: 'block' });
+  await ctx.exposeFunction('__nuvem', nuvem);
+  await ctx.addInitScript((u) => { window.__uid = u; }, uid);
+  await ctx.route(/^https:/, (r) => (/firebasejs/.test(r.request().url())
+    ? r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: falso }) : r.abort()));
+  const abrir = async () => {
+    const p = await ctx.newPage(); paginas.add(p); p.on('close', () => paginas.delete(p));
+    p.on('pageerror', (e) => erros.push(`${uid}: ${e.message}`));
+    await p.goto(base); return p;
+  };
+  return { ctx, abrir };
+}
+const arena = async (p) => { await p.waitForFunction(() => document.querySelector('iframe[data-v21]')?.dataset.ready === '1', null, { timeout: 15000 }); return p.frames().find((f) => f.name() === 'arena-v18'); };
+let falhas = 0;
+async function passo(nome, f) {
+  try { const r = await f(); if (r === false) throw Error('não aconteceu'); console.log('✓ ' + nome); }
+  catch (e) { falhas++; console.log('✗ ' + nome + '\n    ' + String(e.message).split('\n')[0]); }
+}
+const ate = async (f, ms = 12000) => { const fim = Date.now() + ms; for (;;) { const r = await f(); if (r) return r; if (Date.now() > fim) return false; await new Promise((ok) => setTimeout(ok, 100)); } };
+const visivel = (p, v) => p.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, v ? 'visible' : 'hidden');
+
+const M = await pessoa('mestre'), J = await pessoa('jogador');
+let mestre = await M.abrir(), am, aj, jogador, mid;
+
+await passo('Mestre cria a mesa, monta a arena e inicia a sessão', async () => {
+  await mestre.waitForTimeout(500);
+  await mestre.evaluate(() => document.querySelector('#mesas-create-btn').click());
+  await mestre.fill('#mesa-form-name', 'Mesa de teste');
+  await mestre.evaluate(() => document.querySelector('#mesa-form').requestSubmit());
+  await mestre.waitForSelector('[data-prep-mesa]', { state: 'attached' });
+  await mestre.evaluate(() => document.querySelector('[data-prep-mesa]').click());
+  await mestre.waitForTimeout(400);
+  await mestre.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetWidth && b.textContent.trim().startsWith('Entrar na arena para montar')).click());
+  await arena(mestre);
+  mid = await mestre.evaluate(() => document.querySelector('[data-start-mesa]').dataset.startMesa);
+  await mestre.evaluate(() => document.querySelector('.arena-barra [data-start-mesa]').click());
+  await mestre.waitForTimeout(400);
+  await mestre.evaluate(() => [...(document.querySelector('dialog[open]')?.querySelectorAll('button') || [])].at(-1)?.click());
+  if (!await ate(() => acha(`${mid}/arenaV21/public`))) return false;
+  am = await arena(mestre);
+});
+const base2 = [...dados.keys()].find((k) => k.endsWith('/mesas/' + mid));
+dados.set(`${base2}/pedidos/jogador`, { uid: 'jogador', name: 'Jogador', status: 'aprovado' });
+
+const unidade = (f) => f.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return u && { id: u.id18, q: u.q, r: u.r }; });
+const acaoNaNuvem = () => dados.has(`${base2}/arenaV21acoes/jogador`);
+// anda uma casa pela mesma via do botão Confirmar
+const andar = (f) => f.evaluate(() => {
+  const i = units.findIndex((x) => x.owner18 === 'jogador' && !x.removed18), u = units[i];
+  selectMode('move', i);
+  target = [...paths()].filter(([k, p]) => p.length === 1 && k !== u.q + ',' + u.r)[0][0];
+  move(); document.querySelector('#yes21').click(); return target ?? true;
+});
+const igual = async (antes, esperado = 1) => { const u = await unidade(am); return Math.max(Math.abs(u.q - antes.q), Math.abs(u.r - antes.r)) === esperado; };
+
+await passo('Jogador entra com a ficha e o token aparece', async () => {
+  jogador = await J.abrir(); await jogador.waitForTimeout(600);
+  await jogador.evaluate((id) => document.querySelector(`[data-enter-arena="${id}"],[data-open-mesa="${id}"],[data-start-mesa="${id}"]`).click(), mid);
+  aj = await arena(jogador);
+  await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
+  return ate(async () => await unidade(am) && await unidade(aj));
+});
+await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
+  await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
+  const antes = await unidade(am); await andar(aj);
+  return await ate(() => igual(antes)) && await ate(() => aj.evaluate(() => !pending21)) && ate(() => !acaoNaNuvem());
+});
+await passo('Mestre troca de aplicativo: o jogador é avisado', async () => {
+  await visivel(mestre, false);
+  return ate(() => aj.evaluate(() => { const b = document.querySelector('#fora34'); return !b.hidden && b.textContent.includes('saiu da arena'); }));
+});
+await passo('Mestre volta: o aviso some', async () => { await visivel(mestre, true); return ate(() => aj.evaluate(() => document.querySelector('#fora34').hidden)); });
+await passo('Celular do Mestre fecha a página: a jogada fica guardada', async () => {
+  await visivel(mestre, false);
+  await ate(() => aj.evaluate(() => !document.querySelector('#fora34').hidden));
+  const url = await mestre.evaluate(() => sessionStorage.getItem('mesarcana.arenaAberta'));
+  await mestre.close(); M.marca = url; M.antes = await unidade(aj);
+  await andar(aj); await jogador.waitForTimeout(1000);
+  return acaoNaNuvem() && aj.evaluate(() => pending21 && document.querySelector('#fora34').textContent.includes('guardada'));
+});
+await passo('Mestre reabre: a arena volta sozinha e a jogada guardada vale uma vez', async () => {
+  await M.ctx.addInitScript((m) => { if (window === top && !sessionStorage.length) sessionStorage.setItem('mesarcana.arenaAberta', m); }, M.marca);
+  mestre = await M.abrir(); am = await arena(mestre);
+  if (!await ate(() => igual(M.antes))) return false;
+  return await ate(() => aj.evaluate(() => !pending21 && document.querySelector('#fora34').hidden)) && ate(() => !acaoNaNuvem());
+});
+await passo('A mesma jogada entregue de novo não vale duas vezes', async () => {
+  const antes = await unidade(am); await andar(aj); await ate(() => igual(antes)); await ate(() => aj.evaluate(() => !pending21));
+  const depois = await unidade(am), jid = await am.evaluate(() => JSON.parse(takeState21() || 'null')?.feito?.jogador) || JSON.parse(acha(`${mid}/arenaV21/private`).json).feito.jogador;
+  const volta = `${antes.q},${antes.r}`;
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ type: 'move', unit: depois.id, to: volta, jid }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(() => !acaoNaNuvem())) return false;
+  await mestre.waitForTimeout(800); const u = await unidade(am); return u.q === depois.q && u.r === depois.r;
+});
+await passo('Internet do Mestre cai: a jogada é guardada e vale quando a rede volta', async () => {
+  const antes = await unidade(am); await mestre.evaluate(() => { window.__semRede = true; });
+  await andar(aj);
+  if (!await ate(() => aj.evaluate(() => { const b = document.querySelector('#fora34'); return !b.hidden && b.textContent.includes('guardada'); }), 20000)) return false;
+  await mestre.evaluate(() => { window.__semRede = false; });
+  return await ate(() => igual(antes)) && ate(() => aj.evaluate(() => !pending21 && document.querySelector('#fora34').hidden));
+});
+await passo('Jogador cancela a jogada guardada', async () => {
+  await visivel(mestre, false); await ate(() => aj.evaluate(() => !document.querySelector('#fora34').hidden));
+  await mestre.evaluate(() => { window.__semRede = true; });
+  const antes = await unidade(am); await andar(aj); await ate(acaoNaNuvem);
+  await aj.evaluate(() => document.querySelector('#fora34 button').click());
+  if (!await ate(() => !acaoNaNuvem())) return false;
+  await mestre.evaluate(() => { window.__semRede = false; }); await visivel(mestre, true); await mestre.waitForTimeout(800);
+  return igual(antes, 0);
+});
+if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
+const excluir = async (p) => {
+  await p.evaluate(() => { document.querySelector('#v34-voltar')?.click(); document.querySelector('#close-session-arena-btn')?.click(); });
+  await p.waitForTimeout(400);
+  await p.evaluate(() => [...(document.querySelector('dialog[open]')?.querySelectorAll('button') || [])].find((b) => b.textContent === 'Salvar e finalizar')?.click());
+  await ate(() => p.evaluate(() => !document.querySelector('iframe[data-v21]')));
+  await p.evaluate(() => document.querySelector('#delete-account-btn').click());
+  await p.fill('dialog[open] input', 'excluir');
+  await p.evaluate(() => document.querySelector('dialog[open] .arc-dialog-primary').click());
+  return ate(() => p.evaluate(() => window.__contaApagada));
+};
+const sobrou = (uid) => [...dados].filter(([k, v]) => k.split('/').includes(uid) || v.ownerUid === uid || v.authorUid === uid).map(([k]) => k);
+await passo('Jogador exclui a conta e não sobra nada dele na nuvem', async () => {
+  if (!await excluir(jogador)) return false;
+  await jogador.waitForTimeout(1500);
+  const resto = [...sobrou('jogador'), ...await jogador.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('jogador')))];
+  if (resto.length) throw Error('sobrou ' + resto.join(', '));
+});
+await passo('Mestre exclui a conta e a mesa vai junto', async () => {
+  dados.set(`${base2.split('/mesas/')[0]}/cronicas/c1`, { authorUid: 'mestre', summary: 'x' });
+  if (!await excluir(mestre)) return false;
+  await mestre.waitForTimeout(1500);
+  const resto = [...dados.keys(), ...await mestre.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':mestre') || k.endsWith('_mestre')))];
+  if (resto.length) throw Error('sobrou ' + resto.join(', '));
+});
+for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }
+await browser.close(); server.close();
+process.exit(falhas ? 1 : 0);

@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -72,6 +72,14 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 - Sem login, a pessoa joga como convidado (anônimo) e vê as mesas e a arena normalmente.
 - Com login, as mesas ficam ligadas à conta e o Mestre pode mestrar de qualquer aparelho. Quem já tinha mesas como convidado mantém todas ao entrar.
 - Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear o login do Google. Nesse caso, abra o link no Chrome/Safari.
+
+## Combate rápido
+
+`combate.js` carrega depois de `arena.html` e traz:
+
+- **Magia em área** (só o Mestre): escolhe quem usa e a magia, toca no mapa e confirma. A arena acha os alvos, rola o teste de cada um e aplica o dano. As magias saem de `magias.js`: entram as que têm tamanho no alcance, como "45 m (raio de 6 m)", e um teste.
+- **Desfazer e refazer** (só o Mestre): até 20 mudanças. Ficam na memória da arena aberta e somem ao recarregar a página ou trocar de mapa. No computador, Ctrl+Z e Ctrl+Y.
+- **Régua e sinal** (todos): segurar o mapa e soltar mostra o lugar para a mesa; segurar e arrastar mede.
 
 ## Carta de dados
 

@@ -488,6 +488,28 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #card26 small{display:block;font-size:14px;letter-spacing:2px;color:#d8b97a}#card26 b{display:block;margin-top:4px;font-size:24px;overflow-wrap:anywhere}
 @keyframes card26{0%,100%{opacity:0}12%,85%{opacity:1}}
 /* ponto de respawn */
+/* ===== combate.js: magia em área, desfazer, régua e sinal ===== */
+#rapido35{display:flex;gap:8px;margin:0 0 10px}#rapido35.hidden{display:none}#rapido35 button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;font-size:14px;border-radius:8px}
+#rapido35 small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;opacity:.8}#rapido35 #refazer35{flex:0 0 44px;font-size:20px;padding:0}#rapido35 [hidden]{display:none}
+.area35{display:grid;gap:4px;max-width:420px}.area35 [hidden]{display:none!important}.area35 summary{padding:10px 0;cursor:pointer;color:#e8cc86}.area35 #a35-resumo{margin:6px 0;padding:10px;border-left:3px solid #d8ab60;background:#150f1c;font-size:15px;line-height:1.4}
+.par35{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}#dialog18 .marca35{display:flex;align-items:center;gap:8px;min-height:40px}.marca35 input{width:20px;height:20px}
+#dialog18 .ir35,.faixa35 .ir35{background:#d8ab60;color:#1a1220;font-weight:700;border-color:#d8ab60}#dialog18 .ir35{width:100%;min-height:46px;margin:8px 0 0;font-size:16px}.faixa35 .ir35:disabled{opacity:.45}
+.faixa35{position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:8px;width:min(460px,calc(100vw - 20px));box-sizing:border-box;padding:12px;border:1px solid #e1bb7b;background:#2d2242f5;border-radius:10px;box-shadow:0 4px 20px #0008;color:#f2dfb4;font-size:14px}
+.faixa35[hidden],.carta35[hidden]{display:none}.faixa35>b{color:#ffe3a1;font-size:16px}.faixa35 button,.carta35 button{min-height:44px;padding:8px 12px;font-size:14px;border-radius:8px}
+.alvos35{display:flex;flex-wrap:wrap;gap:6px;max-height:152px;overflow:auto}.alvos35 button{border:1px solid #db7469;background:#4a2028;color:#ffe9e2}.alvos35 button.heroi35{border-color:#7fa8d8;background:#22334d;color:#e6f1ff}.alvos35 button[aria-pressed=false]{background:transparent;opacity:.6;text-decoration:line-through}
+.fim35{display:grid;grid-template-columns:1fr 2fr;gap:8px}.fim35 button{font-size:16px}
+#area35 polygon{fill:#ff7a2b;fill-opacity:.38;stroke:#ffcf7a;stroke-width:2}.marcando35 #board polygon,.marcando35 #tokens .token{cursor:crosshair}.marcando35 :is(#notice,.ribbon,#roll30){display:none}
+.carta35{position:fixed;z-index:30;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);width:min(400px,calc(100vw - 20px));max-height:calc(100% - var(--bar) - 110px);overflow:auto;box-sizing:border-box;padding:14px;border:2px solid #d8ab60;border-radius:12px;background:#1b1424f7;box-shadow:0 8px 28px #000c;color:#f2dfb4;font-size:14px;text-align:center}
+.carta35 p{margin:0}.carta35 h4{margin:4px 0 10px;font-size:18px;color:#ffe3a1}.carta35 ul{list-style:none;margin:0 0 12px;padding:0;text-align:left}.carta35 li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:2px 10px;align-items:baseline;padding:7px 0;border-top:1px solid #4a3a2c}
+.carta35 li b{overflow:hidden;text-overflow:ellipsis}.carta35 li em{font-style:normal;font-weight:700}.carta35 .ok35 em{color:#a9e58d}.carta35 .mal35 em{color:#ff9d8f}.carta35 li strong{text-align:right;font-size:18px;color:#fff1c4}.carta35 li small{grid-column:1/-1;color:#ffb4a8}
+.carta35>div{display:flex;gap:8px}.carta35>div button{flex:1}
+#regua35 .casa35 polygon{fill:#8fe3ff;fill-opacity:.25;stroke:#8fe3ff;stroke-width:2.5}#regua35 line{stroke:#8fe3ff;stroke-linecap:round;stroke-dasharray:10 7}
+.fundo35{fill:#14101cf2;stroke:#8fe3ff;stroke-opacity:.7}#regua35 text,#sinal35 text{fill:#fff;font-weight:700;text-anchor:middle;font-family:system-ui,sans-serif}
+#sinal35 circle{fill:none;stroke:currentColor;stroke-width:4;opacity:0;animation:onda35 1.35s ease-out 2}#sinal35 path{fill:currentColor;stroke:#14101c;stroke-width:1.5}#sinal35 .fundo35{stroke:currentColor}
+@keyframes onda35{0%{transform:scale(.15);opacity:1}100%{transform:scale(1);opacity:0}}
+/* no computador a arena pode passar do fim da tela: os botões da magia ficam em cima, à direita, sem tampar o mapa */
+@media(min-width:651px) and (min-height:501px){.faixa35{inset:calc(var(--bar) + 76px) 10px auto auto;transform:none;width:320px}}
+@media(prefers-reduced-motion:reduce){#sinal35 circle{animation:none;opacity:.8}}
 #respawn28{display:block;width:100%;margin:0 0 10px;padding:10px;font-size:14px;border-radius:8px}#respawn28.hidden{display:none}
 #strip28{position:fixed;z-index:31;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px;border:1px solid #e1bb7b;background:#2d2242f5;border-radius:8px;box-shadow:0 4px 20px #0008;color:#ffe3a1}
 #strip28[hidden],#strip28 [hidden]{display:none}#strip28 button{padding:9px 12px;font-size:14px;border-radius:8px}
@@ -546,7 +568,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
   <div class="turn-control"><div id="ring"><button id="endturn" onclick="mainRoll()"><span class="turn-arrow">➜</span>Encerrar<br>turno</button></div><p id="life"></p><button type="button" id="pass22" hidden onclick="pass22()">Encerrar turno</button></div>
   <section id="attacks23" aria-label="Ataques disponíveis" hidden></section>
  </div>
- <div class="scale">1 casa = 1,5 m · obstáculos bloqueiam passagem</div>
+ <div class="scale">1 casa = 1,5 m · obstáculos bloqueiam passagem · segure o mapa para medir ou sinalizar</div>
 </section>
 <div id="notice" role="status">O mestre inicia o combate em Configurações.</div>
 <div id="initiative-overlay" class="initiative-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="initiative-title"><section class="initiative-card"><div class="initiative-heading"><span class="init-mark">⚄</span><div><h2 id="initiative-title">Iniciativa</h2><p>Role o D20 para definir a ordem de combate.</p></div></div><div id="initiative-list"></div><p id="initiative-status" role="status"></p><button id="initiative-cancel" onclick="cancelInitiative()">Cancelar início</button></section></div>
@@ -887,15 +909,27 @@ function updateAttackDice(){
  }
 }
 
+/* O mapa é redesenhado a cada toque. Refazer todas as casas e imagens travava o celular em mesas grandes:
+   as casas e os tokens que não mudaram ficam, e só a classe e a posição são trocadas. */
+let casas36='',casasCls36=[],tokens36='';
+const atr36=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
 function draw(){
  const p=paths(),route=p.get(target)||[],u=units[viewing()],attacker=selected===null?null:units[selected];
- $('board').innerHTML=[...cells].map(([k,c])=>{
+ const cls=[],casas=[...cells].map(([k,c])=>{
  const isRange=attackMode&&attacker&&distance(attacker,c)>0&&distance(attacker,c)<=currentAttack(attacker).range;
  const isTarget=attackTarget!==null&&key(units[attackTarget].q,units[attackTarget].r)===k;
- const cls=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':phase==='combat'&&p.has(k)?'reach':''; // fora do combate dá para ir a qualquer casa: não marca nenhuma
- return '<polygon class="'+cls+(c.tex?' t-'+c.tex:'')+(c.mat&&mats21[c.mat]?' m21':'')+'"'+(c.mat&&mats21[c.mat]?' style="fill:url(#'+mats21[c.mat].id+')"':'')+' points="'+cellPoints(c)+'" onclick="choose(\''+k+'\')"/>'
- }).join('');
- $('tokens').innerHTML=units.map((v,i)=>{if(!visibleUnit(i))return '';const c=cells.get(key(v.q,v.r));return '<g id="unit-'+i+'" class="token '+(selected===i?'selected ':'')+(attackMode&&inRange(selected,i)?'attackable ':'')+(attackTarget===i?'targeted ':'')+(alive(v)?'':'defeated')+'" transform="translate('+c.x+','+c.y+')" onclick="pick('+i+')"><title>'+esc(v.name)+'</title><g id="art-'+i+'" class="token-art"><circle r="19" fill="'+v.color+'"/>'+(img21(v.img21)?'<image href="'+v.img21+'" x="-18" y="-18" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#tclip21)"/>':'<text text-anchor="middle" y="5">'+esc(v.name[0])+'</text>')+'</g></g>'}).join('');
+ const mark=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':phase==='combat'&&p.has(k)?'reach':''; // fora do combate dá para ir a qualquer casa: não marca nenhuma
+ const m=c.mat&&mats21[c.mat];cls.push(mark+(c.tex?' t-'+c.tex:'')+(m?' m21':''));
+ return '<polygon'+(m?' style="fill:url(#'+m.id+')"':'')+' points="'+cellPoints(c)+'" onclick="choose(\''+k+'\')"/>'
+ }).join(''),mudou36=casas!==casas36;
+ if(mudou36){casas36=casas;$('board').innerHTML=casas;casasCls36=[]}
+ {const l=$('board').children;cls.forEach((v,n)=>{if(casasCls36[n]!==v)l[n].setAttribute('class',v)})}
+ casasCls36=cls;
+ const vistos=units.map((_,i)=>i).filter(visibleUnit),fichas=vistos.map(i=>{const v=units[i];return '<g id="unit-'+i+'" onclick="pick('+i+')"><title>'+esc(v.name)+'</title><g id="art-'+i+'" class="token-art"><circle r="19" fill="'+v.color+'"/>'+(img21(v.img21)?'<image href="'+v.img21+'" x="-18" y="-18" width="36" height="36" preserveAspectRatio="xMidYMid slice" clip-path="url(#tclip21)"/>':'<text text-anchor="middle" y="5">'+esc(v.name[0])+'</text>')+'</g></g>'}).join('');
+ if(fichas!==tokens36){tokens36=fichas;$('tokens').innerHTML=fichas}
+ vistos.forEach((i,n)=>{const v=units[i],c=cells.get(key(v.q,v.r)),el=$('tokens').children[n];
+  atr36(el,'class','token '+(selected===i?'selected ':'')+(attackMode&&inRange(selected,i)?'attackable ':'')+(attackTarget===i?'targeted ':'')+(alive(v)?'':'defeated'));
+  atr36(el,'transform','translate('+c.x+','+c.y+')')});
  $('turn').textContent=phase==='idle'?'Fora de combate':phase==='initiative'?'Rolando iniciativa':combatOver()?'Combate encerrado':'Rodada '+round+' · '+units[active].name;
  $('stats').innerHTML='<div class="charline"><span class="portrait"'+(img21(u.img21)?' style="background:center/cover url('+u.img21+')"':'')+'>'+(img21(u.img21)?'':esc(u.name[0]))+'</span><div><b class="charname">'+esc(u.name)+'</b><span class="charclass">'+esc(u.className)+'</span></div></div><div class="statline"><span class="stat"><em>PV</em><b>'+u.hp+'/'+u.max+'</b></span><span class="stat"><em>CA</em><b>'+effectiveCA(u)+'</b></span><span class="stat"><b>'+u.left*METERS_PER_HEX+'/'+u.speed*METERS_PER_HEX+'</b><em>m</em></span></div>';
  $('moveinfo').textContent=attackMode?'Alcance: '+meter(currentAttack(u).range)+(attackTarget!==null?' · Alvo: '+units[attackTarget].name:''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(target?' · trajeto '+meter(route.length*METERS_PER_HEX):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
@@ -909,7 +943,8 @@ function draw(){
  $('endturn').disabled=phase!=='combat'||busy||combatOver()||editorMode||(!master()&&!canAct(active));
  $('party').innerHTML=(phase==='combat'&&!master()?turnOrder:units.map((_,i)=>i)).map(i=>{if(!visibleUnit(i))return '';const v=units[i],pct=v.hp/v.max*100,color=pct>50?'#9fc18a':pct>25?'#dfb85d':'#db7469';
  const hide18=!master()&&v.team==='inimigos';return '<button title="'+esc(v.name)+(hide18?'':' · PV '+v.hp+'/'+v.max+' · CA '+effectiveCA(v))+'" aria-label="'+esc(v.name)+(hide18?'':', PV '+v.hp+' de '+v.max)+(phase==='combat'&&i===active?', turno ativo':'')+'" class="party-token '+(hide18?'nolife18 ':'')+(phase==='combat'&&i===active?'active ':'')+(alive(v)?'':'defeated')+'" style="--life:'+pct+'%;--life-color:'+color+';--token-color:'+v.color+'" onclick="pick('+i+',true)"><span class="head"'+(img21(v.img21)?' style="background:center/cover url('+v.img21+')"':'')+'>'+(img21(v.img21)?'':esc(v.name[0]))+'</span></button>'}).join('');
- $('miniSvg').innerHTML=($('board').innerHTML+$('tokens').innerHTML).replace(/\s(?:onclick|id)="[^"]*"/g,'')+'<rect id="cameraRect" class="camera-rect" x="'+camera.x+'" y="'+camera.y+'" width="'+camera.w+'" height="'+camera.h+'"/>';
+ // fechado, o minimapa não é desenhado; ao abrir, o vigia de #mini desenha
+ if(!$('mini').classList.contains('hidden'))$('miniSvg').innerHTML=($('board').innerHTML+$('tokens').innerHTML).replace(/\s(?:onclick|id)="[^"]*"/g,'')+'<rect id="cameraRect" class="camera-rect" x="'+camera.x+'" y="'+camera.y+'" width="'+camera.w+'" height="'+camera.h+'"/>';
  if(tab!==6)renderContext();updateAttackDice();renderInitiative();update13();$('editor-strip').classList.toggle('hidden',!editorMode);document.body.classList.toggle('editor-mode',editorMode);layoutDock();
 }
 function pick(i,fromParty=false){
@@ -940,7 +975,7 @@ function choose(k){
  attackTarget=null;target=k;draw();msg('Confirme o destino dourado.')
 }
 
-const attackHits=(i,a)=>units.map((_,k)=>k).filter(k=>validEnemy(i,k)&&cover18(i,k)!==99&&distance(units[i],units[k])<=a.range);
+const attackHits=(i,a,cob=new Map())=>units.map((_,k)=>k).filter(k=>{if(!validEnemy(i,k)||distance(units[i],units[k])>a.range)return false;if(!cob.has(k))cob.set(k,cover18(i,k));return cob.get(k)!==99});
 /* botão Atacar: usa o ataque padrão; se ele não alcança ninguém, o primeiro que alcança */
 function reachingAttack(i){const u=units[i],d=u.defaultAttack;if(attackHits(i,u.attacks[d]??u.attack).length)return d;const j=u.attacks.findIndex(a=>attackHits(i,a).length);return j<0?d:j}
 function startAttack(skill=null,preset=null){
@@ -1094,17 +1129,25 @@ function feedback(kind,i,j,amount,data){
 }
 
 function setupGestures(){
- const svg=$('map'),pointers=new Map();let moved=false,prev=null,blockUntil=0;
+ const svg=$('map'),pointers=new Map();let moved=false,prev=null,blockUntil=0,segura=null,medindo=null; // segurar parado: régua e sinal (combate.js)
  const measure=()=>{const arr=[...pointers.values()];if(arr.length>=2){const a=arr[0],b=arr[1];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,dist:Math.hypot(a.x-b.x,a.y-b.y),n:arr.length}}const a=arr[0];return a?{...a,dist:0,n:1}:null};
- svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!pointers.size){moved=false;prev=null}pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});prev=measure();if(pointers.size>1)moved=true});
+ svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!pointers.size){moved=false;prev=null}pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});prev=measure();clearTimeout(segura);
+  if(pointers.size>1){moved=true;if(medindo!==null){medindo=null;regua35.solta(false)}return}
+  const {pointerId:id,clientX:x,clientY:y}=e;
+  segura=setTimeout(()=>{if(moved||!pointers.has(id)||!window.regua35?.comeca(x,y))return;moved=true;medindo=id;try{svg.setPointerCapture?.(id)}catch(e){}},450)});
  svg.addEventListener('pointermove',e=>{
+  if(medindo===e.pointerId)return regua35.anda(e.clientX,e.clientY);
   if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});const now=measure();if(!prev||now.n!==prev.n){prev=now;return}
-  const dx=now.x-prev.x,dy=now.y-prev.y;if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;svg.setPointerCapture?.(e.pointerId);
+  const dx=now.x-prev.x,dy=now.y-prev.y;if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;clearTimeout(segura);svg.setPointerCapture?.(e.pointerId);
   const rect=svg.getBoundingClientRect(),scale=Math.min(rect.width/camera.w,rect.height/camera.h)||1,newZoom=prev.dist>0&&now.dist>0?zoom*(now.dist/prev.dist):zoom;
   focusCamera(camera.x+camera.w/2-dx/scale,camera.y+camera.h/2-dy/scale,newZoom,false);prev=now;
  });
- const end=e=>{if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(moved)blockUntil=Date.now()+400;prev=measure()};
+ // capturar o toque para o mapa solta a casa tocada, e esse aviso também passa por aqui: o dedo continua na tela
+ const end=e=>{if(!pointers.has(e.pointerId)||e.type==='lostpointercapture'&&e.target!==svg)return;pointers.delete(e.pointerId);clearTimeout(segura);
+  if(medindo===e.pointerId){medindo=null;regua35.solta(e.type!=='pointercancel')}
+  if(moved)blockUntil=Date.now()+400;prev=measure()};
  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);svg.addEventListener('lostpointercapture',end);
+ svg.addEventListener('contextmenu',e=>e.preventDefault());
  svg.addEventListener('click',e=>{if(Date.now()<blockUntil){e.stopImmediatePropagation();e.preventDefault()}},true);
  svg.addEventListener('wheel',e=>{e.preventDefault();focusCamera(camera.x+camera.w/2,camera.y+camera.h/2,zoom*(e.deltaY<0?1.1:1/1.1),false)},{passive:false})
 }
@@ -1741,7 +1784,7 @@ showDice14=function(){
 };
 
 $('tabs').innerHTML=tabs.map(([i,t,icon])=>'<button data-tab="'+i+'" onclick="showTab('+i+')"><span class="symbol" aria-hidden="true">'+icon+'</span>'+t+'</button>').join('');
-if(typeof window!=='undefined'){setupGestures();window.addEventListener('resize',layoutDock);$('roll-history').addEventListener('toggle',layoutDock);if(typeof ResizeObserver!=='undefined')(()=>{const ro=new ResizeObserver(layoutDock);ro.observe($('mini'));ro.observe($('actions'))})()}
+if(typeof window!=='undefined'){setupGestures();window.addEventListener('resize',layoutDock);$('roll-history').addEventListener('toggle',layoutDock);if(typeof ResizeObserver!=='undefined')(()=>{const ro=new ResizeObserver(layoutDock);ro.observe($('mini'));new MutationObserver(l=>{if(l.some(m=>m.oldValue?.split(' ').includes('hidden'))&&!$('mini').classList.contains('hidden'))draw()}).observe($('mini'),{attributes:true,attributeFilter:['class'],attributeOldValue:true});ro.observe($('actions'))})()}
 if(!(window.parent!==window&&window.name==='arena-v18')){try{loadPresets()}catch(e){console.warn('MesArcana: sem salvamento local',e)}}units.forEach((u,i)=>{u.id18??='default'+i;u.level18??=1;u.xp18??=0;u.cover18??=0;u.react18??=0;u.bonusLeft18??=0});showTab(0);draw();syncDock();renderHistory();if(celular34()){$('char').classList.add('hidden');$('mini').classList.add('hidden');syncDock();const c=cells.get(key(units[0].q,units[0].r));focusCamera(c.x,c.y,zoomPara34(44),false)}
 
 
@@ -2251,10 +2294,10 @@ syncRm21();
  /* Mestre fora. A jogada fica na nuvem até a arena do Mestre dizer que resolveu e salvou.
     done34: código da última jogada resolvida de cada jogador. Vai junto com o estado da mesa, então a mesma
     jogada nunca vale duas vezes, mesmo se o aparelho do Mestre fechar no meio. */
- let done34={},fora34=false,mudo34=false,guard34=false,jid34='',sent34=0,data34=0;
+ let done34={},fora34=false,mudo34=false,guard34=false,jid34='',sent34=0,data34=0,sinal35=null,visto35,grupo35='',ultimo35=new Map();
  const uid33=i=>units[i]?.id18||'',at33=id=>units.findIndex(u=>u.id18===id);
  // chat e testes apontam para o personagem pelo código: a posição na lista é outra na tela de cada um
- const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33,feito:done34});
+ const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33,sinal:sinal35,feito:done34});
  const snap=()=>JSON.stringify({v:1,...talk33(),event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
@@ -2274,7 +2317,7 @@ syncRm21();
   chat18=(Array.isArray(d.chat)?d.chat:[]).map(m=>({...m,to:m.to==null?null:at33(m.to)}));requests18=(Array.isArray(d.tests)?d.tests:[]).map(t=>({...t,i:at33(t.u)})).filter(t=>t.i>=0);
   setBoard26(d);const w=new Set(d.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);
   if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
-  turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}draw()};
+  turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}if(role==='Mestre')window.zerar35?.();draw()};
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
   return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
@@ -2547,7 +2590,7 @@ syncRm21();
 
  /* ===== MODO ONLINE: cada jogador controla o próprio token =====
     O jogador escolhe e confirma; a jogada vai para o mestre, que confere
-    dono e vez, executa (dados rolados na tela do mestre) e publica. Sem desfazer. */
+    dono e vez, executa (dados rolados na tela do mestre) e publica. Só o Mestre desfaz (combate.js). */
  const sleep21=ms=>new Promise(r=>setTimeout(r,ms));
  const joinBtn21=document.createElement('button');joinBtn21.id='join21';joinBtn21.type='button';joinBtn21.hidden=true;joinBtn21.textContent='Entrar na arena com minha ficha';document.body.append(joinBtn21);
  joinBtn21.onclick=()=>{if(role==='Mestre')return;pickWanted21=true;post({t:'v18:needSheets'});msg('Buscando suas fichas…')};
@@ -2665,6 +2708,22 @@ syncRm21();
  const share33=(i,x)=>{if(role!=='Mestre')return;const u=units[i];skin=remote21===null?skinId33:remoteSkinId33;queueMicrotask(()=>{
   if(!u||u.hidden16||u.removed18)return;u.id18||='u'+(++serial18);
   rolls33=[...rolls33,{id:newId33(),u:u.id18,who:u.name,...x,...(x.trace&&{skin})}].slice(-10);savePresets()})};
+ /* o que combate.js usa da mesa online: área, desfazer e sinal */
+ const sinaliza35=s=>{sinal35={id:newId33(),...s};savePresets()};
+ window.mesa35={
+  ato:()=>act26,trocando:()=>lock26,fechada:()=>lock26,
+  evento:text=>done21('',text),
+  juntos:on=>{grupo35=on?newId33():''},
+  rolagem:(who,x)=>{if(role!=='Mestre')return;rolls33=[...rolls33,{id:newId33(),u:'',who,...x,...(x.trace&&{skin:skinId33})}].slice(-10);savePresets()},
+  sinal:s=>{
+   if(role==='Mestre'){sinaliza35({...s,uid:myUid21});return true}
+   // cada jogador tem um lugar só na nuvem: o sinal não pode passar por cima de uma jogada
+   if(pending21||joinWait21||longe34()||outbox33.length||Date.now()-auto30<3000)return false;
+   auto30=Date.now();post({t:'v18:action',a:{type:'sinal',k:s.k}});return true}};
+ const sinalDe35=(uid,a)=>{
+  if(!cells.has(String(a.k))||Date.now()-(ultimo35.get(uid)||0)<2500)return;ultimo35.set(uid,Date.now());
+  const s={k:String(a.k),quem:units.find(u=>u.owner18===uid&&!u.removed18)?.name||'Jogador',cor:'#8fe3ff',uid};window.mostrarSinal35?.(s);sinaliza35(s)};
+ const vejaSinal35=(s,init)=>{const novo=s&&s.id!==visto35;visto35=s?.id;if(novo&&!init&&s.uid!==myUid21)window.mostrarSinal35?.({k:String(s.k),quem:String(s.quem||''),cor:String(s.cor||'')})};
  const baseAdd33=addRoll,baseShow33=showRoll30;
  addRoll=function(i,title,trace,total,detail){
   // a rolagem livre já vai por outro caminho, com a skin (v18:dado)
@@ -2677,6 +2736,7 @@ syncRm21();
   list=Array.isArray(list)?list:[];const fresh=seenRoll33?list.filter(r=>!seenRoll33.has(r.id)):[];seenRoll33=new Set(list.map(r=>r.id));
   for(const r of fresh){
    const who=String(r.who),mine=units.some(u=>u.id18===r.u&&u.owner18===myUid21);
+   if(r.area){window.verArea35?.(who,r.area);continue}
    if(r.result){const x=r.result;baseShow33({who,target:String(x.target),name:String(x.name),total:+x.total||0,kind:x.kind,dmg:x.dmg===null?null:+x.dmg||0});continue}
    const e=MesaDados.criar({quem:who,titulo:String(r.title),trace:Array.isArray(r.trace)?r.trace:[],total:r.total,detalhe:''});if(!e?.trace.length)continue;
    queueDice14(mine?e.titulo:who+' · '+e.titulo,r.trace,e.total,'',mine&&hubSkin21||skins33[r.skin]||skinDefaults);
@@ -2740,16 +2800,17 @@ syncRm21();
   const a=units[i],b=units[j];
   if(role==='Mestre'&&['hit','critical','miss','heal','buff','prepare'].includes(kind)&&!a.hidden16&&!b.hidden16){
    for(const u of [a,b])if(!u.id18)u.id18='u'+(++serial18);
-   fx21=[...fx21,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,from:a.id18,to:b.id18,n:amount??null,estilo:styleFx(kind,i,j,data)}].slice(-12);savePresets()}
+   fx21=[...fx21,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),kind,from:a.id18,to:b.id18,n:amount??null,estilo:styleFx(kind,i,j,data),...(grupo35&&{g:grupo35})}].slice(grupo35?-40:-12);savePresets()}
   return baseFx21.apply(this,arguments)};
  const playFx21=list=>{
   list=Array.isArray(list)?list:[];const fresh=seenFx21?list.filter(f=>!seenFx21.has(f.id)):[];seenFx21=new Set(list.map(f=>f.id));
-  let turn=0,healed=false;
+  let turn=0,healed=false,junto='';
   // ataques em sequência; a cura do grupo aparece toda junta, com um som só
-  fresh.forEach(f=>{const calm=['heal','buff','prepare'].includes(f.kind),mute=f.kind==='heal'&&healed;if(f.kind==='heal')healed=true;setTimeout(()=>{
+  // magia em área: todos os alvos de uma vez, com um som só
+  fresh.forEach(f=>{const calm=['heal','buff','prepare'].includes(f.kind),mesma=!!f.g&&f.g===junto,mute=f.kind==='heal'&&healed||mesma;if(f.kind==='heal')healed=true;junto=f.g||'';const vez=mesma?turn-1:calm&&!f.g?0:turn++;setTimeout(()=>{
    const i=units.findIndex(u=>u.id18===f.from),j=units.findIndex(u=>u.id18===f.to);
    if(i<0||j<0||!cells.has(key(units[i].q,units[i].r))||!cells.has(key(units[j].q,units[j].r)))return;
-   if(!mute)playSound(calm?'buff':f.kind==='miss'?'miss':'hit');feedback(f.kind,i,j,Number.isFinite(f.n)?f.n:null,{estilo:MesaAnim.valido(f.estilo)??''})},calm?0:700*turn++)});
+   if(!mute)playSound(calm?'buff':f.kind==='miss'?'miss':'hit');feedback(f.kind,i,j,Number.isFinite(f.n)?f.n:null,{estilo:MesaAnim.valido(f.estilo)??''})},700*vez)});
   return fresh.length>0};
  const showEnd33=e=>{playSound(e.win?'victory18':'turn');const xp=+e.xp>0?(+e.xp).toLocaleString('pt-BR')+' XP para o grupo':'';banner33((xp?'<small>'+xp+'</small>':'')+'<b>'+esc(String(e.text))+'</b>');msg(e.text+(xp?' '+xp+'.':''))};
  endHook33=(win,text,xp)=>{if(role==='Mestre'){end33={id:newId33(),win,text,xp};savePresets()}};
@@ -2790,6 +2851,7 @@ syncRm21();
   if(d.act&&d.act.id!==seen26){seen26=d.act.id;if(!init)card26(+d.act.n||1,safeName(d.act.name||''))}
   const ev=d.event18;let said=false,mine=false;
   if(ev?.id&&ev.id!==lastEv21){lastEv21=ev.id;mine=ev.uid===myUid21;if(!init&&(!ev.own||mine)){msg(ev.text);said=true}}
+  vejaSinal35(d.sinal,init);
   if(str){const fell33=playFx21(ev?.fx);playRolls33(d.rolls,fell33);
    if(d.end&&d.end.id!==seenEnd33){seenEnd33=d.end.id;if(!init){const e=d.end;said=true;setTimeout(()=>showEnd33(e),fell33?2500:400)}}if(me>=0&&news33(me,init||mine))said=true;
    if(outbox33.length&&chat18.some(m=>m.id===outbox33[0].id)){outbox33.shift();pump33()}}
@@ -2871,6 +2933,7 @@ syncRm21();
    if(ja())return feito();
    // não esperam a jogada em andamento: a reação é justamente o que ela está esperando
    if(act?.type==='chat')return void chatIn33(uid,act).finally(feito);
+   if(act?.type==='sinal'){if(!d.tarde)sinalDe35(uid,act);return feito()}
    if(act?.type==='reacao'){if(ask33?.uid===uid&&ask33.id===act.id)answerOpportunity18(!!act.yes);return feito()}
    q21=q21.then(()=>{remoteSkin21=skin;remoteSkinId33=String(act?.skinId||'padrao');if(ja())return;marca(jid+'*');return run21(uid,act,!!d.tarde)}).catch(err=>console.warn('MesArcana: jogada remota',err)).then(feito)}
   else if(d.t==='host:skin'){hubSkin21=d.skin||null;skinId33=String(d.id||'padrao')}
@@ -2980,9 +3043,9 @@ function attacks23(){
  const calm=phase==='idle'&&!master()&&u?.team==='herois';
  box.hidden=!calm&&(phase!=='combat'||combatOver())||editorMode||!u||!alive(u)||!canControl(i);
  if(box.hidden){box.innerHTML='';box.dataset.h23='';return}
- const free=!calm&&i===active&&canAttack(i),why=calm?'Espere o combate começar':i!==active?'Aguarde o turno de '+u.name:busy?'Aguarde a animação terminar':'Sem ação para atacar neste turno';
+ const free=!calm&&i===active&&canAttack(i),why=calm?'Espere o combate começar':i!==active?'Aguarde o turno de '+u.name:busy?'Aguarde a animação terminar':'Sem ação para atacar neste turno',cob36=new Map();
  const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4><div class="list23">'+u.attacks.map((a,j)=>{
-  const hits=attackHits(i,a),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
+  const hits=attackHits(i,a,cob36),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
   return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
  }).join('')+'</div>'+(ownSheet30(u)&&!u.attacks.some(a=>a.ficha)?'<p class="falta23">Sua ficha ainda não tem ataque. Escolha os seus na página Fichas.</p>':'');
@@ -3085,5 +3148,6 @@ mais34(false);
  document.addEventListener('visibilitychange',acorda);document.addEventListener('pointerup',acorda);acorda();
 }
 </script>
+<script src="combate.js?v=1"></script>
 </body>
 </html>

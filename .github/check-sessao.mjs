@@ -113,6 +113,31 @@ await passo('Jogador entra com a ficha e o token aparece', async () => {
   await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
   return ate(async () => await unidade(am) && await unidade(aj));
 });
+// o que o jogador enxerga do mapa: casas claras e se o resto está só sombreado (claro) ou escondido
+const mapaDoJogador = () => aj.evaluate(() => ({ vistas: cells.size - document.querySelectorAll('#fog18 polygon').length, claro: document.querySelector('#map').classList.contains('claro38') }));
+const heroi = (muda) => am.evaluate((m) => { Object.assign(units.find((u) => u.owner18 === 'jogador'), m); draw(); }, muda);
+await passo('Grupo caído ou escondido: a tela do jogador não fica toda preta', async () => {
+  const vida = await am.evaluate(() => units.find((u) => u.owner18 === 'jogador').hp);
+  await heroi({ hp: 0 });
+  if (!await ate(() => aj.evaluate(() => units.find((u) => u.owner18 === 'jogador')?.hp === 0)) || !(await mapaDoJogador()).vistas) return false;
+  await heroi({ hp: vida, hidden16: true });
+  if (!await ate(() => aj.evaluate(() => !units.some((u) => u.owner18 === 'jogador'))) || !(await mapaDoJogador()).vistas) return false;
+  await heroi({ hidden16: false });
+  return ate(() => unidade(aj));
+});
+await passo('Botão Visão: o Mestre mostra o mapa todo, também no combate, e volta atrás', async () => {
+  if ((await mapaDoJogador()).claro) return false;
+  await am.evaluate(() => { phase = 'combat'; document.querySelector('#visao38').click(); });
+  if (!await ate(async () => (await mapaDoJogador()).claro)) return false;
+  await am.evaluate(() => { phase = 'idle'; document.querySelector('#visao38').click(); });
+  return ate(async () => !(await mapaDoJogador()).claro);
+});
+await passo('Personagem posto como NPC: o jogador ainda vê o mapa', async () => {
+  await heroi({ team: 'inimigos' });
+  if (!await ate(async () => (await mapaDoJogador()).claro)) return false;
+  await heroi({ team: 'herois' });
+  return ate(async () => !(await mapaDoJogador()).claro);
+});
 await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
   await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
   const antes = await unidade(am); await andar(aj);

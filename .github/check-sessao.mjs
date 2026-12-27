@@ -138,6 +138,39 @@ await passo('Personagem posto como NPC: o jogador ainda vê o mapa', async () =>
   await heroi({ team: 'herois' });
   return ate(async () => !(await mapaDoJogador()).claro);
 });
+// a arena do jogador abre de novo, como no botão Recarregar
+const reabre = async () => { await jogador.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; }); await aj.evaluate(() => { setTimeout(() => location.reload()); }); aj = await arena(jogador); };
+const espera = (t) => ate(() => aj.evaluate((x) => { const e = document.querySelector('#espera39'); return !!e && !e.hidden && e.textContent.includes(x) && getComputedStyle(document.querySelector('#board')).visibility === 'hidden'; }, t).catch(() => false));
+const mesaAberta = () => ate(async () => await unidade(aj) && aj.evaluate(() => document.querySelector('#espera39').hidden && getComputedStyle(document.querySelector('#board')).visibility === 'visible'));
+await passo('Nuvem recusa o mapa: o jogador é avisado e ele abre sozinho quando a leitura volta', async () => {
+  await jogador.evaluate(() => { window.__negado = 'arenaV21/public'; });
+  await reabre(); if (!await espera('não liberou')) return false;
+  await jogador.evaluate(() => { window.__negado = ''; });
+  return mesaAberta();
+});
+await passo('Mestre ainda não enviou o mapa: o jogador espera sem ver o tabuleiro inicial', async () => {
+  const chave = `${base2}/arenaV21/public`; dados.delete(chave);
+  await reabre(); if (!await espera('ainda não enviou')) return false;
+  await heroi({ color: '#123456' });
+  return mesaAberta();
+});
+await passo('Gravação do Mestre falha: a arena avisa e reenvia', async () => {
+  const aviso = (v) => ate(() => am.evaluate((x) => !document.querySelector('#envio39').hidden === x, v));
+  await mestre.evaluate(() => { window.__negado = 'arenaV21/'; });
+  await heroi({ color: '#51406f' }); if (!await aviso(true)) return false;
+  await mestre.evaluate(() => { window.__negado = ''; });
+  await am.evaluate(() => document.querySelector('#envio39 button').click());
+  return await aviso(false) && ate(() => aj.evaluate(() => units.some((u) => u.owner18 === 'jogador' && u.color === '#51406f')));
+});
+await passo('Mapa importado com texturas pesadas demais encolhe e chega ao jogador', async () => {
+  await am.evaluate(() => {
+    const quadro = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 256; g.putImageData(d, 0, 0); return c.toDataURL('image/webp', 0.85); };
+    const materials = Object.fromEntries(['Mar', 'Lava', 'Mata', 'Areia', 'Pedra', 'Gelo', 'Neve', 'Lodo'].map((n) => [n, { animate: true, fps: 8, frames: Array.from({ length: 12 }, quadro) }]));
+    const nomes = Object.keys(materials), cells = Array.from({ length: 200 }, (_, i) => nomes[i % 8]);
+    return importMap21(new File([JSON.stringify({ materials, cells, cols: 20 })], 'mapa.json')).then(() => document.querySelector('#go21').click());
+  });
+  return await ate(() => aj.evaluate(() => cells.size === 200 && Object.keys(mats21).length === 8 && units.some((u) => u.owner18 === 'jogador'))) && ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
+});
 await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
   await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
   const antes = await unidade(am); await andar(aj);

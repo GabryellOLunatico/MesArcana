@@ -171,6 +171,16 @@ await passo('Mapa importado com texturas pesadas demais encolhe e chega ao jogad
   });
   return await ate(() => aj.evaluate(() => cells.size === 200 && Object.keys(mats21).length === 8 && units.some((u) => u.owner18 === 'jogador'))) && ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
 });
+await passo('Mapa em JPEG com Cenas pesadas chega ao jogador e a mesa volta a caber na nuvem', async () => {
+  await am.evaluate(async () => {
+    const foto = (w, h, q) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), d = g.createImageData(w, h); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 256; g.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', q); };
+    for (const n of [1, 2, 3]) cutscenes18.push({ title: 'Cena ' + n, slides: ['Oi'], media: { kind: 'image', src: foto(900, 700, 0.7), name: 'a.jpg', local: false } });
+    await openMap25(); await takeMap25(new File([await (await fetch(foto(300, 200, 0.7))).blob()], 'mapa.jpg', { type: 'image/jpeg' })); await saveMap25();
+  });
+  if (!await ate(() => aj.evaluate(() => !!document.querySelector('#pic25') && units.some((u) => u.owner18 === 'jogador')))) return false;
+  if (!await ate(() => (JSON.parse(acha(`${mid}/arenaV21/private`).json).cuts || []).length === 3)) return false;
+  return ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
+});
 await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
   await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
   const antes = await unidade(am); await andar(aj);

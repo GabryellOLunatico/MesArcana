@@ -149,6 +149,37 @@ await passo('Jogador cancela a jogada guardada', async () => {
   await mestre.evaluate(() => { window.__semRede = false; }); await visivel(mestre, true); await mestre.waitForTimeout(800);
   return igual(antes, 0);
 });
+await passo('Mestre resolve uma bola de fogo em seis inimigos de uma vez e o jogador vê o resultado', async () => {
+  const feito = await am.evaluate(() => {
+    const livres = [...cells.values()].filter((c) => !c.wall && !units.some((u) => !u.removed18 && u.q === c.q && u.r === c.r)), centro = livres.sort((a, b) => Math.hypot(a.x - 600, a.y - 420) - Math.hypot(b.x - 600, b.y - 420))[0];
+    const perto = livres.filter((c) => distance(centro, c) <= 6 && lineSight(centro, c)).slice(0, 7);
+    perto.forEach((c, n) => { const u = newUnit18(n === 6 ? 'Espreitador' : 'Alvo ' + (n + 1), 'inimigos', c); u.max = u.hp = 99; u.hidden16 = n === 6; u.attacks = [{ name: 'Faca', attribute: 'forca', range: 1.5, dice: 1, sides: 4, bonus: 0 }]; units.push(u); });
+    savePresets(); draw(); abrirArea35();
+    document.querySelector('#a35-ir').click(); choose(key(centro.q, centro.r));
+    return new Promise((ok) => setTimeout(() => { document.querySelector('[data-area35=rolar]').click(); ok(units.filter((u) => /^Alvo|^Espreitador/.test(u.name)).map((u) => u.hp)); }, 100));
+  });
+  if (feito.length !== 7 || feito.some((v) => v >= 99)) throw Error('vida depois da magia: ' + feito);
+  if (JSON.stringify(acha(`${mid}/arenaV21/public`)).includes('Espreitador')) throw Error('o inimigo oculto apareceu para os jogadores');
+  return ate(() => aj.evaluate(() => { const c = document.querySelector('#carta35'); return !c.hidden && [1, 2, 3, 4, 5, 6].every((n) => c.querySelector('ul').textContent.includes('Alvo ' + n)) && !c.textContent.includes('Espreitador'); }));
+});
+await passo('Mestre desfaz a magia e a vida volta nas duas telas', async () => {
+  await am.evaluate(() => desfazer35());
+  const cheia = (f) => f.evaluate(() => { const l = units.filter((u) => u.name.startsWith('Alvo ')); return l.length === 6 && l.every((u) => u.hp === 99); });
+  return await cheia(am) && ate(() => cheia(aj));
+});
+await passo('Mestre desfaz a jogada de um jogador e ela não volta a valer sozinha', async () => {
+  const antes = await unidade(am); await andar(aj); if (!await ate(() => igual(antes))) return false;
+  await ate(() => aj.evaluate(() => !pending21)); await mestre.waitForTimeout(300);
+  await am.evaluate(() => desfazer35()); await mestre.waitForTimeout(1200);
+  return await igual(antes, 0) && ate(async () => { const u = await unidade(aj); return u.q === antes.q && u.r === antes.r; });
+});
+await passo('Sinal no mapa chega dos dois lados e sai da nuvem', async () => {
+  await jogador.waitForTimeout(3000);
+  const casa = await aj.evaluate(() => { const k = [...cells.keys()][5]; sinalizar35(k); return k; });
+  if (!await ate(() => am.evaluate(() => document.querySelector('#sinal35').childElementCount > 0))) return false;
+  await am.evaluate((k) => sinalizar35(k), casa);
+  return await ate(() => aj.evaluate(() => document.querySelector('#sinal35').textContent === 'Mestre')) && ate(() => !acaoNaNuvem());
+});
 if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
 const excluir = async (p) => {
   await p.evaluate(() => { document.querySelector('#v34-voltar')?.click(); document.querySelector('#close-session-arena-btn')?.click(); });

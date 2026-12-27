@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `guia.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -29,6 +29,15 @@ O botão **Registrar no Site** abre o cadastro com a opção **Entrar com Google
 - Sem login, a pessoa joga como convidado (anônimo) e vê as mesas e a arena normalmente.
 - Com login, as mesas ficam ligadas à conta e o Mestre pode mestrar de qualquer aparelho. Quem já tinha mesas como convidado mantém todas ao entrar.
 - Navegadores embutidos (WhatsApp, Instagram, Facebook) costumam bloquear o login do Google. Nesse caso, abra o link no Chrome/Safari.
+
+## Ficha livre (outros sistemas)
+
+Em **Fichas → + Outro sistema**, a pessoa monta a ficha com blocos: atributo, teste, recurso, ataque, texto e lista. As contas usam os nomes dos blocos, como `10 + Agilidade` ou `1d8 + Força`; a divisão arredonda para baixo. Cada teste e ataque diz quantos d20 rola: com mais de um, fica o maior.
+
+- `livre.js` tem o formato, as contas, os modelos e o que a arena recebe. `livre-editor.js` é a tela da página de fichas.
+- **Na Arena** liga os blocos ao combate: vida, defesa, iniciativa, deslocamento, resistências e dificuldade das magias.
+- O combate da arena continua sendo d20 contra a Defesa. Sistemas que não usam d20 podem ter a ficha, mas não o ataque automático.
+- Os modelos são genéricos de propósito. Antes de pôr um com nome ou regra de um livro, confira a licença dele.
 
 ## Convite e guia
 

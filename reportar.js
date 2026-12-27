@@ -106,7 +106,7 @@
     dlg.innerHTML = `<h2 id="bug-titulo">Reportar bug</h2>
 <form><label for="bug-texto">O que aconteceu?</label>
 <textarea id="bug-texto" maxlength="${MAX}" required placeholder="Ex.: cliquei em Atacar e o dano não apareceu."></textarea>
-<p class="bug-nota">Vão junto a página, o tipo de aparelho e os últimos erros do site. Seu nome não é enviado, mas o relato fica público: não escreva dados pessoais.</p>
+<p class="bug-nota">Vão junto a página, o tipo de aparelho e os últimos erros do site. Seu nome não é enviado, mas o relato fica público: não escreva dados pessoais. Para falar em particular, escreva para <a href="mailto:MesArcana.suport@gmail.com">MesArcana.suport@gmail.com</a>.</p>
 <p class="bug-aviso" role="status"></p>
 <div class="bug-acoes"><button type="button" class="arc-dialog-secondary">Fechar</button><button type="submit" class="arc-dialog-primary">Enviar</button></div></form>
 <section class="bug-lista" hidden><h2>Bugs reportados</h2><div></div></section>`;

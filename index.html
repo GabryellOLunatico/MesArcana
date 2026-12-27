@@ -262,7 +262,7 @@ img,svg{-webkit-user-drag:none}
 <script src="reportar.js"></script>
 <script src="instalar.js"></script>
 <script src="consulta.js"></script>
-<script src="dados.js?v=3"></script>
+<script src="dados.js?v=4"></script>
 </head>
   <body>
     <header class="site-header">
@@ -434,7 +434,7 @@ img,svg{-webkit-user-drag:none}
       </div>
     </section>
 
-    <footer class="container-main text-center text-sm" style="padding:20px 16px 96px"><a class="btn btn-sm" href="privacidade.html">Privacidade</a></footer>
+    <footer class="container-main text-center text-sm" style="padding:20px 16px 96px"><a class="btn btn-sm" href="privacidade.html">Privacidade</a> <a class="btn btn-sm" href="mailto:MesArcana.suport@gmail.com">Suporte: MesArcana.suport@gmail.com</a></footer>
 
     
     <aside id="floating-dice-card" class="floating-dice-card" aria-label="Carta Flutuante de Dados"></aside>
@@ -2191,13 +2191,14 @@ img,svg{-webkit-user-drag:none}
             abilities: cleanAbilities,
             raceBonus: raw.raceBonus && typeof raw.raceBonus === 'object' ? raw.raceBonus : undefined, // controlado por fichas.html
             tools: raw.tools && typeof raw.tools === 'object' ? raw.tools : undefined, // controlado por fichas.html
+            livre: raw.system === 'livre' && raw.livre && typeof raw.livre === 'object' ? raw.livre : undefined, // controlado por fichas.html
             multi: raw.multi && typeof raw.multi === 'object' ? raw.multi : undefined, // controlado por fichas.html
             attackList: Array.isArray(raw.attackList) ? raw.attackList : undefined, // controlado por fichas.html
             feats: typeof raw.feats === 'string' ? raw.feats.slice(0, 2000) : undefined, // controlado por fichas.html
             spellList: Array.isArray(raw.spellList) ? raw.spellList : undefined, // controlado por fichas.html
             buffList: Array.isArray(raw.buffList) ? raw.buffList : undefined, // controlado por fichas.html
             spells: typeof raw.spells === 'string' ? raw.spells.slice(0, 2000) : undefined, // controlado por fichas.html
-            ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
+            ac: Math.max(1, Math.min(raw.system === 'livre' ? 200 : 40, Number(raw.ac) || base.ac)),
             speed: String(raw.speed ?? base.speed).slice(0, 40),
             hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
             hpCurr: Number.isFinite(Number(raw.hpCurr)) ? Number(raw.hpCurr) : base.hpCurr,
@@ -2990,7 +2991,7 @@ img,svg{-webkit-user-drag:none}
           const hero=u=>u.team==='herois';
           // a vez é de quem os jogadores não veem: vai um lugar vazio, para a tela não dizer que a vez é de outro
           const secretTurn=full.phase==='combat'&&!map.has(full.active)?[{id18:'oculto',name:'Inimigo',team:'inimigos',className:'',removed18:true,hp:1,max:1,ca:10,speed:0,left:0,q:0,r:0,color:'#51406f',attributes:{},attacks:[{name:'Ataque',attribute:'forca',range:1.5,dice:1,sides:4,bonus:0}],skills:[],effects:[],buffs:[],classInfo:{},defaultAttack:0}]:[];
-          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:hero(u)?(u.buffs||[]).map(({note,...b})=>b):[],classInfo:{},level18:u.level18||1,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],feito:full.feito||{},sinal:full.sinal||null,walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
+          const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:hero(u)?(u.buffs||[]).map(({note,...b})=>b):[],classInfo:{},level18:u.level18||1,livre36:hero(u)?u.livre36:undefined,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],feito:full.feito||{},sinal:full.sinal||null,walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
           return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
@@ -3077,6 +3078,12 @@ img,svg{-webkit-user-drag:none}
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId),max={features:2000,feats:2000,spells:2000,traits:500,inventory:3000,buffs:1000,coins:200}[d.campo];
             if(!sh||!max||typeof d.texto!=='string'){reply({t:'host:fichaTexto',ok:false});return;}
             sh[d.campo]=d.texto.slice(0,max);persistLocal();scheduleUserSync();refreshPersonalUI();reply({t:'host:fichaTexto',ok:true});return;}
+          // recursos da ficha livre (mana, sanidade…) mudados dentro da arena
+          if(m&&isGoogleAuthenticated()&&d.t==='v36:recursos'){
+            const sh=(state.sheets||[]).find(x=>x.id===d.sheetId);let mudou=false;
+            for(const b of sh?.livre?.blocos||[]){const n=d.recursos?.[b.id];if(b.tipo==='recurso'&&Number.isInteger(n)&&Math.abs(n)<=9999&&n!==b.atual){b.atual=n;mudou=true;}}
+            if(mudou){persistLocal();scheduleUserSync();postArenaSheets();}
+            return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:join'){
             const sh=(state.sheets||[]).find(x=>x.id===d.sheetId)||getCurrentSheet();
             if(!sh){reply({t:'host:joinFail',text:'Você ainda não tem ficha. Crie uma na página de fichas.'});return;}

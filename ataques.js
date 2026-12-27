@@ -198,6 +198,7 @@
 
   /* ===== Arena ===== */
   function paraArena(sheet) {
+    if (window.MesaLivre?.daFicha(sheet)) return window.MesaLivre.ataques(sheet);
     const usados = new Set();
     // magia em que se rola ataque entra sozinha; se o mesmo nome já está nos ataques, vale o de lá
     const lista = daFicha(sheet), nomes = new Set(lista.map((a) => chave(a.name)));

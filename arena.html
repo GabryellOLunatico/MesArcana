@@ -488,6 +488,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #card26 small{display:block;font-size:14px;letter-spacing:2px;color:#d8b97a}#card26 b{display:block;margin-top:4px;font-size:24px;overflow-wrap:anywhere}
 @keyframes card26{0%,100%{opacity:0}12%,85%{opacity:1}}
 /* ponto de respawn */
+/* ===== ficha livre ===== */
+.testes36{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.testes36 button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;padding:6px 10px;text-align:left}.testes36 span{min-width:0;overflow-wrap:anywhere}.testes36 b{color:#f2d49c;white-space:nowrap}
+.rec36{display:flex;align-items:center;gap:8px;min-height:44px}.rec36 span{flex:1;min-width:0;overflow-wrap:anywhere}.rec36 b{min-width:58px;text-align:center;color:#f2d49c;font-size:17px}.rec36 button{width:44px;height:44px;padding:0;font-size:20px}
+#attr17[hidden],#tabs button[hidden]{display:none}
 /* ===== guia.js: primeira sessão ===== */
 #guia36{position:fixed;z-index:28;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);width:min(440px,calc(100vw - 20px));box-sizing:border-box;padding:12px 14px;border:1px solid #e1bb7b;border-radius:10px;background:#2d2242f7;box-shadow:0 6px 24px #000a;color:#f2dfb4;font-size:15px}
 #guia36[hidden],:is(.editor-mode,.marcando35,.placing28,.lutando) #guia36{display:none}#guia36>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#guia36 b{color:#ffe3a1;font-size:17px}#guia36 p{margin:4px 0 10px;line-height:1.4}#guia36 nav{display:flex;flex-wrap:wrap;gap:8px}
@@ -529,13 +533,14 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=3"></script>
-<script src="ataques.js?v=4"></script>
+<script src="dados.js?v=4"></script>
+<script src="ataques.js?v=5"></script>
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=2"></script>
+<script src="regras.js?v=3"></script>
 <script src="magias.js?v=2"></script>
 <script src="buffs.js?v=1"></script>
+<script src="livre.js?v=1"></script>
 </head>
 <body class="arena-orn">
 <svg id="map" viewBox="0 0 1200 840" aria-label="Tabuleiro"><defs id="defs18"></defs><g id="board"></g><g id="tokens"></g><g id="feedback" pointer-events="none"></g></svg>
@@ -640,7 +645,9 @@ const effectTotal=(u,kind)=>u.effects.filter(e=>e.kind===kind).reduce((n,e)=>n+e
 const effectiveCA=u=>{const ca=u.ca+effectTotal(u,'ca');return u.effects.some(e=>e.kind==='ca_half')?Math.ceil(ca/2):ca};
 const effectLabel=e=>e.kind==='ca_half'?'CA −50%':effectKinds[e.kind]+(e.kind==='condition'?'':' '+signed(e.value));
 const attackMod=(u,a=currentAttack(u))=> a.fixedAttack??((u.attributes[a.attribute]??0)+(a.proficient!==false?prof18(u):0)+(a.hitBonus||0));
-const attackAttr=(u,a=currentAttack(u))=>attributeNames[a.attribute]??a.attribute;
+const attackAttr=(u,a=currentAttack(u))=>a.d20s!==undefined?'ficha':attributeNames[a.attribute]??a.attribute;
+/* ficha livre: quantos d20 o ataque rola, quando não é um só */
+const d20Text=a=>(a.d20s??1)===1?'':' · '+MesaLivre.dadosTexto(a.d20s);
 const attackBonus=(u,a=currentAttack(u))=>attackMod(u,a)+effectTotal(u,'attack');
 const damageAttack=(u,a=currentAttack(u))=>({...a,bonus:a.bonus+(a.damageAttribute?(u.attributes[a.damageAttribute]??0):0)+effectTotal(u,'damage')});
 /* dados de dano de um ataque: o principal (dice/sides) e os extras, como 1d6 + 1d8 */
@@ -723,6 +730,31 @@ function writeText30(k,label){
 }
 const lines30=l=>l.map(x=>'<div class="line30'+(x.sabe?' sabe':'')+'"><span>'+esc(x.nome)+'</span><b>'+(x.livre?'':signed(x.total))+'</b></div>').join('');
 /* aba Classe: o que a ficha diz e os números já somados */
+/* ficha livre: o dono e o Mestre veem tudo; os outros veem os testes */
+function livreSheet36(u,i){
+ const s=sheetData30(u),l=MesaLivre.daFicha(s)?s.livre:null,rola=canControl(i)||master();
+ const testes=u.livre36.t.length?'<div class="block"><h4>Testes</h4><div class="testes36">'+u.livre36.t.map((t,k)=>'<button type="button" '+(rola?'':'disabled ')+'onclick="teste36('+i+','+k+')"><span>'+esc(t.n)+'</span><b>'+signed(t.b)+(t.d===1?'':' · '+(t.d>0?t.d:2-t.d)+'d20')+'</b></button>').join('')+'</div></div>':'';
+ if(!l||!(master()||isOwner30(u)))return '<div class="stack">'+testes+'</div>';
+ const c=MesaLivre.calc(l),de=t=>l.blocos.filter(b=>b.tipo===t),muda=!!ownSheet30(u);
+ const rec=de('recurso').map(b=>{const vida=b.id===l.usos.vida;return '<div class="rec36"><span>'+esc(b.nome)+'</span>'+(!vida&&muda?'<button type="button" aria-label="Tirar 1 de '+esc(b.nome)+'" onclick="recurso36(\''+b.id+'\',-1)">−</button>':'')+'<b>'+(vida?u.hp+'/'+u.max:b.atual+'/'+c.de(b).v)+'</b>'+(!vida&&muda?'<button type="button" aria-label="Somar 1 em '+esc(b.nome)+'" onclick="recurso36(\''+b.id+'\',1)">+</button>':'')+'</div>'}).join('');
+ const atr=de('atributo').map(b=>'<div class="line30"><span>'+esc(b.nome)+'</span><b>'+c.de(b).v+'</b></div>').join('');
+ const txt=[...de('texto').map(b=>[b.nome,b.texto]),...de('lista').map(b=>[b.nome,b.itens.filter(x=>x.trim()).map(x=>'• '+x).join('\n')])].filter(([,t])=>t.trim()).map(([n,t])=>'<div class="block text30"><h4>'+esc(n)+'</h4><p>'+esc(t)+'</p></div>').join('');
+ return '<div class="stack">'+(rec?'<div class="block"><h4>Recursos</h4>'+rec+'</div>':'')+testes+(atr?'<div class="block"><h4>Atributos</h4>'+atr+'</div>':'')+txt+(muda?'<p class="subtle">O resto você muda na página Fichas.</p>':'')+'</div>'
+}
+/* um toque rola o teste da ficha livre para a mesa toda */
+function teste36(i,k){
+ const u=units[i],t=u?.livre36?.t[k];if(!t||busy||attackMode||phase==='initiative'||!(canControl(i)||master()))return;
+ const trace=[],n=rollAdv18(trace,false,false,t.d),total=n+t.b,e=addRoll(i,t.n,trace,total,n+' (D20'+(t.d===1?'':', '+MesaLivre.dadosTexto(t.d))+') '+signed(t.b)+' = '+total);playSound('roll');
+ // a do Mestre já vai com o estado da mesa
+ if(window.HOSTED18&&!master()&&!u.hidden16&&!u.removed18)parent.postMessage({t:'v18:dado',entry:e},location.origin==='null'?'*':location.origin);
+}
+/* mana, sanidade…: muda na hora e guarda na ficha quando a pessoa para de tocar */
+let guarda36=()=>{},guardaT36=null;
+function recurso36(id,n){
+ const u=units[viewing()],s=ownSheet30(u),b=s?.livre?.blocos.find(b=>b.id===id);if(!b)return;
+ b.atual=Math.max(-999,Math.min(9999,b.atual+n));renderContext();
+ clearTimeout(guardaT36);guardaT36=setTimeout(()=>guarda36(s),1500);
+}
 function classData30(u){
  const s=sheetData30(u);if(u.team!=='herois'||!s?.abilities||!s.className)return '';
  const n=MesaRegras.numeros(s),row=(a,b)=>b?'<p><b>'+a+':</b> '+esc(b)+'</p>':'';
@@ -757,7 +789,7 @@ const ofPlayer30=u=>u?.team==='herois'&&!!u.owner18,canEdit30=u=>master()&&!ofPl
 /* o ataque que o Mestre criou no personagem antes desta regra ele ainda pode tirar */
 const canDrop30=(u,a)=>canEdit30(u)||master()&&!!u?.ficha32&&!!a&&!a.ficha&&u.attacks.length>1;
 function attackSheet(u,i){
- const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
+ const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+d20Text(a)+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
  return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(canEdit30(u)?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':master()?'<p class="subtle">Só quem joga com '+esc(u.name)+' muda os ataques, na ficha.</p>':'')+'</div>'
 }
 function attackEditor(u,i,j){
@@ -853,23 +885,24 @@ function configurationSheet(){
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
 function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+units[i].name+'.')}
+const iniMod36=u=>u.livre36?u.livre36.ini.b:u.attributes.destreza??0;
 function startCombat(){if(!master()||busy||phase!=='idle'||!canStart18())return;editorMode=false;resetSelection();initiativeResults={};phase='initiative';draw();msg('Aguardando iniciativas.')}
 function renderInitiative(){
  const visible=phase==='initiative';$('initiative-overlay').classList.toggle('hidden',!visible);if(!visible)return;
  const participants=units.map((u,i)=>({u,i})).filter(({u})=>alive(u)&&!u.hidden16&&!u.removed18);
  $('initiative-list').innerHTML=participants.map(({u,i})=>{
  const n=initiativeResults[i],ok=n!==undefined,can=canControl(i)&&!ok;
- return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>D20 '+signed(u.attributes.destreza??0)+' (DES) · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
+ return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>'+(u.livre36?MesaLivre.dadosTexto(u.livre36.ini.d)+' '+signed(iniMod36(u)):'D20 '+signed(iniMod36(u))+' (DES)')+' · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
  }).join('');
  $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. '+(window.HOSTED18?'O combate começa quando todos rolarem.':'Neste protótipo local, alterne Jogador/Mestre no topo para testar cada participante.');
  $('initiative-cancel').classList.toggle('hidden',!master())
 }
 function rollParticipantInitiative(i){
  if(phase!=='initiative'||!canControl(i)||!alive(units[i])||initiativeResults[i]!==undefined)return;
- const trace=[],base=die(20,trace),mod=units[i].attributes.destreza??0,n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+' (DES) = '+n);playSound('roll');
+ const trace=[],base=rollAdv18(trace,false,false,units[i].livre36?.ini.d),mod=iniMod36(units[i]),n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+(units[i].livre36?'':' (DES)')+' = '+n);playSound('roll');
  const living=units.map((u,j)=>j).filter(j=>alive(units[j])&&!units[j].hidden16&&!units[j].removed18);
  if(living.every(j=>initiativeResults[j]!==undefined)){
-  turnOrder=[...living.sort((a,b)=>initiativeResults[b]-initiativeResults[a]||(units[b].attributes.destreza??0)-(units[a].attributes.destreza??0)||a-b),...[]];
+  turnOrder=[...living.sort((a,b)=>initiativeResults[b]-initiativeResults[a]||iniMod36(units[b])-iniMod36(units[a])||a-b),...[]];
   active=turnOrder[0];round=1;phase='combat';init18();beginTurn(active);resetSelection();draw();playSound('turn');msg('Combate iniciado. Primeiro turno: '+units[active].name+'.')
  }else{draw();msg('Iniciativa de '+units[i].name+' registrada.')}
 }
@@ -881,6 +914,9 @@ function editHex(k){if(!master()||!editorMode||busy||!cells.has(k))return;const 
 function changeMoveSpeed(value){const n=Number(value);if([260,360,550].includes(n)){moveDelay=n;savePrefs33();savePresets();msg('Velocidade ajustada.');}}
 function renderContext(){
  const i=viewing(),u=units[i];let h;
+ // a ficha livre cabe numa aba só: somem as que são do D&D
+ if(u.livre36&&[1,2,3,9,10].includes(tab))tab=0;
+ $('tabs').querySelectorAll('button').forEach(b=>{b.hidden=!!u.livre36&&[1,2,3,9,10].includes(+b.dataset.tab);if(b.dataset.tab==='0')b.lastChild.data=u.livre36?'Ficha':'Classe'});
  switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i)+(u.team==='herois'&&(master()||isOwner30(u))&&String(sheetData30(u)?.buffs||'').trim()?sheetText30(u,'buffs','Anotações de buff'):'');break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
  $('context').innerHTML=h;
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
@@ -912,7 +948,7 @@ function updateAttackDice(){
  $('buff-command').disabled=busy;
  if(attackMode&&a){
  const data=currentAttack(a),label=skillIndex===null?data.name:a.skills[skillIndex].name;
- $('attack-dice-info').textContent=label+' · '+(b?a.name+' → '+b.name+' · '+meter(distance(a,b))+' · CA '+effectiveCA(b)+(master()||b.team!=='inimigos'?' · PV '+b.hp+'/'+b.max:''):a.name+' · Alcance '+meter(data.range)+' · Selecione um inimigo destacado.')+' · Acerto: D20 '+signed(attackBonus(a,data))+' ('+attackAttr(a,data)+', condições inclusas) + extra. 1 natural erra; 20 natural dobra os dados de dano; demais totais ≥ CA acertam. Ataques restantes: '+a.attacksLeft+'.';
+ $('attack-dice-info').textContent=label+' · '+(b?a.name+' → '+b.name+' · '+meter(distance(a,b))+' · CA '+effectiveCA(b)+(master()||b.team!=='inimigos'?' · PV '+b.hp+'/'+b.max:''):a.name+' · Alcance '+meter(data.range)+' · Selecione um inimigo destacado.')+' · Acerto: D20 '+signed(attackBonus(a,data))+d20Text(data)+' ('+attackAttr(a,data)+', condições inclusas) + extra. 1 natural erra; 20 natural dobra os dados de dano; demais totais ≥ CA acertam. Ataques restantes: '+a.attacksLeft+'.';
  }
 }
 
@@ -1010,7 +1046,7 @@ function rollAttack(){
  const i=selected,j=attackTarget,a=units[i],b=units[j],data=currentAttack(a),skill=skillIndex===null?null:a.skills[skillIndex];
  if(skill&&!skill.effect){msg('Configure a habilidade.');return}
  let terms;try{terms=modifierTerms($('extra').value)}catch(e){msg(e.message);return}
- const trace=[],damageTrace=[],d20=rollAdv18(trace,...attackModes18(i,j)),base=attackMod(a,data),cond=effectTotal(a,'attack'),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),critical=d20===20;
+ const trace=[],damageTrace=[],d20=rollAdv18(trace,...attackModes18(i,j),data.d20s),base=attackMod(a,data),cond=effectTotal(a,'attack'),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),critical=d20===20;
  const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total;
  let outcome,summary,dmgTotal=null,counterTotal=null,kind,rawDamage=null;
  a.attacksLeft--;a.help18=false;
@@ -1160,6 +1196,7 @@ function setupGestures(){
 }
 
 function classSheet(u,i){
+ if(u.livre36)return livreSheet36(u,i);
  const labels=[['description','Descrição da classe'],['features','Características e traços'],['proficiencies','Proficiências']];
  /* quadro de descrição da classe removido a pedido; a divindade, se houver, continua aparecendo */
  return '<div class="stack">'+(u.deity18?'<p><b>Divindade:</b> '+esc(u.deity18)+'</p>':'')+classData30(u)+'</div>'
@@ -1232,10 +1269,10 @@ const storage18='mesarcana.arena17.revisada.v1';
 const players18=()=>units.map((u,i)=>i).filter(i=>units[i].team==='herois'&&!units[i].removed18);
 const has18=(a,k)=>Array.isArray(a)&&a.includes(k);
 const int18=(x,min,max)=>Number.isInteger(+x)&&+x>=min&&+x<=max;
-function prof18(u){return u.team==='herois'?2+Math.floor(((u.level18||1)-1)/4):(u.proficiency??2)}
+function prof18(u){return u.livre36?0:u.team==='herois'?2+Math.floor(((u.level18||1)-1)/4):(u.proficiency??2)}
 function tier18(u,label){return has18(u.expertise18,label)?2:has18(u.trained18,label)?1:u.half18 ? .5 : 0}
-function skillMod18(u,label,attr,tier=tier18(u,label)){return (u.attributes[attr]??0)+Math.floor(tier*prof18(u))}
-function spellDC18(u){return u.team==='inimigos'&&u.nd18?u.ndStats18[5]:8+prof18(u)+(u.attributes[u.spell18??'inteligencia']??0)}
+function skillMod18(u,label,attr,tier=tier18(u,label)){if(u.livre36)return u.livre36.t.find(t=>t.n.toLowerCase()===label.toLowerCase())?.b??0;return (u.attributes[attr]??0)+Math.floor(tier*prof18(u))}
+function spellDC18(u){return u.livre36?u.livre36.cd:u.team==='inimigos'&&u.nd18?u.ndStats18[5]:8+prof18(u)+(u.attributes[u.spell18??'inteligencia']??0)}
 function playerStanding18(u){return u&&u.team==='herois'&&!u.dead18&&!u.removed18}
 function eligible18(i){const u=units[i];return !!u&&!u.removed18&&(alive(u)||playerStanding18(u)&&!u.stable18)}
 function canStart18(){return units.some(u=>u.team==='herois'&&!u.removed18&&alive(u))&&units.some(u=>u.team==='inimigos'&&!u.removed18&&alive(u)&&!u.hidden16)}
@@ -1273,6 +1310,8 @@ applyDamage=function(u,n,crit=false){
   if(was>0){u.deathOK18=u.deathFail18=0;u.attacksLeft=u.bonusLeft18=u.left=0}
   else{u.deathFail18=(u.deathFail18??0)+(crit?2:1);if(u.deathFail18>=3)u.dead18=true}
   if(n-was>=u.max)u.dead18=true;
+  // fora do D&D não há teste contra a morte: fica caído até o Mestre curar
+  if(u.livre36){u.dead18=false;u.stable18=true;u.deathOK18=u.deathFail18=0}
  }
  return done;
 };
@@ -1288,7 +1327,11 @@ function attackModes18(i,j){
  const a=units[i],b=units[j],m=+$('adv16').value;
  return [(m===1||m===2)||a.help18||unseen18(i,j)||b.blocked18&&distance(a,b)<=1.5,(m===-1||m===2)||b.dodge18&&alive(b)&&!unseen18(i,j)||unseen18(j,i)||a.equipOK18===false&&['forca','destreza'].includes(currentAttack(a).attribute)];
 }
-function rollAdv18(trace,gain,lose){
+/* d: quantos d20 a ficha livre rola (0 ou menos: fica o menor). Vantagem e desvantagem somam ou tiram um dado */
+function rollAdv18(trace,gain,lose,d){
+ if(d!==undefined&&d!==1){
+  d+=!!gain-!!lose;const l=Array.from({length:d>0?Math.min(d,10):Math.min(2-d,10)},()=>die(20,trace)),n=d>0?Math.max(...l):Math.min(...l);
+  trace.forEach(t=>t.used18=false);trace[l.indexOf(n)].used18=true;return n}
  const a=die(20,trace);if(Boolean(gain)===Boolean(lose))return a;
  const b=die(20,trace),index=(gain?b>a:b<a)?1:0;trace[index].used18=true;trace[1-index].used18=false;return index?b:a;
 }
@@ -1349,7 +1392,7 @@ function search18(){
 function direct18(i,j,a,opts={}){
  const u=units[i],v=units[j],t=[],cover=cover18(i,j);
  if(!u||!v||!alive(u)||cover===99||distance(u,v)>a.range)return null;
- const n=rollAdv18(t,!!opts.adv,!!opts.dis||v.dodge18),total=n+attackBonus(u,a),ca=effectiveCA(v)+cover;
+ const n=rollAdv18(t,!!opts.adv,!!opts.dis||v.dodge18,a.d20s),total=n+attackBonus(u,a),ca=effectiveCA(v)+cover;
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
  const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca);
  log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro'));
@@ -1604,10 +1647,12 @@ function saveNewSkill18(i){
 function surprise18(i){if(!master()||phase==='combat')return;units[i].surpriseNext18=!units[i].surpriseNext18;profile18(i);msg('Surpresa atualizada para a próxima iniciativa.')}
 function profile18(i){
  const u=units[i];if(!u||!visibleUnit(i))return;
- dialog18('Perfil · '+u.name,'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+
- (master()&&u.team==='inimigos'?'<button onclick="profileEdit18('+i+')">Editar ficha</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button>':'')+
+ dialog18('Perfil · '+u.name,u.livre36?'<p>'+esc(u.className)+'</p><p>PV '+u.hp+'/'+u.max+' · Defesa '+effectiveCA(u)+'</p>'+profileButtons36(u,i):'<p>'+esc(u.className)+' · '+esc(u.race)+'</p><p>PV '+u.hp+'/'+u.max+' · CA '+effectiveCA(u)+' · Proficiência '+signed(prof18(u))+' · CD de magia '+spellDC18(u)+'</p><p>'+esc(attributeSheet(u))+'</p><p>Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p>'+profileButtons36(u,i));
+}
+function profileButtons36(u,i){
+ return (master()&&u.team==='inimigos'?'<button onclick="profileEdit18('+i+')">Editar ficha</button><button onclick="newSkill18('+i+')">Nova habilidade</button><button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button>':'')+
  (master()&&u.team==='inimigos'?'<button onclick="enemy18('+i+')">Editar inimigo</button><button onclick="selectEnemy18('+i+')">Controlar no mapa</button>':'')+
- (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button>'+(canEdit30(u)?'<button onclick="newSkill18('+i+')">Nova habilidade</button>':'')+'<button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':''));
+ (master()&&u.team==='herois'?'<div class="admin18"><button class="hl18" onclick="requestForm18('+i+')">Aplicar teste</button><button onclick="grantDeity18('+i+')">Conceder divindade</button><button onclick="comment18('+i+')">Enviar comentário</button>'+(canEdit30(u)?'<button onclick="newSkill18('+i+')">Nova habilidade</button>':'')+'<button onclick="surprise18('+i+')">'+(u.surpriseNext18?'Remover surpresa':'Marcar surpreendido')+'</button><button class="danger18" onclick="removePrompt18('+i+')">Expulsar</button></div>':'');
 }
 function selectEnemy18(i){close18();selected=i;draw()}
 function removePrompt18(i){
@@ -1649,10 +1694,12 @@ function saveProfile18(i){
  savePresets();close18();draw();finish16();
 }
 function testList18(u){
+ if(u.livre36)return u.livre36.t.map((t,k)=>opt18('l:'+k,t.n)).join('')||opt18('l:-1','Teste simples (1d20)');
  return Object.entries(attributeNames).map(([k,v])=>opt18('a:'+k,'Atributo: '+v)+opt18('r:'+k,'Resistência: '+v)).join('')+
  Object.keys(skillsFor18(u)).map(k=>opt18('s:'+k,k)).join('')+(u.tools18??[]).map(k=>opt18('t:'+k,'Ferramenta: '+k)).join('');
 }
 function testInfo18(u,v){
+ if(v.startsWith('l:')){const t=u.livre36?.t[+v.slice(2)]||{n:'Teste',b:0,d:1};return {attr:'',label:t.n,tier:0,b36:t.b,d36:t.d}}
  const pos=v.indexOf(':'),k=v.slice(0,pos),n=v.slice(pos+1),attr=k==='s'?skillsFor18(u)[n]:k==='t'?u.toolAttr30?.[n]??'destreza':n;
  const label=k==='a'?attributeNames[n]:k==='r'?'Resistência de '+attributeNames[n]:n;
  const tier=k==='s'?tier18(u,n):k==='r'?+has18(u.saves18,n):k==='t'?+has18(u.tools18,n):u.half18 ? .5 : 0;
@@ -1666,17 +1713,17 @@ function sendTest18(i){
  if(!master())return;const data=testInfo18(units[i],$('req-kind18').value);
  const u=units[i],r={id:newId33(),i,...data,result:null};u.id18||='u'+(++serial18);requests18.push(r);close18();
  // sem jogador do outro lado, quem rola é o Mestre
- if(window.HOSTED18&&!u.owner18){resolveTest33(r,{mod:u.attributes[r.attr]??0,prof:r.tier,dis:u.equipOK18===false&&['forca','destreza'].includes(r.attr)});return reviewTests18()}
+ if(window.HOSTED18&&!u.owner18){resolveTest33(r,{mod:r.b36??u.attributes[r.attr]??0,prof:r.tier,dis:u.equipOK18===false&&['forca','destreza'].includes(r.attr)});return reviewTests18()}
  savePresets();draw();msg('Teste solicitado a '+u.name+'.'+(window.HOSTED18?' O resultado aparece em Config., Testes solicitados.':' Alterne para Jogador para responder.'));
 }
 function pending18(){return requests18.find(r=>r.i===player18&&r.result===null)}
 function openTest18(){
  if(master()||!pending18())return;const r=pending18(),u=units[r.i];
- dialog18('Teste solicitado: '+r.label,'<label>Modificador de '+esc(attributeNames[r.attr])+'<input id="req-mod18" type="number" value="'+(u.attributes[r.attr]??0)+'"></label><label>Proficiência<select id="req-prof18">'+opt18(0,'Nenhuma')+opt18(.5,'Versatilidade')+opt18(1,'Proficiente')+opt18(2,'Especialização')+'</select></label><label><input type="checkbox" id="req-adv18"> Vantagem</label><label><input type="checkbox" id="req-dis18"> Desvantagem</label><label>Modificador adicional<input id="req-extra18" value="0"></label><button onclick="rollTest18()">Lançar</button>');
+ dialog18('Teste solicitado: '+r.label,'<label>'+(r.d36===undefined?'Modificador de '+esc(attributeNames[r.attr]):'Bônus da ficha ('+MesaLivre.dadosTexto(r.d36)+')')+'<input id="req-mod18" type="number" value="'+(r.b36??u.attributes[r.attr]??0)+'"></label><label'+(r.d36===undefined?'':' hidden')+'>Proficiência<select id="req-prof18">'+opt18(0,'Nenhuma')+opt18(.5,'Versatilidade')+opt18(1,'Proficiente')+opt18(2,'Especialização')+'</select></label><label><input type="checkbox" id="req-adv18"> Vantagem</label><label><input type="checkbox" id="req-dis18"> Desvantagem</label><label>Modificador adicional<input id="req-extra18" value="0"></label><button onclick="rollTest18()">Lançar</button>');
  $('req-prof18').value=r.tier;$('req-dis18').checked=u.equipOK18===false&&['forca','destreza'].includes(r.attr);
 }
 function resolveTest33(r,{mod,prof,adv,dis,extra}){
- const t=[],n=rollAdv18(t,!!adv,!!dis)+mod+Math.floor(prof*prof18(units[r.i]))+(extra?rollModifier(extra,t):0);
+ const t=[],n=rollAdv18(t,!!adv,!!dis,r.d36)+mod+Math.floor(prof*prof18(units[r.i]))+(extra?rollModifier(extra,t):0);
  r.result=n;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.');savePresets();draw();return n;
 }
 /* devolve o que foi preenchido, já conferido, ou o texto do erro */
@@ -1755,7 +1802,7 @@ pick=function(i,fromParty=false){
 };
 renderContext=function(){
  baseContext18();const i=viewing(),u=units[i];
- if(tab===0)$('context').insertAdjacentHTML('beforeend','<p>Proficiência '+signed(prof18(u))+' · Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p><button onclick="profile18('+i+')">Abrir perfil</button>');
+ if(tab===0&&!u.livre36)$('context').insertAdjacentHTML('beforeend','<p>Proficiência '+signed(prof18(u))+' · Percepção passiva '+passive18(u)+(u.team==='herois'?' · XP '+(u.xp18??0).toLocaleString('pt-BR'):' · ND '+esc(u.nd18??'—'))+'</p><button onclick="profile18('+i+')">Abrir perfil</button>');
  if(tab===7&&master())$('context').insertAdjacentHTML('afterbegin','<div class="block stack"><h4>Inimigos e jogadores</h4><button onclick="npcNext18=false;enemy18()">Criar inimigo</button><button onclick="srd21(-1)">Bestiário SRD (criaturas prontas)</button><button onclick="playerNew18()">Adicionar jogador</button><button onclick="reviewTests18()">Testes solicitados</button><button onclick="xpPanel18()">Experiência</button></div>');
 };
 const indicators18=update13;
@@ -1764,7 +1811,7 @@ update13=function(){
  const seg=(n,m)=>'<div class="segments">'+Array.from({length:Math.max(n,m)},(_,i)=>'<i class="'+(i<n?'on18':'off18')+'"></i>').join('')+'</div>';
  if(combat)$('action-budget').innerHTML='<div class="resources18"><div><b>Ação · '+(u.attacksLeft??0)+'</b>'+seg(u.attacksLeft??0,1)+'</div>'+(hasBonus18(u)?'<div><b>Bônus · '+(u.bonusLeft18??0)+'</b>'+seg(u.bonusLeft18??0,1)+'</div>':'')+'<div><b>Interação grátis · '+(u.object18?0:1)+'</b>'+seg(u.object18?0:1,1)+'</div><div><b>Reação · '+(u.react18??0)+'</b>'+seg(u.react18??0,1)+'</div></div><b>Movimento · '+meter((u.left??0)*METERS_PER_HEX)+'</b>'+seg(u.left??0,u.speed);
  $('turn14').style.setProperty('--turn-hp',Math.max(0,Math.min(100,100*units[active].hp/units[active].max))+'%');
- if(combat&&u.team==='herois'&&!alive(u))$('life').textContent=u.dead18?'Morto':u.stable18?'Estabilizado':'Inconsciente · '+(u.deathOK18??0)+' ✓ / '+(u.deathFail18??0)+' ×';
+ if(combat&&u.team==='herois'&&!alive(u))$('life').textContent=u.dead18?'Morto':u.stable18?(u.livre36?'Caído':'Estabilizado'):'Inconsciente · '+(u.deathOK18??0)+' ✓ / '+(u.deathFail18??0)+' ×';
 };
 draw=function(){
  baseDraw18();commands18();const u=units[viewing()];
@@ -1812,13 +1859,14 @@ roll=function(){
  const entries=Object.entries(pool17).filter(([,c])=>c>0).map(([k,c])=>[+k,c]);if(!entries.length)entries.push([Number($('sides').value)||20,1]);
  const trace=[],parts=[];let base=0;
  for(const [sd,c] of entries){let sum=0;for(let k=0;k<c;k++)sum+=die(sd,trace);base+=sum;parts.push(c+'D'+sd+'='+sum)}
- const u=units[viewing()],a=$('extra').dataset.attr17,attr=a?u.attributes?.[a]??0:0,extra=rollModifier(terms,trace),total=base+attr+extra;
- pool17={};saveCard21();const e=addRoll(viewing(),'Rolagem livre',trace,total,parts.join(' + ')+(a?' '+signed(attr)+' ('+attributeNames[a]+')':'')+(extra?' '+signed(extra):'')+' = '+total);playSound('roll');sync17();
+ const u=units[viewing()],a=$('extra').dataset.attr17,attr=a&&!u.livre36?u.attributes?.[a]??0:0,extra=rollModifier(terms,trace),total=base+attr+extra;
+ pool17={};saveCard21();const e=addRoll(viewing(),'Rolagem livre',trace,total,parts.join(' + ')+(a&&!u.livre36?' '+signed(attr)+' ('+attributeNames[a]+')':'')+(extra?' '+signed(extra):'')+' = '+total);playSound('roll');sync17();
  // a rolagem livre aparece para a mesa toda, menos a de um token que os jogadores não veem
  if(window.HOSTED18&&!u.hidden16&&!u.removed18)parent.postMessage({t:'v18:dado',entry:e},location.origin==='null'?'*':location.origin);
 };
 sync17=function(){
  const box=$('attr17'),u=units[viewing()],ex=$('extra'),a=ex.dataset.attr17;
+ if(box)box.hidden=!!u?.livre36;
  if(box&&u)box.innerHTML=ATTR17.map(([l,k])=>{const v=u.attributes?.[k]??0;return '<button type="button" class="'+(a===k?'sel17':'')+'" onclick="pickAttr17(\''+k+'\')" title="'+attributeNames[k]+' (ficha de '+esc(u.name)+')"><b>'+l+'</b>'+(v>=0?'+':'')+v+'</button>'}).join('');
  $('dice-tiles17').querySelectorAll('button').forEach(t=>{const c=pool17[+t.dataset.sides]||0;t.classList.toggle('sel17',c>0);t.dataset.count=c||'';t.setAttribute('aria-pressed',c>0)});
  showPool17(pool17,Number($('sides').value)||20,attackMode?'Escolha o alvo e toque no D20 para atacar.':undefined);
@@ -2330,8 +2378,10 @@ syncRm21();
   return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
  /* deslocamento da ficha ("9m (30 pés)") em casas */
  const speedOf30=v=>{const s=String(v??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i),ft;if(m)ft=parseFloat(m[1].replace(',','.'));else if(m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i))ft=parseFloat(m[1].replace(',','.'))/0.3;else{const n=parseFloat(s);ft=Number.isFinite(n)?n:30}return Math.max(1,Math.round(ft/5))};
- const statsOf30=sh=>{const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{};
-  return {className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',max:Math.max(1,Math.min(5000,Math.trunc(+sh.hpMax)||1)),ca:Number.isFinite(+sh.ac)&&+sh.ac>0?Math.min(60,+sh.ac):10,speed:speedOf30(sh.speed),level18:Math.max(1,Math.min(20,Math.trunc(+sh.level)||1)),attributes:Object.fromEntries(Object.entries(attrKeys30).map(([k,a])=>[a,md(ab[k])]))}};
+ const statsOf30=sh=>{
+  if(MesaLivre.daFicha(sh)){const {speed,titulo,...n}=MesaLivre.numeros(sh);return {className:titulo,race:'',speed:speedOf30(speed),level18:1,...n}}
+  const md=v=>Math.floor(((+v||10)-10)/2),ab=sh.abilities||{};
+  return {livre36:undefined,className:(classText21(sh.className,sh.level,sh.multi)||'Aventureiro')+' · Nível '+(sh.level||1),race:sh.race||'',max:Math.max(1,Math.min(5000,Math.trunc(+sh.hpMax)||1)),ca:Number.isFinite(+sh.ac)&&+sh.ac>0?Math.min(60,+sh.ac):10,speed:speedOf30(sh.speed),level18:Math.max(1,Math.min(20,Math.trunc(+sh.level)||1)),attributes:Object.fromEntries(Object.entries(attrKeys30).map(([k,a])=>[a,md(ab[k])]))}};
  /* A ficha entra no personagem: ataques, textos, números e proficiências. O ataque que o Mestre criou na Arena continua. */
  const applySheet30=(u,sh)=>{
   const old=u.attacks||[],at=n=>u.attacks.findIndex(a=>a.name===n),def=old[u.defaultAttack]?.name,ready=old[u.prepared18?.a]?.name;
@@ -2340,7 +2390,13 @@ syncRm21();
   if(u.prepared18){const a=at(ready);u.prepared18=a<0?null:{...u.prepared18,a}}
   u.buffs=MesaBuffs.juntar(u.buffs,MesaBuffs.paraArena(sh));
   const {attackList,...sheet}=MesaRegras.resumo(sh);if(sheet.spellList)sheet.spellList=MesaMagias.limpar(sheet.spellList);if(sheet.buffList)sheet.buffList=MesaBuffs.limpar(sheet.buffList);
-  if(sheet.hpMax>0){ // página antiga manda só ataques e textos
+  if(sheet.livre){
+   const st=statsOf30(sh),full=u.hp>=u.max;
+   if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max);
+   if(u.speed!==st.speed)u.left=phase==='combat'?Math.min(u.left??0,st.speed):st.speed;
+   Object.assign(u,st);if(sheet.name)u.name=sheet.name;
+   u.trained18=u.saves18=u.tools18=[];u.dead18=false;
+  }else if(sheet.hpMax>0){ // página antiga manda só ataques e textos
    const st=statsOf30(sh),full=u.hp>=u.max;
    if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max); // a vida de agora é a da Arena
    if(u.speed!==st.speed)u.left=phase==='combat'?Math.min(u.left??0,st.speed):st.speed;
@@ -2360,6 +2416,7 @@ syncRm21();
  isOwner30=u=>role!=='Mestre'&&!!u.owner18&&u.owner18===myUid21;
  ownSheet30=u=>(role==='Mestre'?u.team==='herois'&&!u.owner18&&sheets21.find(s=>s.id===u.sheet31||'sheet-'+s.id===u.id18):isOwner30(u)&&sheetOf30(u))||null;
  saveText30=(u,k,texto)=>{const sh=ownSheet30(u);if(!sh)return false;sh[k]=texto;post({t:'v18:fichaTexto',sheetId:sh.id,campo:k,texto});return true};
+ guarda36=s=>post({t:'v36:recursos',sheetId:s.id,recursos:Object.fromEntries(s.livre.blocos.filter(b=>b.tipo==='recurso'&&b.id!==s.livre.usos.vida).map(b=>[b.id,b.atual]))});
  window.relink30=()=>pickSheet21(sheets21);
  /* Ficha mudou (ou o personagem entrou antes de os ataques virem juntos): atualiza sem precisar vincular de novo.
     A assinatura guardada no personagem evita repetir; se a jogada se perder, tenta de novo até 3 vezes. */
@@ -2602,7 +2659,7 @@ syncRm21();
  const joinBtn21=document.createElement('button');joinBtn21.id='join21';joinBtn21.type='button';joinBtn21.hidden=true;joinBtn21.textContent='Entrar na arena com minha ficha';document.body.append(joinBtn21);
  joinBtn21.onclick=()=>{if(role==='Mestre')return;pickWanted21=true;post({t:'v18:needSheets'});msg('Buscando suas fichas…')};
  const fillSel21=()=>{const sel=$('sheet-sel21');if(!sel)return;const cur=sel.value;
-  sel.innerHTML=sheets21.length?sheets21.map(s=>'<option value="'+esc(s.id)+'">'+esc((s.name||'Sem nome')+' · '+[classText21(s.cls,s.level,s.multi),'nv '+(s.level||1)].filter(Boolean).join(' '))+'</option>').join(''):'<option value="">Nenhuma ficha</option>';
+  sel.innerHTML=sheets21.length?sheets21.map(s=>'<option value="'+esc(s.id)+'">'+esc((s.name||'Sem nome')+' · '+(s.livre?s.cls||s.livre.sistema||'ficha livre':[classText21(s.cls,s.level,s.multi),'nv '+(s.level||1)].filter(Boolean).join(' ')))+'</option>').join(''):'<option value="">Nenhuma ficha</option>';
   const pre=sheets21.find(s=>s.id===cur)||sheets21.find(s=>s.active);if(pre)sel.value=pre.id;
   $('link-btn21').textContent=role==='Mestre'?'Adicionar à arena':(units.some(u=>u.owner18===myUid21&&!u.removed18)?'Vincular ficha':'Entrar com esta ficha')};
  $('link21').hidden=false;
@@ -2622,7 +2679,7 @@ syncRm21();
  const showJoin21=()=>{joinBtn21.hidden=role==='Mestre'||joinWait21||units.some(u=>u.owner18===myUid21&&!u.removed18)};
  const pickSheet21=list=>{
   if(!list.length){dialog18('Você ainda não tem ficha','<p style="margin:0 0 12px">Crie sua ficha na página de fichas. Depois volte para a mesa e entre na arena com ela.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Agora não</button><a href="fichas.html" target="_top" class="sheet21" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none;font-weight:700">Criar minha ficha</a></div>');return}
-  dialog18('Com qual ficha você entra?','<p style="margin:0 0 10px">Ela vira o seu token. Só você controla ele.</p>'+list.map(s=>'<button type="button" class="sheet21" data-sheet21="'+esc(s.id)+'"><b>'+esc(s.name||'Sem nome')+'</b>'+(s.active?' ★':'')+'<small>'+esc([s.race,classText21(s.cls,s.level,s.multi),'nível '+(s.level||1)].filter(Boolean).join(' · '))+'</small></button>').join('')+'<div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
+  dialog18('Com qual ficha você entra?','<p style="margin:0 0 10px">Ela vira o seu token. Só você controla ele.</p>'+list.map(s=>'<button type="button" class="sheet21" data-sheet21="'+esc(s.id)+'"><b>'+esc(s.name||'Sem nome')+'</b>'+(s.active?' ★':'')+'<small>'+esc((s.livre?[s.cls,s.livre.sistema||'ficha livre']:[s.race,classText21(s.cls,s.level,s.multi),'nível '+(s.level||1)]).filter(Boolean).join(' · '))+'</small></button>').join('')+'<div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
   document.querySelectorAll('[data-sheet21]').forEach(b=>b.onclick=()=>{$('dialog18').close();joinWait21=true;showJoin21();post({t:'v18:join',sheetId:b.dataset.sheet21});msg('Enviando sua ficha…');
    clearTimeout(joinT21);joinT21=setTimeout(()=>{if(!data34)return;if(joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){joinWait21=false;showJoin21();msg('Seu token ainda não apareceu. Se o mestre estiver com a arena aberta, toque de novo em entrar.')}},25000)});
  };
@@ -3054,7 +3111,7 @@ function attacks23(){
  const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4><div class="list23">'+u.attacks.map((a,j)=>{
   const hits=attackHits(i,a,cob36),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
-  return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
+  return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+d20Text(a)+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
  }).join('')+'</div>'+(ownSheet30(u)&&!u.attacks.some(a=>a.ficha)?'<p class="falta23">Sua ficha ainda não tem ataque. Escolha os seus na página Fichas.</p>':'');
  if(box.dataset.h23!==h){box.dataset.h23=h;const top=box.querySelector('.list23')?.scrollTop||0;box.innerHTML=h;box.querySelector('.list23').scrollTop=top}
 }
@@ -3155,7 +3212,7 @@ mais34(false);
  document.addEventListener('visibilitychange',acorda);document.addEventListener('pointerup',acorda);acorda();
 }
 </script>
-<script src="combate.js?v=1"></script>
+<script src="combate.js?v=2"></script>
 <script src="guia.js?v=1"></script>
 </body>
 </html>

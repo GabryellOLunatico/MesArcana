@@ -154,6 +154,16 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .mono{font-family:'JetBrains Mono',monospace}
 .small{font-size:11px;color:var(--tx3)}
 .preview{width:100%;border-radius:8px;border:1px solid var(--line);background:var(--abyss);display:block;min-height:120px}
+/* ficha livre */
+body:not(.livre) .so-livre,body.livre .idf>div:not(.geral):not(.so-livre),body.livre .layout>.col:first-child>section:not(.geral),body.livre [data-pv],body.livre .md-attrs{display:none}
+#livre .f input,#livre .f select{width:100%;margin-top:4px;font-weight:400;-webkit-text-fill-color:var(--tx)}#livre .card{margin-bottom:12px}
+#livre .blocos.atributo{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));margin-bottom:8px}#livre .blocos.atributo .atk{margin:0}#livre .blocos.atributo .aberto{grid-column:1/-1}
+#livre .bloco .nome{flex:1 1 110px}#livre .bloco .rolar{min-height:44px}#livre .curto{width:84px;text-align:center}#livre .bloco .igual{font:700 16px 'JetBrains Mono',monospace;color:var(--gold2)}#livre .bloco .igual:empty{display:none}
+#livre .conta{display:flex;align-items:center;gap:6px;font:700 17px 'JetBrains Mono',monospace}#livre .conta button{width:44px;height:44px;padding:0;font-size:20px}#livre .conta input{width:72px;text-align:center}
+#livre .bloco>textarea{min-height:90px;margin-top:4px}#livre .nomes{max-height:150px;overflow:auto;margin:0}#livre .nomes button{padding:8px 12px}
+#livre .aviso{color:var(--warn);font-size:14px;margin:6px 0 0}#livre .aviso[hidden]{display:none}#livre .usos{display:grid;gap:10px 14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}#livre .usos .dica{margin:4px 0 0}
+dialog.livre-novo{max-width:min(460px,calc(100vw - 32px));box-sizing:border-box;padding:18px;border:1px solid var(--gold);border-radius:12px;background:var(--elev);color:var(--tx)}dialog.livre-novo::backdrop{background:#000b}
+.livre-novo h3{margin:0 0 6px;font-size:19px}.livre-novo button{display:block;width:100%;margin-top:10px;padding:12px;text-align:left;font-size:16px;white-space:normal}.livre-novo button small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--tx2)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--elev);border:1px solid var(--gold);padding:8px 16px;border-radius:8px;display:none;z-index:9}
 
 /* página sólida: nada de selecionar texto como num documento; campos de digitar continuam normais */
@@ -167,14 +177,15 @@ img,svg{-webkit-user-drag:none}
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="ornamentos.js"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=3"></script>
+<script src="dados.js?v=4"></script>
 </head>
 <body class="fichas-orn">
 <header>
   <div class="row"><a href="index.html" id="back-link" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Fichas</h1></div>
   <div class="row">
     <select id="sheet-select" style="min-width:220px;width:auto" aria-label="Ficha ativa"></select>
-    <button id="btn-new" class="pri">+ Nova</button>
+    <button id="btn-new" class="pri">+ Nova D&amp;D</button>
+    <button id="btn-livre" class="pri">+ Outro sistema</button>
     <button id="btn-random" class="ico" title="Nova ficha com raça, classe e atributos sorteados"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 2 7.5 9.5h9zM7.5 9.5 12 17l4.5-7.5M3 7l4.5 2.5M21 7l-4.5 2.5M3 17l4.5-7.5M21 17l-4.5-7.5M12 17v5M3 17l9 0 9 0"/></svg>Aleatória</button>
     <button id="btn-dup">Duplicar</button>
     <button id="btn-export">Exportar JSON</button>
@@ -195,7 +206,7 @@ img,svg{-webkit-user-drag:none}
   <p id="note" class="small" style="margin:0 0 10px"></p>
   <div id="editor" class="layout">
     <div class="col">
-      <section class="card">
+      <section class="card geral">
         <div class="ident">
           <div class="pic">
             <label class="avatar" id="avatar" title="Clique, arraste uma imagem ou cole com Ctrl+V">Sem imagem<input id="f-avatar" type="file" accept="image/*" hidden></label>
@@ -203,9 +214,11 @@ img,svg{-webkit-user-drag:none}
             <button type="button" id="avatar-paste">Colar imagem</button>
           </div>
           <div class="idf">
-          <div><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
-          <div><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
-          <div><label class="f" for="f-system">Sistema</label><select id="f-system"></select></div>
+          <div class="geral"><label class="f" for="f-name">Nome</label><input id="f-name" maxlength="80"></div>
+          <div class="geral"><label class="f" for="f-player">Jogador</label><input id="f-player" maxlength="80"></div>
+          <div class="geral"><label class="f" for="f-system">Sistema</label><select id="f-system"></select></div>
+          <div class="so-livre"><label class="f" for="f-jogo">Nome do sistema</label><input id="f-jogo" maxlength="40" placeholder="Ex.: o RPG da sua mesa"></div>
+          <div class="so-livre"><label class="f" for="f-conceito">Classe, origem ou conceito</label><input id="f-conceito" maxlength="50"></div>
           <div><label class="f" for="f-race">Raça</label><select id="f-race" aria-describedby="race-about"></select></div>
           <div id="race-card">
             <p id="race-about" aria-live="polite"></p>
@@ -220,6 +233,7 @@ img,svg{-webkit-user-drag:none}
           </div>
         </div>
       </section>
+      <div id="livre" class="so-livre"></div>
 
       <section class="card">
         <div class="stats">
@@ -346,10 +360,12 @@ img,svg{-webkit-user-drag:none}
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
-<script src="ataques.js?v=4"></script>
-<script src="regras.js?v=2"></script>
+<script src="ataques.js?v=5"></script>
+<script src="regras.js?v=3"></script>
 <script src="magias.js?v=2"></script>
 <script src="buffs.js?v=1"></script>
+<script src="livre.js?v=1"></script>
+<script src="livre-editor.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -395,7 +411,15 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
   };
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
+  if (systemId === 'livre') virarLivre(s, window.MesaLivre.modelo('branco'));
   return s;
+}
+
+/* ficha livre: começa de um modelo, com a vida cheia */
+function virarLivre(s, livre) {
+  s.livre = livre; s.className = '';
+  const vida = window.MesaLivre.achar(livre, 'vida'); s.hpCurr = vida ? vida.atual : 10;
+  return window.MesaLivre.espelhar(s);
 }
 
 /* ---------- bônus de raça ----------
@@ -446,7 +470,7 @@ function sanitize(raw, fallbackId) {
   });
   const className = String(raw.className ?? base.className).slice(0, 50);
   const level = Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1));
-  return {
+  const pronta = {
     ...base,
     // ficha antiga: os ataques saem do texto que o jogador escreveu, e o texto fica guardado
     attackList: window.MesaAtaques.daFicha({ ...raw, abilities: ab, level, className }),
@@ -483,6 +507,9 @@ function sanitize(raw, fallbackId) {
     buffs: String(raw.buffs ?? '').slice(0, 1000),
     updatedAt: Number(raw.updatedAt) || 0
   };
+  if (systemId !== 'livre') return pronta;
+  pronta.livre = window.MesaLivre.limpar(raw.livre);
+  return window.MesaLivre.espelhar(pronta);
 }
 
 /* ============================================================
@@ -644,6 +671,7 @@ function buildStructure(S) {
 }
 
 function renderCalc(sheet) {
+  if (sheet.livre) { livreTela.atualizar(); return diceCard.atualizar(); }
   const S = sys(sheet);
   if (builtFor !== S.id) buildStructure(S);
   $('v-prof').textContent = '+' + S.profBonus(sheet.level);
@@ -1067,6 +1095,8 @@ function renderRaceBonus(sheet) {
 
 function renderFields(sheet) {
   const S = sys(sheet);
+  document.body.classList.toggle('livre', !!sheet.livre);
+  setVal($('f-jogo'), sheet.livre?.sistema || ''); setVal($('f-conceito'), sheet.className || '');
   fillSelect($('f-system'), Object.values(SYSTEMS).map(x => [x.id, x.label]), sheet.system);
   fillSelect($('f-race'), S.races.map(r => [r.name, r.name, r.group]), sheet.race);
   $('bg-list').innerHTML = (window.MesaFerramentas?.antecedentes || []).map(b => `<option value="${esc(b.nome)}">`).join('');
@@ -1080,7 +1110,7 @@ function renderFields(sheet) {
 
 function renderSwitcher() {
   $('sheet-select').innerHTML = sheets.map(s =>
-    `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (Nv ${s.level} ${esc(classLabel(s))})</option>`).join('');
+    `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (${s.livre ? esc([s.className, s.livre.sistema].filter(Boolean).join(' · ') || 'ficha livre') : `Nv ${s.level} ${esc(classLabel(s))}`})</option>`).join('');
 }
 
 function renderAll() {
@@ -1159,7 +1189,14 @@ async function drawPreview(sheet, kind) {
   const heading = (t, y) => { text(t, PAD, y, '#c9a45c', font(20, 'bold')); ctx.fillStyle = '#4a3c2a'; ctx.fillRect(PAD, y + 8, W - PAD * 2, 1); };
   const sub = `${sheet.race} · ${classLabel(sheet)} · Nível ${sheet.level}`;
 
-  if (kind === 'card') {
+  if (sheet.livre) {
+    const partes = livreTela.resumo(sheet).map(([t, l]) => [t, l.flatMap(x => wrap(x, W - PAD * 2, sans(17))).slice(0, 40)]);
+    begin(160 + partes.reduce((n, [, l]) => n + 62 + l.length * 24, 0), 'MESARCANA · FICHA');
+    text(sheet.name || 'Personagem', PAD, 92, '#efe9df', font(30, 'bold'), 'left', W - PAD * 2);
+    text([sheet.className, sheet.livre.sistema, sheet.playerName && 'Jogador: ' + sheet.playerName].filter(Boolean).join(' · '), PAD, 120, '#b8aeb8', sans(16), 'left', W - PAD * 2);
+    let y = 160;
+    for (const [t, l] of partes) { heading(t, y); y += 34; l.forEach(x => { text(x, PAD, y, '#efe9df', sans(17)); y += 24; }); y += 28; }
+  } else if (kind === 'card') {
     begin(470, 'MESARCANA · CARTÃO DE PERSONAGEM');
     const img = await loadImage(sheet.avatarDataUrl);
     const ax = PAD, ay = 76, as = 170;
@@ -1335,14 +1372,45 @@ $('race-bonus').addEventListener('change', (e) => {
     renderRaceBonus(s);
   });
 });
+/* ficha livre */
+const livreTela = window.MesaLivreEditor({ raiz: $('livre'), ficha: current, mudar: (fn) => { edit(fn); schedulePreview(); }, avisar: toast, confirmar: async (t) => confirm(t),
+  rolar: {
+    teste: (o) => { const e = MesaDados.teste(o); showRoll(e); return `Resultado: <b>${e.total}</b>`; },
+    ataque: (o) => {
+      const r = MesaDados.ataque(o), itens = [['Para acertar', r.acerto.total], ...(r.dano ? [['Dano', r.dano.total]] : [])];
+      const aviso = r.natural === 20 ? 'Tirou 20! Acertou com dano crítico.' : r.natural === 1 ? 'Tirou 1. Errou.' : 'Se acertar, o dano é este.';
+      showRoll({ ...r.acerto, trace: [...r.acerto.trace, ...(r.dano?.trace || [])] }, { titulo: [o.quem, o.titulo].filter(Boolean).join(' · '), itens, aviso });
+      return itens.map(([l, n]) => `${l}: <b>${n}</b>`).join(' · ');
+    }
+  } });
+$('f-jogo').addEventListener('input', (e) => edit(s => { s.livre.sistema = e.target.value.slice(0, 40); window.MesaLivre.espelhar(s); }));
+$('f-conceito').addEventListener('input', (e) => edit(s => { s.className = e.target.value; }));
+/* escolhe de onde a ficha livre começa; volta '' se a pessoa desistir */
+const escolherModelo = () => new Promise((ok) => {
+  const d = document.createElement('dialog'); d.className = 'livre-novo';
+  d.innerHTML = '<h3>Como o seu sistema rola?</h3><p class="dica">É só um começo. Depois você muda tudo.</p>' + Object.entries(window.MesaLivre.MODELOS).map(([k, m]) => `<button value="${k}">${esc(m.nome)}<small>${esc(m.sobre)}</small></button>`).join('') + '<button value="">Cancelar</button>';
+  d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) d.close(b.value); });
+  d.addEventListener('close', () => { d.remove(); ok(d.returnValue); });
+  document.body.append(d); d.showModal();
+});
+$('btn-livre').addEventListener('click', async () => {
+  const k = await escolherModelo(); if (!k) return;
+  const s = virarLivre(newSheet('Novo Personagem', 'Humano', 'Guerreiro', 'livre'), window.MesaLivre.modelo(k));
+  sheets.unshift(s); activeId = s.id; scheduleSave(s); renderAll();
+});
+
 $('f-class').addEventListener('change', (e) => edit(s => {
   s.className = e.target.value; const c = sys(s).classes.find(x => x.name === s.className);
   if (c) s.saveProfs = [...c.saves];
 }));
-$('f-system').addEventListener('change', (e) => {
+$('f-system').addEventListener('change', async (e) => {
   const sheet = current(); if (!sheet || !SYSTEMS[e.target.value]) return;
   if (!confirm('Trocar o sistema reinicia raça, classe e atributos desta ficha. Continuar?')) { e.target.value = sheet.system; return; }
   const fresh = newSheet(sheet.name, '', '', e.target.value);
+  if (fresh.livre) {
+    const k = await escolherModelo(); if (!k) { e.target.value = sheet.system; return; }
+    virarLivre(fresh, window.MesaLivre.modelo(k));
+  } else delete sheet.livre;
   Object.assign(sheet, { ...fresh, id: sheet.id, name: sheet.name, playerName: sheet.playerName, avatarDataUrl: sheet.avatarDataUrl });
   scheduleSave(sheet); renderAll();
 });

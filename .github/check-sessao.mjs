@@ -191,6 +191,64 @@ await passo('Sinal no mapa chega dos dois lados e sai da nuvem', async () => {
   return await ate(() => aj.evaluate(() => document.querySelector('#sinal35').textContent === 'Mestre')) && ate(() => !acaoNaNuvem());
 });
 if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
+/* ── outro sistema: um combate inteiro com a ficha livre ── */
+const L = await pessoa('livre');
+let pl, al, lista;
+const doLivre = (f, x) => f.evaluate((k) => { const u = units.find((v) => v.owner18 === 'livre' && !v.removed18); return u && (k ? u[k] : { hp: u.hp, max: u.max, ca: u.ca, ataques: u.attacks.map((a) => a.name), d: u.attacks[0]?.d20s, ini: u.livre36?.ini, caido: u.stable18, morto: u.dead18 }); }, x);
+await passo('Jogador faz a ficha de outro sistema', async () => {
+  dados.set(`${base2}/pedidos/livre`, { uid: 'livre', name: 'Livre', status: 'aprovado' });
+  pl = await L.abrir('fichas.html'); await pl.waitForTimeout(800);
+  await pl.click('#btn-livre'); await pl.click('.livre-novo [value=varios]');
+  await pl.waitForSelector('body.livre'); // sem esperar, o nome pode cair na ficha que estava aberta antes
+  await pl.fill('#f-name', 'Lia'); await pl.fill('#f-jogo', 'Outro RPG');
+  await pl.fill('[data-b=vig] [data-c=conta]', '4');
+  await pl.fill('[data-b=for] [data-c=conta]', '3');
+  if (await pl.textContent('[data-b=vida] [data-s=valor]') !== '/ 24') throw Error('a vida não acompanhou o Vigor');
+  await pl.fill('[data-b=vida] [data-c=atual]', '24');
+  return ate(() => { lista = [...dados].find(([k, v]) => k.includes('/users/livre/fichas/') && v.json?.includes('Outro RPG') && JSON.parse(v.json).hpCurr === 24)?.[0]; return lista; });
+});
+await passo('Entra na arena com a vida, a defesa e os ataques da ficha', async () => {
+  await pl.goto(base); await pl.waitForTimeout(800);
+  await pl.evaluate((id) => document.querySelector(`[data-enter-arena="${id}"],[data-open-mesa="${id}"],[data-start-mesa="${id}"]`).click(), mid);
+  al = await arena(pl); await al.waitForSelector('[data-sheet21]');
+  await al.evaluate(() => [...document.querySelectorAll('[data-sheet21]')].find((b) => b.textContent.includes('Lia')).click());
+  if (!await ate(async () => await doLivre(am) && await doLivre(al))) return false;
+  for (const f of [am, al]) { const u = await doLivre(f); if (u.hp !== 24 || u.max !== 24 || u.ca !== 12 || u.ataques.join() !== 'Faca,Pistola' || u.d !== 3 || u.ini.d !== 2) throw Error(JSON.stringify(u)); }
+});
+await passo('Rola iniciativa e ataca com vários d20, ficando com o maior', async () => {
+  await am.evaluate(() => {
+    let alvo = null; units.forEach((u) => { if (u.team === 'inimigos') { if (!alvo && u.name === 'Alvo 1') alvo = u; else u.removed18 = true; } });
+    if (!alvo) { alvo = newUnit18('Alvo 1', 'inimigos', spawnCell18('inimigos')); units.push(alvo); }
+    const l = units.find((u) => u.owner18 === 'livre'), c = [...cells.values()].find((x) => !x.wall && distance(x, l) <= 1.5 && !units.some((u) => !u.removed18 && u.q === x.q && u.r === x.r));
+    Object.assign(alvo, { q: c.q, r: c.r, hp: 60, max: 60, ca: 1, hidden16: false }); savePresets(); draw(); startCombat();
+  });
+  for (const [f, uid] of [[aj, 'jogador'], [al, 'livre']]) { if (!await ate(() => f.evaluate(() => phase === 'initiative' && !pending21))) return false; await f.evaluate((u) => rollParticipantInitiative(units.findIndex((x) => x.owner18 === u && !x.removed18)), uid); }
+  await am.evaluate(() => units.forEach((u, i) => { if (u.team === 'inimigos' && !u.removed18) rollParticipantInitiative(i); }));
+  if (!await ate(() => am.evaluate(() => phase === 'combat'))) return false;
+  await am.evaluate(() => setTurn(units.findIndex((u) => u.owner18 === 'livre' && !u.removed18)));
+  if (!await ate(() => al.evaluate(() => phase === 'combat' && units[active].owner18 === 'livre' && !pending21))) return false;
+  await al.evaluate(() => { startAttack(null, 0); attackTarget = units.findIndex((u) => u.name === 'Alvo 1'); rollAttack(); document.querySelector('#yes21')?.click(); });
+  const r = await ate(() => am.evaluate(() => { const x = rollLog.find((e) => e.title === 'Faca'); return x && { t: x.trace.filter((d) => d.s === 20).map((d) => d.n), total: x.total }; }));
+  if (!r || r.t.length !== 3 || r.total !== Math.max(...r.t) + 5) throw Error(JSON.stringify(r));
+});
+await passo('Gasta um recurso na arena e fica guardado na ficha', async () => {
+  await ate(() => al.evaluate(() => !pending21));
+  await al.evaluate(() => { showTab(0); recurso36('esf', -1); recurso36('esf', -1); });
+  if (!await ate(() => JSON.parse(dados.get(lista).json).livre.blocos.find((b) => b.id === 'esf').atual === 1)) return false;
+  return ate(() => am.evaluate(() => units.find((u) => u.owner18 === 'livre' && !u.removed18).ficha32.livre.blocos.find((b) => b.id === 'esf').atual === 1), 30000);
+});
+await passo('Cai sem teste contra a morte, o Mestre cura e o combate termina', async () => {
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'livre' && !x.removed18); applyDamage(u, 200); savePresets(); draw(); next(); });
+  let u = await doLivre(am); if (u.hp !== 0 || !u.caido || u.morto) throw Error(JSON.stringify(u));
+  await am.evaluate(() => { cura27('open', units.find((x) => x.owner18 === 'livre' && !x.removed18).id18); document.querySelector('#full27').click(); });
+  u = await doLivre(am); if (u.hp !== 24 || u.caido) throw Error(JSON.stringify(u));
+  await am.evaluate(() => { applyDamage(units.find((x) => x.name === 'Alvo 1' && !x.removed18), 999); draw(); finish16(); });
+  return ate(() => al.evaluate(() => phase === 'idle' && units.find((x) => x.owner18 === 'livre' && !x.removed18).hp === 24));
+});
+if (process.env.FOTO36) { await pl.screenshot({ path: process.env.FOTO36 }); }
+await pl?.close();
+for (const k of [...dados.keys()]) if (/\/livre(\/|$)/.test(k)) dados.delete(k);
+
 /* ── convite ── */
 const convidar = async (modo) => {
   await mestre.evaluate((id) => document.querySelector(`[data-share-mesa="${id}"]`).click(), mid);

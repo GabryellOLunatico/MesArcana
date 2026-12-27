@@ -507,6 +507,8 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .fundo35{fill:#14101cf2;stroke:#8fe3ff;stroke-opacity:.7}#regua35 text,#sinal35 text{fill:#fff;font-weight:700;text-anchor:middle;font-family:system-ui,sans-serif}
 #sinal35 circle{fill:none;stroke:currentColor;stroke-width:4;opacity:0;animation:onda35 1.35s ease-out 2}#sinal35 path{fill:currentColor;stroke:#14101c;stroke-width:1.5}#sinal35 .fundo35{stroke:currentColor}
 @keyframes onda35{0%{transform:scale(.15);opacity:1}100%{transform:scale(1);opacity:0}}
+/* no computador a arena pode passar do fim da tela: os botões da magia ficam em cima, à direita, sem tampar o mapa */
+@media(min-width:651px) and (min-height:501px){.faixa35{inset:calc(var(--bar) + 76px) 10px auto auto;transform:none;width:320px}}
 @media(prefers-reduced-motion:reduce){#sinal35 circle{animation:none;opacity:.8}}
 #respawn28{display:block;width:100%;margin:0 0 10px;padding:10px;font-size:14px;border-radius:8px}#respawn28.hidden{display:none}
 #strip28{position:fixed;z-index:31;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px;border:1px solid #e1bb7b;background:#2d2242f5;border-radius:8px;box-shadow:0 4px 20px #0008;color:#ffe3a1}

@@ -11,19 +11,19 @@ export const deleteUser = async () => { window.__contaApagada = true; auth.curre
 export class GoogleAuthProvider { setCustomParameters() {} }
 
 const HORA = '__hora__';
-export const getFirestore = () => ({}), serverTimestamp = () => HORA;
+export const getFirestore = () => ({}), serverTimestamp = () => HORA, deleteField = () => '__apaga__';
 const rede = async () => { while (window.__semRede) await new Promise((r) => setTimeout(r, 50)); };
 const nuvem = async (...a) => { await rede(); return JSON.parse(await window.__nuvem(JSON.stringify(a))); };
 const junta = (a, s) => [a?.path, ...s].filter(Boolean).join('/');
 export const doc = (a, ...s) => { const path = junta(a, s); return { path, id: path.split('/').pop() }; };
 export const collection = (a, ...s) => ({ path: junta(a, s), col: true });
-export const query = (c, ...w) => ({ ...c, where: w.filter((x) => x?.campo) }), where = (campo, _op, valor) => ({ campo, valor }), orderBy = () => null, limit = () => null;
+export const query = (c, ...w) => ({ ...c, where: w.filter((x) => x?.campo) }), where = (campo, op, valor) => ({ campo, op, valor }), orderBy = () => null, limit = () => null;
 const meta = { fromCache: false, hasPendingWrites: false };
 const abre = (v) => (v && typeof v === 'object' ? (v.__ms ? { toMillis: () => v.__ms, seconds: v.__ms / 1000, toDate: () => new Date(v.__ms) } : Array.isArray(v) ? v.map(abre) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abre(x)]))) : v);
 const umDoc = (ref, v) => ({ id: ref.id, ref, metadata: meta, exists: () => v != null, data: () => (v == null ? undefined : abre(v)) });
 const lista = (docs, mudou) => ({ docs, size: docs.length, empty: !docs.length, metadata: meta, forEach: (f) => docs.forEach(f), docChanges: () => mudou });
 const ler = async (r) => umDoc(r, await nuvem('get', r.path));
-const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => v[w.campo] === w.valor));
+const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => (w.op === 'array-contains-any' ? v[w.campo]?.some?.((x) => w.valor.includes(x)) : v[w.campo] === w.valor)));
 export const getDoc = ler, getDocFromServer = ler;
 export const getDocs = async (c) => lista((await lerCol(c)).map((x) => x[2]), []), getDocsFromServer = getDocs;
 const grava = (ops) => nuvem('write', ops);

@@ -339,7 +339,7 @@ header .utility{margin-left:auto;z-index:2}
 
 .die17{position:relative}.die17[data-count]:not([data-count=""])::after{content:"×"attr(data-count);position:absolute;top:2px;right:4px;font-size:10px;color:#f3d59a}
 .mode18{padding:3px 9px;border:1px solid #96774d;border-radius:5px;background:#21182b;color:#f2d294;font-family:inherit;font-size:10px;letter-spacing:.5px;cursor:pointer}.mode18.sessao{border-color:#8fbd7f;color:#b6dc9d}.mode18:disabled{cursor:default;opacity:.9}
-#chatbtn18{position:relative}#chatdot18{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:#e06c5a}
+#chatbtn18,#pistas37{position:relative}#chatdot18,#pistasdot37{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:#e06c5a}
 .admin18{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.admin18 button{margin:0}.admin18 .hl18{grid-column:1/-1;border-color:#f3d59a;background:linear-gradient(#7a5a2e,#47301a);color:#fff1cf;font-weight:700;box-shadow:0 0 12px #e6c48677}.admin18 .danger18{grid-column:1/-1;border-color:#a2514d;color:#f0b3ac}
 #chat18,#terrain18{position:fixed;z-index:30;background:#21182b;border:1px solid #96774d;box-shadow:0 6px 22px #000b;color:#f2d294;padding:10px;font-size:12px}
 #chat18{left:calc(50% + 130px);top:calc(var(--bar) + 7px);width:min(300px,calc(50vw - 138px));display:flex;flex-direction:column;gap:6px}#chat18.hidden,#terrain18.hidden{display:none}
@@ -547,7 +547,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <header>
  <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V18</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
- <div class="utility"><button id="menu34" type="button" onclick="menu34()" title="Botões da mesa" aria-label="Botões da mesa">☰</button><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
+ <div class="utility"><button id="menu34" type="button" onclick="menu34()" title="Botões da mesa" aria-label="Botões da mesa">☰</button><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat">💬<span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><button id="pistas37" type="button" onclick="pistas37()" title="Ver as pistas" aria-label="Pistas" hidden>📜<span class="ulab22">Pistas</span><i id="pistasdot37" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis">◉<span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia">⛶<span class="ulab22">Tela cheia</span></button></div>
 </header>
 <nav class="ribbon" aria-label="Painéis da arena">
  <button class="medallion" data-panel="char" onclick="toggle('char')" title="Ficha do personagem" aria-label="Ficha do personagem"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3.1"/><path d="M8 10.5h8l-1 4.2 4 4.5H5l4-4.5Z"/><path d="M5.5 22h13"/></svg></span><span class="med-label">Ficha</span></button>
@@ -2990,6 +2990,7 @@ syncRm21();
    if(d.cura)rest27={short:+d.cura.short||0,long:+d.cura.long||0};role=d.role==='Mestre'?'Mestre':'Jogador';hostedRole21=role;myUid21=String(d.uid||'');useCard21(myUid21||null);setTimeout(()=>{post({t:'v18:needSheets'});try{fillSel21()}catch(e){}},0);tableName18=d.mesa||tableName18;const r=$('role');r.value=role;r.style.display='none';if(!busy&&typeof changeRole==='function')changeRole();if(role==='Mestre'){apply(d.data);start26()}else{applyPlayer21(d.data,true);if(!auto21&&!joinWait21&&!units.some(u=>u.owner18===myUid21&&!u.removed18)){auto21=true;pickWanted21=true}}draw()}
   else if(d.t==='host:data'&&role!=='Mestre'){applyPlayer21(d.data,false);syncFaces31()}
   else if(d.t==='host:mestre')mestre34(!!d.fora);
+  else if(d.t==='host:pistas'){$('pistas37').hidden=false;$('pistasdot37').hidden=!d.novas;$('pistas37').setAttribute('aria-label',d.novas?'Pistas, '+d.novas+' nova'+(d.novas>1?'s':''):'Pistas')}
   else if(d.t==='host:faces'){faces31=d.faces||{};syncFaces31()}
   else if(d.t==='host:action'&&role==='Mestre'){const uid=String(d.uid||''),act=d.a,skin=d.skin||null,jid=String(act?.jid||'').slice(0,24);
    const marca=x=>{if(jid)done34={...done34,[uid]:x}},feito=()=>{marca(jid);flush();post({t:'v18:feito',uid,jid})}; // o painel só apaga a jogada da nuvem depois disso
@@ -3183,6 +3184,7 @@ applyAnimations();
 
 /* ===== Celular ===== */
 /* Abre os botões da mesa (iniciar sessão, convidar, fechar), que ficam na página de fora. */
+function pistas37(){if(window.parent!==window)parent.postMessage({t:'v37:pistas'},location.origin==='null'?'*':location.origin)}
 function menu34(){if(window.parent!==window)parent.postMessage({t:'v34:menu'},location.origin==='null'?'*':location.origin)}
 /* No celular o painel de ações começa curto, para sobrar mapa; ▴ mostra o resto. */
 function mais34(v){const b=$('mais34');v=v??document.body.classList.contains('curto');document.body.classList.toggle('curto',!v);

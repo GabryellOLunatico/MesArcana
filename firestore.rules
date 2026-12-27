@@ -18,6 +18,9 @@ rules_version = '2';
 //       | arenaV21/private       -> so o Mestre.
 //       | arenaV21/public|scene  -> Mestre escreve; Mestre + aprovados leem.
 //       | arenaV21acoes/{uid}    -> jogador aprovado escreve a sua; Mestre le/apaga.
+//       | pistas/{id}            -> Mestre escreve; o jogador aprovado so le as que o Mestre
+//                                  mostrou a todos ou a ele.
+//       | quadro/atual           -> Mestre + aprovados leem e arrumam (quadro de investigacao).
 //       ` skinRolls/{uid}        -> cada um escreve a sua; Mestre + aprovados leem.
 //   - public/data/cronicas       -> todos leem; so o autor altera.
 //   - public/data/skins          -> todos leem; Elite Builder / builders publicam.
@@ -202,6 +205,32 @@ service cloud.firestore {
             && isMember(appId, mesaId)
             && data().json is string && data().json.size() <= 20000;
           allow delete: if isMesaOwner(appId, mesaId) || (isGoogle() && uid == me());
+        }
+//
+        // Pistas: 'para' diz quem le. [] = so o Mestre, ['*'] = todos os aprovados,
+        // ou a lista de uids.
+        match /pistas/{pistaId} {
+          allow read: if isMesaOwner(appId, mesaId)
+            || (resource.data.para.hasAny(['*', me()]) && isApproved(appId, mesaId));
+          allow create, update: if isMesaOwner(appId, mesaId)
+            && data().keys().hasOnly(['tipo', 'titulo', 'texto', 'img', 'em', 'para'])
+            && data().para is list && data().para.size() <= 60
+            && data().titulo is string && data().titulo.size() <= 120
+            && data().texto is string && data().texto.size() <= 6000
+            && data().img is string && data().img.size() <= 200000;
+          allow delete: if isMesaOwner(appId, mesaId);
+        }
+//
+        // Quadro de investigacao: posicoes (p), fios (f) e anotacoes (n).
+        match /quadro/{docId} {
+          allow read: if isMember(appId, mesaId);
+          allow create, update: if isMember(appId, mesaId)
+            && docId == 'atual'
+            && data().keys().hasOnly(['p', 'f', 'n'])
+            && data().get('p', {}) is map && data().get('p', {}).size() <= 200
+            && data().get('f', {}) is map && data().get('f', {}).size() <= 400
+            && data().get('n', {}) is map && data().get('n', {}).size() <= 100;
+          allow delete: if isMesaOwner(appId, mesaId);
         }
 //
         // Rolagens de dados compartilhadas com skin.

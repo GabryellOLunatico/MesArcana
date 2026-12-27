@@ -256,6 +256,7 @@ img,svg{-webkit-user-drag:none}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
 <link rel="stylesheet" href="celular.css?v=2">
+<link rel="stylesheet" href="pistas.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="ornamentos.js"></script>
@@ -263,6 +264,8 @@ img,svg{-webkit-user-drag:none}
 <script src="instalar.js"></script>
 <script src="consulta.js"></script>
 <script src="dados.js?v=4"></script>
+<script src="pistas.js?v=1"></script>
+<script src="discord.js?v=1"></script>
 </head>
   <body>
     <header class="site-header">
@@ -608,7 +611,7 @@ img,svg{-webkit-user-drag:none}
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
       import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, deleteUser, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer, getDocsFromServer, runTransaction, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer, getDocsFromServer, runTransaction, query, where, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
         const $ = (id) => document.getElementById(id);
@@ -755,6 +758,8 @@ img,svg{-webkit-user-drag:none}
         }
 
         function stopAccessWatchers() {
+          pistas.fechar();
+          pistas.arena(null);
           Object.keys(accessWatch).forEach((k) => {
             Object.values(accessWatch[k]).forEach((f) => typeof f === 'function' && f());
             accessWatch[k] = {};
@@ -928,6 +933,21 @@ img,svg{-webkit-user-drag:none}
           } catch (err) {
             reportCloudError(err, 'aprovar ou recusar jogador');
           }
+        }
+
+        /* ── PISTAS E DISCORD ── as telas ficam em pistas.js e discord.js */
+        const fire37 = { db: () => db, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, deleteField,
+          caminho: mesaPath, uid: () => (isGoogleAuthenticated() ? currentUserUid() : ''), dono: (mid) => isOwnerOf(mid), avisar: (t) => showToast(t), confirmar: (t, ok) => arcConfirm(t, ok), perguntar: (t, v) => arcPrompt(t, v) };
+        const discord = window.MesaDiscord(fire37);
+        let pistasNovas = 0;
+        const pistas = window.MesaPistas({ ...fire37,
+          jogadores: (mid) => (pedidosByMesa[mid] || []).filter((x) => x.status === 'aprovado').map(({ uid, name }) => ({ uid, name })),
+          mostrou: (mid, p) => discord.pista(mid, p),
+          contagem: (n) => { pistasNovas = n; mandarPistas(); } });
+        // a arena só mostra o botão 📜 depois deste recado
+        function mandarPistas() {
+          const frame = document.querySelector('iframe[data-v21]');
+          if (frame?.dataset.ready === '1') frame.contentWindow.postMessage({ t: 'host:pistas', novas: pistasNovas }, location.origin === 'null' ? '*' : location.origin);
         }
 
         /* ── CONVITE QUE ENTRA DIRETO ──
@@ -1110,6 +1130,8 @@ img,svg{-webkit-user-drag:none}
 
         const ownerMesaButtonsHtml = (id, pend) => `
           <button type="button" class="btn btn-sm" data-players-mesa="${id}">Jogadores${pend ? ` (${pend} novo${pend > 1 ? 's' : ''})` : ''}</button>
+          <button type="button" class="btn btn-sm" data-pistas-mesa="${id}">Pistas</button>
+          <button type="button" class="btn btn-sm" data-discord-mesa="${id}">Discord</button>
           <button type="button" class="btn btn-sm" data-edit-mesa="${id}">Editar</button>
           <button type="button" class="btn btn-danger btn-sm" data-delete-mesa="${id}">Excluir</button>`;
 
@@ -1123,6 +1145,7 @@ img,svg{-webkit-user-drag:none}
             if (st === 'aprovado')
               return `<span class="badge badge-emerald">✓ Aprovado</span>
                 <button type="button" class="btn btn-primary btn-sm" data-start-mesa="${id}">${m.started ? 'Entrar na Arena' : 'Entrar'}</button>
+                <button type="button" class="btn btn-sm" data-pistas-mesa="${id}">Pistas</button>
                 <button type="button" class="btn btn-sm" data-cancel-request="${id}">Sair da mesa</button>`;
             if (st === 'pendente')
               return `<span class="badge badge-amber">⏳ Aguardando o Mestre</span>
@@ -1544,12 +1567,15 @@ img,svg{-webkit-user-drag:none}
             await batch.commit();
           }
         }
+        // Sem as regras novas publicadas o Firebase nega a leitura das pistas, e aí elas nem existem.
+        const pistasDaMesa = (mid) => Promise.all(['pistas', 'quadro'].map((c) => getDocsFromServer(collection(db, ...mesaPath(mid, c)))
+          .catch((err) => { if (!/permission/i.test(`${err?.code} ${err?.message}`)) throw err; return { docs: [] }; })));
         async function wipeAccountData(uid) {
           const mesas = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'mesas'), where('ownerUid', '==', uid)));
           for (const m of mesas.docs) {
             const parts = await Promise.all(['arena', 'arenaPrivada', 'anotacoesMestre', 'arenaV21', 'arenaV21acoes', 'iniciativas', 'skinRolls', 'pedidos', 'convite']
               .map((c) => getDocsFromServer(collection(db, ...mesaPath(m.id, c)))));
-            await deleteRefs(parts.flatMap((p) => p.docs.map((d) => d.ref)));
+            await deleteRefs([...parts, ...await pistasDaMesa(m.id)].flatMap((p) => p.docs.map((d) => d.ref)));
             await deleteDoc(m.ref); // por último: as regras olham o dono da mesa para deixar apagar o resto
           }
           // mesas dos outros: a rolagem sai antes do pedido, porque só quem está aprovado mexe nela
@@ -1795,6 +1821,12 @@ img,svg{-webkit-user-drag:none}
         // Cópia dos atos em users/{uid}/campanhasAtos, um documento para cada um de arenaV21.
         const actBackupRef = (uid,mesaId,name) => userDoc(uid,'campanhasAtos',mesaId+'~'+name);
         const actBackupNames = (arenaJson) => { try { return (JSON.parse(arenaJson).acts||[]).filter(a=>/^[a-z0-9]{1,24}$/.test(a.id)).flatMap(a=>['ato-'+a.id,'atomapa-'+a.id]); } catch (_e) { return []; } };
+        // As pistas também vão uma por documento, por causa das imagens.
+        const clueIds = (a) => (Array.isArray(a?.pistas)?a.pistas:[]).filter(x=>/^[a-z0-9]{6,24}$/.test(x)).slice(0,60);
+        async function readClueBackups(uid,mesaId,a) {
+          const ids = clueIds(a), snaps = await Promise.all(ids.map(x=>getDoc(actBackupRef(uid,mesaId,'pista-'+x))));
+          return ids.map((id,i)=>({id,data:snaps[i].data()})).filter(x=>x.data);
+        }
         async function readActBackups(uid,mesaId,arenaJson) {
           const names = actBackupNames(arenaJson), snaps = await Promise.all(names.map(n=>getDoc(actBackupRef(uid,mesaId,n))));
           return names.map((name,i)=>{const {at,...x}=snaps[i].data()||{};return {name,data:x};}).filter(x=>x.data.json||x.data.src);
@@ -1823,10 +1855,11 @@ img,svg{-webkit-user-drag:none}
               getDocsFromServer(collection(db,...mesaPath(mesaId,'convite'))).catch(()=>({docs:[]}))
             ]);
             const arena = parts[0].data() || null;
-            const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null};
+            const [clues, board] = await pistasDaMesa(mesaId);
+            const archive = {pistas:clues.docs.map(x=>x.id),quadro:board.docs[0]?.data()||null,mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null};
             const archiveJson = JSON.stringify(archive);
             // Sempre true/false: em arcConfirm, null quer dizer que o Mestre desistiu de excluir.
-            const progress = Boolean(arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep || archive.arenaV21);
+            const progress = Boolean(arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep || archive.arenaV21 || clues.docs.length);
             const fits = new TextEncoder().encode(archiveJson).length <= 1000000; // um documento do Firestore guarda até 1 MB
             if (progress && !fits && !await arcConfirm('O progresso desta mesa é grande demais para guardar em Campanhas recuperáveis. Excluir mesmo assim, sem backup?', 'Excluir sem backup')) return false;
             const backup = progress && fits && await arcConfirm('Salvar o progresso em Campanhas recuperáveis antes de excluir?', 'Salvar e excluir', 'Excluir sem backup', true);
@@ -1845,6 +1878,9 @@ img,svg{-webkit-user-drag:none}
             const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^ato(mapa)?-|^aba$/.test(x.id));
             if (backup) for (const x of acts.filter(x=>x.id!=='aba')) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
             acts.forEach(x=>batch.delete(x.ref));
+            if (backup) for (const x of clues.docs) await setDoc(actBackupRef(uid,mesaId,'pista-'+x.id),x.data());
+            [...clues.docs,...board.docs].forEach(x=>batch.delete(x.ref));
+            batch.delete(doc(db,...mesaPath(mesaId,'anotacoesMestre','discord')));
             mapPicRefs(mesaId).forEach(r=>batch.delete(r));
             await batch.commit();
             return true;
@@ -2874,14 +2910,15 @@ img,svg{-webkit-user-drag:none}
           if (!box) return;
           const activeMesa = state.mesas.find(m => m.id === state.activeSessionMesaId);
           const owner = !!activeMesa && isOwnerOf(activeMesa.id);
-          if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { box.style.display='none'; box.innerHTML=''; return; }
+          if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { pistas.arena(null); box.style.display='none'; box.innerHTML=''; return; }
+          pistas.arena(activeMesa.id);
           const preparing = owner && prepArenaMesaId === activeMesa.id;
           const storageKey = currentUserUid()+':'+activeMesa.id+':'+owner;
           const key = storageKey+(preparing?':prep':'');
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
           const pickHtml='<select id="v21-sheet-pick" class="select w-auto" aria-label="Ficha para adicionar à arena">'+(state.sheets||[]).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===state.activeSheetId?' selected':'')+'>'+escapeHtml(x.name||'Sem nome')+'</option>').join('')+'</select>';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="arena-barra flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):''}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}<button type="button" id="v34-voltar" class="btn btn-violet so-celular">Voltar ao mapa</button></div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allow="fullscreen; screen-wake-lock" allowfullscreen></iframe></div>`;
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="arena-barra flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button><button type="button" class="btn" data-pistas-mesa="'+escapeHtml(activeMesa.id)+'">Pistas</button><button type="button" class="btn" data-discord-mesa="'+escapeHtml(activeMesa.id)+'">Discord</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):'<button type="button" class="btn" data-pistas-mesa="'+escapeHtml(activeMesa.id)+'">Pistas</button>'}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}<button type="button" id="v34-voltar" class="btn btn-violet so-celular">Voltar ao mapa</button></div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allow="fullscreen; screen-wake-lock" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
           const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
@@ -2900,6 +2937,7 @@ img,svg{-webkit-user-drag:none}
             if(!frame.isConnected)return;
             send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
+            mandarPistas();
             if(owner)mandarGuia();
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
@@ -2958,6 +2996,7 @@ img,svg{-webkit-user-drag:none}
                 batch.update(doc(db,...mesaPath(mid)), {started:false,sessionStatus:'ended',updatedAt:Date.now(),activityAt:serverTimestamp()});
                 await batch.commit();
                 if (currentUserUid() !== uid || state.activeSessionMesaId !== mid) return;
+                discord.sessao(mid, m.name, false);
                 m.started = false;
                 m.sessionStatus = 'ended';
                 m.updatedAt = Date.now();
@@ -2994,7 +3033,7 @@ img,svg{-webkit-user-drag:none}
           const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:hero(u)?(u.buffs||[]).map(({note,...b})=>b):[],classInfo:{},level18:u.level18||1,livre36:hero(u)?u.livre36:undefined,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],feito:full.feito||{},sinal:full.sinal||null,walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
           if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
-          return b=>{b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
+          return b=>{if(!preparing&&!secret)discord.arena(mid,pub);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
         }
         /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
            só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */
@@ -3069,6 +3108,7 @@ img,svg{-webkit-user-drag:none}
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           // "Encerrar sessão" dentro da arena faz o mesmo que o botão de cima, em vez de recarregar
           if(d.t==='v36:guia'){if(isOwnerOf(mid))guiaAcao(String(d.acao),mid);return;}
+          if(d.t==='v37:pistas'){if(m)pistas.abrir(mid);return;}
           if(d.t==='v34:menu'){frame.closest('.arena-shell')?.classList.toggle('menu-aberto');return;}
           if(d.t==='v18:leave'){$('close-session-arena-btn')?.click();$('close-prep-arena-btn')?.click();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
@@ -3134,7 +3174,14 @@ img,svg{-webkit-user-drag:none}
           if(typeof a.arenaV21==='string') batch.set(doc(db,...mesaPath(id,'arenaV21','private')),{json:a.arenaV21,at:serverTimestamp()});
           let saved=typeof m.id==='string'&&m.id&&!m.id.includes('/')?await readActBackups(uid,m.id,a.arenaV21):[];
           if(!saved.length&&Array.isArray(a.atos)){const ok=new Set(actBackupNames(a.arenaV21));saved=a.atos.filter(x=>ok.has(x?.name)&&x.data&&typeof x.data==='object');} // backup exportado
+          let clues=typeof m.id==='string'&&m.id&&!m.id.includes('/')?await readClueBackups(uid,m.id,a):[];
+          if(!clues.length&&Array.isArray(a.pistasDocs))clues=a.pistasDocs.filter(x=>clueIds(a).includes(x?.id)&&x.data&&typeof x.data==='object');
           await batch.commit();
+          try{
+            // pista de um jogador só volta escondida: ele ainda precisa ser aprovado na mesa nova
+            for(const {id:c,data:x} of clues)await setDoc(doc(db,...mesaPath(id,'pistas',c)),{tipo:String(x.tipo||'texto'),titulo:String(x.titulo||''),texto:String(x.texto||''),img:String(x.img||''),em:Number(x.em)||0,para:Array.isArray(x.para)&&x.para.includes('*')?['*']:[]});
+            if(clues.length&&a.quadro&&typeof a.quadro==='object')await setDoc(doc(db,...mesaPath(id,'quadro','atual')),Object.fromEntries(['p','f','n'].map(k=>[k,a.quadro[k]&&typeof a.quadro[k]==='object'?a.quadro[k]:{}])));
+          }catch(err){console.warn('MesArcana: restaurar pistas',err);showToast('A mesa voltou, mas faltaram pistas.');}
           try{for(const x of saved)await setDoc(doc(db,...mesaPath(id,'arenaV21',x.name)),{...x.data,at:serverTimestamp()});}
           catch(err){reportCloudError(err,'restaurar atos');throw Error('A mesa voltou, mas faltaram mapas dos atos. Exclua essa mesa e restaure de novo.');}
           showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
@@ -3145,7 +3192,7 @@ img,svg{-webkit-user-drag:none}
           const imp=document.createElement('button');imp.className='btn';imp.textContent='Importar JSON';imp.onclick=()=>$('recover-import').click();box.append(imp);
           const snap=await getDocs(userCol(uid,'campanhas'));if(uid!==currentUserUid())return;
           for(const d of snap.docs){const row=document.createElement('div');row.className='surface-card p-2';row.textContent=d.data().name+' ';
-            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',async()=>{const full=JSON.parse(d.data().json);full.mapa=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',d.id)));full.atos=await readActBackups(uid,d.id,full.arenaV21);const url=URL.createObjectURL(new Blob([JSON.stringify(full)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await Promise.all([deleteDoc(d.ref),deleteDoc(userDoc(uid,'campanhasMapas',d.id)),...actBackupNames(JSON.parse(d.data().json).arenaV21).map(n=>deleteDoc(actBackupRef(uid,d.id,n)))]);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
+            for(const [label,fn] of [['Restaurar',()=>restoreCampaign(JSON.parse(d.data().json))],['Exportar',async()=>{const full=JSON.parse(d.data().json);full.mapa=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',d.id)));full.atos=await readActBackups(uid,d.id,full.arenaV21);full.pistasDocs=await readClueBackups(uid,d.id,full);const url=URL.createObjectURL(new Blob([JSON.stringify(full)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='campanha.mesarcana.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}],['Excluir',async()=>{if(await arcConfirm('Excluir backup definitivamente?')){await Promise.all([deleteDoc(d.ref),deleteDoc(userDoc(uid,'campanhasMapas',d.id)),...actBackupNames(JSON.parse(d.data().json).arenaV21).map(n=>deleteDoc(actBackupRef(uid,d.id,n))),...clueIds(JSON.parse(d.data().json)).map(n=>deleteDoc(actBackupRef(uid,d.id,'pista-'+n)))]);row.remove();}}]]){const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{if(uid!==currentUserUid())return;try{await fn();}catch(e){showToast(e.message);}};row.append(b);}box.append(row);}
         }
 
         function mesaStatus(m) {
@@ -3517,10 +3564,11 @@ function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin
 const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
 function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn">Minhas skins</button><button id="skin-shop" class="btn">Loja</button></div><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-new" class="btn">Nova coleção</button> <button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Compras pagas pelo Mercado Pago. Licenças liberadas após confirmação do pagamento.</p></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>modal.classList.remove('open'));for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-new','click',()=>{editingSkin=null;skinPreview=null;$('skin-json').value='';});on('skin-test','click',()=>{try{if(!canBuild())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!canBuild())return;const p=cleanSkin(JSON.parse($('skin-json').value));const uid=skinUid;if(!uid||uid!==currentUserUid())throw Error('Sessão inválida.');if(editingSkin&&editingSkin!==p.slug)throw Error('O identificador da coleção não pode mudar.');const ref=doc(db,...skinRoot(),p.slug),lic=doc(db,...skinUser(uid,'skinLicenses',p.slug));await runTransaction(db,async tx=>{const old=await tx.get(ref);const own=await tx.get(lic);if(old.exists()){const item=old.data();if(!canEdit(item))throw Error('Coleção de outro criador.');tx.update(ref,{skin:p});if(item.creatorUid===uid&&!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}else{tx.set(ref,{skin:p,active:true,creatorUid:uid});if(!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}});editingSkin=null;showToast('Coleção salva.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.textContent='Loja Arcana';b.onclick=()=>openSkinPanel('loja');nav.append(b);const publish=document.createElement('button');publish.id='elite-publish-nav';publish.className='nav-tab-btn';publish.textContent='Publicar dados';publish.style.display='none';publish.onclick=()=>{if(canBuild())openSkinPanel('builder');};nav.append(publish);}on('vitrine-loja','click',()=>openSkinPanel('loja'));setInterval(skinSync,1500);}
 function sendSkinRoll(entry){const mid=state.activeSessionMesaId,uid=currentUserUid();if(mid&&mid===prepArenaMesaId)return;if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado')||!entry?.trace.length)return;
+ discord.rolagem(mid,entry);
  // label, sides, raw e mod: para quem ainda está com a página antiga aberta
  const {s:sides,n:raw}=entry.trace[0];setDoc(doc(db,...mesaPath(mid,'skinRolls',uid)),{skinId:equippedSkinId(),label:[entry.quem,entry.titulo].filter(Boolean).join(' · ').slice(0,120),sides,raw,mod:entry.total-raw,entry,nonce:entry.id,at:serverTimestamp()}).catch(e=>console.warn('Rolagem compartilhada',e));}
 // Rolagem de outra pessoa da mesa: entra no registro e aparece na Arena, se ela estiver à vista, ou sobre a página.
-function receiveRoll(r){const D=window.MesaDados,e=D.limpar(r.entry)||D.criar({titulo:r.label,trace:[{s:r.sides,n:r.raw}],total:r.raw+r.mod});D.registrar(e);const skin=arenaSkin(r.skinId),frame=document.querySelector('iframe[data-v21]');
+function receiveRoll(r){const D=window.MesaDados,e=D.limpar(r.entry)||D.criar({titulo:r.label,trace:[{s:r.sides,n:r.raw}],total:r.raw+r.mod});D.registrar(e);discord.rolagem(state.activeSessionMesaId,e);const skin=arenaSkin(r.skinId),frame=document.querySelector('iframe[data-v21]');
  if(frame?.getClientRects().length)frame.contentWindow.postMessage({t:'host:dado',entry:e,skin},location.origin==='null'?'*':location.origin);else D.mostrar(e,skin);}
 window.addEventListener('message',e=>{const frame=document.querySelector('iframe[data-v21]');if(frame&&e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.t==='v18:dado')sendSkinRoll(window.MesaDados.limpar(e.data.entry));});
 
@@ -3823,7 +3871,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             title: 'Pistas e segredos', add: '+ Pista', empty: 'Informações que os jogadores podem descobrir em qualquer cena.',
             blank: () => ({ texto: '', feito: false }),
             row: (x) => `${prepCheck(x, 'Pista revelada')}
-              <div class="prep-fields"><input class="input" data-key="texto" maxlength="1000" aria-label="Pista ou segredo" placeholder="Ex.: O brasão no punhal é da família do prefeito" value="${escapeHtml(x.texto)}" /></div>`
+              <div class="prep-fields"><input class="input" data-key="texto" maxlength="1000" aria-label="Pista ou segredo" placeholder="Ex.: O brasão no punhal é da família do prefeito" value="${escapeHtml(x.texto)}" /><button type="button" class="btn btn-sm" data-prep="virar-doc">Entregar como documento</button></div>`
           },
           encontros: {
             title: 'Encontros de combate', add: '+ Encontro', empty: 'Monte o combate, veja a dificuldade e mande os monstros para a arena.',
@@ -3915,6 +3963,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           const id = escapeHtml(mesa.id);
           $('prep-footer').innerHTML = `
             <button type="button" class="btn btn-sm" data-prep="clean">Limpar o que já passou</button>
+            <button type="button" class="btn btn-sm" data-pistas-mesa="${id}">Pistas para mostrar</button>
             <div class="flex flex-wrap gap-2">
               ${mesa.started
                 ? `<button type="button" class="btn btn-primary" data-start-mesa="${id}">Entrar na Arena</button>`
@@ -3978,6 +4027,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           const item = listName ? p.data[listName].find((x) => x.id === itemId) : null;
           const action = btn.dataset.prep;
           if (action === 'open-arena') return openPrepArena(p.mid);
+          if (action === 'virar-doc') return pistas.abrir(p.mid, { novo: { tipo: 'bilhete', texto: item.texto } });
           if (action === 'to-arena') return sendEncounterToArena(p, item);
           if (action === 'clean') {
             if (!(await arcConfirm('Remover cenas concluídas, pistas reveladas e encontros já usados? A lista "Antes de começar" volta a ficar desmarcada.', 'Limpar')) || prep !== p) return;
@@ -4688,6 +4738,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
                   if (!await publishMesaToCloud(targetMesa)) { Object.assign(targetMesa,previous); refreshMesas(); return; }
                   prepArenaMesaId = null;
                   closePrepModal();
+                  if (!previous.started) discord.sessao(mesaId, targetMesa.name, true);
                 }
                 state.activeSessionMesaId = targetMesa.id;
                 applyRemoteArena(targetMesa.id);
@@ -4713,6 +4764,13 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               const id = restoreMesaBtn.getAttribute('data-restore-mesa');
               if (isOwnerOf(id)) await openMesaModal(id);
               return;
+            }
+            const pistasBtn = e.target.closest('[data-pistas-mesa]');
+            if (pistasBtn) return pistas.abrir(pistasBtn.getAttribute('data-pistas-mesa'));
+            const discordBtn = e.target.closest('[data-discord-mesa]');
+            if (discordBtn) {
+              const id = discordBtn.getAttribute('data-discord-mesa');
+              return discord.abrir(id, state.mesas.find((m) => m.id === id)?.name || 'sua mesa');
             }
             const prepMesaBtn = e.target.closest('[data-prep-mesa]');
             if (prepMesaBtn) {

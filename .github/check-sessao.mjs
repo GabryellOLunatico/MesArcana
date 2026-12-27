@@ -162,6 +162,22 @@ await passo('Gravação do Mestre falha: a arena avisa e reenvia', async () => {
   await am.evaluate(() => document.querySelector('#envio39 button').click());
   return await aviso(false) && ate(() => aj.evaluate(() => units.some((u) => u.owner18 === 'jogador' && u.color === '#51406f')));
 });
+await passo('Mesa com vídeo pesado: o Mestre cria e apaga ato, e a cópia do aparelho vale ao reabrir', async () => {
+  const lista = () => am.evaluate(() => { atos26('list'); return [...document.querySelectorAll('.act26')].map((b) => b.textContent); });
+  await am.evaluate(() => { for (const n of [1, 2]) cutscenes18.push({ title: 'Vídeo ' + n, slides: [''], media: { kind: 'video', src: 'data:video/mp4;base64,' + 'A'.repeat(600000), name: 'v.mp4', local: false } }); savePresets(); });
+  if (!await ate(() => am.evaluate(() => document.querySelector('#envio39').textContent.includes('pesada demais')))) return false;
+  await lista(); await am.evaluate(() => { atos26('new'); document.querySelector('#name26').value = 'A gruta'; atos26('save'); });
+  if (!await ate(async () => (await lista()).length === 2)) return false;
+  // reabre a arena do Mestre: a nuvem ainda não tem esse ato, o aparelho tem
+  await mestre.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; });
+  await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre); await mestre.waitForTimeout(500);
+  if ((await lista()).length !== 2) return false;
+  const id = await am.evaluate(() => /'open','(\w+)'/.exec([...document.querySelectorAll('.act26')].at(-1).getAttribute('onclick'))[1]);
+  await am.evaluate((x) => atos26('dropped', x), id);
+  if (!await ate(async () => (await lista()).length === 1)) return false;
+  await am.evaluate(() => { cutscenes18.splice(cutscenes18.length - 2, 2); savePresets(); close18(); });
+  return ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
+});
 await passo('Nuvem sem resposta: a arena avisa o Mestre e o aviso some quando ela volta', async () => {
   const aviso = (v) => ate(() => am.evaluate((x) => { const e = document.querySelector('#envio39'); return !e.hidden === x && (!x || e.textContent.includes('não está respondendo')); }, v), 14000);
   await mestre.evaluate(() => { window.__semRede = true; });

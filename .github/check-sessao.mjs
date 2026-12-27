@@ -297,7 +297,8 @@ await passo('Mestre mostra a carta no meio da sessão e ela chega ao jogador', a
 await passo('Quadro: jogador move, anota e liga; o Mestre vê', async () => {
   const quadro = () => dados.get(`${base2}/quadro/atual`), id = pistasNuvem()[0].id;
   await jan(jogador, '[data-p=voltar]'); await jan(jogador, '[data-p=quadro]'); await jan(mestre, '[data-p=quadro]');
-  const c = await jogador.locator('.cartao37').boundingBox();
+  // o quadro é redesenhado quando chega da nuvem: só arrasta depois que o cartão está parado no lugar
+  let antes = ''; const c = await ate(async () => { const x = await jogador.locator('.cartao37').boundingBox(), t = JSON.stringify(x), igual = x && t === antes; antes = t; return igual && x; });
   await jogador.mouse.move(c.x + 30, c.y + 30); await jogador.mouse.down(); await jogador.mouse.move(c.x + 90, c.y + 130, { steps: 5 }); await jogador.mouse.up();
   if (!await ate(() => quadro()?.p?.[id]?.y > 100)) return false;
   await jan(jogador, '[data-p=nota]'); await jogador.fill('.arc-dialog input', 'Quem escreveu?'); await jogador.click('.arc-dialog-primary');

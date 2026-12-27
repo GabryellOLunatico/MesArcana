@@ -2874,7 +2874,10 @@ img,svg{-webkit-user-drag:none}
           if (!db) return;
           try {
             const grande = v21TooBig(data), put = v21Writes(mid, data, preparing, copy.rev, grande);
+            // sem resposta da nuvem a gravação fica na fila, sem erro nenhum: depois de 10 s o Mestre é avisado
+            const demora = setTimeout(() => avisaEnvio(mid, 'lento'), 10000);
             v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
+            v21Pending.finally(() => clearTimeout(demora)).catch(() => {});
             v21Pending.then(() => avisaEnvio(mid, grande ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
           } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
         }

@@ -162,6 +162,13 @@ await passo('Gravação do Mestre falha: a arena avisa e reenvia', async () => {
   await am.evaluate(() => document.querySelector('#envio39 button').click());
   return await aviso(false) && ate(() => aj.evaluate(() => units.some((u) => u.owner18 === 'jogador' && u.color === '#51406f')));
 });
+await passo('Nuvem sem resposta: a arena avisa o Mestre e o aviso some quando ela volta', async () => {
+  const aviso = (v) => ate(() => am.evaluate((x) => { const e = document.querySelector('#envio39'); return !e.hidden === x && (!x || e.textContent.includes('não está respondendo')); }, v), 14000);
+  await mestre.evaluate(() => { window.__semRede = true; });
+  await heroi({ color: '#234567' }); if (!await aviso(true)) return false;
+  await mestre.evaluate(() => { window.__semRede = false; });
+  return await aviso(false) && ate(() => aj.evaluate(() => units.some((u) => u.owner18 === 'jogador' && u.color === '#234567')));
+});
 await passo('Mapa importado com texturas pesadas demais encolhe e chega ao jogador', async () => {
   await am.evaluate(() => {
     const quadro = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 256; g.putImageData(d, 0, 0); return c.toDataURL('image/webp', 0.85); };

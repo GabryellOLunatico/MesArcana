@@ -2873,9 +2873,9 @@ img,svg{-webkit-user-drag:none}
           const copy = keepArenaLocal(mid, data);
           if (!db) return;
           try {
-            const put = v21Writes(mid, data, preparing, copy.rev);
-            v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(copy.saved);
-            v21Pending.then(() => avisaEnvio(mid, ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
+            const grande = v21TooBig(data), put = v21Writes(mid, data, preparing, copy.rev, grande);
+            v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
+            v21Pending.then(() => avisaEnvio(mid, grande ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
           } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
         }
         // Página saindo da tela: busca o último estado na hora, sem esperar o próximo salvamento.
@@ -3031,7 +3031,8 @@ img,svg{-webkit-user-drag:none}
         const v21TooBig=json=>new TextEncoder().encode(json).length>950000;
         // Prepara a gravação da arena: o estado completo do Mestre e, com a mesa em sessão, o que os jogadores veem.
         // A lista de atos fica só no do Mestre; os jogadores recebem apenas o ato de agora.
-        function v21Writes(mid,data,preparing,rev){
+        // soPublico: o do Mestre não cabe na nuvem; os jogadores recebem a mesa mesmo assim.
+        function v21Writes(mid,data,preparing,rev,soPublico=false){
           const full=JSON.parse(data),actAt=(full.acts||[]).findIndex(a=>a.id===full.act);
           const visible=full.units.map((u,n)=>({u,n})).filter(({u})=>!u.hidden16&&!u.removed18);
           const map=new Map(visible.map(({n},j)=>[n,j]));
@@ -3040,8 +3041,8 @@ img,svg{-webkit-user-drag:none}
           const secretTurn=full.phase==='combat'&&!map.has(full.active)?[{id18:'oculto',name:'Inimigo',team:'inimigos',className:'',removed18:true,hp:1,max:1,ca:10,speed:0,left:0,q:0,r:0,color:'#51406f',attributes:{},attacks:[{name:'Ataque',attribute:'forca',range:1.5,dice:1,sides:4,bonus:0}],skills:[],effects:[],buffs:[],classInfo:{},defaultAttack:0}]:[];
           const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:hero(u)?(u.buffs||[]).map(({note,...b})=>b):[],classInfo:{},level18:u.level18||1,livre36:hero(u)?u.livre36:undefined,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],feito:full.feito||{},sinal:full.sinal||null,walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,verTudo38:full.verTudo38===true,olhos38:full.units.filter(u=>hero(u)&&u.hidden16&&!u.removed18&&u.hp>0).map(u=>({q:u.q,r:u.r,vision18:u.vision18})),act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
           const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
-          if(v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
-          return b=>{if(!preparing&&!secret)discord.arena(mid,pub);b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
+          if(!soPublico&&v21TooBig(data)||v21TooBig(json)||soPublico&&(preparing||secret))throw Error('Arena excede limite de armazenamento');
+          return b=>{if(!preparing&&!secret)discord.arena(mid,pub);if(!soPublico)b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
         }
         /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
            só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */

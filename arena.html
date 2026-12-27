@@ -2379,24 +2379,36 @@ syncRm21();
  const envio39=document.createElement('div');envio39.id='envio39';envio39.hidden=true;envio39.setAttribute('role','alert');envio39.innerHTML='<span></span><br><button type="button">Tentar de novo</button>';document.body.append(envio39);
  let falha39='',envioT39=null;
  const deNovo39=()=>{clearTimeout(envioT39);if(shut26())return void window.atos26('start');last='';flush()};envio39.lastChild.onclick=deNovo39;
- const aviso39=()=>{const ato=role==='Mestre'&&!lock26&&shut26(),t=ato?'O ato da sessão não abriu. Os jogadores não estão recebendo o mapa.':falha39?({grande:'A mesa ficou grande demais para a nuvem.',negado:'A nuvem recusou a gravação da mesa.'}[falha39]||'Não deu para salvar a mesa na nuvem.')+(hubMode21==='sessao'?' Os jogadores não estão recebendo as mudanças.':''):'';
+ const aviso39=()=>{const ato=role==='Mestre'&&!lock26&&shut26(),t=ato?'O ato da sessão não abriu. Os jogadores não estão recebendo o mapa.':falha39?({grande:'A mesa ficou grande demais para a nuvem.','grande-mestre':'A mesa está pesada demais para a nuvem. Os jogadores recebem o mapa, mas o resto só está guardado neste aparelho. Apague Cenas com imagem ou vídeo.',negado:'A nuvem recusou a gravação da mesa.'}[falha39]||'Não deu para salvar a mesa na nuvem.')+(hubMode21==='sessao'&&falha39!=='grande-mestre'?' Os jogadores não estão recebendo as mudanças.':''):'';
   if(envio39.firstChild.textContent!==t)envio39.firstChild.textContent=t;envio39.hidden=!t};
+ /* As imagens das Cenas vão junto com a mesa: duas ou três fotos já passavam do limite. */
+ const cenas39=async()=>{
+  const l=cutscenes18.filter(c=>c.media?.kind==='image'&&!c.media.local&&c.media.src),peso=()=>l.reduce((n,c)=>n+c.media.src.length,0),cabe=Math.floor(400000/(l.length||1));let mudou=false;
+  if(peso()<=400000)return false;
+  for(const c of l){
+   if(c.media.src.length<=cabe)continue;
+   const i=new Image();i.src=c.media.src;try{await i.decode()}catch(e){continue}
+   for(let lado=1280,q=.7;lado>=320;lado=Math.round(lado*.8),q=Math.max(.5,q-.05)){
+    const k=Math.min(1,lado/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=Math.round(i.width*k);cv.height=Math.round(i.height*k);cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
+    const src=cv.toDataURL('image/jpeg',q);if(src.length<c.media.src.length){c.media={...c.media,src};mudou=true}
+    if(c.media.src.length<=cabe)break}}
+  if(mudou)msg('As imagens das Cenas foram reduzidas para caber na nuvem.');return mudou};
  /* Um mapa importado (.json) com muitas texturas animadas passa do limite de um documento da nuvem, e aí nada da mesa
     chegava aos jogadores. As texturas perdem quadros e tamanho até caber; o desenho do mapa não muda. */
  const menor39=(src,px)=>new Promise(ok=>{const i=new Image();i.onerror=()=>ok(src);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');g.drawImage(i,0,0,px,px);
   let u=c.toDataURL('image/webp',.7);if(!u.startsWith('data:image/webp')){g.globalCompositeOperation='destination-over';g.fillStyle='#1b1720';g.fillRect(0,0,px,px);u=c.toDataURL('image/jpeg',.7)}ok(u.length<src.length?u:src)};i.src=src});
  let encolhendo39=false;
  const encolhe39=async()=>{
-  const ms=Object.values(mats21),peso=()=>ms.reduce((n,m)=>n+m.frames.reduce((a,f)=>a+f.length,0),0);if(encolhendo39||peso()<100000)return false;
+  const ms=Object.values(mats21),peso=()=>ms.reduce((n,m)=>n+m.frames.reduce((a,f)=>a+f.length,0),0);if(encolhendo39)return false;
   encolhendo39=true;
-  try{const alvo=Math.min(300000,peso()*.6);
+  try{const cenas=await cenas39();if(cenas||peso()<100000)return cenas;const alvo=Math.min(300000,peso()*.6);
    for(const px of [128,96,64,48]){
     for(const m of ms)for(let k=0;k<m.frames.length;k++)m.frames[k]=await menor39(m.frames[k],px);
     while(peso()>alvo&&ms.some(m=>m.frames.length>4))for(const m of ms)if(m.frames.length>4){m.frames=m.frames.filter((_,k)=>k%2===0);m.fps=Math.max(1,m.fps/2)}
     if(peso()<=alvo)break}
    renderMats21();draw();msg('As texturas do mapa foram reduzidas para caber na nuvem.');return true}
   finally{encolhendo39=false}};
- const enviado39=m=>{if(role!=='Mestre')return;if(m==='grande'){encolhe39().then(ok=>{if(ok){last='';flush()}})}falha39=m;clearTimeout(envioT39);if(m&&m!=='grande')envioT39=setTimeout(()=>{last='';flush()},15000);aviso39()};
+ const enviado39=m=>{if(role!=='Mestre')return;if(m.startsWith('grande')){encolhe39().then(ok=>{if(ok){last='';flush()}})}falha39=m;clearTimeout(envioT39);if(m&&!m.startsWith('grande'))envioT39=setTimeout(()=>{last='';flush()},15000);aviso39()};
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
  window.takeState21=take; // o painel chama ao fechar a página, quando uma mensagem não chegaria a tempo

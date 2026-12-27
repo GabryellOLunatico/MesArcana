@@ -2865,14 +2865,18 @@ img,svg{-webkit-user-drag:none}
           } catch (_e) { /* cópia ilegível: vale a nuvem */ }
           return { data: cloud?.json || null, unsaved: false };
         }
+        // A arena em tela cheia cobre os avisos do painel: ela mesma diz ao Mestre quando o envio falha.
+        function avisaEnvio(mid, motivo) {
+          if (state.activeSessionMesaId === mid) document.querySelector('iframe[data-v21]')?.contentWindow?.postMessage({ t: 'host:envio', motivo }, location.origin === 'null' ? '*' : location.origin);
+        }
         function saveArena(mid, data, preparing) {
           const copy = keepArenaLocal(mid, data);
           if (!db) return;
           try {
             const put = v21Writes(mid, data, preparing, copy.rev);
             v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(copy.saved);
-            v21Pending.catch((err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); });
-          } catch (_err) { showToast('Não foi possível salvar Arena V21.'); }
+            v21Pending.then(() => avisaEnvio(mid, ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
+          } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
         }
         // Página saindo da tela: busca o último estado na hora, sem esperar o próximo salvamento.
         function saveArenaNow() {
@@ -2925,6 +2929,10 @@ img,svg{-webkit-user-drag:none}
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
           let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{}, mapUnsub=()=>{};
           let tabUnsub=()=>{};
+          // Um erro encerra a escuta do Firestore de vez: sem abrir outra, o jogador ficava preso no mapa inicial até recarregar.
+          const ouvir=(ref,ver,nome,aviso)=>{let fim=false,pare=()=>{},t=0,n=0;
+            const abre=()=>{pare=onSnapshot(ref,s=>{n=0;ver(s);},err=>{if(fim||!frame.isConnected)return;reportCloudError(err,nome);aviso?.(err?.code==='permission-denied'?'negado':'erro');t=setTimeout(abre,Math.min(30000,2000*2**n++));});};
+            abre();return()=>{fim=true;clearTimeout(t);pare();};};
           const stopAll=()=>{unsub();sceneUnsub();actUnsub();mapUnsub();tabUnsub();};
           rememberArena({uid:currentUserUid(),mid:activeMesa.id,prep:preparing});
           frame.addEventListener('load',async()=>{
@@ -2960,12 +2968,12 @@ img,svg{-webkit-user-drag:none}
                 send({t:'host:action',uid,a,skin:arenaSkin(a.skinId),tarde:first});
                 if(!a.jid)deleteDoc(ch.doc.ref).catch(()=>{});}); // jogador com a página antiga aberta
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
-            if(db&&!owner){const skinsSent=new Set();let lastData='';unsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(!frame.isConnected||!s.exists())return;const data=s.data().json,fora=!!s.data().fora;
+            if(db&&!owner){const skinsSent=new Set();let lastData='';unsub=ouvir(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(!frame.isConnected)return;if(!s.exists()){if(!s.metadata.fromCache)send({t:'host:espera',motivo:'vazio'});return;}const data=s.data().json,fora=!!s.data().fora;
               if(data===lastData)return send({t:'host:mestre',fora});lastData=data;
               // skins dos dados dos outros: cada uma vai uma vez, antes da rolagem que a usa
               try{const skins={};for(const {skin} of JSON.parse(data).rolls||[])if(skin&&!skinsSent.has(skin)){const x=arenaSkin(skin);if(x){skins[skin]=x;skinsSent.add(skin);}}if(Object.keys(skins).length)send({t:'host:skins',skins});}catch(_e){}
-              send({t:'host:data',data});send({t:'host:mestre',fora});},err=>reportCloudError(err,'ler arena (público)'));
-            mapUnsub=onSnapshot(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},err=>reportCloudError(err,'ler mapa'));
+              send({t:'host:data',data});send({t:'host:mestre',fora});},'ler arena (público)',motivo=>send({t:'host:espera',motivo}));
+            mapUnsub=ouvir(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},'ler mapa');
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
           const observer=new MutationObserver(()=>{if(!frame.isConnected){stopAll();observer.disconnect();}});observer.observe(box,{childList:true,subtree:true});

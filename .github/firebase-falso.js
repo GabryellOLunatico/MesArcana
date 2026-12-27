@@ -1,5 +1,6 @@
 // Firebase de mentira para os testes: os dados ficam no processo do Node (window.__nuvem) e várias páginas veem os mesmos.
 // window.__uid é a conta; window.__semRede = true imita a internet caída; window.__visitante = true abre sem login.
+// window.__negado = parte de um caminho: a nuvem recusa ler e gravar ali, como as regras fariam.
 const uid = window.__uid || 'mestre';
 const user = { uid, displayName: uid, email: uid + '@example.com', emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'x' };
 const auth = { currentUser: window.__visitante ? null : user, authStateReady: async () => {} };
@@ -26,7 +27,8 @@ const ler = async (r) => umDoc(r, await nuvem('get', r.path));
 const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => (w.op === 'array-contains-any' ? v[w.campo]?.some?.((x) => w.valor.includes(x)) : v[w.campo] === w.valor)));
 export const getDoc = ler, getDocFromServer = ler;
 export const getDocs = async (c) => lista((await lerCol(c)).map((x) => x[2]), []), getDocsFromServer = getDocs;
-const grava = (ops) => nuvem('write', ops);
+const negado = (p) => !!window.__negado && p.includes(window.__negado), recusa = () => Object.assign(Error('negado'), { code: 'permission-denied' });
+const grava = async (ops) => { if (ops.some((o) => negado(o[1]))) throw recusa(); return nuvem('write', ops); };
 const op = { set: (r, v, o) => ['set', r.path, v, !!o?.merge], update: (r, v) => ['update', r.path, v], delete: (r) => ['delete', r.path] };
 export const setDoc = (...a) => grava([op.set(...a)]), updateDoc = (...a) => grava([op.update(...a)]), deleteDoc = (r) => grava([op.delete(r)]);
 export const addDoc = async (c, v) => { const r = doc(c, 'd' + Math.random().toString(36).slice(2)); await setDoc(r, v); return r; };
@@ -36,8 +38,9 @@ export const runTransaction = async (_d, f) => { const l = lote(), r = await f({
 const ouvintes = new Set();
 window.__mudou = (paths) => { for (const o of ouvintes) if (paths.some((p) => (o.r.col ? p.startsWith(o.r.path + '/') : p === o.r.path))) o.ver(); };
 export const onSnapshot = (r, ...a) => {
-  const f = a.find((x) => typeof x === 'function'), o = { r }; let antes = new Map(), vez = Promise.resolve(), vivo = true;
+  const [f, falha] = a.filter((x) => typeof x === 'function'), o = { r }; let antes = new Map(), vez = Promise.resolve(), vivo = true;
   o.ver = () => { vez = vez.then(async () => {
+    if (vivo && negado(r.path)) { vivo = false; ouvintes.delete(o); falha?.(recusa()); return; } // como no Firestore, o erro encerra a escuta
     if (!r.col) { const s = await ler(r); if (vivo) f(s); return; }
     const agora = await lerCol(r), novo = new Map(agora.map(([p, v]) => [p, JSON.stringify(v)])), mudou = [];
     for (const [p, , s] of agora) if (!antes.has(p)) mudou.push({ type: 'added', doc: s }); else if (antes.get(p) !== novo.get(p)) mudou.push({ type: 'modified', doc: s });

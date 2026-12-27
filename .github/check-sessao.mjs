@@ -199,6 +199,7 @@ await passo('Jogador faz a ficha de outro sistema', async () => {
   dados.set(`${base2}/pedidos/livre`, { uid: 'livre', name: 'Livre', status: 'aprovado' });
   pl = await L.abrir('fichas.html'); await pl.waitForTimeout(800);
   await pl.click('#btn-livre'); await pl.click('.livre-novo [value=varios]');
+  await pl.waitForSelector('body.livre'); // sem esperar, o nome pode cair na ficha que estava aberta antes
   await pl.fill('#f-name', 'Lia'); await pl.fill('#f-jogo', 'Outro RPG');
   await pl.fill('[data-b=vig] [data-c=conta]', '4');
   await pl.fill('[data-b=for] [data-c=conta]', '3');

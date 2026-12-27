@@ -253,6 +253,9 @@ SYSTEMS['dnd5e-2014'] = {
   passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
 };
 
+/* ficha livre: os blocos ficam em livre.js. Aqui só entra na lista de sistemas; as contas de D&D não são usadas nela */
+SYSTEMS.livre = { ...SYSTEMS[DEFAULT_SYSTEM], id: 'livre', label: 'Outro sistema (ficha livre)' };
+
 const sys = (sheet) => SYSTEMS[sheet?.system] || SYSTEMS[DEFAULT_SYSTEM];
 const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
 
@@ -358,6 +361,7 @@ const traitsOf = (sheet) => (window.MesaRacas?.[sheet.race] || []).map(([n, t]) 
 const TEXTOS = { features: 2000, feats: 2000, spells: 2000, traits: 500, inventory: 3000, buffs: 1000, coins: 200, attacks: 1000 };
 const LIMITE = 18000; // cada pedido do jogador à Arena leva no máximo 20 mil letras
 function resumo(s) {
+  const livre = window.MesaLivre?.daFicha(s);
   const txt = (v, n) => String(v ?? '').slice(0, n), num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const keys = (l) => (Array.isArray(l) ? l : []).filter(k => typeof k === 'string').slice(0, 30);
   const obj = (o) => (o && typeof o === 'object' ? o : undefined);
@@ -367,6 +371,7 @@ function resumo(s) {
     abilities: obj(s.abilities), ac: num(s.ac), speed: txt(s.speed, 40), hpMax: num(s.hpMax), hpTemp: num(s.hpTemp),
     saveProfs: keys(s.saveProfs), skillProfs: keys(s.skillProfs), tools: obj(s.tools), attackList: Array.isArray(s.attackList) ? s.attackList : undefined
   };
+  if (livre) { r.system = 'livre'; r.livre = window.MesaLivre.resumo(s.livre, LIMITE - 2500); }
   for (const k of ['spellList', 'buffList']) if (Array.isArray(s[k]) && s[k].length) r[k] = s[k];
   for (const [k, n] of Object.entries(TEXTOS)) r[k] = txt(s[k], n);
   // texto demais: corta do fim do que faz menos falta no combate

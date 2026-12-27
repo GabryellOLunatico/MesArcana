@@ -156,7 +156,7 @@ function mirar35(k) {
 function resistir35(u, a) {
   const t = [], corpo = a.teste === 'forca' || a.teste === 'destreza';
   if (!alive(u) && corpo) return { t, total: null, passou: false };
-  const n = rollAdv18(t, a.teste === 'destreza' && u.dodge18, u.equipOK18 === false && corpo);
+  const n = rollAdv18(t, a.teste === 'destreza' && u.dodge18, u.equipOK18 === false && corpo, u.livre36?.r[MesaLivre.RESISTE[a.teste]].d);
   const total = n + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
   return { t, total, passou: total >= a.cd };
 }

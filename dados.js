@@ -305,6 +305,12 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
   const sinal = (n) => (n < 0 ? '−' : '+') + ' ' + Math.abs(n);
   const lancar = (s, trace) => { const n = 1 + Math.floor(Math.random() * s); trace.push({ s, n }); return n; };
 
+  /* n d20, e fica o maior; com 0 ou menos, rola 2 - n e fica o menor (ficha livre) */
+  function lancarD20(n, trace) {
+    const l = Array.from({ length: n > 0 ? Math.min(n, 10) : Math.min(2 - n, 10) }, () => lancar(20, trace));
+    return n > 0 ? Math.max(...l) : Math.min(...l);
+  }
+
   /* "0", "+3", "1d4+3": devolve os termos ou lança um erro com a explicação. */
   function lerModificador(cru) {
     cru = String(cru).replace(/\s/g, '') || '0';
@@ -343,17 +349,17 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     return e;
   }
   /* Teste com bônus próprio (perícia, atributo): não mexe no que está escolhido na carta. */
-  function teste({ quem = '', titulo, lados = 20, mod = 0 }) {
-    const trace = [], n = lancar(lados, trace);
-    return registrar(criar({ quem, titulo, trace, total: n + mod, detalhe: '1D' + lados + '=' + n + ' ' + sinal(mod) + ' = ' + (n + mod) }));
+  function teste({ quem = '', titulo, lados = 20, mod = 0, d = 1 }) {
+    const trace = [], n = d === 1 ? lancar(lados, trace) : lancarD20(d, trace);
+    return registrar(criar({ quem, titulo, trace, total: n + mod, detalhe: (d === 1 ? '1D' + lados + '=' : trace.length + 'D20 (' + trace.map((x) => x.n).join(', ') + '), fica ') + n + ' ' + sinal(mod) + ' = ' + (n + mod) }));
   }
   /* Ataque completo: D20 para acertar e dano. 20 natural dobra os dados do dano; 1 natural erra.
      Com "soDano", rola só o dano. Devolve { acerto, dano, natural } com as rolagens já registradas. */
-  function ataque({ quem = '', titulo, acerto = 0, dados: grupos = [], bonus = 0, soDano = false }) {
+  function ataque({ quem = '', titulo, acerto = 0, dados: grupos = [], bonus = 0, soDano = false, d = 1 }) {
     const r = { acerto: null, dano: null, natural: 0 };
     if (!soDano) {
-      r.acerto = teste({ quem, titulo: titulo + ' · acertar', mod: acerto });
-      r.natural = r.acerto.trace[0].n;
+      r.acerto = teste({ quem, titulo: titulo + ' · acertar', mod: acerto, d });
+      r.natural = r.acerto.total - acerto;
     }
     if (r.natural !== 1 && grupos.length) {
       const trace = [], vezes = r.natural === 20 ? 2 : 1;

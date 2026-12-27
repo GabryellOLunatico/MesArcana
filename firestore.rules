@@ -8,7 +8,9 @@ rules_version = '2';
 //
 //  Visao geral:
 //   - public/data/mesas          -> todos leem; so o Mestre (ownerUid) altera.
-//       | pedidos/{uid}          -> o jogador pede; o Mestre aprova/recusa.
+//       | pedidos/{uid}          -> o jogador pede; o Mestre aprova/recusa. Com o codigo
+//                                  do convite, o jogador entra direto.
+//       | convite/atual          -> so o Mestre (codigo do convite que entra direto).
 //       | arena/atual            -> Mestre escreve; Mestre + aprovados leem.
 //       | arenaPrivada/*         -> so o Mestre.
 //       | anotacoesMestre/*      -> so o Mestre.
@@ -71,6 +73,17 @@ service cloud.firestore {
     function pedidoDoc(appId, mesaId, uid) {
       return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(uid);
     }
+    // Convite que entra direto: o codigo fica num documento que so o Mestre le.
+    // Quem manda o codigo certo no proprio pedido entra sem esperar aprovacao.
+    function conviteDoc(appId, mesaId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/convite/atual;
+    }
+    function temConvite(appId, mesaId) {
+      return data().get('codigo', '') is string
+        && data().get('codigo', '').size() >= 20
+        && exists(conviteDoc(appId, mesaId))
+        && get(conviteDoc(appId, mesaId)).data.codigo == data().codigo;
+    }
     function isApproved(appId, mesaId) {
       return isGoogle()
         && exists(pedidoDoc(appId, mesaId, me()))
@@ -109,10 +122,11 @@ service cloud.firestore {
         match /pedidos/{uid} {
           allow read: if isGoogle() && (uid == me() || isMesaOwner(appId, mesaId));
 //
-          // Jogador cria o proprio pedido sempre como "pendente".
+          // Jogador cria o proprio pedido como "pendente", ou ja "aprovado" com o codigo do convite.
           allow create: if isGoogle() && uid == me()
             && data().uid == me()
-            && data().status == 'pendente';
+            && (data().status == 'pendente'
+              || (data().status == 'aprovado' && temConvite(appId, mesaId)));
 //
           allow update: if isGoogle() && (
             // Jogador recusado pode pedir de novo (volta para "pendente").
@@ -120,6 +134,13 @@ service cloud.firestore {
               && resource.data.status == 'recusado'
               && data().uid == me()
               && data().status == 'pendente')
+            ||
+            // Pendente ou recusado que recebeu o convite atual entra direto.
+            (uid == me()
+              && resource.data.status in ['pendente', 'recusado']
+              && data().uid == me()
+              && data().status == 'aprovado'
+              && temConvite(appId, mesaId))
             ||
             // Mestre so muda status/decidedAt.
             (isMesaOwner(appId, mesaId)
@@ -131,6 +152,15 @@ service cloud.firestore {
           allow delete: if isGoogle() && (uid == me() || isMesaOwner(appId, mesaId));
         }
 //
+        // Codigo do convite que entra direto.
+        match /convite/{docId} {
+          allow read, delete: if isMesaOwner(appId, mesaId);
+          allow create, update: if isMesaOwner(appId, mesaId)
+            && docId == 'atual'
+            && data().codigo is string
+            && data().codigo.size() >= 20 && data().codigo.size() <= 100;
+        }
+
         // Arena antiga (tokens/cenario publicos).
         match /arena/{docId} {
           allow read: if isMember(appId, mesaId);

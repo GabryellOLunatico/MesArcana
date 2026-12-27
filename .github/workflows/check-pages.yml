@@ -23,3 +23,7 @@ jobs:
         run: node .github/check-pages.mjs
       - name: Jogar uma sessão curta
         run: node .github/check-sessao.mjs
+      - name: Testar as regras do Firestore
+        run: |
+          curl -fsSL -o /tmp/firestore.jar https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar
+          node .github/check-regras.mjs /tmp/firestore.jar

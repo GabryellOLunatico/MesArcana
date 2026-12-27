@@ -246,6 +246,12 @@ img,svg{-webkit-user-drag:none}
 })();
 </script>
 <style>
+.convite36 fieldset{border:0;margin:0 0 14px;padding:0;display:grid;gap:8px}.convite36 legend{margin:0 0 10px;line-height:1.4}.convite36 fieldset label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #3a3342;border-radius:8px;cursor:pointer}.convite36 fieldset label:has(:checked){border-color:#c5a15e;background:#c5a15e1a}.convite36 input[type=radio]{width:20px;height:20px;margin:2px 0 0;accent-color:#c5a15e;flex:none}.convite36 small{display:block;color:#b4b4be;font-size:14px;line-height:1.4;margin-top:2px}
+.convite36 .link36{display:block;font-size:14px;color:#b4b4be}.convite36 .link36 input{display:block;width:100%;box-sizing:border-box;margin:6px 0 0;padding:10px;font-size:16px;text-overflow:ellipsis}.convite36 #aviso36{min-height:22px;margin:10px 0;color:#a9e58d}.acoes36{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acoes36 button{min-height:46px;margin:0}.acoes36 .arc-dialog-primary{grid-column:1/-1}.acoes36 [hidden]{display:none}.acoes36 :disabled{opacity:.5}
+.guia-mesas{margin:0 0 20px;padding:18px;border:1px solid #c5a15e;border-radius:12px;background:#17131c}.guia-mesas[hidden]{display:none}.guia-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.guia-topo h3{margin:0;font-size:19px;color:#ecc987}.guia-topo button{min-width:44px;min-height:44px}
+.guia-dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:460px}.guia-dois .btn,.guia-mesas li .btn{min-height:48px;font-size:16px;justify-content:center}.guia-mesas ol{list-style:none;counter-reset:g;margin:0;padding:0;display:grid;gap:4px}
+.guia-mesas li{counter-increment:g;position:relative;padding:8px 0 8px 42px;color:#a5a5b0;font-size:16px}.guia-mesas li::before{content:counter(g);position:absolute;left:0;top:5px;width:28px;height:28px;display:grid;place-content:center;border:1px solid #57505f;border-radius:50%;font-size:14px}.guia-mesas li b{display:block;font-weight:600}.guia-mesas li small{display:block;font-size:15px;margin:2px 0 0}.guia-mesas li .btn{margin-top:10px;min-width:180px}
+.guia-mesas li.agora{color:#fff}.guia-mesas li.agora::before{background:#c5a15e;border-color:#c5a15e;color:#17120a;font-weight:700}.guia-mesas li.feito::before{content:"✓";border-color:#7fbf6a;color:#a9e58d}.guia-troca{margin-top:12px;min-height:44px;padding:0;border:0;background:none;color:#c9b6f5;text-decoration:underline;font:inherit;cursor:pointer}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
 <link rel="stylesheet" href="ornamentos.css">
@@ -337,15 +343,17 @@ img,svg{-webkit-user-drag:none}
               <span class="badge badge-gold mb-1.5">Convocação &amp; Horários</span>
               <h2 id="mesas-heading" class="text-2xl font-bold">Área de Mesas</h2>
               <p class="text-sm text-[#b4b4be] mt-1">
-                Crie mesas e clique em <strong>Convidar Jogadores</strong> para gerar o link direto da sessão para que os jogadores vejam a mesa e entrem na arena.
+                Crie uma mesa, toque em <strong>Convidar Jogadores</strong> e mande o link no grupo.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="guia-btn" class="btn">Primeiros passos</button>
               <button type="button" id="mesas-join-invite-btn" class="btn btn-violet">Entrar via Convite</button>
               <button type="button" id="mesas-create-btn" class="btn btn-primary">+ Nova Mesa</button>
             </div>
           </div>
 
+          <div id="guia-mesas" class="guia-mesas" hidden></div>
           <div id="active-session-launch-box" class="mb-6" style="display: none;" aria-live="polite"></div>
 
           <section id="vitrine" class="vitrine" aria-labelledby="vitrine-titulo">
@@ -853,13 +861,22 @@ img,svg{-webkit-user-drag:none}
             })
           );
           applyAccessGate();
+          resgatarConvite();
         }
+
+        // O que o pedido de entrada diz sobre o jogador.
+        const pedidoDados = (uid) => ({
+          uid,
+          name: state.registration.name || cloudUser.displayName || String(cloudUser.email || '').split('@')[0] || 'Jogador',
+          photo: isHttp(state.registration.photo) ? state.registration.photo : '',
+          google: true,
+          requestedAt: Date.now()
+        });
 
         async function requestAccess(mesaId) {
           if (!requireGoogleLogin('participar de campanhas e entrar na arena')) return;
           if (!db) return showToast('Sem conexão com a nuvem: não dá para pedir agora.');
           const uid = currentUserUid();
-          const playerName = state.registration.name || cloudUser.displayName || String(cloudUser.email || '').split('@')[0] || 'Jogador';
           try {
             const ref = pedidoRef(mesaId, uid);
             const snap = await getDoc(ref);
@@ -867,14 +884,7 @@ img,svg{-webkit-user-drag:none}
             if (cur && cur !== 'recusado') {
               myReq()[mesaId] = cur;
             } else {
-              await setDoc(ref, {
-                uid,
-                name: playerName,
-                photo: isHttp(state.registration.photo) ? state.registration.photo : '',
-                google: true,
-                status: 'pendente',
-                requestedAt: Date.now()
-              });
+              await setDoc(ref, { ...pedidoDados(uid), status: 'pendente' });
               myReq()[mesaId] = 'pendente';
               showToast('Pedido enviado! Aguarde o Mestre aprovar.');
             }
@@ -908,10 +918,186 @@ img,svg{-webkit-user-drag:none}
             return showToast('Apenas o proprietário desta mesa pode gerenciar jogadores.');
           }
           try {
-            await updateDoc(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() });
+            const batch = writeBatch(db);
+            batch.update(pedidoRef(mesaId, uid), { status, decidedAt: Date.now() });
+            // quem sai não pode voltar pelo link que já tem: o código muda junto
+            const troca = status === 'recusado' && (await getDoc(conviteRef(mesaId)).catch(() => null))?.exists();
+            if (troca) batch.set(conviteRef(mesaId), { codigo: novoCodigo(), em: Date.now() });
+            await batch.commit();
+            if (troca) showToast('Feito. O link do convite mudou: para chamar mais gente, mande o novo.');
           } catch (err) {
             reportCloudError(err, 'aprovar ou recusar jogador');
           }
+        }
+
+        /* ── CONVITE QUE ENTRA DIRETO ──
+           O código fica em mesas/{id}/convite/atual, que só o Mestre lê. O link leva o código, e as regras do Firebase
+           conferem se ele é o atual antes de deixar o pedido nascer aprovado. */
+        const conviteRef = (mesaId) => doc(db, ...mesaPath(mesaId, 'convite', 'atual'));
+        const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
+        const CONVITE_GUARDADO = 'mesarcana.convite';
+        const lerConvite = () => { try { const c = JSON.parse(localStorage.getItem(CONVITE_GUARDADO)); return c && Date.now() - c.em < 86400000 ? c : null; } catch (_e) { return null; } };
+        const largarConvite = () => { try { localStorage.removeItem(CONVITE_GUARDADO); } catch (_e) { /* sem armazenamento */ } };
+        // O link abriu antes do login: guarda o convite até a pessoa entrar com o Google.
+        function guardarConvite(data) {
+          if (!/^[0-9a-f]{20,100}$/.test(data?.cv || '') || !data.id) return false;
+          try { localStorage.setItem(CONVITE_GUARDADO, JSON.stringify({ mid: String(data.id), codigo: data.cv, nome: String(data.name).slice(0, 200), em: Date.now() })); } catch (_e) { return false; }
+          if (auth) isGoogleAuthenticated() ? resgatarConvite() : pedirLoginDoConvite();
+          return true;
+        }
+        let resgatando = false, mesasLidas = false;
+        const pedirLoginDoConvite = () => { const c = lerConvite(); if (c && !isGoogleAuthenticated()) requireGoogleLogin(`entrar na mesa "${c.nome}"`); };
+        async function resgatarConvite() {
+          const c = lerConvite();
+          if (!c || resgatando || !db || !isGoogleAuthenticated() || !mesasLidas) return;
+          if (!cloudSyncedIds.has(c.mid)) { largarConvite(); return showToast(`A mesa "${c.nome}" não existe mais. Peça outro convite ao Mestre.`); }
+          if (isOwnerOf(c.mid)) { largarConvite(); return showToast('Este convite é da sua própria mesa. Mande o link para os jogadores.'); }
+          const uid = currentUserUid();
+          resgatando = true;
+          try {
+            const snap = await getDoc(pedidoRef(c.mid, uid));
+            if (snap.data()?.status !== 'aprovado') await setDoc(pedidoRef(c.mid, uid), { ...pedidoDados(uid), status: 'aprovado', codigo: c.codigo, decidedAt: Date.now() });
+            if (currentUserUid() !== uid) return;
+            largarConvite();
+            myReq()[c.mid] = 'aprovado';
+            persistLocal();
+            watchMyRequest(c.mid);
+            setActiveTab('mesas');
+            refreshMesas();
+            $('registration-modal')?.classList.remove('open');
+            const mesa = state.mesas.find((m) => m.id === c.mid), aberta = Boolean(mesa?.started);
+            const vai = await arcConfirm(`Pronto! Você está na mesa "${mesa?.name || c.nome}".\n\n${aberta ? 'A sessão já começou.' : 'A sessão ainda não começou. Enquanto isso, deixe a sua ficha pronta.'}`, aberta ? 'Entrar na arena' : 'Fazer minha ficha', 'Depois');
+            if (!vai || currentUserUid() !== uid) return;
+            if (!aberta) { location.href = 'fichas.html'; return; }
+            state.activeSessionMesaId = c.mid;
+            applyRemoteArena(c.mid);
+            refreshMesas();
+            persistLocal();
+          } catch (err) {
+            if (!/permission-denied|insufficient permissions/i.test(`${err?.code} ${err?.message}`)) return reportCloudError(err, 'entrar pelo convite'); // sem internet: tenta de novo depois
+            // o Mestre trocou o link, ou as regras novas ainda não estão no Firebase: vira um pedido comum
+            largarConvite();
+            await requestAccess(c.mid);
+            showToast('Este link não entra mais direto. Mandei um pedido para o Mestre aprovar.');
+          } finally {
+            resgatando = false;
+          }
+        }
+        const linkConvite = (mesa, cv) => `${location.href.split('#')[0]}#mesa=${encodeMesaInvitePayload(mesa, cv)}`;
+        async function abrirConvite(mesa) {
+          if (!requireGoogleLogin('convidar jogadores')) return;
+          if (!isOwnerOf(mesa.id)) return showToast('Só o Mestre desta mesa pode convidar.');
+          document.querySelector('.convite36')?.remove();
+          if (document.fullscreenElement?.tagName === 'IFRAME') await document.exitFullscreen().catch(() => {});
+          const d = document.createElement('dialog');
+          d.className = 'arc-dialog convite36';
+          d.innerHTML = `<h2>Convidar jogadores</h2>
+            <fieldset><legend>Como eles entram em "${escapeHtml(mesa.name)}"?</legend>
+              <label><input type="radio" name="modo36" value="direto" checked><span><b>Entram direto</b><small id="direto36">Quem abrir o link e entrar com o Google já está na mesa.</small></span></label>
+              <label><input type="radio" name="modo36" value="aprovar"><span><b>Eu aprovo cada um</b><small>O jogador pede e você aceita em Jogadores.</small></span></label></fieldset>
+            <label class="link36">Link do convite<input readonly id="link36" value="Preparando o link…"></label>
+            <p id="aviso36" role="status"></p>
+            <div class="acoes36"><button type="button" class="arc-dialog-primary" data-c36="mandar">Mandar convite</button><button type="button" class="arc-dialog-secondary" data-c36="copiar">Copiar link</button>
+              <button type="button" class="arc-dialog-secondary" data-c36="trocar">Trocar o link</button><button type="button" class="arc-dialog-secondary" data-c36="fechar">Fechar</button></div>`;
+          (document.fullscreenElement || document.body).append(d);
+          const el = (s) => d.querySelector(s), bt = (n) => el(`[data-c36="${n}"]`), aviso = (t) => { el('#aviso36').textContent = t; };
+          let codigo = '', pronto = false;
+          const direto = () => el('[value=direto]').checked;
+          const mostra = () => {
+            const ok = !direto() || pronto;
+            el('#link36').value = ok ? linkConvite(mesa, direto() ? codigo : '') : 'Preparando o link…';
+            ['mandar', 'copiar'].forEach((n) => { bt(n).disabled = !ok; });
+            bt('trocar').hidden = !direto() || !pronto;
+          };
+          const gravar = async (c) => { await setDoc(conviteRef(mesa.id), { codigo: c, em: Date.now() }); codigo = c; pronto = true; };
+          const fechar = () => { d.close(); d.remove(); };
+          bt('mandar').hidden = !navigator.share;
+          if (!navigator.share) bt('copiar').className = 'arc-dialog-primary';
+          el('fieldset').onchange = () => { aviso(''); mostra(); };
+          d.addEventListener('cancel', (e) => { e.preventDefault(); fechar(); });
+          d.onclick = async (e) => {
+            const acao = e.target.closest('[data-c36]')?.dataset.c36, link = el('#link36');
+            if (acao === 'fechar') return fechar();
+            if (acao === 'mandar') {
+              try { await navigator.share({ title: 'MesArcana', text: `Venha jogar na mesa "${mesa.name}"!`, url: link.value }); aviso('Convite enviado.'); marcarGuia({ convite: 1 }); } catch (_e) { /* a pessoa fechou a lista de aplicativos */ }
+            } else if (acao === 'copiar') {
+              link.select();
+              let ok = false; try { await navigator.clipboard.writeText(link.value); ok = true; } catch (_e) { try { ok = document.execCommand('copy'); } catch (_e2) { /* sem cópia */ } }
+              aviso(ok ? 'Link copiado. Cole no grupo da sua mesa.' : 'Não deu para copiar sozinho. Segure o dedo no link e copie.');
+              marcarGuia({ convite: 1 });
+            } else if (acao === 'trocar') {
+              bt('trocar').disabled = true;
+              try { await gravar(novoCodigo()); mostra(); aviso('Link trocado. O antigo não entra mais direto; quem já está na mesa continua.'); } catch (err) { reportCloudError(err, 'trocar convite'); }
+              bt('trocar').disabled = false;
+            }
+          };
+          mostra();
+          d.showModal();
+          try {
+            const snap = await getDoc(conviteRef(mesa.id));
+            if (snap.data()?.codigo) { codigo = snap.data().codigo; pronto = true; } else await gravar(novoCodigo());
+          } catch (err) {
+            console.warn('MesArcana: convite direto', err);
+            el('[value=direto]').disabled = true; el('[value=aprovar]').checked = true;
+            el('#direto36').textContent = /permission/i.test(`${err?.code} ${err?.message}`) ? 'Ainda não funciona: falta publicar as regras novas no Firebase.' : 'Sem conexão agora. Tente de novo daqui a pouco.';
+          }
+          mostra();
+        }
+
+        /* ── GUIA DA PRIMEIRA SESSÃO ──
+           Aparece para quem ainda não abriu nenhuma sessão. Um passo por vez, aqui e dentro da arena (guia.js). */
+        const guiaChave = () => 'mesarcana.guia:' + (currentUserUid() || 'visitante');
+        const lerGuia = () => { try { return JSON.parse(localStorage.getItem(guiaChave())) || {}; } catch (_e) { return {}; } };
+        function marcarGuia(x) {
+          try { localStorage.setItem(guiaChave(), JSON.stringify({ ...lerGuia(), ...x })); } catch (_e) { /* sem armazenamento */ }
+          renderGuia();
+          mandarGuia();
+        }
+        const minhasMesas = () => (isGoogleAuthenticated() ? state.mesas.filter((m) => m.ownerUid === currentUserUid()) : []);
+        // 1 criar, 2 mapa, 3 convidar, 4 iniciar, 5 sessão aberta pela primeira vez, 0 nada a mostrar
+        function guiaPasso(mid) {
+          const g = lerGuia(), minhas = minhasMesas(), mesa = minhas.find((m) => m.id === mid) || minhas[0];
+          if (g.fechado) return 0;
+          if (!mesa) return 1;
+          if (minhas.some((m) => m.started || m.sessionStatus === 'ended')) return g.iniciou && mesa.started ? 5 : 0;
+          return !g.mapa ? 2 : !g.convite ? 3 : 4;
+        }
+        function mandarGuia() {
+          const frame = document.querySelector('iframe[data-v21]'), mid = state.activeSessionMesaId;
+          if (frame?.dataset.ready === '1' && isOwnerOf(mid)) frame.contentWindow.postMessage({ t: 'host:guia', passo: guiaPasso(mid) }, location.origin === 'null' ? '*' : location.origin);
+        }
+        const iniciarMesa = (mid) => { marcarGuia({ iniciou: 1 }); const b = document.createElement('button'); b.hidden = true; b.dataset.startMesa = mid; document.body.append(b); b.click(); b.remove(); };
+        function renderGuia() {
+          const box = $('guia-mesas');
+          if (!box) return;
+          const g = lerGuia(), logado = isGoogleAuthenticated(), minhas = minhasMesas(), jogando = Object.values(myReq()).some((s) => s === 'aprovado' || s === 'pendente');
+          const passo = guiaPasso();
+          // espera a lista da nuvem: sem ela, quem já tem mesa veria o guia piscar
+          const some = !mesasLidas || state.activeSessionMesaId || !passo || passo === 5 || (jogando && !minhas.length && g.papel !== 'mestre');
+          box.hidden = Boolean(some);
+          if (some) return;
+          const papel = minhas.length ? 'mestre' : g.papel;
+          const topo = (t) => `<div class="guia-topo"><h3>${t}</h3><button type="button" class="btn btn-sm" data-guia="fechar" aria-label="Fechar o guia">✕</button></div>`;
+          let h;
+          if (!papel) h = topo('Primeira vez aqui?') + '<p>Escolha o que você vai fazer. Eu mostro o caminho.</p><div class="guia-dois"><button type="button" class="btn btn-primary" data-guia="mestre">Vou mestrar</button><button type="button" class="btn btn-violet" data-guia="jogador">Vou jogar</button></div>';
+          else if (papel === 'jogador') h = topo('Para jogar') + `<ol><li class="${logado ? 'feito' : 'agora'}"><b>Entre com o Google</b>${logado ? '' : '<button type="button" class="btn btn-primary" data-guia="google">Entrar</button>'}</li><li class="${logado ? 'agora' : ''}"><b>Faça sua ficha</b><a class="btn ${logado ? 'btn-primary' : ''}" href="fichas.html">Abrir fichas</a></li><li><b>Abra o link que o Mestre mandou</b><button type="button" class="btn" data-guia="convite">Colar o link</button></li></ol><button type="button" class="guia-troca" data-guia="mestre">Na verdade, vou mestrar</button>`;
+          else {
+            const l = [['Crie a mesa', 'Só o nome já basta.', 'Criar mesa'], ['Monte o mapa', 'Use uma imagem sua ou o mapa pronto.', 'Abrir o mapa'], ['Convide os jogadores', 'Mande o link no grupo.', 'Convidar'], ['Inicie a sessão', 'Os jogadores passam a ver o mapa.', 'Iniciar']];
+            h = topo(`Sua primeira sessão · passo ${passo} de 4`) + '<ol>' + l.map(([t, x, b], n) => `<li class="${n + 1 < passo ? 'feito' : n + 1 === passo ? 'agora' : ''}"><b>${t}</b>${n + 1 === passo ? `<small>${x}</small><button type="button" class="btn btn-primary" data-guia="passo">${b}</button>` : ''}</li>`).join('') + '</ol>' + (minhas.length ? '' : '<button type="button" class="guia-troca" data-guia="jogador">Na verdade, vou jogar</button>');
+          }
+          if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+        }
+        function guiaAcao(acao, mid) {
+          const mesa = state.mesas.find((m) => m.id === mid) || minhasMesas()[0], passo = guiaPasso(mesa?.id);
+          if (acao === 'fechar') { marcarGuia({ fechado: 1 }); return showToast('Guia fechado. Para ver de novo, toque em "Primeiros passos".'); }
+          if (acao === 'mestre' || acao === 'jogador') return marcarGuia({ papel: acao });
+          if (acao === 'google') return requireGoogleLogin('jogar');
+          if (acao === 'convite') return promptJoinMesaByInvite();
+          if (acao === 'mapa-pronto') return marcarGuia({ mapa: 1 });
+          if (acao === 'convite-depois') return marcarGuia({ convite: 1 });
+          if (acao === 'convidar' || acao === 'passo' && passo === 3) return mesa && abrirConvite(mesa);
+          if (acao === 'iniciar' || acao === 'passo' && passo === 4) return mesa && iniciarMesa(mesa.id);
+          if (acao === 'passo') return passo === 1 ? openMesaModal(null) : openPrepArena(mesa.id);
         }
 
         // Antes da sessão o Mestre só prepara; "Iniciar Sessão" aparece dentro da arena em preparação.
@@ -995,7 +1181,7 @@ img,svg{-webkit-user-drag:none}
             group('Esperando sua resposta', pend, (p) => btn(p, 'aprovado', 'Aprovar', 'btn-primary') + btn(p, 'recusado', 'Recusar', 'btn-danger')) +
             group('Na mesa', ok, (p) => btn(p, 'recusado', 'Remover', 'btn-danger')) +
             group('Recusados', no, (p) => btn(p, 'aprovado', 'Aprovar', 'btn-sm')) ||
-            '<p class="text-sm text-[#b4b4be]">Ninguém pediu para entrar ainda. Mande o link do site aos jogadores: eles veem a mesa e pedem para participar.</p>';
+            '<p class="text-sm text-[#b4b4be]">Ninguém pediu para entrar ainda. Toque em Convidar Jogadores e mande o link no grupo.</p>';
         }
 
         /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas EXCLUSIVOS da conta Google) ── */
@@ -1255,6 +1441,7 @@ img,svg{-webkit-user-drag:none}
           }
           refreshPersonalUI();
           refreshMesas();
+          pedirLoginDoConvite();
         }
 
         function applyAuthUser(user, prevUser) {
@@ -1360,7 +1547,7 @@ img,svg{-webkit-user-drag:none}
         async function wipeAccountData(uid) {
           const mesas = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'mesas'), where('ownerUid', '==', uid)));
           for (const m of mesas.docs) {
-            const parts = await Promise.all(['arena', 'arenaPrivada', 'anotacoesMestre', 'arenaV21', 'arenaV21acoes', 'iniciativas', 'skinRolls', 'pedidos']
+            const parts = await Promise.all(['arena', 'arenaPrivada', 'anotacoesMestre', 'arenaV21', 'arenaV21acoes', 'iniciativas', 'skinRolls', 'pedidos', 'convite']
               .map((c) => getDocsFromServer(collection(db, ...mesaPath(m.id, c)))));
             await deleteRefs(parts.flatMap((p) => p.docs.map((d) => d.ref)));
             await deleteDoc(m.ref); // por último: as regras olham o dono da mesa para deixar apagar o resto
@@ -1482,6 +1669,7 @@ img,svg{-webkit-user-drag:none}
 
               const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
               if (!fromCache) {
+                mesasLidas = true;
                 const beforeLen = state.mesas.length;
                 state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
                 if (state.mesas.length !== beforeLen) changed = true;
@@ -1495,6 +1683,7 @@ img,svg{-webkit-user-drag:none}
                   setCloudStatus('guest', 'Modo visitante: mesas públicas carregadas. Faça login com Google para criar ou participar.');
                   applyAccessGate();
                 }
+                renderGuia();
               }
 
               if (changed) {
@@ -1629,7 +1818,9 @@ img,svg{-webkit-user-drag:none}
               getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','private'))),
               getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','public'))),
               getDocFromServer(doc(db,...mesaPath(mesaId,'arenaV21','scene'))),
-              ...['pedidos','iniciativas','arenaV21acoes','skinRolls'].map(c=>getDocsFromServer(collection(db,...mesaPath(mesaId,c))))
+              ...['pedidos','iniciativas','arenaV21acoes','skinRolls'].map(c=>getDocsFromServer(collection(db,...mesaPath(mesaId,c)))),
+              // sem as regras novas o Firebase nega a leitura do convite, e aí ele nem existe
+              getDocsFromServer(collection(db,...mesaPath(mesaId,'convite'))).catch(()=>({docs:[]}))
             ]);
             const arena = parts[0].data() || null;
             const archive = {mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null};
@@ -2159,7 +2350,7 @@ img,svg{-webkit-user-drag:none}
         }
 
         /* ── INVITE LINK ENCODING / DECODING FOR PLAYERS ── */
-        function encodeMesaInvitePayload(mesa) {
+        function encodeMesaInvitePayload(mesa, cv = '') {
           const payload = {
             id: mesa.id,
             name: mesa.name,
@@ -2169,6 +2360,7 @@ img,svg{-webkit-user-drag:none}
             time: mesa.time,
             started: Boolean(mesa.started), sessionStatus: mesa.started ? 'active' : (mesa.sessionStatus || 'scheduled'),
             gmName: mesa.gmName || state.gm.name || state.registration.name || 'Mestre',
+            ...(cv && { cv }),
             ...(db ? {} : arenaPayload())
           };
           const jsonStr = JSON.stringify(payload);
@@ -2237,44 +2429,6 @@ img,svg{-webkit-user-drag:none}
           return true;
         }
 
-        function copyTextFallback(text) {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            document.execCommand('copy');
-          } catch (_e) {
-            // Ignore
-          }
-          document.body.removeChild(ta);
-        }
-
-        function shareMesaInviteLink(mesa) {
-          if (!requireGoogleLogin('gerar link de convite de mesa')) return;
-          if (!isOwnerOf(mesa.id)) {
-            return showToast('Apenas o proprietário da mesa pode gerar convites administrativos.');
-          }
-          try {
-            const code = encodeMesaInvitePayload(mesa);
-            const baseUrl = window.location.href.split('#')[0];
-            const inviteUrl = `${baseUrl}#mesa=${code}`;
-            try {
-              window.history.replaceState(null, '', `#mesa=${code}`);
-            } catch (_e) {
-              // Ignore
-            }
-            copyTextFallback(inviteUrl);
-            showToast(
-              `Link de convite da mesa "${mesa.name}" copiado! Envie aos jogadores para que solicitem entrada.`
-            );
-          } catch (_err) {
-            showToast('Não foi possível gerar o link de convite.');
-          }
-        }
-
         function promptJoinMesaByInvite() {
           if (!requireGoogleLogin('entrar em uma campanha via convite')) return;
           const box = $('active-session-launch-box');
@@ -2290,7 +2444,7 @@ img,svg{-webkit-user-drag:none}
                 <button type="button" id="close-invite-box-btn" class="btn btn-sm">✕</button>
               </div>
               <p class="text-xs text-[#b4b4be]">
-                Cole abaixo o link (#mesa=...) enviado pelo Mestre para localizar a mesa e solicitar aprovação:
+                Cole aqui o link que o Mestre mandou:
               </p>
               <div class="flex flex-col sm:flex-row gap-2">
                 <input type="text" id="player-invite-link-input" class="input text-xs flex-1" placeholder="Cole aqui o link enviado pelo Mestre..." />
@@ -2306,7 +2460,8 @@ img,svg{-webkit-user-drag:none}
             try {
               const decoded = decodeMesaInvitePayload(raw);
               if (importMesaFromInviteData(decoded, true)) {
-                showToast(`Mesa "${decoded.name}" carregada! Solicite participação ao Mestre para entrar na arena.`);
+                if (guardarConvite(decoded)) renderSessionLaunchBox();
+                else showToast(`Mesa "${decoded.name}" carregada! Solicite participação ao Mestre para entrar na arena.`);
               } else {
                 showToast('Convite inválido. Verifique o link enviado pelo Mestre.');
               }
@@ -2323,6 +2478,10 @@ img,svg{-webkit-user-drag:none}
             const decoded = decodeMesaInvitePayload(hash);
             if (decoded && importMesaFromInviteData(decoded, false)) {
               state.activeTab = 'mesas';
+              if (decoded.cv) { // o código não fica no endereço, para ninguém repassar sem querer
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                if (guardarConvite(decoded)) return;
+              }
               if (isGoogleAuthenticated()) {
                 showToast(`Mesa "${decoded.name}" localizada pelo link de convite!`);
               } else {
@@ -2740,6 +2899,7 @@ img,svg{-webkit-user-drag:none}
             if(!frame.isConnected)return;
             send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
+            if(owner)mandarGuia();
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
               if(!preparing||unsaved)send({t:'host:flush'});
@@ -2781,7 +2941,7 @@ img,svg{-webkit-user-drag:none}
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
             try{await joinWithSheet(activeMesa.id,sh);showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
           on('close-prep-arena-btn','click',closePrepArena);
-          on('arena-share-invite-btn','click',()=>shareMesaInviteLink(activeMesa));
+          on('arena-share-invite-btn','click',()=>abrirConvite(activeMesa));
           on('close-session-arena-btn', 'click', async () => {
             const mid = state.activeSessionMesaId;
             const m = state.mesas.find(x => x.id === mid);
@@ -2907,6 +3067,7 @@ img,svg{-webkit-user-drag:none}
           const d=e.data||{};
           const reply=x=>frame.contentWindow?.postMessage(x,location.origin==='null'?'*':location.origin);
           // "Encerrar sessão" dentro da arena faz o mesmo que o botão de cima, em vez de recarregar
+          if(d.t==='v36:guia'){if(isOwnerOf(mid))guiaAcao(String(d.acao),mid);return;}
           if(d.t==='v34:menu'){frame.closest('.arena-shell')?.classList.toggle('menu-aberto');return;}
           if(d.t==='v18:leave'){$('close-session-arena-btn')?.click();$('close-prep-arena-btn')?.click();return;}
           if(m&&isGoogleAuthenticated()&&d.t==='v18:needSheets'){
@@ -2990,6 +3151,7 @@ img,svg{-webkit-user-drag:none}
         }
         function renderMesas() {
           renderSessionLaunchBox();
+          renderGuia();
           const grid = $('mesas-grid');
           if (!grid) return;
           const today = getTodayIso();
@@ -4157,6 +4319,14 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           on('header-new-mesa-btn', 'click', () => openMesaModal(null));
           on('mesas-create-btn', 'click', () => openMesaModal(null));
           on('mesas-join-invite-btn', 'click', () => promptJoinMesaByInvite());
+          $('guia-mesas').addEventListener('click', (e) => { const b = e.target.closest('[data-guia]'); if (b) guiaAcao(b.dataset.guia); });
+          on('guia-btn', 'click', () => {
+            const abriu = minhasMesas().some((m) => m.started || m.sessionStatus === 'ended');
+            if (abriu) return showToast('Você já abriu uma sessão. Para outra, crie uma mesa e toque em Preparar Sessão.');
+            try { localStorage.removeItem(guiaChave()); } catch (_e) { /* sem armazenamento */ }
+            marcarGuia({ papel: minhasMesas().length ? 'mestre' : undefined });
+            $('guia-mesas').scrollIntoView({ block: 'center', behavior: 'smooth' });
+          });
           on('gm-new-mesa-btn', 'click', () => openMesaModal(null));
 
           on('mesa-form', 'submit', (ev) => {
@@ -4527,7 +4697,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             if (shareMesaBtn) {
               const mesaId = shareMesaBtn.getAttribute('data-share-mesa');
               const targetMesa = state.mesas.find((m) => m.id === mesaId);
-              if (targetMesa) shareMesaInviteLink(targetMesa);
+              if (targetMesa) abrirConvite(targetMesa);
               return;
             }
 

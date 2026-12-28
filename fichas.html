@@ -362,7 +362,7 @@ img,svg{-webkit-user-drag:none}
 <script src="animacoes.js?v=2"></script>
 <script src="ataques.js?v=5"></script>
 <script src="regras.js?v=3"></script>
-<script src="magias.js?v=2"></script>
+<script src="magias.js?v=3"></script>
 <script src="buffs.js?v=1"></script>
 <script src="livre.js?v=1"></script>
 <script src="livre-editor.js?v=1"></script>
@@ -871,7 +871,7 @@ function renderSpells(sheet) {
     box.querySelector('.nome').textContent = (m.nome || 'Sem nome') + ' · ' + M.circulo(m.circulo);
     box.querySelector('[data-v="tempo"]').textContent = m.tempo || '—';
     box.querySelector('[data-v="alcance"]').textContent = m.alcance || '—';
-    b.hidden = !dado; b.textContent = m.cura ? 'Rolar cura' : m.teste === 'ataque' ? 'Rolar ataque' : 'Rolar dano';
+    b.hidden = !dado; b.textContent = m.vida ? 'Rolar vida extra' : m.cura ? 'Rolar cura' : m.teste === 'ataque' ? 'Rolar ataque' : 'Rolar dano';
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, m.id)) || '';
     if (li) putHtml(li, M.linhas(sheet, m).filter(([n]) => !['Tempo de conjuração', 'Alcance'].includes(n)).map(([n, v]) => `<b>${n}:</b> ${esc(v)}`).join(' · ') + (box.querySelector('.campos') || !m.efeito ? '' : `<br>${esc(m.efeito)}`));
     box.querySelectorAll('[data-mf]').forEach(el => { if (el.type === 'checkbox') el.checked = m[el.dataset.mf]; else setVal(el, m[el.dataset.mf]); });
@@ -961,7 +961,7 @@ function rollAttack(sheet, a, soDano, cura) {
   const r = MesaDados.ataque({ quem: sheet.name, titulo: a.name || 'Ataque', acerto: c.acerto, dados: c.dados, bonus: c.bonus, soDano });
   const itens = [], big = (n) => `<b>${n}</b>`;
   if (r.acerto) itens.push(['Para acertar', r.acerto.total]);
-  if (r.dano) itens.push([cura ? 'Cura' : 'Dano', r.dano.total]);
+  if (r.dano) itens.push([cura || 'Dano', r.dano.total]);
   const aviso = r.natural === 20 ? 'Tirou 20! Acertou com dano crítico.' : r.natural === 1 ? 'Tirou 1. Errou.' : r.acerto ? 'Se acertar, o dano é este.' : '';
   lastRolls.set(rollKey(sheet, a.id), itens.map(([l, n]) => `${l}: ${big(n)}`).join(' · ') + (r.natural === 20 || r.natural === 1 ? ' · ' + aviso : ''));
   renderAttacks(sheet); renderSpells(sheet);
@@ -1523,7 +1523,7 @@ $('mag-box').addEventListener('click', (e) => {
   else if ('aver' in b.dataset) playAnim(b.closest('[data-mag]'), window.MesaMagias.ataques(s).find(x => x.id === id));
   else if ('manim' in b.dataset) { openMag = id; renderSpells(s); $('mags').querySelector('[data-anim]').focus(); }
   else if ('mopen' in b.dataset) { openMag = openMag === id ? '' : id; renderSpells(s); document.querySelector(`[data-mag="${id}"] .nome`).focus(); }
-  else if ('mroll' in b.dataset) { const m = window.MesaMagias.daFicha(s).find(x => x.id === id); rollAttack(s, rollOf(s, m), m.teste !== 'ataque' || m.cura, m.cura); }
+  else if ('mroll' in b.dataset) { const m = window.MesaMagias.daFicha(s).find(x => x.id === id); rollAttack(s, rollOf(s, m), m.teste !== 'ataque' || m.cura, m.vida ? 'Vida extra' : m.cura ? 'Cura' : ''); }
   else if ('mdel' in b.dataset && confirm(`Tirar a magia "${window.MesaMagias.daFicha(s).find(x => x.id === id).nome}"?`)) edit(x => { x.spellList = x.spellList.filter(m => m.id !== id); });
 });
 $('mags').addEventListener('input', (e) => {

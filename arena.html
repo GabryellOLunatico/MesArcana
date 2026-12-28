@@ -430,6 +430,13 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23 .sangue41 button{display:inline-block;width:auto;padding:4px 9px;border-color:#8d4350}
 #attacks23 .sangue41 button[aria-pressed=true]{background:#6b1f30;border-color:#ff9da8;color:#fff}
 .panel#char{z-index:5}
+#curas45{grid-column:1/-1;margin:0;min-width:0}#curas45[hidden]{display:none}#curas45 h4{margin:0 0 4px;font-size:11px;color:#b6dc9d}
+#curas45 .list45{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:114px;overflow:auto;scrollbar-width:thin}
+#curas45 button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;width:100%;padding:4px 7px;text-align:left;border:1px solid #6f9a5c;border-radius:6px;background:#1b2a1d;color:#ebd6ac;font-size:11px;line-height:1.25}
+#curas45 button b{color:#c9efb4;font-size:12px;overflow-wrap:anywhere}#curas45 button small{grid-column:1/-1;font-size:11px;color:#b9c9a6}#curas45 button:disabled{opacity:.6;cursor:default}
+.cura45{display:grid;gap:8px;max-width:420px}.cura45 p{margin:0}#c45-resumo{padding:10px;border-left:3px solid #7fb36a;background:#150f1c;font-size:15px;line-height:1.4}.quem45{display:grid;gap:6px;max-height:44vh;overflow:auto}
+#dialog18 .quem45 button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;text-align:left}#dialog18 .quem45 button[aria-pressed=true]{background:#2c4a2b;border-color:#a9e19d;color:#fff}#dialog18 .quem45 button:disabled{opacity:.55}
+#dialog18 .ir45{width:100%;min-height:46px;margin:0;font-size:16px;font-weight:700;background:#a9d88f;border-color:#a9d88f;color:#142012}#dialog18 .ir45:disabled{opacity:.45}
 .spell30{border-top:1px solid #6c543d;padding:5px 0}.spell30 summary{cursor:pointer;font-size:13px;color:#f2dfb4}.spell30 small{color:#c9b48e;font-size:11px}
 .line30{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#b8a78c}
 .line30.sabe{color:#f2dfb4;font-weight:700}
@@ -556,7 +563,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="racas.js?v=2"></script>
 <script src="ferramentas.js?v=2"></script>
 <script src="regras.js?v=3"></script>
-<script src="magias.js?v=2"></script>
+<script src="magias.js?v=3"></script>
 <script src="buffs.js?v=1"></script>
 <script src="livre.js?v=1"></script>
 </head>
@@ -790,7 +797,7 @@ function spellList30(u,s){
  if(!l.length)return canWrite30(u)&&ownSheet30(u)?'<p class="subtle">Na página Fichas, na aba Magias, você escolhe magias prontas.</p>':'';
  let c=-1;
  return '<div class="block text30"><h4>Magias</h4>'+l.map(m=>{const id=u.id18+'/'+m.id,head=m.circulo!==c?'<p class="subtle">'+(m.circulo?MesaMagias.circulo(m.circulo):'Truques')+'</p>':'';c=m.circulo;
-  return head+'<details class="spell30" data-spell="'+esc(id)+'" '+(openSpells30.has(id)?'open ':'')+'ontoggle="toggleSpell30(this,this.dataset.spell)"><summary><b>'+esc(m.nome||'Sem nome')+'</b> <small>'+esc(m.tempo)+(m.conc?' · Concentração':'')+'</small></summary>'+MesaMagias.linhas(s,m).map(([a,b])=>'<p><b>'+a+':</b> '+esc(b)+'</p>').join('')+(m.efeito?'<p>'+esc(m.efeito)+'</p>':'')+'</details>'}).join('')+'</div>'
+  return head+'<details class="spell30" data-spell="'+esc(id)+'" '+(openSpells30.has(id)?'open ':'')+'ontoggle="toggleSpell30(this,this.dataset.spell)"><summary><b>'+esc(m.nome||'Sem nome')+'</b> <small>'+esc(m.tempo)+(m.conc?' · Concentração':'')+'</small></summary>'+MesaMagias.linhas(s,m).map(([a,b])=>'<p><b>'+a+':</b> '+esc(b)+'</p>').join('')+(m.efeito?'<p>'+esc(m.efeito)+'</p>':'')+(canControl(units.indexOf(u))&&MesaMagias.curas(s).some(x=>x.id===m.id)?'<button type="button" onclick="abrirCura45('+units.indexOf(u)+',\''+m.id+'\')">Usar esta cura</button>':'')+'</details>'}).join('')+'</div>'
 }
 function spellSheet30(u){
  const s=sheetData30(u),n=s?.abilities&&s.className?MesaRegras.numeros(s):null;
@@ -1422,7 +1429,7 @@ visibleUnit=function(i){
  if(master()||u.team==='herois')return true;
  return (!u.hidden16||(u.detect18??[]).includes(player18))&&lineSight(units[player18],u);
 };
-const hasBonus18=u=>[...(u.skills||[]),...(u.attacks||[])].some(x=>x&&(x.bonus18||x.cost==='bonus'));
+const hasBonus18=u=>!!window.bonus45?.(u)||[...(u.skills||[]),...(u.attacks||[])].some(x=>x&&(x.bonus18||x.cost==='bonus'));
 function take18(i,cost='action'){
  const u=units[i];if(!u||!alive(u))return false;
  if(phase==='idle')return true;
@@ -2777,7 +2784,7 @@ syncRm21();
  {const base=openMap25;openMap25=function(){return shut26()?start26():base.apply(this,arguments)}}
 
  /* ===== CURAR E DESCANSO (só o Mestre) =====
-    Os heróis só recuperam vida por aqui e ao sugar sangue (Dhampir). O descanso usa os percentuais da "cura por descanso" da mesa;
+    Os heróis só recuperam vida por aqui, com magia de cura (cura.js) e ao sugar sangue (Dhampir). O descanso usa os percentuais da "cura por descanso" da mesa;
     sem essa configuração, o curto devolve metade da vida que falta e o longo, toda. */
  let rest27={short:50,long:100};
  const heal27=(u,n)=>{ // devolve quanto de vida voltou
@@ -2799,6 +2806,7 @@ syncRm21();
    return dialog18('Descanso do grupo','<div class="acts26"><p>As condições também passam. Quem morreu não volta.</p><button type="button" class="main26" onclick="cura27(\'short\')">Descanso curto<small>'+says(rest27.short)+'</small></button><button type="button" class="main26" onclick="cura27(\'long\')">Descanso longo<small>'+says(rest27.long)+'</small></button></div>')}
   if(cmd==='short'||cmd==='long'){
    if(phase!=='idle')return;
+   descansa45(units.filter(u=>u.team==='herois'),cmd);
    for(const i of heroes27()){const u=units[i];heal27(u,Math.ceil((u.max-u.hp)*rest27[cmd]/100));u.effects=[];if(cmd==='long')delete u.sugou41}
    return back27('O grupo fez um descanso '+(cmd==='short'?'curto':'longo')+'.')}
   const u=units.find(u=>u.id18===arg&&u.team==='herois'&&!u.removed18&&!u.dead18);if(!u)return;
@@ -2869,7 +2877,7 @@ syncRm21();
  const run21=async(uid,a,tarde)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
   // jogada que esperou o Mestre voltar: só vale se a mesa ainda está no mesmo momento
-  if(tarde&&['move','attack','buff','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
+  if(tarde&&['move','attack','buff','cura','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
   if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
@@ -2921,6 +2929,8 @@ syncRm21();
     if(b<0)return done21(uid,'Seus buffs mudaram. Escolha de novo.',true);
     if(j<0||!canAttack(i)||!buffCandidates(i,units[i].buffs[b]).some(x=>x.j===j))return done21(uid,'Buff recusado: alvo fora do alcance ou sem ação sobrando.',true);
     useBuff(i,b,j);done21(uid,units[i].name+' usou '+a.name+' em '+units[j].name+'.');
+   }else if(a.type==='cura'){
+    const r=curar45(i,a);done21(uid,r.erro?'Cura recusada: '+r.erro:r.texto,!!r.erro);if(r.texto)msg(r.texto);
    }else if(a.type==='end'){
     resetSelection();const who=units[i].name;next();done21(uid,'Turno de '+who+' encerrado.');
    }
@@ -3120,6 +3130,7 @@ syncRm21();
   const u=units[selected],t=units[attackTarget],atk=currentAttack(u),c=attackChoice;
   ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c,name:atk?.name,...(atk?.sangue&&{sangue:modo41(u)})})});
  };
+ window.mesa45={cura:heal27,envia:send21};
  const baseBuff21=useBuff;
  useBuff=function(i,j){
   if(role==='Mestre')return baseBuff21.apply(this,arguments);
@@ -3133,7 +3144,7 @@ syncRm21();
  };
  action18=function(k){
   if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
-  msg('Na mesa online, por enquanto: mover, atacar, usar buff e passar a vez. Peça ao mestre para as outras ações.');
+  msg('Na mesa online, por enquanto: mover, atacar, usar buff, curar com magia e passar a vez. Peça ao mestre para as outras ações.');
  };
  startAttack=function(skill=null,preset=null){
   if(role!=='Mestre'&&skill!==null)return msg('Habilidades ainda não funcionam na mesa online. Use um ataque ou peça ao mestre.');
@@ -3141,7 +3152,7 @@ syncRm21();
  };
  for(const name of ['prepareAttack','showPreparation','spell18','hide16','search18','ambush16']){
   const f=window[name];if(typeof f!=='function')continue;
-  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar, usar buff e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
+  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar, usar buff, curar com magia e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
  }
 
  
@@ -3384,6 +3395,7 @@ mais34(false);
 }
 </script>
 <script src="combate.js?v=2"></script>
+<script src="cura.js?v=1"></script>
 <script src="guia.js?v=1"></script>
 </body>
 </html>

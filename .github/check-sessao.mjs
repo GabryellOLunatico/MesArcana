@@ -542,6 +542,55 @@ if (process.env.FOTO36) { await pl.screenshot({ path: process.env.FOTO36 }); }
 await pl?.close();
 for (const k of [...dados.keys()]) if (/\/livre(\/|$)/.test(k)) dados.delete(k);
 
+/* ── magias de cura ── */
+await passo('Jogador cura com magia na mesa online: espaço, alcance, quem caiu, ação bônus e descanso', async () => {
+  const cla = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), v = units.find((x) => x.name === 'Ferido' && !x.removed18); return { hp: v?.hp, gastos: u.gastos45 || {}, acao: u.attacksLeft, bonus: u.bonusLeft18, magias: curas45(u).map((m) => m.id) }; });
+  const spellList = [['cf', 'cure-wounds'], ['pc', 'healing-word'], ['oc', 'prayer-of-healing'], ['vf', 'false-life']].map(([id, key]) => ({ id, key }));
+  const ficha = { id: 'cl', name: 'Clara', race: 'Humano', className: 'Clérigo', level: 3, hpMax: 20, ac: 14, speed: '9m', abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 }, attackList: [], spellList };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'clerigo1', type: 'ficha', unit: (await unidade(am)).id, sheet: ficha }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(async () => (await cla()).magias.join() === 'cf,pc,oc')) throw Error('as curas não entraram: ' + JSON.stringify(await cla()));
+  // na tela do jogador a ficha vem da conta dele; aqui ela é a que o Mestre acabou de receber
+  await aj.evaluate((f) => { const eu = units.find((x) => x.owner18 === 'jogador' && !x.removed18).id18; ownSheet30 = (u) => (u.id18 === eu ? f : null); draw(); }, ficha);
+  // um aliado caído a 3 m: longe para o toque, perto para a palavra; um inimigo mantém o combate vivo
+  const poe = await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), livre = (d) => [...cells.values()].find((x) => !x.wall && distance(x, u) === d && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const v = newUnit18('Ferido', 'herois', livre(3)); Object.assign(v, { hp: 0, max: 200, stable18: false, deathFail18: 2 }); units.push(v);
+    const z = newUnit18('Zumbi', 'inimigos', livre(3)); Object.assign(z, { hp: 500, max: 500 }); units.push(z); u.hp = u.max;
+    startCombat(); units.forEach((x, i) => { if (!x.removed18 && initiativeResults[i] === undefined && phase === 'initiative') initiativeResults[i] = 10; });
+    turnOrder = [u, v, z].map((x) => units.indexOf(x)); phase = 'combat'; init18(); active = units.indexOf(u); beginTurn(active); savePresets(); draw(); return { acao: u.attacksLeft, bonus: u.bonusLeft18 };
+  });
+  if (poe.acao !== 1 || poe.bonus !== 1) throw Error('sem ação bônus: ' + JSON.stringify(poe));
+  const pronto = () => ate(() => aj.evaluate(() => phase === 'combat' && !pending21 && units[active].owner18 === 'jogador' && document.querySelectorAll('#curas45 button').length === 3));
+  if (!await pronto()) throw Error('o painel de cura não apareceu para o jogador');
+  const painel = await aj.evaluate(() => [...document.querySelectorAll('#curas45 button')].map((b) => b.disabled));
+  if (painel.join() !== 'true,false,true') throw Error('painel: ' + painel); // toque longe demais; oração leva 10 minutos
+  if (process.env.FOTO45) { await jogador.waitForTimeout(2500); await aj.evaluate(() => showRoll30(null)); await jogador.screenshot({ path: process.env.FOTO45 + '-painel.png' }); }
+  await aj.evaluate(() => { document.querySelectorAll('#curas45 button')[1].click(); const s = document.querySelector('#c45-esp'); s.value = '2'; s.onchange(); });
+  const janela = await aj.evaluate(() => ({ t: document.querySelector('#c45-resumo').textContent, m: document.querySelectorAll('[data-a45][aria-pressed=true]').length }));
+  if (!janela.t.includes('2d4 + 3') || janela.m !== 1) throw Error('janela: ' + JSON.stringify(janela));
+  if (process.env.FOTO45) { await jogador.waitForTimeout(600); await jogador.screenshot({ path: process.env.FOTO45 + '-janela.png' }); }
+  await aj.evaluate(() => document.querySelector('#c45-ir').click());
+  if (!await ate(async () => (await cla()).hp > 0)) throw Error('não curou: ' + await am.evaluate(() => document.querySelector('#notice').textContent));
+  let r = await cla(); if (r.hp < 5 || r.hp > 11 || r.gastos['2'] !== 1 || r.bonus !== 0 || r.acao !== 1) throw Error(JSON.stringify(r));
+  if (!await ate(() => aj.evaluate((hp) => { const v = units.find((x) => x.name === 'Ferido'); return !pending21 && v.hp === hp && units.find((x) => x.owner18 === 'jogador').gastos45?.['2'] === 1; }, r.hp))) throw Error('o jogador não viu a cura');
+  // o Mestre confere: pedido forjado não passa
+  const forja = (a) => am.evaluate((x) => { const i = units.findIndex((u) => u.owner18 === 'jogador' && !u.removed18), id = (n) => units.find((u) => u.name === n && !u.removed18).id18; remote21 = i; try { return curar45(i, { ...x, alvos: x.alvos.map(id) }).erro || ''; } finally { remote21 = null; } }, a);
+  for (const a of [{ magia: 'pc', espaco: '1', alvos: ['Ferido'] }, { magia: 'cf', espaco: '1', alvos: ['Ferido'] }, { magia: 'cf', espaco: '9', alvos: ['Ferido'] }, { magia: 'oc', espaco: '2', alvos: ['Ferido'] }, { magia: 'cf', espaco: '1', alvos: ['Zumbi'] }, { magia: 'vf', espaco: '1', alvos: ['Ferido'] }]) if (!await forja(a)) throw Error('passou: ' + JSON.stringify(a));
+  // encostado, o toque cura e gasta a ação; sem espaço, não cura
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), v = units.find((x) => x.name === 'Ferido'), c = [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && lineSight(u, x) && !units.some((w) => !w.removed18 && w.q === x.q && w.r === x.r)); v.q = c.q; v.r = c.r; });
+  const antes = r.hp, erro = await forja({ magia: 'cf', espaco: '1', alvos: ['Ferido'] }); r = await cla();
+  if (erro || r.hp < antes + 4 || r.hp > antes + 11 || r.acao !== 0 || r.gastos['1'] !== 1) throw Error('toque: ' + erro + JSON.stringify(r));
+  const fim = await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), v = units.find((x) => x.name === 'Ferido'), o = {};
+    u.attacksLeft = 1; u.gastos45 = { 1: 4, 2: 2 }; remote21 = i; o.semEspaco = curar45(i, { magia: 'cf', espaco: '1', alvos: [v.id18] }).erro; remote21 = null;
+    applyDamage(units.find((x) => x.name === 'Zumbi'), 999); finish16(); cura27('short'); o.curto = JSON.stringify(u.gastos45); cura27('long'); o.longo = u.gastos45;
+    v.dead18 = true; v.hp = 0; o.morto = recusa45(i, units.indexOf(v), curas45(u)[0]);
+    units.forEach((x) => { if (['Ferido', 'Zumbi'].includes(x.name)) x.removed18 = true; }); savePresets(); draw(); return { ...o, fase: phase };
+  });
+  if (!fim.semEspaco || fim.curto !== '{"1":4,"2":2}' || fim.longo || !fim.morto || fim.fase !== 'idle') throw Error(JSON.stringify(fim));
+  return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
+});
+
 /* ── convite ── */
 const convidar = async (modo) => {
   await mestre.evaluate((id) => document.querySelector(`[data-share-mesa="${id}"]`).click(), mid);

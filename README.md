@@ -7,7 +7,7 @@ Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publ
 O site fica em **https://gabryellolunatico.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, basta enviar um novo `index.html` (commit no `main`).
 
@@ -238,8 +238,19 @@ No combate, quem está na vez tem uma moldura dourada com uma seta em cima, para
 No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).
 
 - O descanso usa os percentuais de **Configurar cura da mesa ativa**. Sem essa configuração, o curto devolve 50% da vida que falta e o longo, 100%. Os dois tiram as condições.
+- Quem tem magia de cura na ficha também cura, sem o Mestre digitar nada: veja **Magias de cura**, logo abaixo.
 - Quem caiu com 0 PV se levanta ao ser curado. Quem morreu não volta.
 - Vale para o personagem na arena; a vida escrita na ficha não muda.
+
+### Magias de cura
+
+As magias marcadas como cura na ficha aparecem no painel de ações, embaixo dos ataques, e na aba Magias. O código fica em `cura.js`, que precisa ir junto na raiz do `main`.
+
+- A pessoa escolhe o espaço de magia e quem recebe. Na mesa online, a tela do Mestre confere, rola os dados e devolve a vida.
+- A Arena confere alcance, barreira, ação ou ação bônus e quantas pessoas a magia cura. Magia que leva minutos só funciona fora do combate.
+- Quem está com 0 PV se levanta. Quem morreu, morto-vivo e constructo não são curados.
+- A Arena conta só os espaços gastos em **cura**. O **Descanso longo** devolve todos; o curto, só os do pacto do Bruxo. Espaço gasto em outra magia continua por conta da mesa.
+- Vitalidade falsa dá vida extra, que a Arena ainda não tem: ela fica só na ficha.
 
 ## Raças
 

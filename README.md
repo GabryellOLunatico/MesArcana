@@ -73,7 +73,13 @@ O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz 
 
 ## Vitrine da loja
 
-A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, a vitrine some.
+A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, ela mostra só os avisos.
+
+A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: loja, aviso, loja, próximo aviso. A troca espera se a pessoa está com o mouse ou o teclado ali, e **Parar troca** desliga.
+
+- Só a conta dona do site vê **Publicar avisos**, no menu do topo: criar, editar, ocultar e apagar. Os 5 mais novos aparecem na vitrine.
+- Os avisos ficam em `public/data/avisos`. Para publicar, cole antes o `firestore.rules` deste repositório no console do Firebase.
+- O primeiro aviso, do launcher, vem no próprio site (`AVISO_LAUNCHER`, em `index.html`) e aparece mesmo sem as regras novas. Editar ou ocultar grava uma cópia na nuvem, que passa a valer.
 
 ## No celular
 

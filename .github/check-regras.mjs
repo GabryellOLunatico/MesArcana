@@ -1,12 +1,15 @@
 // Testa firestore.rules no emulador do Firestore: quem entra por convite, quem não entra e quem lê o código.
 // Uso: node .github/check-regras.mjs caminho/do/cloud-firestore-emulator.jar   (precisa de Java)
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const PORTA = 8787, BASE = `http://127.0.0.1:${PORTA}/v1/projects/teste/databases/(default)/documents`;
 const emulador = spawn('java', ['-jar', process.argv[2], '--host', '127.0.0.1', '--port', String(PORTA), '--rules', 'firestore.rules'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let saida = ''; for (const s of [emulador.stdout, emulador.stderr]) s.on('data', (d) => { saida += d; });
+// a conta dona do site, como está em firestore.rules
+const DONO = /'email', ''\) == '([^']+)'/.exec(readFileSync('firestore.rules', 'utf8'))[1];
 const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
-const conta = (uid, provedor = 'google.com') => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/teste', aud: 'teste', sub: uid, user_id: uid, iat: 1, exp: 9999999999, firebase: { sign_in_provider: provedor, identities: {} } })}.`;
+const conta = (uid, provedor = 'google.com') => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/teste', aud: 'teste', sub: uid, user_id: uid, ...(uid === 'dono' && { email: DONO, email_verified: true }), iat: 1, exp: 9999999999, firebase: { sign_in_provider: provedor, identities: {} } })}.`;
 const valor = (v) => (Array.isArray(v) ? { arrayValue: { values: v.map(valor) } } : v && typeof v === 'object' ? { mapValue: campos(v) } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v });
 const campos = (o) => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, valor(v)])) });
 async function pede(uid, metodo, caminho, dados) {
@@ -77,5 +80,14 @@ await confere('nem apagando o pedido e tentando de novo', false, pede('ana', 'DE
 await confere('outro Mestre não mexe no convite', false, pede('outro', 'DELETE', `${M}/convite/atual`));
 await confere('Mestre apaga o convite', true, pede('mestre', 'DELETE', `${M}/convite/atual`));
 await confere('convite apagado não vale mais', false, entra('ana', 'aprovado', C2));
+const A = '/artifacts/app/public/data/avisos/a1', aviso = (x) => ({ titulo: 'Oi', texto: 'Aviso', link: '', ativo: true, criadoEm: 1, ...x });
+await confere('jogador não publica aviso', false, pede('ana', 'PATCH', A, aviso()));
+await confere('dono do site publica aviso', true, pede('dono', 'PATCH', A, aviso()));
+await confere('visitante lê o aviso', true, pede('', 'GET', A));
+await confere('jogador não muda o aviso', false, pede('ana', 'PATCH', A, aviso({ titulo: 'Outro' })));
+await confere('jogador não apaga o aviso', false, pede('ana', 'DELETE', A));
+await confere('aviso comprido demais é recusado', false, pede('dono', 'PATCH', A, aviso({ texto: 'a'.repeat(301) })));
+await confere('campo estranho no aviso é recusado', false, pede('dono', 'PATCH', A, aviso({ outro: 'x' })));
+await confere('dono do site apaga o aviso', true, pede('dono', 'DELETE', A));
 emulador.kill();
 process.exit(falhas ? 1 : 0);

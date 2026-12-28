@@ -566,6 +566,41 @@ await passo('Mestre exclui a conta e a mesa vai junto', async () => {
   const resto = [...dados.keys(), ...await mestre.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':mestre') || k.endsWith('_mestre')))];
   if (resto.length) throw Error('sobrou ' + resto.join(', '));
 });
+await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {
+  dados.clear();
+  dados.set('artifacts/default-app-id/public/data/skins/teste', { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado de teste', slug: 'teste', price: 5 } });
+  const D = await pessoa('dono', false), V = await pessoa('visita', false, true);
+  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await V.ctx.clock.install();
+  const dono = await D.abrir(), visita = await V.abrir();
+  const mostra = () => visita.evaluate(() => { const f = [...document.querySelectorAll('.vitrine-face:not(.fora):not([hidden])')]; return f.length === 1 ? f[0].querySelector('h3').textContent : f.length + ' faces'; });
+  const vira = (t) => ate(async () => (await mostra()) === t, 3000), espera = (s) => visita.clock.runFor(s * 1000);
+  const loja = 'Dados da Loja Arcana', launcher = 'Hospede a arena no seu computador';
+  await visita.clock.runFor(3000); // carrega a loja e os avisos
+  if (!await ate(async () => { await espera(1); return visita.evaluate(() => document.querySelectorAll('.vitrine-item').length === 1); })) throw Error('loja vazia');
+  await visita.evaluate(() => document.querySelector('#vitrine').click()); // zera a contagem
+  if (!await vira(loja)) throw Error('não começou pela loja: ' + await mostra());
+  await espera(28); if (!await vira(loja)) throw Error('trocou cedo demais');
+  await espera(3); if (!await vira(launcher)) throw Error('não mostrou o aviso: ' + await mostra());
+  await espera(30); if (!await vira(loja)) throw Error('não voltou à loja: ' + await mostra());
+  if (await visita.evaluate(() => getComputedStyle(document.querySelector('#avisos-nav')).display !== 'none')) throw Error('visitante vê Publicar avisos');
+  await dono.waitForFunction(() => document.querySelector('#avisos-nav')?.offsetWidth);
+  await dono.click('#avisos-nav');
+  await dono.fill('#avisos-dlg [name=titulo]', 'Sessão aberta <b>sábado</b>'); await dono.fill('#avisos-dlg [name=texto]', 'Venha jogar.'); await dono.fill('#avisos-dlg [name=link]', 'http://inseguro.example');
+  await dono.click('#avisos-dlg [data-enviar]');
+  if (!await ate(() => dono.evaluate(() => document.querySelector('#avisos-dlg [role=status]').textContent.includes('https://')))) throw Error('aceitou link sem https');
+  await dono.fill('#avisos-dlg [name=link]', ''); await dono.click('#avisos-dlg [data-enviar]');
+  if (!await ate(() => [...dados].some(([k, v]) => k.includes('/avisos/') && v.titulo.startsWith('Sessão aberta')))) throw Error('não gravou');
+  await espera(1); await visita.waitForTimeout(300);
+  await visita.click('#vitrine-troca [data-face=aviso]'); await visita.mouse.move(0, 0);
+  if (!await vira('Sessão aberta <b>sábado</b>')) throw Error('aviso novo não chegou: ' + await mostra());
+  await dono.evaluate(() => [...document.querySelectorAll('.avisos-lista>div')].find((d) => d.textContent.includes('Hospede')).querySelectorAll('button')[1].click());
+  if (!await ate(() => acha('/avisos/launcher')?.ativo === false)) throw Error('não ocultou o aviso do launcher');
+  await espera(30); if (!await vira(loja)) throw Error('não voltou à loja depois do aviso novo');
+  await espera(30); if (!await vira('Sessão aberta <b>sábado</b>')) throw Error('aviso oculto continuou: ' + await mostra());
+  await visita.evaluate(() => document.querySelector('#vitrine-troca [data-face=parar]').click());
+  await espera(90); return vira('Sessão aberta <b>sábado</b>');
+});
 for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }
 await browser.close(); server.close();
 process.exit(falhas ? 1 : 0);

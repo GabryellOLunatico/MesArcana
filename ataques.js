@@ -14,7 +14,7 @@
   const MAX = 20;
 
   /* [nome, dado, alcance em metros, tipo]
-     tipo: 'f' força · 'd' destreza · 'a' acuidade (o maior dos dois) · 'g' golpe de monge (acuidade, o dado cresce com o nível)
+     tipo: 'f' força · 'd' destreza · 'c' constituição · 'a' acuidade (o maior dos dois) · 'g' golpe de monge (acuidade, o dado cresce com o nível)
            'm' magia · 'n' magia que soma o atributo no dano · 't' truque (ganha dados no nível 5, 11 e 17)
      Só entram magias em que se rola ataque; as que pedem salvaguarda ou acertam sozinhas não são ataque na Arena. */
   const ARMAS = {
@@ -33,7 +33,7 @@
       ['Besta pesada', '1d10', 30, 'd'], ['Dardo', '1d4', 6, 'a'], ['Funda', '1d4', 9, 'd']
     ],
     'Sem arma': [
-      ['Garras', '1d6', 1.5, 'f'], ['Golpe de monge', '1d4', 1.5, 'g'], ['Mordida', '1d6', 1.5, 'f']
+      ['Garras', '1d6', 1.5, 'f'], ['Golpe de monge', '1d4', 1.5, 'g'], ['Mordida', '1d6', 1.5, 'f'], ['Mordida de vampiro', '1d4', 1.5, 'c']
     ],
     'Magias de ataque': [
       ['Arma espiritual', '1d8', 18, 'n'], ['Chicote de espinhos', '1d6', 9, 't'], ['Flecha ácida', '4d4', 27, 'm'], ['Infligir ferimentos', '3d10', 1.5, 'm'],
@@ -113,7 +113,7 @@
 
   function daArma(sheet, [name, dice, range, tipo]) {
     const magia = 'mnt'.includes(tipo), nivel = Number(sheet.level) || 1;
-    const ability = magia ? MAGIA[sheet.className] || 'cha' : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
+    const ability = magia ? MAGIA[sheet.className] || 'cha' : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : tipo === 'c' ? 'con' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
     const n = tipo === 't' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : 0;
     const golpe = tipo === 'g' && '1d' + (nivel >= 17 ? 10 : nivel >= 11 ? 8 : nivel >= 5 ? 6 : 4);
     return { name, ability, prof: true, dice: golpe || (n ? dice.replace(/^\d+/, n) : dice), addMod: !magia || tipo === 'n', hit: 0, dmg: 0, range };
@@ -196,6 +196,10 @@
     return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, dano: l ? textoDados(l) + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '') : '' };
   }
 
+  /* Dhampir: a mordida suga sangue (arena.html). Vale qualquer ataque de morder da ficha; sem nenhum, entra a mordida da raça. */
+  const DA_RACA = { Dhampir: ['Mordida de vampiro'] };
+  const morde = (sheet, a) => sheet.race === 'Dhampir' && /\b(mordidas?|presas?)\b/.test(simples(a.name));
+
   /* ===== Arena ===== */
   function paraArena(sheet) {
     if (window.MesaLivre?.daFicha(sheet)) return window.MesaLivre.ataques(sheet);
@@ -203,7 +207,8 @@
     // magia em que se rola ataque entra sozinha; se o mesmo nome já está nos ataques, vale o de lá
     const lista = daFicha(sheet), nomes = new Set(lista.map((a) => chave(a.name)));
     const magias = (window.MesaMagias && sheet.className ? window.MesaMagias.ataques(sheet) : []).filter((a) => !nomes.has(chave(a.name)));
-    return [...lista, ...magias].flatMap((a) => {
+    const daRaca = (DA_RACA[sheet.race] || []).filter(() => !lista.some((a) => morde(sheet, a) && dano(a.dice))).map((n) => arma(sheet, n));
+    return [...lista, ...daRaca, ...magias].flatMap((a) => {
       const d = dano(a.dice);
       if (!d) return []; // sem dado de dano não dá para rolar; a ficha avisa
       const l = d.dados, base = a.name.trim() || 'Ataque';
@@ -211,7 +216,7 @@
       for (let i = 2; usados.has(simples(name)); i++) name = base + ' ' + i;
       usados.add(simples(name));
       return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
-        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), proficient: a.prof, ficha: true }];
+        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), ...(morde(sheet, a) && { sangue: true }), proficient: a.prof, ficha: true }];
     });
   }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });
@@ -228,5 +233,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, limparAnim, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
 })();

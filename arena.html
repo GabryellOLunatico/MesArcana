@@ -426,6 +426,9 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #attacks23 button.ready23 small{color:#b6dc9d}
 #attacks23 button.now23{border-color:#ffe3a1;box-shadow:inset 0 0 0 1px #ffe3a1}
 #attacks23 button:disabled{opacity:.6;cursor:default}
+#attacks23 .sangue41{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 5px;font-size:11px;color:#ffb3b3}
+#attacks23 .sangue41 button{display:inline-block;width:auto;padding:4px 9px;border-color:#8d4350}
+#attacks23 .sangue41 button[aria-pressed=true]{background:#6b1f30;border-color:#ff9da8;color:#fff}
 .panel#char{z-index:5}
 .spell30{border-top:1px solid #6c543d;padding:5px 0}.spell30 summary{cursor:pointer;font-size:13px;color:#f2dfb4}.spell30 small{color:#c9b48e;font-size:11px}
 .line30{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#b8a78c}
@@ -821,7 +824,7 @@ function saveAttack(i){
  if(!name||!Object.hasOwn(attributeNames,attribute)||!Number.isFinite(range)||range<.1||range>100||!Number.isInteger(dice)||dice<1||dice>20||!Number.isInteger(sides)||sides<2||sides>1000||!Number.isInteger(bonus)||Math.abs(bonus)>50||!Number.isInteger(j)||j<-1||j>=u.attacks.length){msg('Preencha nome, alcance (0,1–100 m), dados e modificador válidos.');return}
  const damageAttribute=$('preset-damage-attribute').value||'',animation=u.attacks[j]?.animation??'auto',anim=MesaAtaques.limparAnim($('preset-animation').value+'.'+$('preset-element').value);if(damageAttribute&&!Object.hasOwn(attributeNames,damageAttribute)){msg('Atributo de dano inválido.');return}
  const more=parseDice($('preset-extra-dice').value);if(!more){msg('Dados extras inválidos. Escreva como 1d8 ou 1d8 + 2d4 (até 5 tipos).');return}
- const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,...(hitBonus?{hitBonus}:{}),damageAttribute,animation,...(anim&&{anim}),proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
+ const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,...(hitBonus?{hitBonus}:{}),damageAttribute,animation,...(anim&&{anim}),proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{}),...(u.attacks[j]?.sangue&&{sangue:true})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
  u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg(name+' salvo na ficha de '+u.name+'.')
 }
 function setDefaultAttack(i,j){if(!master()||busy||!units[i]?.attacks[j])return;const u=units[i];u.defaultAttack=j;u.attack=u.attacks[j];savePresets();resetAttackSelection();draw();msg('Ataque padrão: '+u.attack.name+'.')}
@@ -1078,7 +1081,7 @@ function showRoll30(r,wait=1000){
  const [cls,text]={critical:['hit30','Acerto crítico!'],hit:['hit30','Acertou!'],fumble:['miss30','Tirou 1. Errou!']}[r.kind]||['miss30','Errou!'];
  timer30=setTimeout(()=>{
   box.className=cls;box.hidden=false;
-  box.innerHTML='<p>'+esc(r.who)+' ataca '+esc(r.target)+'<br><b>'+esc(r.name)+'</b></p><div><span>Para acertar<strong>'+r.total+'</strong></span>'+(r.dmg===null?'':'<span>Dano<strong>'+r.dmg+'</strong></span>')+'</div><h4>'+text+'</h4><button type="button" onclick="showRoll30(null)">Fechar</button>';
+  box.innerHTML='<p>'+esc(r.who)+' ataca '+esc(r.target)+'<br><b>'+esc(r.name)+'</b></p><div><span>Para acertar<strong>'+r.total+'</strong></span>'+(r.dmg===null?'':'<span>Dano<strong>'+r.dmg+'</strong></span>')+'</div><h4>'+text+'</h4>'+(r.sangue?'<p>'+esc(texto41(r.sangue))+'</p>':'')+'<button type="button" onclick="showRoll30(null)">Fechar</button>';
   timer30=setTimeout(()=>box.hidden=true,9000);
  },reducedMotion()?0:wait)
 }
@@ -1090,10 +1093,11 @@ function rollAttack(){
  const trace=[],damageTrace=[],d20=rollAdv18(trace,...attackModes18(i,j),data.d20s),base=attackMod(a,data),cond=effectTotal(a,'attack'),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),critical=d20===20;
  const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total;
  let outcome,summary,dmgTotal=null,counterTotal=null,kind,rawDamage=null;
- a.attacksLeft--;a.help18=false;
+ a.attacksLeft--;a.help18=false;gasta41(a);let sugou=null;
  if(d20===1){summary='Falha crítica';kind='miss';outcome='1 natural: ataque errou.'}
  else if(critical||total>=ca){
   const weapon=damageAttack(a,data);rawDamage=weaponDamage(weapon,damageTrace,critical);const dmg=rawDamage;applyDamage(b,dmg,critical);dmgTotal=dmg;summary=critical?'Acerto crítico ×2':'Acerto';kind=critical?'critical':'hit';outcome=summary+'! '+a.name+' causa '+dmg+' de dano. '+b.name+': '+b.hp+'/'+b.max+' PV.';
+  sugou=suga41(i,j,data,dmg);if(sugou)outcome+=' '+texto41(sugou);
   const linked=skill?{...skill.effect,name:skill.name}:data.onHit;
   if(linked&&alive(b)){addEffect(j,linked.name,linked);outcome+=' '+linked.name+': '+effectLabel(linked)+' por '+linked.duration+' turnos do alvo.'}
  }else{summary='Esquiva';kind='miss';outcome='Esquiva! '+b.name+' evitou o ataque. Ninguém sofreu dano.'}
@@ -1104,7 +1108,7 @@ function rollAttack(){
  const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+signed(attrDmg)+(data.damageAttribute?' ('+attributeNames[data.damageAttribute]+')':' (atributo)')+' '+signed(conditionDmg)+' (condições))'+' = '+dmgTotal;
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name)
  }
- lastRoll30={i,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace};showRoll30(lastRoll30);
+ lastRoll30={i,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace,sangue:sugou};showRoll30(lastRoll30);
  $('attack-result').textContent=calculation+' · CA: '+ca+'\n'+outcome+'\nAtaques restantes: '+a.attacksLeft;
  const hidden=a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos';if(!(skill?.keepHidden18??data.keepHidden16))reveal18(i);resetAttackSelection();draw();if(!hidden){playSound(kind==='critical'?'hit':kind);feedback(kind,i,j,dmgTotal??counterTotal,skill?{...data,name:skill.name+' · '+data.name}:data)}msg(outcome);finish16()
 }
@@ -1366,8 +1370,30 @@ next=function(){
 };
 function attackModes18(i,j){
  const a=units[i],b=units[j],m=+$('adv16').value;
- return [(m===1||m===2)||a.help18||unseen18(i,j)||b.blocked18&&distance(a,b)<=1.5,(m===-1||m===2)||b.dodge18&&alive(b)&&!unseen18(i,j)||unseen18(j,i)||a.equipOK18===false&&['forca','destreza'].includes(currentAttack(a).attribute)];
+ return [(m===1||m===2)||a.help18||fraco41(a,currentAttack(a))||unseen18(i,j)||b.blocked18&&distance(a,b)<=1.5,(m===-1||m===2)||b.dodge18&&alive(b)&&!unseen18(i,j)||unseen18(j,i)||a.equipOK18===false&&['forca','destreza'].includes(currentAttack(a).attribute)];
 }
+/* ===== SUGAR SANGUE (Dhampir) =====
+   Vale para o ataque com "sangue" (ataques.js marca as mordidas da ficha). Quem joga escolhe antes de morder: curar o dano
+   causado ou somá-lo no próximo ataque ou teste. Usos = proficiência; voltam no descanso longo. Morto-vivo e constructo não têm sangue. */
+const escolhas41=new Map(); // a escolha feita neste aparelho; na mesa online ela vai junto com o ataque
+const modos41={cura:'Curar',bonus:'Somar no próximo ataque ou teste',nao:'Não sugar'};
+const usos41=u=>Math.max(0,prof18(u)-(u.sugou41||0));
+const modo41=u=>escolhas41.get(u.id18)||(Object.hasOwn(modos41,u.modo41??'')?u.modo41:'cura');
+const semSangue41=u=>/morto-vivo|constructo|undead|construct\b/i.test((u.race||'')+' '+(u.className||''));
+const fraco41=(u,a)=>!!a?.sangue&&u.hp*2<=u.max; // com metade da vida ou menos, morde com vantagem
+function escolhe41(i,m){const u=units[i];if(!canControl(i)||!Object.hasOwn(modos41,m))return;if(master())u.modo41=m;else escolhas41.set(u.id18,m);draw();if(master())savePresets()}
+/* chamar depois do dano; devolve { modo, n } quando sugou */
+function suga41(i,j,a,dmg){
+ const u=units[i],modo=modo41(u);if(!a.sangue||!(dmg>0)||modo==='nao'||!usos41(u)||semSangue41(units[j]))return null;
+ let n=dmg;
+ if(modo==='cura'){n=Math.min(dmg,u.max-u.hp);if(n<=0)return null;u.hp+=n} // vida cheia não gasta uso
+ else{gasta41(u);Object.assign(addEffect(i,'Sangue sugado',{kind:'attack',value:dmg,duration:20}),{sangue:true})}
+ u.sugou41=(u.sugou41||0)+1;return {modo,n};
+}
+const bonus41=u=>u.effects.filter(e=>e.sangue).reduce((n,e)=>n+e.value,0);
+function gasta41(u){if(u.effects.some(e=>e.sangue))u.effects=u.effects.filter(e=>!e.sangue)}
+const texto41=s=>!s?'':s.modo==='cura'?'Sugou sangue: recuperou '+s.n+' PV.':'Sugou sangue: +'+s.n+' no próximo ataque ou teste.';
+
 /* d: quantos d20 a ficha livre rola (0 ou menos: fica o menor). Vantagem e desvantagem somam ou tiram um dado */
 function rollAdv18(trace,gain,lose,d){
  if(d!==undefined&&d!==1){
@@ -1433,14 +1459,14 @@ function search18(){
 function direct18(i,j,a,opts={}){
  const u=units[i],v=units[j],t=[],cover=cover18(i,j);
  if(!u||!v||!alive(u)||cover===99||distance(u,v)>a.range)return null;
- const n=rollAdv18(t,!!opts.adv,!!opts.dis||v.dodge18,a.d20s),total=n+attackBonus(u,a),ca=effectiveCA(v)+cover;
+ const n=rollAdv18(t,!!opts.adv||fraco41(u,a),!!opts.dis||v.dodge18,a.d20s),total=n+attackBonus(u,a),ca=effectiveCA(v)+cover;gasta41(u);let sugou=null;
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
  const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca);
  log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro'));
  let dmg=0;const dt=[];
- if(hit){const w=damageAttack(u,a);dmg=weaponDamage(w,dt,n===20);applyDamage(v,dmg,n===20);log(i,'Dano',dt,dmg,'Alvo: '+v.name);if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
+ if(hit){const w=damageAttack(u,a);dmg=weaponDamage(w,dt,n===20);applyDamage(v,dmg,n===20);sugou=suga41(i,j,a,dmg);log(i,'Dano',dt,dmg,'Alvo: '+v.name+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
  if(!(opts.keep??a.keepHidden16))reveal18(i);
- showRoll30({i,who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':n===20?'critical':hit?'hit':'miss',dmg:hit?dmg:null});
+ showRoll30({i,who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':n===20?'critical':hit?'hit':'miss',dmg:hit?dmg:null,sangue:sugou});
  if(!secret){playSound(hit?'hit':'miss');feedback(hit?n===20?'critical':'hit':'miss',i,j,dmg,a)}
  return {hit,dmg,n};
 }
@@ -1543,6 +1569,7 @@ function cast18(i){
  if(!take18(i,cost))return msgDialog18('Recurso indisponível.');
  close18();const t=[],d=[],n=type==='attack'?rollAdv18(t,unseen18(i,j)||u.help18,b.dodge18||unseen18(j,i)):rollAdv18(t,b.dodge18,b.equipOK18===false);
  const total=type==='attack'?n+prof18(u)+(u.attributes[u.spell18??'inteligencia']??0)+effectTotal(u,'attack'):n+(b.attributes.destreza??0)+(has18(b.saves18,'destreza')?prof18(b):0)+cv;
+ if(type==='attack')gasta41(u);
  const cd=type==='attack'?effectiveCA(b)+cv:spellDC18(u),hit=type==='attack'?n!==1&&(n===20||total>=cd):total<cd;
  let dmg=type==='dex'||hit?rollModifier(terms,d):0;if(type==='attack'&&n===20)for(const t of terms.filter(x=>x.b!==undefined))dmg+=rollModifier([t],d);
  if(type==='dex'&&!hit)dmg=Math.floor(dmg/2);
@@ -1764,7 +1791,8 @@ function openTest18(){
  $('req-prof18').value=r.tier;$('req-dis18').checked=u.equipOK18===false&&['forca','destreza'].includes(r.attr);
 }
 function resolveTest33(r,{mod,prof,adv,dis,extra}){
- const t=[],n=rollAdv18(t,!!adv,!!dis,r.d36)+mod+Math.floor(prof*prof18(units[r.i]))+(extra?rollModifier(extra,t):0);
+ const u=units[r.i],sangue=r.label.startsWith('Resistência de ')?0:bonus41(u); // o sangue sugado soma em teste, não em resistência
+ const t=[],n=rollAdv18(t,!!adv,!!dis,r.d36)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);
  r.result=n;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.');savePresets();draw();return n;
 }
 /* devolve o que foi preenchido, já conferido, ou o texto do erro */
@@ -2483,14 +2511,14 @@ syncRm21();
  const lista40=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==='object'):[];
  const limpa40=d=>{
   for(const u of lista40(d.units)){
-   numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18');
+   numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18','sugou41');
    if(u.color!=null&&!/^#[0-9a-f]{3,8}$/i.test(u.color))u.color='#51406f';
    if(u.attributes)numeros40(u.attributes,...Object.keys(u.attributes));
    for(const a of lista40(u.attacks)){numeros40(a,'range','dice','sides','bonus','hitBonus','fixedAttack','d20s');for(const k of ['attribute','damageAttribute'])if(a[k]&&!/^[a-z]+$/i.test(a[k]))a[k]='forca';for(const x of lista40(a.extraDice))numeros40(x,'dice','sides')}
    if(u.livre36){numeros40(u.livre36,'cd');for(const t of [u.livre36.ini,...Object.values(u.livre36.r||{})])numeros40(t,'b','d');for(const t of lista40(u.livre36.t))numeros40(t,'b','d')}
    for(const b of lista40(u.buffs))numeros40(b,'value','duration','range');
    for(const e of lista40(u.effects))numeros40(e,'id','value','remaining')}
-  for(const r of lista40(d.rolls)){numeros40(r,'total','dmg');for(const t of lista40(r.trace))numeros40(t,'s','n');if(r.area){numeros40(r.area,'dano');for(const x of lista40(r.area.alvos))numeros40(x,'total','d')}}
+  for(const r of lista40(d.rolls)){numeros40(r,'total','dmg');if(r.result?.sangue)numeros40(r.result.sangue,'n');for(const t of lista40(r.trace))numeros40(t,'s','n');if(r.area){numeros40(r.area,'dano');for(const x of lista40(r.area.alvos))numeros40(x,'total','d')}}
   return d};
  const apply=str=>{if(!str)return;let d;try{d=limpa40(JSON.parse(str))}catch(e){return}applying=true;done34=d.feito&&typeof d.feito==='object'?d.feito:{};
   if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:Array.isArray(u.effects)?u.effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
@@ -2749,7 +2777,7 @@ syncRm21();
  {const base=openMap25;openMap25=function(){return shut26()?start26():base.apply(this,arguments)}}
 
  /* ===== CURAR E DESCANSO (só o Mestre) =====
-    Os heróis só recuperam vida por aqui. O descanso usa os percentuais da "cura por descanso" da mesa;
+    Os heróis só recuperam vida por aqui e ao sugar sangue (Dhampir). O descanso usa os percentuais da "cura por descanso" da mesa;
     sem essa configuração, o curto devolve metade da vida que falta e o longo, toda. */
  let rest27={short:50,long:100};
  const heal27=(u,n)=>{ // devolve quanto de vida voltou
@@ -2771,7 +2799,7 @@ syncRm21();
    return dialog18('Descanso do grupo','<div class="acts26"><p>As condições também passam. Quem morreu não volta.</p><button type="button" class="main26" onclick="cura27(\'short\')">Descanso curto<small>'+says(rest27.short)+'</small></button><button type="button" class="main26" onclick="cura27(\'long\')">Descanso longo<small>'+says(rest27.long)+'</small></button></div>')}
   if(cmd==='short'||cmd==='long'){
    if(phase!=='idle')return;
-   for(const i of heroes27()){const u=units[i];heal27(u,Math.ceil((u.max-u.hp)*rest27[cmd]/100));u.effects=[]}
+   for(const i of heroes27()){const u=units[i];heal27(u,Math.ceil((u.max-u.hp)*rest27[cmd]/100));u.effects=[];if(cmd==='long')delete u.sugou41}
    return back27('O grupo fez um descanso '+(cmd==='short'?'curto':'longo')+'.')}
   const u=units.find(u=>u.id18===arg&&u.team==='herois'&&!u.removed18&&!u.dead18);if(!u)return;
   if(cmd==='open'){
@@ -2879,13 +2907,14 @@ syncRm21();
     let c=Number.isInteger(a.choice)&&units[i].attacks[a.choice]?a.choice:units[i].defaultAttack;
     if(a.name&&units[i].attacks[c].name!==a.name)c=units[i].attacks.findIndex(x=>x.name===a.name);
     if(c<0)return done21(uid,'Seus ataques mudaram. Escolha de novo.',true);
+    if(Object.hasOwn(modos41,a.sangue??''))units[i].modo41=a.sangue;
     selected=i;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=c;attackTarget=j;
     if(!inRange(i,j)){resetAttackSelection();return done21(uid,'Ataque recusado: alvo fora do alcance.',true)}
     const ex=$('extra'),old=ex.value;ex.value='0';lastRoll30=null;
     try{rollAttack()}finally{ex.value=old}
     const r=lastRoll30;if(!r)return done21(uid,'O ataque não saiu. Tente de novo.',true);
     // os jogadores veem os números de quem atacou; a CA e a vida do alvo ficam com o Mestre
-    done21(uid,r.who+' atacou '+r.target+' com '+r.name+'. Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'));
+    done21(uid,r.who+' atacou '+r.target+' com '+r.name+'. Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'+(r.sangue?' '+texto41(r.sangue):'')));
    }else if(a.type==='buff'){
     if(phase!=='combat')return done21(uid,'Buffs só durante o combate.',true);
     const j=units.findIndex(u=>u.id18===a.target&&!u.removed18&&!u.hidden16),b=units[i].buffs.findIndex(x=>x.name===a.name);
@@ -2925,14 +2954,14 @@ syncRm21();
   if(trace.length&&title!=='Rolagem livre')share33(i,{title,trace:trace.slice(0,60),total});
   return baseAdd33.apply(this,arguments)};
  showRoll30=function(r,wait){
-  if(r&&r.i!==undefined)share33(r.i,{result:{target:r.target,name:r.name,total:r.total,kind:r.kind,dmg:r.dmg}});
+  if(r&&r.i!==undefined)share33(r.i,{result:{target:r.target,name:r.name,total:r.total,kind:r.kind,dmg:r.dmg,...(r.sangue&&{sangue:r.sangue})}});
   return baseShow33.apply(this,arguments)};
  const playRolls33=(list,quiet)=>{
   list=Array.isArray(list)?list:[];const fresh=seenRoll33?list.filter(r=>!seenRoll33.has(r.id)):[];seenRoll33=new Set(list.map(r=>r.id));
   for(const r of fresh){
    const who=String(r.who),mine=units.some(u=>u.id18===r.u&&u.owner18===myUid21);
    if(r.area){window.verArea35?.(who,r.area);continue}
-   if(r.result){const x=r.result;baseShow33({who,target:String(x.target),name:String(x.name),total:+x.total||0,kind:x.kind,dmg:x.dmg===null?null:+x.dmg||0});continue}
+   if(r.result){const x=r.result;baseShow33({who,target:String(x.target),name:String(x.name),total:+x.total||0,kind:x.kind,dmg:x.dmg===null?null:+x.dmg||0,sangue:x.sangue});continue}
    const e=MesaDados.criar({quem:who,titulo:String(r.title),trace:Array.isArray(r.trace)?r.trace:[],total:r.total,detalhe:''});if(!e?.trace.length)continue;
    queueDice14(mine?e.titulo:who+' · '+e.titulo,r.trace,e.total,'',mine&&hubSkin21||skins33[r.skin]||skinDefaults);
    seenRolls21.add(e.id);rollLog.unshift({i:-1,quem:e.quem,title:e.titulo,trace:e.trace,total:e.total,detail:'',round});if(mine)MesaDados.registrar(e)}
@@ -3089,7 +3118,7 @@ syncRm21();
   if(role==='Mestre')return baseRoll21.apply(this,arguments);
   if(!attackMode||!canAttack(selected)||!inRange(selected,attackTarget))return msg('Escolha um inimigo aceso dentro do alcance.');
   const u=units[selected],t=units[attackTarget],atk=currentAttack(u),c=attackChoice;
-  ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c,name:atk?.name})});
+  ask21('Confirmar ataque',u.name+' ataca '+t.name+' com '+(atk?.name||'o ataque')+'. A rolagem é feita pela mesa e não dá para voltar atrás.',()=>{resetAttackSelection();send21({type:'attack',unit:u.id18,target:t.id18,choice:c,name:atk?.name,...(atk?.sangue&&{sangue:modo41(u)})})});
  };
  const baseBuff21=useBuff;
  useBuff=function(i,j){
@@ -3246,7 +3275,8 @@ function attacks23(){
  box.hidden=!calm&&(phase!=='combat'||combatOver())||editorMode||!u||!alive(u)||!canControl(i);
  if(box.hidden){box.innerHTML='';box.dataset.h23='';return}
  const free=!calm&&i===active&&canAttack(i),why=calm?'Espere o combate começar':i!==active?'Aguarde o turno de '+u.name:busy?'Aguarde a animação terminar':'Sem ação para atacar neste turno',cob36=new Map();
- const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4><div class="list23">'+u.attacks.map((a,j)=>{
+ const sangue=!u.attacks.some(a=>a.sangue)?'':'<div class="sangue41" role="group" aria-label="Sugar sangue"><span>Ao morder · '+(usos41(u)?usos41(u)+' de '+prof18(u)+' usos':'sem usos até o descanso longo')+'</span>'+(usos41(u)?Object.entries(modos41).map(([k,n])=>'<button type="button" aria-pressed="'+(modo41(u)===k)+'" onclick="escolhe41('+i+',\''+k+'\')">'+n+'</button>').join(''):'')+'</div>';
+ const h='<h4>'+(free?'Ataques que você pode fazer':'Ataques de '+esc(u.name))+'</h4>'+sangue+'<div class="list23">'+u.attacks.map((a,j)=>{
   const hits=attackHits(i,a,cob36),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
   return '<button type="button" class="'+(free&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(free&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+d20Text(a)+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'

@@ -256,6 +256,15 @@ await passo('Trocar a mídia ou apagar a Cena tira o arquivo antigo da nuvem', a
   await am.evaluate(() => { document.querySelector('#cutlist18').value = '4'; loadCut18(); clearMedia18(); saveCut18(); document.querySelector('#cutlist18').value = '5'; loadCut18(); delCut18(); toggleCut18(); });
   return await ate(() => !tem(a) && !tem(b)) && cenasNaNuvem().length === 4 && mesaPrivada().cuts.length === 5;
 });
+await passo('Campanha guardada no launcher, aberta no site: a sessão segue e nenhum ato se perde', async () => {
+  const pasta = `${base2}/arenaV21/pasta`, reabre = async () => { await mestre.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; }); await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre); await mestre.waitForTimeout(500); };
+  const lista = () => am.evaluate(() => { atos26('list'); return document.querySelectorAll('.act26').length; });
+  dados.set(pasta, { id: 'abcdefgh12345' }); await reabre();
+  const antes = [...dados.keys()].filter((k) => /arenaV21\/ato/.test(k)).length, n = await lista();
+  await am.evaluate(() => { atos26('new'); document.querySelector('#name26').value = 'Fora'; atos26('save'); }); await mestre.waitForTimeout(800);
+  const ok = await lista() === n && [...dados.keys()].filter((k) => /arenaV21\/ato/.test(k)).length === antes && await am.evaluate(() => units.length > 0) && dados.has(pasta);
+  dados.delete(pasta); await am.evaluate(() => close18()); await reabre(); return ok;
+});
 await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
   await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
   const antes = await unidade(am); await andar(aj);

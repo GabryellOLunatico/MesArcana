@@ -368,7 +368,7 @@ img,svg{-webkit-user-drag:none}
 <script src="livre-editor.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 /* ============================================================
@@ -1689,7 +1689,8 @@ $('file-import').addEventListener('change', async (e) => {
 /* login */
 $('btn-login').addEventListener('click', async () => {
   if (!auth) return;
-  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  const launcher = window.MesArcanaLauncher; // no launcher do Mestre, o login acontece no navegador
+  try { await (launcher ? signInWithCredential(auth, GoogleAuthProvider.credential((await launcher.entrar()).idToken)) : signInWithPopup(auth, new GoogleAuthProvider())); }
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') toast('Falha no login: ' + (e.code || e.message)); }
 });
 $('btn-logout').addEventListener('click', async () => {

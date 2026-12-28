@@ -7,9 +7,12 @@ const auth = { currentUser: window.__visitante ? null : user, authStateReady: as
 export const initializeApp = () => ({}), getApp = () => ({}), getAuth = () => auth;
 export const onAuthStateChanged = (_a, f) => { window.__authCb = f; setTimeout(() => f(auth.currentUser), 20); return () => {}; };
 export const signInWithPopup = async () => { if (!auth.currentUser) { auth.currentUser = user; window.__authCb?.(user); } return { user }; }, reauthenticateWithPopup = async () => ({ user });
+// login do launcher: só aceita a prova que entrar-launcher.html devolveu
+export const initializeAuth = () => auth, inMemoryPersistence = {}, browserPopupRedirectResolver = {};
+export const signInWithCredential = async (_a, c) => { if (c?.idToken !== 'falso.login.google') throw Object.assign(Error('credencial'), { code: 'auth/invalid-credential' }); return signInWithPopup(); }, reauthenticateWithCredential = signInWithCredential;
 export const signOut = async () => { auth.currentUser = null; window.__authCb?.(null); };
 export const deleteUser = async () => { window.__contaApagada = true; auth.currentUser = null; window.__authCb?.(null); };
-export class GoogleAuthProvider { setCustomParameters() {} }
+export class GoogleAuthProvider { setCustomParameters() {} static credential(idToken) { return { idToken }; } static credentialFromResult() { return { idToken: 'falso.login.google' }; } }
 
 const HORA = '__hora__';
 export const getFirestore = () => ({}), serverTimestamp = () => HORA, deleteField = () => '__apaga__';

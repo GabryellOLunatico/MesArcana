@@ -1,0 +1,58 @@
+name: Launcher do Mestre
+
+on:
+  pull_request:
+    paths: ['launcher/**', 'painel-launcher.js', 'entrar-launcher.html', '.github/workflows/launcher.yml']
+  push:
+    branches: [main]
+    paths: ['launcher/**', '.github/workflows/launcher.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx install-electron
+      - run: npx playwright install chromium
+      - name: Preparar uma campanha no launcher
+        run: npm test
+      - name: Gerar o instalador
+        run: npm run instalador
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MesArcana-Instalador
+          path: launcher/saida/MesArcana-Instalador.exe
+          if-no-files-found: error
+
+  # Cada versão nova de launcher/package.json vira uma publicação; o botão "Baixar launcher" aponta para a última.
+  publicar:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MesArcana-Instalador
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="launcher-v$(node -p "require('./launcher/package.json').version")"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v já foi publicada"; exit 0; fi
+          gh release create "$v" MesArcana-Instalador.exe --target "$GITHUB_SHA" --title "Launcher do Mestre ${v#launcher-v}" --notes "Versão de teste para Windows. Atos, mapas e Cenas ficam numa pasta do computador do Mestre."

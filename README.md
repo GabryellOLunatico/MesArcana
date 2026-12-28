@@ -94,6 +94,18 @@ A mesa (`arenaV21/private`) guarda só a lista. Cada arquivo fica num documento 
 - Mesas antigas tinham a mídia das Cenas dentro delas. Ao abrir a arena do Mestre, cada mídia é gravada no seu arquivo e só depois sai da mesa.
 - O que vai para a tela dos jogadores passa pela nuvem e tem limite: cerca de 525 KB por mapa e 640 KB por imagem ou vídeo de Cena.
 
+## Launcher do Mestre
+
+A pasta `launcher/` é um programa para Windows (Electron) que abre este mesmo site numa janela, com um painel de campanhas (`painel-launcher.js`). No navegador, nada disso aparece. Os jogadores continuam pelo site.
+
+- **Dois modos por campanha:** na nuvem, como no site, ou na pasta do computador. `arenaV21/pasta` diz qual pasta é a da mesa; sem esse documento, tudo está na nuvem. **Guardar neste computador** copia e confere antes de trocar, e deixa a cópia antiga na nuvem. **Levar para a nuvem** faz o caminho de volta.
+- **O que continua na nuvem:** o estado da mesa, o que está em cena, as jogadas e o chat. O limite de cada mapa e Cena em exibição é o mesmo do site.
+- **Pasta:** `Documentos/MesArcana`, uma subpasta por campanha, com imagens e vídeos em arquivos comuns. Aberta no site ou em outro computador sem a pasta, a campanha avisa e não mexe nos atos.
+- **Login:** o Google não aceita login em janela de programa. O launcher abre `entrar-launcher.html` no navegador, e a prova do login volta para `127.0.0.1` com um código que vale uma vez.
+- **Segurança:** a página só alcança as funções de `launcher/preload.js`, e só a página principal do site pode chamá-las. `biblioteca.js` monta os caminhos e recusa qualquer nome ou tipo de arquivo que não seja do MesArcana.
+- **Testar:** `cd launcher && npm ci && npm test`. Para abrir: `npm start`.
+- **Publicar:** aumente `version` em `launcher/package.json`. No `main`, o GitHub gera o instalador no Windows e cria a publicação; o botão **Baixar launcher** (só no Windows) aponta para a última. O instalador ainda não tem assinatura, então o Windows avisa ao abrir.
+
 ## Quando o Mestre sai
 
 As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21acoes/{uid}` até a arena dele resolver e salvar o resultado; só então sai da nuvem.

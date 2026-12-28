@@ -266,6 +266,7 @@ img,svg{-webkit-user-drag:none}
 <script src="dados.js?v=4"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
+<script src="painel-launcher.js?v=1"></script>
 </head>
   <body>
     <header class="site-header">
@@ -610,7 +611,7 @@ img,svg{-webkit-user-drag:none}
 
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-      import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, deleteUser, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, reauthenticateWithCredential, deleteUser, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
       import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer, getDocsFromServer, runTransaction, query, where, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
@@ -1524,6 +1525,9 @@ img,svg{-webkit-user-drag:none}
           }
         }
 
+        // Dentro do launcher do Mestre o login acontece no navegador, em entrar-launcher.html, e volta por aqui.
+        const launcher = window.MesArcanaLauncher || null;
+        const credencialDoLauncher = async () => GoogleAuthProvider.credential((await launcher.entrar()).idToken);
         async function googleSignIn() {
           if (!auth) {
             return showToast('Login indisponível: Firebase não configurado.');
@@ -1537,7 +1541,7 @@ img,svg{-webkit-user-drag:none}
           });
 
           try {
-            const result = await signInWithPopup(auth, provider);
+            const result = launcher ? await signInWithCredential(auth, await credencialDoLauncher()) : await signInWithPopup(auth, provider);
             if (!isGoogleUser(result.user)) {
               await signOut(auth);
               throw new Error('Provedor Google não confirmado');
@@ -1550,7 +1554,7 @@ img,svg{-webkit-user-drag:none}
               'auth/unauthorized-domain': 'Domínio não autorizado no Firebase. Abra o site diretamente pelo GitHub Pages.',
               'auth/operation-not-allowed': 'Ative o provedor Google no Firebase Authentication.'
             };
-            if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+            if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request' && !/cancelado$/.test(err.message || '')) {
               showToast(msgs[err.code] || `Não foi possível entrar com o Google (${err.code || 'erro'}).`);
             }
           } finally {
@@ -1601,7 +1605,7 @@ img,svg{-webkit-user-drag:none}
           const typed = await arcPrompt('Isto apaga para sempre sua conta, fichas, crônicas, campanhas, mesas criadas e skins, inclusive as compradas. Não dá para desfazer. Para confirmar, escreva EXCLUIR.');
           if (typed === null) return;
           if (String(typed).trim().toUpperCase() !== 'EXCLUIR') return showToast('Nada foi apagado: a palavra não confere.');
-          try { await reauthenticateWithPopup(user, new GoogleAuthProvider()); } // o Google exige login recente
+          try { await (launcher ? reauthenticateWithCredential(user, await credencialDoLauncher()) : reauthenticateWithPopup(user, new GoogleAuthProvider())); } // o Google exige login recente
           catch (err) { console.warn('MesArcana: confirmar conta', err); return showToast('Nada foi apagado: a conta Google não foi confirmada.'); }
           if (currentUserUid() !== uid) return;
           showToast('Apagando sua conta. Não feche a página…');
@@ -1731,6 +1735,15 @@ img,svg{-webkit-user-drag:none}
               return;
             }
             const app = initializeApp(firebaseConfig);
+            window.MesArcanaPainel?.ligar({
+              conta: () => isGoogleAuthenticated(), entrar: googleSignIn, aviso: showToast,
+              campanhas: () => minhasMesas().filter((m) => !archivedMesa(m)).map((m) => ({ id: m.id, name: m.name, model: m.model || '', theme: m.theme || '', started: !!m.started, quando: m.date ? m.date.split('-').reverse().join('/') + (m.time ? ' às ' + m.time : '') : '' })),
+              arenaAberta: () => Boolean(state.activeSessionMesaId),
+              modo: async (id) => { const b = await acharBiblioteca(id); return !b ? 'nuvem' : b.aqui ? 'computador' : 'longe'; },
+              guardar: guardarNoComputador, levar: levarParaNuvem,
+              abrir: (id) => (state.mesas.find((m) => m.id === id)?.started ? iniciarMesa(id) : openPrepArena(id)),
+              convidar: (id) => abrirConvite(state.mesas.find((m) => m.id === id)), editar: openMesaModal
+            });
             db = getFirestore(app);
             auth = getAuth(app);
             setCloudStatus('connecting');
@@ -1856,8 +1869,8 @@ img,svg{-webkit-user-drag:none}
               getDocsFromServer(collection(db,...mesaPath(mesaId,'convite'))).catch(()=>({docs:[]}))
             ]);
             const arena = parts[0].data() || null;
-            const [clues, board] = await pistasDaMesa(mesaId);
-            const archive = {pistas:clues.docs.map(x=>x.id),quadro:board.docs[0]?.data()||null,mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null};
+            const [clues, board] = await pistasDaMesa(mesaId), pasta = (await getDocFromServer(pastaRef(mesaId))).data();
+            const archive = {pistas:clues.docs.map(x=>x.id),quadro:board.docs[0]?.data()||null,mesa:{...data,activityAt:null},arena,privateArena:parts[1].data()||null,notes:parts[2].data()||null,prep:parts[3].data()||null,arenaV21:parts[4].data()?.json||null,pasta:pasta?.id||pasta?.de||null};
             const archiveJson = JSON.stringify(archive);
             // Sempre true/false: em arcConfirm, null quer dizer que o Mestre desistiu de excluir.
             const progress = Boolean(arena?.tokens?.length || arena?.scene || arena?.terrainImage || arena?.initiative || archive.notes?.texto || archive.prep || archive.arenaV21 || clues.docs.length);
@@ -1876,8 +1889,8 @@ img,svg{-webkit-user-drag:none}
               const pic = mapPicOf(await getDocFromServer(mapPicRefs(mesaId)[0]));
               if (pic) batch.set(userDoc(uid,'campanhasMapas',mesaId),pic);
             }
-            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^(ato|atomapa|cena)-|^aba$/.test(x.id)), usados = new Set(actBackupNames(archive.arenaV21));
-            if (backup) for (const x of acts.filter(x=>x.id!=='aba'&&(!x.id.startsWith('cena-')||usados.has(x.id)))) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
+            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^(ato|atomapa|cena)-|^(aba|pasta)$/.test(x.id)), usados = new Set(actBackupNames(archive.arenaV21));
+            if (backup) for (const x of acts.filter(x=>PECA.test(x.id)&&(!x.id.startsWith('cena-')||usados.has(x.id)))) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
             acts.forEach(x=>batch.delete(x.ref));
             if (backup) for (const x of clues.docs) await setDoc(actBackupRef(uid,mesaId,'pista-'+x.id),x.data());
             [...clues.docs,...board.docs].forEach(x=>batch.delete(x.ref));
@@ -2370,6 +2383,7 @@ img,svg{-webkit-user-drag:none}
           renderAlerts();
           renderMesas();
           renderGmProfileTab();
+          window.MesArcanaPainel?.atualizar();
         }
 
         function getCurrentSheet() {
@@ -2843,6 +2857,11 @@ img,svg{-webkit-user-drag:none}
            esta cópia partiu: ela só vale ao reabrir se a nuvem ainda estiver em uma delas. */
         const arenaRevs = {};
         const v21Key = (mid) => 'mesarcana.v21:' + currentUserUid() + ':' + mid + ':true';
+        // No launcher, a mesa também fica num arquivo da pasta, com a mesma marca de versão.
+        function mesaNaPasta(mid, json, rev, since) {
+          if (biblioteca[mid]?.aqui) launcher.gravar(biblioteca[mid].id, 'mesa', { json, rev, since })
+            .catch((err) => { console.warn('MesArcana: gravar na pasta', err); showToast('Não deu para gravar na pasta do computador. Confira o espaço em disco.'); });
+        }
         function keepArenaLocal(mid, data) {
           const revs = arenaRevs[mid] = arenaRevs[mid] || [''], rev = TAB_ID + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           try {
@@ -2850,6 +2869,7 @@ img,svg{-webkit-user-drag:none}
             localStorage.setItem(v21Key(mid), data);
             localStorage.setItem(v21Key(mid) + ':rev', JSON.stringify({ rev, since: revs }));
           } catch (_e) { /* aparelho sem espaço: a nuvem continua recebendo */ }
+          mesaNaPasta(mid, data, rev, revs.slice());
           revs.push(rev);
           return { rev, saved: () => {
             const i = revs.indexOf(rev);
@@ -2857,13 +2877,14 @@ img,svg{-webkit-user-drag:none}
             try { if (JSON.parse(localStorage.getItem(v21Key(mid) + ':rev'))?.rev === rev) localStorage.removeItem(v21Key(mid) + ':rev'); } catch (_e) { /* sem armazenamento */ }
           } };
         }
-        function newestArena(mid, cloud) {
+        function newestArena(mid, cloud, disco) {
           const cloudRev = cloud?.rev || '';
           arenaRevs[mid] = [cloudRev];
           try {
             const mark = JSON.parse(localStorage.getItem(v21Key(mid) + ':rev')), local = localStorage.getItem(v21Key(mid));
             if (local && mark && mark.rev !== cloudRev && mark.since.includes(cloudRev)) { JSON.parse(local); return { data: local, unsaved: true }; }
           } catch (_e) { /* cópia ilegível: vale a nuvem */ }
+          if (typeof disco?.json === 'string' && disco.rev !== cloudRev && disco.since?.includes(cloudRev)) return { data: disco.json, unsaved: true };
           return { data: cloud?.json || null, unsaved: false };
         }
         // A arena em tela cheia cobre os avisos do painel: ela mesma diz ao Mestre quando o envio falha.
@@ -2879,7 +2900,7 @@ img,svg{-webkit-user-drag:none}
             const demora = setTimeout(() => avisaEnvio(mid, 'lento'), 10000);
             v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
             v21Pending.finally(() => clearTimeout(demora)).catch(() => {});
-            v21Pending.then(() => avisaEnvio(mid, grande ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
+            v21Pending.then(() => avisaEnvio(mid, grande && !biblioteca[mid]?.aqui ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
           } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
         }
         // Página saindo da tela: busca o último estado na hora, sem esperar o próximo salvamento.
@@ -2945,9 +2966,9 @@ img,svg{-webkit-user-drag:none}
             delete frame.dataset.ready;
             let data=owner?read():null,unsaved=false;
             if(db&&owner){tabUnsub=claimArena(mid,frame,()=>arenaTaken(mid,preparing));
-              try{await Promise.race([v21Pending.catch(()=>{}),new Promise(ok=>setTimeout(ok,4000))]);const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private')));if(s.exists())({data,unsaved}=newestArena(mid,s.data()));}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
+              try{await Promise.race([v21Pending.catch(()=>{}),new Promise(ok=>setTimeout(ok,4000))]);const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private'))),b=await acharBiblioteca(mid);if(b&&!b.aqui)showToast(FORA_DAQUI);const r=newestArena(mid,s.data(),b?.aqui?await launcher.ler(b.id,'mesa'):null);if(s.exists()||r.data)({data,unsaved}=r);}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
             if(!frame.isConnected)return;
-            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
+            send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',maxAtos:biblioteca[mid]?.aqui?200:20,cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
             mandarPistas();
             if(owner)mandarGuia();
@@ -3055,17 +3076,21 @@ img,svg{-webkit-user-drag:none}
            biblioteca do Mestre por runActs e runScenes, sem saber se ela está na nuvem ou em outro lugar. */
         async function runScenes(mid,{get,put,del,kind,name,src}){
           const id=String(get||put||del||'');if(!/^[a-z0-9]{1,24}$/.test(id))throw Error('Cena inválida');
+          const pasta=pastaDaMesa(mid),peca='cena-'+id;
           const ref=doc(db,...mesaPath(mid,'arenaV21','cena-'+id));
-          if(get)return {src:String((await getDoc(ref)).data()?.src||'')};
+          if(get)return {src:String((pasta?await launcher.ler(pasta,peca):(await getDoc(ref)).data())?.src||'')};
           if(put){
             if(!['image','video'].includes(kind)||typeof src!=='string'||!src.startsWith('data:')||v21TooBig(src))throw Error('Mídia inválida ou grande demais');
-            await setDoc(ref,{kind,name:String(name||'').slice(0,200),src,at:serverTimestamp()});return {};
+            const d={kind,name:String(name||'').slice(0,200),src};
+            await(pasta?launcher.gravar(pasta,peca,d):setDoc(ref,{...d,at:serverTimestamp()}));return {};
           }
-          await v21Pending;await deleteDoc(ref);return {}; // se a mesa não foi salva, a mídia fica
+          await v21Pending;await(pasta?launcher.apagar(pasta,peca):deleteDoc(ref));return {}; // se a mesa não foi salva, a mídia fica
         }
         function runActs(mid,d,preparing){
           if(!db)return Promise.reject(Error('Sem conexão com a nuvem.'));
           if(d.cena)return runScenes(mid,d.cena);
+          let pasta;try{pasta=pastaDaMesa(mid);}catch(err){return Promise.reject(err);}
+          if(d.get&&pasta)return Promise.all(actRefs(mid,d.get).map(r=>launcher.ler(pasta,r.id))).then(([a,b])=>{if(!a)throw Error('Ato não encontrado na pasta');return {json:a.json||null,pic:b?{id:b.id,src:b.src}:null};});
           if(d.get)return Promise.all(actRefs(mid,d.get).map(r=>getDoc(r))).then(([a,b])=>({json:a.data()?.json||null,pic:mapPicOf(b)}));
           // tudo num lote só: ou a troca inteira vale, ou nada muda
           const run=v21Pending=Promise.all([v21Pending,mapPicPending].map(p=>p.catch(()=>{}))).then(async()=>{
@@ -3074,22 +3099,60 @@ img,svg{-webkit-user-drag:none}
             if(d.put){
               const [ref,picRef]=actRefs(mid,d.put.id);
               if(v21TooBig(d.put.json))throw Error('Ato excede limite de armazenamento');
-              b.set(ref,{json:d.put.json,at:serverTimestamp()});
-              if(d.put.pic)b.set(picRef,pic(d.put.pic));
-              else if(d.put.map){const now=mapPicOf(await getDoc(live[0]));if(now?.id===d.put.map)b.set(picRef,pic(now));}
-              else if(d.put.map==='')b.delete(picRef);
+              // na pasta, o ato é gravado antes da troca e o apagado só sai depois dela
+              const poe=(r,x)=>pasta?launcher.gravar(pasta,r.id,semData(x)):b.set(r,x),tira=r=>pasta?launcher.apagar(pasta,r.id):b.delete(r);
+              await poe(ref,{json:d.put.json,at:serverTimestamp()});
+              if(d.put.pic)await poe(picRef,pic(d.put.pic));
+              else if(d.put.map){const now=mapPicOf(await getDoc(live[0]));if(now?.id===d.put.map)await poe(picRef,pic(now));}
+              else if(d.put.map==='')await tira(picRef);
             }
-            if(d.del)actRefs(mid,d.del).forEach(r=>b.delete(r));
+            if(d.del&&!pasta)actRefs(mid,d.del).forEach(r=>b.delete(r));
             if('map' in d)live.slice(0,preparing?1:2).forEach(r=>d.map?b.set(r,pic(d.map)):b.delete(r));
             await b.commit();
+            if(d.del&&pasta)await Promise.all(actRefs(mid,d.del).map(r=>launcher.apagar(pasta,r.id))).catch(err=>console.warn('MesArcana: apagar ato da pasta',err));
             // a do Mestre não coube na nuvem: a cópia deste aparelho continua valendo ao reabrir
-            if(grande){keepArenaLocal(mid,d.data);avisaEnvio(mid,'grande-mestre');return {};}
-            arenaRevs[mid]=[rev];
+            if(grande){keepArenaLocal(mid,d.data);avisaEnvio(mid,pasta?'':'grande-mestre');return {};}
+            arenaRevs[mid]=[rev];mesaNaPasta(mid,d.data,rev,[]);
             try{localStorage.removeItem(v21Key(mid)+':rev');localStorage.setItem(v21Key(mid),d.data);}catch(_e){}
             return {};
           });
           return run;
         }
+        /* Biblioteca do Mestre (atos, mapas e Cenas): na nuvem ou, no launcher, numa pasta do computador.
+           arenaV21/pasta diz qual pasta é a da mesa; sem esse documento, tudo está na nuvem.
+           de = a mesa foi restaurada de uma cópia: a pasta é duplicada, para as duas mesas não gravarem na mesma. */
+        const FORA_DAQUI='Os atos e as Cenas desta campanha estão no computador do Mestre. Abra pelo launcher para usá-los.';
+        const PECA=/^(ato|atomapa|cena)-[a-z0-9]{1,24}$/, pastaRef=mid=>doc(db,...mesaPath(mid,'arenaV21','pasta'));
+        const biblioteca={};
+        async function acharBiblioteca(mid){
+          const d=(await getDoc(pastaRef(mid))).data();
+          if(!d)return biblioteca[mid]=null;
+          let id=String(d.id||'');
+          if(launcher&&!id&&d.de&&await launcher.existe(String(d.de))){id=await launcher.copiar(String(d.de));await setDoc(pastaRef(mid),{id,at:serverTimestamp()});}
+          return biblioteca[mid]={id,aqui:Boolean(launcher&&id&&await launcher.existe(id))};
+        }
+        const semData=({at,...x})=>x;
+        async function guardarNoComputador(mid){
+          if(!launcher||!isOwnerOf(mid)||state.activeSessionMesaId===mid||await acharBiblioteca(mid))throw Error('A campanha não pode ser guardada agora');
+          const pecas=(await getDocsFromServer(collection(db,...mesaPath(mid,'arenaV21')))).docs.filter(x=>PECA.test(x.id));
+          const id=await launcher.criar(state.mesas.find(m=>m.id===mid)?.name);
+          for(const x of pecas){
+            const d=semData(x.data());await launcher.gravar(id,x.id,d);
+            const l=await launcher.ler(id,x.id);if(l?.src!==d.src||l?.json!==d.json)throw Error('A cópia não confere: '+x.id);
+          }
+          await setDoc(pastaRef(mid),{id,at:serverTimestamp()}); // só agora a mesa passa a usar a pasta; a nuvem fica com a cópia antiga
+        }
+        async function levarParaNuvem(mid){
+          const b=await acharBiblioteca(mid);
+          if(!b?.aqui||!isOwnerOf(mid)||state.activeSessionMesaId===mid)throw Error('A campanha não pode ir para a nuvem agora');
+          for(const nome of (await launcher.listar(b.id)).filter(n=>PECA.test(n))){
+            const d=await launcher.ler(b.id,nome);if(v21TooBig(JSON.stringify(d)))throw Error('Grande demais: '+nome);
+            await setDoc(doc(db,...mesaPath(mid,'arenaV21',nome)),{...d,at:serverTimestamp()});
+          }
+          await deleteDoc(pastaRef(mid));
+        }
+        // null = nuvem. Se a pasta está em outro computador, para em vez de abrir um ato vazio por cima.
+        function pastaDaMesa(mid){const b=biblioteca[mid];if(b&&!b.aqui){showToast(FORA_DAQUI);throw Error('biblioteca em outro computador');}return b?.id||null;}
         // A Arena recebe a ficha toda, menos a imagem, que vai reduzida à parte (sheetFace).
         const arenaSheet=({avatarDataUrl,...sheet})=>sheet;
         // Fichas de quem está na tela. Vão quando a Arena pede e de novo sempre que uma ficha muda.
@@ -3200,6 +3263,7 @@ img,svg{-webkit-user-drag:none}
           if(a.notes) batch.set(doc(db,...mesaPath(id,'anotacoesMestre','principal')),{texto:String(a.notes.texto||''),ownerUid:uid});
           if(typeof a.prep?.json==='string') batch.set(prepRef(id),{json:a.prep.json,ownerUid:uid,updatedAt:Date.now()});
           if(typeof a.arenaV21==='string') batch.set(doc(db,...mesaPath(id,'arenaV21','private')),{json:a.arenaV21,at:serverTimestamp()});
+          if(/^[a-z0-9]{8,40}$/.test(a.pasta||'')) batch.set(pastaRef(id),{de:a.pasta,at:serverTimestamp()});
           let saved=typeof m.id==='string'&&m.id&&!m.id.includes('/')?await readActBackups(uid,m.id,a.arenaV21):[];
           if(!saved.length&&Array.isArray(a.atos)){const ok=new Set(actBackupNames(a.arenaV21));saved=a.atos.filter(x=>ok.has(x?.name)&&x.data&&typeof x.data==='object');} // backup exportado
           let clues=typeof m.id==='string'&&m.id&&!m.id.includes('/')?await readClueBackups(uid,m.id,a):[];

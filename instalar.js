@@ -1,5 +1,6 @@
-/* MesArcana · botão "Baixar aplicativo" (data-instalar), usado por index.html.
-   Só aparece no celular e some quando o site já está aberto como aplicativo.
+/* MesArcana · botões "Baixar aplicativo" e "Baixar launcher" (data-instalar), usados por index.html.
+   Aplicativo: só no celular, e some quando o site já está aberto como aplicativo.
+   Launcher do Mestre: só no Windows, e some dentro do próprio launcher. A pasta launcher/ gera o instalador.
    Android: chama a instalação do navegador. iPhone: a Apple não deixa o site instalar sozinho, então mostra os passos. */
 (() => {
   const UA = navigator.userAgent;
@@ -10,10 +11,13 @@
     || (IOS && !/Safari\//.test(UA));
   const aberto = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
-  if ('serviceWorker' in navigator) {
+  // o launcher tem o próprio aviso de falta de internet e não pode depender do sw.js para abrir
+  if ('serviceWorker' in navigator && !window.MesArcanaLauncher) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('MesArcana sw:', e)));
   }
-  if (!(IOS || ANDROID) || aberto()) return;
+  const WINDOWS = /Windows NT/.test(UA) && !window.MesArcanaLauncher;
+  const INSTALADOR = 'https://github.com/GabryellOLunatico/MesArcana/releases/latest/download/MesArcana-Instalador.exe';
+  if (!(IOS || ANDROID || WINDOWS) || aberto()) return;
 
   let pedido = null; // convite de instalação do navegador; serve uma vez só
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedido = e; });
@@ -43,6 +47,13 @@
   const COMPARTILHAR = svg('M12 14.5v-11M8.5 6.5 12 3l3.5 3.5M8 10H5.5v10.5h13V10H16');
 
   function passos() {
+    if (WINDOWS) return {
+      titulo: 'Launcher do Mestre',
+      corpo: `<p>Um programa para Windows em que os atos, mapas e Cenas ficam guardados no seu computador. Os jogadores continuam pelo site e não precisam dele.</p>
+<ol><li>Baixe e abra o instalador.</li><li>Entre com a mesma conta do Google.</li><li>Escolha a campanha e toque em <b>Preparar</b>.</li></ol>
+<p class="inst-nota">Versão de teste. O Windows pode avisar que não conhece o programa, porque ele ainda não tem assinatura paga. Baixe só por este botão.</p>`,
+      baixar: true
+    };
     if (EMBUTIDO) return {
       titulo: `Abra no ${IOS ? 'Safari' : 'Chrome'} para baixar`,
       corpo: `<p>Você abriu o MesArcana por dentro de outro aplicativo, e daqui não dá para instalar.</p>
@@ -67,11 +78,11 @@
   let dlg = null;
   function mostrarPassos() {
     if (!dlg) {
-      const { titulo, corpo, copiar } = passos();
+      const { titulo, corpo, copiar, baixar: instalador } = passos();
       dlg = document.createElement('dialog');
       dlg.className = 'inst-dlg';
       dlg.setAttribute('aria-labelledby', 'inst-titulo');
-      dlg.innerHTML = `<h2 id="inst-titulo">${titulo}</h2>${corpo}<div class="inst-acoes">${copiar ? '<button type="button" class="inst-copiar">Copiar link</button>' : ''}<button type="button" class="inst-fechar">Fechar</button></div>`;
+      dlg.innerHTML = `<h2 id="inst-titulo">${titulo}</h2>${corpo}<div class="inst-acoes">${copiar ? '<button type="button" class="inst-copiar">Copiar link</button>' : ''}${instalador ? `<a class="btn btn-primary" href="${INSTALADOR}">Baixar para Windows</a>` : ''}<button type="button" class="inst-fechar">Fechar</button></div>`;
       dlg.querySelector('.inst-fechar').onclick = () => dlg.close();
       const c = dlg.querySelector('.inst-copiar');
       if (c) c.onclick = async () => {
@@ -99,7 +110,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'inst-btn ' + lugar.dataset.instalar;
-      b.innerHTML = BAIXAR + '<span>Baixar aplicativo</span>';
+      b.innerHTML = BAIXAR + `<span>${WINDOWS ? 'Baixar launcher' : 'Baixar aplicativo'}</span>`;
       b.addEventListener('click', baixar);
       lugar.replaceWith(b);
     });

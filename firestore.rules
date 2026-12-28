@@ -24,6 +24,7 @@ rules_version = '2';
 //       ` skinRolls/{uid}        -> cada um escreve a sua; Mestre + aprovados leem.
 //   - public/data/cronicas       -> todos leem; so o autor altera.
 //   - public/data/skins          -> todos leem; Elite Builder / builders publicam.
+//   - public/data/avisos         -> todos leem; so o Elite Builder escreve.
 //   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
 //                                  so o Elite Builder poe selo, resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
@@ -269,6 +270,18 @@ service cloud.firestore {
           && data().creatorUid == me()
           && changedOnly(['skin', 'active'])
         );
+        allow delete: if isElite();
+      }
+//
+      // =============== AVISOS DA COMUNIDADE ===============
+      match /public/data/avisos/{avisoId} {
+        allow read: if true;
+        allow create, update: if isElite()
+          && data().keys().hasOnly(['titulo', 'texto', 'link', 'ativo', 'criadoEm'])
+          && data().titulo is string && data().titulo.size() > 0 && data().titulo.size() <= 80
+          && data().texto is string && data().texto.size() > 0 && data().texto.size() <= 300
+          && data().link is string && data().link.size() <= 300
+          && data().ativo is bool;
         allow delete: if isElite();
       }
 //

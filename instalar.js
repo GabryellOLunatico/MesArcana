@@ -115,6 +115,7 @@
       lugar.replaceWith(b);
     });
   }
+  if (WINDOWS) window.MesaInstalar = mostrarPassos; // o aviso do launcher, na vitrine, abre a mesma janela
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarBotoes);
   else montarBotoes();
 })();

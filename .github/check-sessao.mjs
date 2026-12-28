@@ -113,6 +113,24 @@ await passo('Jogador entra com a ficha e o token aparece', async () => {
   await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
   return ate(async () => await unidade(am) && await unidade(aj));
 });
+// a ficha e o estado da mesa chegam de outro aparelho: campo de número com texto não pode virar parte da página
+await passo('Texto no lugar de número não entra na página do Mestre nem na do jogador', async () => {
+  const ruim = (n) => `'"><img src=x onerror="top.__invadiu='${n}'">`, ficha = { id: "x');top.__invadiu='id';('", name: 'Ruim', hpMax: 8, ac: 12, speed: '9m', abilities: {}, hpCurr: ruim('vida') };
+  dados.set(`${base2}/pedidos/ruim`, { uid: 'ruim', name: 'Ruim', status: 'aprovado' });
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/ruim`, { json: JSON.stringify({ jid: 'ruim1', type: 'join', sheet: ficha }), seq: 1, at: HORA }]]]));
+  if (!await ate(() => am.evaluate(() => units.some((u) => u.owner18 === 'ruim')))) return false;
+  // com dano, o herói aparece na lista de cura: o toque usa o código da ficha
+  await am.evaluate(() => { const i = units.findIndex((u) => u.owner18 === 'ruim'); units[i].hp = 1; profile18(i); showTab(0); cura27('list'); document.querySelectorAll('#dialog18 .act26').forEach((b) => b.click()); close18(); });
+  const estado = await am.evaluate(() => JSON.stringify({ units: units.map((u) => ({ ...u, attack: undefined })), phase, round, active }));
+  const pub = JSON.parse(estado); for (const u of pub.units) Object.assign(u, { hp: ruim('hp'), max: ruim('max'), ca: ruim('ca'), color: ruim('cor'), attributes: { forca: ruim('forca') } });
+  await aj.evaluate((d) => { parent.document.querySelector('iframe[data-v21]').contentWindow.dispatchEvent(new MessageEvent('message', { data: { t: 'host:data', data: d }, source: parent, origin: location.origin })); }, JSON.stringify(pub));
+  await jogador.waitForTimeout(400);
+  const invadiu = [await mestre.evaluate(() => window.__invadiu), await jogador.evaluate(() => window.__invadiu)];
+  await am.evaluate(() => { units.splice(units.findIndex((u) => u.owner18 === 'ruim'), 1); turnOrder = units.map((_, i) => i); savePresets(); draw(); });
+  dados.delete(`${base2}/pedidos/ruim`);
+  if (invadiu.some(Boolean)) throw Error('entrou: ' + invadiu);
+  return ate(() => aj.evaluate(() => !units.some((u) => u.owner18 === 'ruim') && units.every((u) => Number.isFinite(u.hp))));
+});
 // o que o jogador enxerga do mapa: casas claras e se o resto está só sombreado (claro) ou escondido
 const mapaDoJogador = () => aj.evaluate(() => ({ vistas: cells.size - document.querySelectorAll('#fog18 polygon').length, claro: document.querySelector('#map').classList.contains('claro38') }));
 const heroi = (muda) => am.evaluate((m) => { Object.assign(units.find((u) => u.owner18 === 'jogador'), m); draw(); }, muda);

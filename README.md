@@ -245,6 +245,16 @@ No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV volt
 
 A lista de raças, com bônus e deslocamento, fica em `regras.js`. Os traços de cada raça ficam em `racas.js`, que precisa ir junto na raiz do `main`. As frases são curtas de propósito.
 
+### Mordida do Dhampir
+
+O Dhampir entra na Arena com a **Mordida de vampiro** (1d4 + CON). Se a ficha já tem um ataque com "mordida" ou "presas" no nome, vale o dele.
+
+- No campo de ataques, o jogador escolhe antes de morder: **Curar** o dano causado, **Somar no próximo ataque ou teste** ou **Não sugar**. A escolha vai junto com a jogada.
+- Os usos são iguais à proficiência e voltam no **Descanso longo** da Arena. Com a vida cheia, curar não gasta uso.
+- Morto-vivo e constructo não têm sangue: a mordida só causa dano. A Arena sabe pelo tipo da criatura (bestiário) ou pelo que está escrito na raça ou classe do token.
+- O bônus guardado soma no próximo ataque ou teste pedido pelo Mestre, não em resistência, e some depois.
+- Com metade da vida ou menos, a mordida tem vantagem.
+
 ## Multiclasse
 
 Em `fichas.html`, o campo **+ Outra classe** (opcional) soma uma segunda classe (ou mais). A ficha segue o Livro do Jogador de 2014: proficiência pelo nível total, PV e dados de vida por classe, espaços de magia somados e o pacto do Bruxo à parte. Salvaguardas vêm só da primeira classe. Quem não tem o atributo 13 vê um aviso, mas pode continuar se o Mestre deixar.

@@ -787,9 +787,10 @@ function renderAttacks(sheet) {
     const a = A.arma(sheet, n), c = A.conta(sheet, a);
     return `<button data-pronto="${esc(n)}" ${full || tem.has(n) ? 'disabled' : ''}>${tem.has(n) ? '✓ ' : '+ '}${esc(n)}<small>Acerto ${fmt(c.acerto)} · Dano ${c.dano}</small></button>`;
   };
-  const daClasse = [...new Set(classesOf(sheet).flatMap(c => A.daClasse[c.name] || []))];
+  const daRaca = A.daRaca[sheet.race] || [], deOutra = Object.values(A.daRaca).flat().filter(n => !daRaca.includes(n));
+  const daClasse = [...new Set([...daRaca, ...classesOf(sheet).flatMap(c => A.daClasse[c.name] || [])])];
   putHtml($('atk-classe'), daClasse.map(escolha).join(''));
-  putHtml($('atk-lista'), Object.entries(A.armas).map(([g, l]) => `<h5>${esc(g)}</h5><div class="escolhas">${l.map(([n]) => escolha(n)).join('')}</div>`).join(''));
+  putHtml($('atk-lista'), Object.entries(A.armas).map(([g, l]) => `<h5>${esc(g)}</h5><div class="escolhas">${l.filter(([n]) => !deOutra.includes(n)).map(([n]) => escolha(n)).join('')}</div>`).join(''));
   $('atk-outro').disabled = full;
   $('atk-cheio').hidden = !full; $('atk-cheio').textContent = `Cabem ${A.max} ataques. Tire um para pôr outro.`;
   renderSuggestions(sheet);

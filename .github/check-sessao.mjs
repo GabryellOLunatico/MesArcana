@@ -523,6 +523,50 @@ await passo('Cai sem teste contra a morte, o Mestre cura e o combate termina', a
   await am.evaluate(() => { applyDamage(units.find((x) => x.name === 'Alvo 1' && !x.removed18), 999); draw(); finish16(); });
   return ate(() => al.evaluate(() => phase === 'idle' && units.find((x) => x.owner18 === 'livre' && !x.removed18).hp === 24));
 });
+/* ── Dhampir: a mordida suga sangue ── */
+await passo('Dhampir morde na mesa online: cura, guarda o dano para o próximo ataque e respeita os usos', async () => {
+  const sou = (f, g) => f.evaluate(g), eu = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return { hp: u.hp, max: u.max, usos: u.sugou41 || 0, extra: bonus41(u), morde: u.attacks.filter((a) => a.sangue).map((a) => a.name), vez: units[active] === u }; });
+  const id = (await unidade(am)).id, ficha = { id: 'dh', name: 'Vlad', race: 'Dhampir', className: 'Guerreiro', level: 1, hpMax: 40, ac: 12, speed: '9m', abilities: { str: 10, dex: 10, con: 16, int: 10, wis: 10, cha: 10 }, attackList: [] };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'dhampir1', type: 'ficha', unit: id, sheet: ficha }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(async () => (await eu()).morde.join() === 'Mordida de vampiro')) throw Error('a mordida não entrou: ' + JSON.stringify(await eu()));
+  await sou(am, () => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), c = [...cells.values()].find((x) => !x.wall && distance(x, u) <= 1.5 && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const alvo = newUnit18('Presa', 'inimigos', c); Object.assign(alvo, { hp: 500, max: 500, ca: 1 }); alvo.attacks = [{ name: 'Faca', attribute: 'forca', range: 1.5, dice: 1, sides: 4, bonus: 0 }]; units.push(alvo);
+    u.hp = 5; startCombat(); units.forEach((x, i) => { if (!x.removed18 && initiativeResults[i] === undefined && phase === 'initiative') initiativeResults[i] = 10; });
+    turnOrder = [units.indexOf(u), units.indexOf(alvo)]; phase = 'combat'; init18(); savePresets(); draw();
+  });
+  // morde até acertar: 1 natural erra
+  const morde = async (modo) => {
+    for (let k = 0; k < 8; k++) {
+      const antes = await eu(), n = await am.evaluate(() => { const i = units.findIndex((x) => x.owner18 === 'jogador' && !x.removed18); active = i; beginTurn(i); savePresets(); draw(); return units.find((x) => x.name === 'Presa').hp; });
+      if (!await ate(() => aj.evaluate(() => phase === 'combat' && !pending21 && canAttack(active) && units[active].owner18 === 'jogador' && !!document.querySelector('#attacks23 .list23')))) throw Error('a vez não chegou ao jogador');
+      const jog = await aj.evaluate((m) => {
+        const b = [...document.querySelectorAll('#attacks23 .sangue41 button')].find((x) => x.textContent === modos41[m]); b?.click();
+        startAttack(null, units[active].attacks.findIndex((a) => a.sangue)); attackTarget = units.findIndex((u) => u.name === 'Presa'); rollAttack(); document.querySelector('#yes21').click(); return !!b;
+      }, modo);
+      if (!await ate(() => aj.evaluate(() => !pending21))) throw Error('sem resposta');
+      const dano = n - await am.evaluate(() => units.find((x) => x.name === 'Presa').hp);
+      if (dano) return { antes, depois: await eu(), dano, jog };
+    }
+    throw Error('não acertou');
+  };
+  const falha = (t, r) => { throw Error(t + ': ' + JSON.stringify(r)); };
+  let r = await morde('cura'); if (!r.jog || r.depois.hp !== r.antes.hp + r.dano || r.depois.usos !== 1) falha('cura', r);
+  if (!await ate(() => aj.evaluate(() => document.querySelector('#roll30').textContent.includes('Sugou sangue: recuperou')))) throw Error('o jogador não viu a cura');
+  r = await morde('bonus'); if (r.depois.hp !== r.antes.hp || r.depois.extra !== r.dano || r.depois.usos !== 2) falha('bônus', r);
+  if (!await ate(() => aj.evaluate(() => document.querySelector('#attacks23 .sangue41')?.textContent.includes('sem usos')))) throw Error('o jogador não viu os usos acabarem');
+  if (process.env.FOTO41) { await ate(() => aj.evaluate(() => !pending21)); await jogador.screenshot({ path: process.env.FOTO41 + '-celular.png' }); }
+  r = await morde('cura'); if (r.depois.extra || r.depois.hp !== r.antes.hp || r.depois.usos !== 2) falha('sem usos', r); // proficiência +2: acabou
+  // vida cheia não gasta; morto-vivo não tem sangue; o descanso longo devolve os usos
+  const regras = await sou(am, () => {
+    const i = units.findIndex((x) => x.owner18 === 'jogador' && !x.removed18), u = units[i], j = units.findIndex((x) => x.name === 'Presa'), a = u.attacks.find((x) => x.sangue), v = units[j], o = {};
+    u.modo41 = 'cura'; u.sugou41 = 0; u.hp = u.max; o.cheia = suga41(i, j, a, 5); u.hp = 5; v.race = 'Morto-vivo médio'; o.morto = suga41(i, j, a, 5); v.race = '—'; u.modo41 = 'nao'; o.nao = suga41(i, j, a, 5); o.usos = u.sugou41;
+    u.modo41 = 'bonus'; suga41(i, j, a, 6); const t = (label) => resolveTest33({ i, label }, { mod: 0, prof: 0 });
+    t('Resistência de Força'); o.guardou = bonus41(u); o.teste = t('Atletismo') > 6; o.gastou = bonus41(u); u.sugou41 = 2; applyDamage(v, 999); finish16(); cura27('long'); o.descanso = usos41(u); o.fase = phase; v.removed18 = true; savePresets(); draw(); return o;
+  });
+  if (regras.cheia || regras.morto || regras.nao || regras.usos || regras.guardou !== 6 || !regras.teste || regras.gastou || regras.descanso !== 2) falha('regras', regras);
+  return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
+});
 if (process.env.FOTO36) { await pl.screenshot({ path: process.env.FOTO36 }); }
 await pl?.close();
 for (const k of [...dados.keys()]) if (/\/livre(\/|$)/.test(k)) dados.delete(k);

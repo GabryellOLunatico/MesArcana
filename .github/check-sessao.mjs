@@ -361,6 +361,30 @@ await passo('Rola iniciativa e ataca com vários d20, ficando com o maior', asyn
   const r = await ate(() => am.evaluate(() => { const x = rollLog.find((e) => e.title === 'Faca'); return x && { t: x.trace.filter((d) => d.s === 20).map((d) => d.n), total: x.total }; }));
   if (!r || r.t.length !== 3 || r.total !== Math.max(...r.t) + 5) throw Error(JSON.stringify(r));
 });
+await passo('Quem está na vez tem a moldura e os números da iniciativa são iguais em todas as telas', async () => {
+  const marcas = (f) => f.evaluate(() => ({ vez: [...document.querySelectorAll('#tokens .vez40')].map((e) => units[+e.parentNode.id.slice(5)].id18),
+    ordem: Object.fromEntries([...document.querySelectorAll('#tokens .ordem40')].map((e) => [units[+e.parentNode.id.slice(5)].id18, e.textContent])) }));
+  // dois inimigos de mesmo nome e um oculto, que não pode ganhar número nem deixar buraco na conta dos jogadores
+  const id = await am.evaluate(() => {
+    const novo = (nome, oculto) => { const u = newUnit18(nome, 'inimigos', spawnCell18('inimigos')); u.attacks = [{ name: 'Faca', attribute: 'forca', range: 1.5, dice: 1, sides: 4, bonus: 0 }]; units.push(u); join18(units.length - 1); u.hidden16 = oculto; return units.length - 1; };
+    verTudo38 = true; novo('Goblin', true); novo('Goblin', false); const i = novo('Goblin', false); setTurn(i); savePresets(); draw(); return units[i].id18;
+  });
+  if (!await ate(async () => (await marcas(aj)).vez[0] === id && (await marcas(al)).vez[0] === id)) throw Error('a moldura não chegou aos jogadores');
+  const m = await marcas(am), j = await marcas(aj), n = Object.values(m.ordem).map(Number).sort((a, b) => a - b);
+  if (m.vez.join() !== id || j.vez.length !== 1 || n.some((x, k) => x !== k + 1) || !Object.keys(j.ordem).length || Object.entries(j.ordem).some(([k, v]) => m.ordem[k] !== v)) throw Error(JSON.stringify({ m, j }));
+  if (!(await am.evaluate(() => document.querySelector('#turn').textContent)).endsWith(`Goblin (nº ${m.ordem[id]})`)) return false;
+  // a fila gira: quem está na vez na ponta direita e o próximo logo à esquerda
+  const fila = (f) => f.evaluate(() => [...document.querySelectorAll('#party > *')].slice(-2).map((b) => (b.classList.contains('active') ? 'vez ' : '') + (b.querySelector('.ordem40')?.textContent || b.textContent)));
+  const total = n.length, prox = (Number(m.ordem[id]) % total) + 1;
+  for (const f of [am, aj]) { const q = await fila(f); if (q[1] !== `vez ${m.ordem[id]}` || q[0] !== String(prox)) throw Error('fila: ' + q); }
+  await am.evaluate(() => next());
+  if ((await fila(am))[1] !== `vez ${prox}`) throw Error('a fila não girou: ' + await fila(am));
+  // vez de um oculto: o jogador vê "?" na ponta, e não a bolha de outro
+  await am.evaluate(() => { setTurn(units.findIndex((u) => u.name === 'Goblin' && u.hidden16)); savePresets(); });
+  if (!await ate(async () => (await fila(aj))[1] === '?')) throw Error('oculto: ' + await fila(aj));
+  await am.evaluate(() => { units.forEach((u) => { if (u.name === 'Goblin') u.removed18 = true; }); verTudo38 = false; setTurn(units.findIndex((u) => u.owner18 === 'livre' && !u.removed18)); savePresets(); draw(); });
+  return ate(() => al.evaluate(() => units[active].owner18 === 'livre' && !pending21 && document.querySelectorAll('#tokens .vez40').length === 1));
+});
 await passo('Gasta um recurso na arena e fica guardado na ficha', async () => {
   await ate(() => al.evaluate(() => !pending21));
   await al.evaluate(() => { showTab(0); recurso36('esf', -1); recurso36('esf', -1); });

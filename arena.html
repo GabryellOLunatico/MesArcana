@@ -32,11 +32,7 @@ button[aria-expanded=true],button.tab-active{border-color:#d6b978;background:lin
 .vez40,.ordem40{pointer-events:none}
 .vez40 path{fill:none;stroke-linejoin:round}.vez40 .fundo40{stroke:#14091f;stroke-width:8}.vez40 .aro40{stroke:#ffd23f;stroke-width:4}
 .vez40 .ponta40{fill:#ffd23f;stroke:#14091f;stroke-width:2}
-.vez40 .onda40{stroke:#ffe58a;stroke-width:3;opacity:0;animation:vez40 1.8s ease-out infinite}
-.vez40 .seta40{animation:seta40 .9s ease-in-out infinite alternate}
-@keyframes vez40{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
-@keyframes seta40{to{transform:translateY(-5px)}}
-.sem-anim .vez40 *{animation:none}@media(prefers-reduced-motion:reduce){.vez40 *{animation:none!important}}
+/* parada de propósito: animação sem fim dentro do mapa faz o navegador manter o mapa em várias camadas do tamanho da tela */
 .ordem40 path{fill:#1b1226;stroke:#e6c486;stroke-width:1.5}.token .ordem40 text{font:bold 11px Georgia;fill:#fff4dc}
 .token.vez .ordem40 path{fill:#ffd23f;stroke:#14091f}.token.vez .ordem40 text{fill:#14091f}.token.defeated .ordem40{display:none}
 #party>:first-child{margin-left:auto}#party .oculto40{border-style:dashed;outline:2px solid #ffd23f;outline-offset:2px;color:#ffd23f;font:bold 22px Georgia;background:#21182b}
@@ -979,7 +975,7 @@ let casas36='',casasCls36=[],tokens36='';
 const ordem40=()=>phase==='combat'&&!combatOver()?new Map(turnOrder.filter(i=>units[i]&&!units[i].removed18&&!units[i].hidden16).map((i,n)=>[i,n+1])):new Map();
 /* nome repetido na luta ganha o número: "Goblin (nº 3)" */
 const nome40=i=>{const u=units[i],o=ordem40();return u?u.name+(o.has(i)&&[...o.keys()].some(j=>j!==i&&units[j].name===u.name)?' (nº '+o.get(i)+')':''):''};
-const aro40='M-24 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0Z',marca40='<g class="vez40"><path class="onda40" d="'+aro40+'"/><path class="fundo40" d="'+aro40+'"/><path class="aro40" d="'+aro40+'"/><path class="ponta40 seta40" d="M-10-46h20L0-30Z"/></g>';
+const aro40='M-24 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0Z',marca40='<g class="vez40"><path class="fundo40" d="'+aro40+'"/><path class="aro40" d="'+aro40+'"/><path class="ponta40" d="M-10-46h20L0-30Z"/></g>';
 /* Bolhas do alto da tela: no combate, quem está na vez fica na ponta direita, e à esquerda dele vem o próximo.
    Quem não vai jogar (derrotado, ou oculto fora da ordem) fica no começo. A ordem da iniciativa não muda. */
 let ultimo40=null,vezFila40='';

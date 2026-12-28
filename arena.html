@@ -2418,7 +2418,22 @@ syncRm21();
  const setBoard26=d=>{loadBoard21(d.board21||null,d.mats21||{},d.mat21||{});map25=cleanMap25(d.map25);spawn28=cleanSpawn28(d.spawn28);for(const c of cells.values()){delete c.tex;delete c.anim}
   if(Array.isArray(d.walls)){const w=new Set(d.walls);for(const[k,c]of cells)c.wall=w.has(k)}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}};
- const apply=str=>{if(!str)return;let d;try{d=JSON.parse(str)}catch(e){return}applying=true;done34=d.feito&&typeof d.feito==='object'?d.feito:{};
+ /* O estado da mesa vem de outro aparelho e vai para a tela. Os campos que são número, cor ou código de atributo só
+    entram assim; os textos já são tratados onde aparecem. */
+ const numeros40=(o,...ks)=>{if(o&&typeof o==='object')for(const k of ks)if(o[k]!=null&&!['number','boolean'].includes(typeof o[k]))o[k]=Number.isFinite(+o[k])?+o[k]:0};
+ const lista40=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==='object'):[];
+ const limpa40=d=>{
+  for(const u of lista40(d.units)){
+   numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18');
+   if(u.color!=null&&!/^#[0-9a-f]{3,8}$/i.test(u.color))u.color='#51406f';
+   if(u.attributes)numeros40(u.attributes,...Object.keys(u.attributes));
+   for(const a of lista40(u.attacks)){numeros40(a,'range','dice','sides','bonus','hitBonus','fixedAttack','d20s');for(const k of ['attribute','damageAttribute'])if(a[k]&&!/^[a-z]+$/i.test(a[k]))a[k]='forca';for(const x of lista40(a.extraDice))numeros40(x,'dice','sides')}
+   if(u.livre36){numeros40(u.livre36,'cd');for(const t of [u.livre36.ini,...Object.values(u.livre36.r||{})])numeros40(t,'b','d');for(const t of lista40(u.livre36.t))numeros40(t,'b','d')}
+   for(const b of lista40(u.buffs))numeros40(b,'value','duration','range');
+   for(const e of lista40(u.effects))numeros40(e,'id','value','remaining')}
+  for(const r of lista40(d.rolls)){numeros40(r,'total','dmg');for(const t of lista40(r.trace))numeros40(t,'s','n');if(r.area){numeros40(r.area,'dano');for(const x of lista40(r.area.alvos))numeros40(x,'total','d')}}
+  return d};
+ const apply=str=>{if(!str)return;let d;try{d=limpa40(JSON.parse(str))}catch(e){return}applying=true;done34=d.feito&&typeof d.feito==='object'?d.feito:{};
   if(Array.isArray(d.units)&&d.units.length)units.splice(0,units.length,...d.units.map(u=>({...u,attack:(u.attacks||[])[u.defaultAttack]??(u.attacks||[])[0],effects:Array.isArray(u.effects)?u.effects:[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
   else if(role!=='Mestre'&&Array.isArray(d.units))units.forEach(u=>{u.removed18=true}); // ninguém à vista neste ato
   effectSeq=Math.max(effectSeq,...units.flatMap(u=>u.effects.map(e=>+e.id||0)));
@@ -2509,7 +2524,7 @@ syncRm21();
   s.n++;s.at=auto30=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
  const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
-  const st=statsOf30(sh),base={name:sh.name,...st,hp:sh.hpCurr??sh.hpMax,left:st.speed,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{})};
+  const st=statsOf30(sh),pv=Math.trunc(+(sh.hpCurr??sh.hpMax)),base={name:sh.name,...st,hp:Number.isFinite(pv)?Math.max(0,Math.min(5000,pv)):st.max,left:st.speed,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{})};
   if(owner)base.owner18=owner;base.sheet31=String(sh.id);
   if(u?.face31!==undefined&&u.sheet31!==base.sheet31&&!face){delete u.img21;delete u.face31} // outra ficha, sem imagem
   if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);applySheet30(u,sh);msg('Ficha de '+sh.name+' atualizada na arena.')}
@@ -2689,7 +2704,7 @@ syncRm21();
   if(!canHeal27())return;
   if(cmd==='list'){
    const l=heroes27();
-   return dialog18('Curar quem?','<div class="acts26">'+(l.map(i=>'<button type="button" class="act26" onclick="cura27(\'open\',\''+esc(units[i].id18)+'\')"'+(units[i].hp>=units[i].max?' disabled':'')+'><span>'+esc(units[i].name)+'</span><small>'+units[i].hp+'/'+units[i].max+' PV</small></button>').join('')||'<p>Nenhum herói para curar.</p>')+'</div>')}
+   return dialog18('Curar quem?','<div class="acts26">'+(l.map(i=>'<button type="button" class="act26" data-id="'+esc(units[i].id18)+'" onclick="cura27(\'open\',this.dataset.id)"'+(units[i].hp>=units[i].max?' disabled':'')+'><span>'+esc(units[i].name)+'</span><small>'+units[i].hp+'/'+units[i].max+' PV</small></button>').join('')||'<p>Nenhum herói para curar.</p>')+'</div>')}
   if(cmd==='rest'){
    if(phase!=='idle')return msg('Termine o combate primeiro.');
    const says=n=>n>=100?'Volta toda a vida':'Volta '+n+'% da vida que falta';
@@ -2964,7 +2979,7 @@ syncRm21();
   const keep={mode:actionMode,target,attack:attackMode,tgt:attackTarget!==null?units[attackTarget]?.id18:null,choice:attackChoice};
   const was=new Map(units.filter(u=>!u.removed18&&u.id18).map(u=>[u.id18,key(u.q,u.r)])),board=boardSig21;
   apply(str);
-  let d={};try{d=JSON.parse(str)||{}}catch(e){}
+  let d={};try{d=limpa40(JSON.parse(str)||{})}catch(e){}
   if(!init&&board===boardSig21&&(d.act?.id||'')===seen26)walk33(was);else walks33.clear();
   const me=units.findIndex(u=>u.owner18===myUid21&&!u.removed18);
   document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));

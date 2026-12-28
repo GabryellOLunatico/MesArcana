@@ -580,6 +580,15 @@ await passo('Jogador cura com magia na mesa online: espaço, alcance, quem caiu,
   await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), v = units.find((x) => x.name === 'Ferido'), c = [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && lineSight(u, x) && !units.some((w) => !w.removed18 && w.q === x.q && w.r === x.r)); v.q = c.q; v.r = c.r; });
   const antes = r.hp, erro = await forja({ magia: 'cf', espaco: '1', alvos: ['Ferido'] }); r = await cla();
   if (erro || r.hp < antes + 4 || r.hp > antes + 11 || r.acao !== 0 || r.gastos['1'] !== 1) throw Error('toque: ' + erro + JSON.stringify(r));
+  // os dados ainda rolam na tela do jogador quando o combate acaba: o "Vitória!" espera, e nada cai em cima de nada
+  await aj.evaluate(() => {
+    const cruza = (a, b) => { const x = a?.getBoundingClientRect(), y = b?.getBoundingClientRect(); return !!x?.width && !!y?.width && x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top; };
+    window.visto45 = { dado: 0, aviso: 0, erro: '' }; const q = (s) => document.querySelector(s);
+    diceQueue14.length = 0; queueDice14('Teste', [{ s: 20, n: 7 }], 7, '');
+    const t = setInterval(() => { const d = q('#dice-show14:not(.hidden)'), a = q('#card26'); visto45.dado += !!d; visto45.aviso += !!a;
+      if (d && a) visto45.erro = 'aviso com dados'; if (cruza(a, q('#roll30'))) visto45.erro = 'aviso no resultado'; if (d && [...document.querySelectorAll('#party > *')].some((p) => cruza(d, p))) visto45.erro = 'dado na fila'; }, 150);
+    setTimeout(() => clearInterval(t), 20000);
+  });
   const fim = await am.evaluate(() => {
     const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), v = units.find((x) => x.name === 'Ferido'), o = {};
     u.attacksLeft = 1; u.gastos45 = { 1: 4, 2: 2 }; remote21 = i; o.semEspaco = curar45(i, { magia: 'cf', espaco: '1', alvos: [v.id18] }).erro; remote21 = null;
@@ -588,6 +597,9 @@ await passo('Jogador cura com magia na mesa online: espaço, alcance, quem caiu,
     units.forEach((x) => { if (['Ferido', 'Zumbi'].includes(x.name)) x.removed18 = true; }); savePresets(); draw(); return { ...o, fase: phase };
   });
   if (!fim.semEspaco || fim.curto !== '{"1":4,"2":2}' || fim.longo || !fim.morto || fim.fase !== 'idle') throw Error(JSON.stringify(fim));
+  if (!await ate(() => aj.evaluate(() => visto45.dado && visto45.aviso > 5), 15000)) throw Error('o aviso de vitória não apareceu: ' + JSON.stringify(await aj.evaluate(() => visto45)));
+  if (process.env.FOTO45) await jogador.screenshot({ path: process.env.FOTO45 + '-vitoria.png' });
+  const visto = await aj.evaluate(() => visto45); if (visto.erro) throw Error(visto.erro);
   return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
 });
 

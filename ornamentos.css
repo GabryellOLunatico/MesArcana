@@ -106,8 +106,7 @@
 .arena-orn .medallion:hover:not(:disabled) { transform: translateY(-2px); }
 .arena-orn button:active:not(:disabled) { transform: scale(.95); }
 .arena-orn .die17:hover:not(:disabled) > span { animation: orn-dado .5s ease-in-out; }
-.arena-orn .panel:not(.hidden) { animation: orn-aparecer .2s ease-out; }
-.arena-orn dialog[open] { animation: orn-abrir .22s ease-out; }
+/* Painéis e janelas da arena abrem na hora: surgindo do transparente, a tela parecia piscar a cada toque. */
 
 /* ── Botão de som e faíscas (criados por ornamentos.js) ── */
 .som-btn svg { display: block; width: 16px; height: 16px; flex: none; }
@@ -137,12 +136,12 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-section::before, .btn, .chip, .nav-tab-btn, .go-d20-btn, .mesa-card, .chronicle-card,
   .workspace-panel, .modal-overlay, .modal-overlay > .modal-panel, .scene-popup-overlay, .scene-popup-overlay > .scene-popup-card,
-  .toast-banner, .fichas-orn *, .arena-orn button, .arena-orn .die17 > span, .arena-orn .panel, .arena-orn dialog {
+  .toast-banner, .fichas-orn *, .arena-orn button, .arena-orn .die17 > span {
     animation: none !important; transition: none !important;
   }
   .btn:active, .chip:active, .nav-tab-btn:active, .go-d20-btn:hover, .go-d20-btn:active, .mesa-card:hover, .chronicle-card:hover,
   .fichas-orn button:active, .arena-orn button:active, .arena-orn .medallion:hover { transform: none !important; }
 }
-.sem-anim .arena-orn button, .sem-anim .arena-orn .die17 > span, .sem-anim .arena-orn .panel, .sem-anim .arena-orn dialog {
+.sem-anim .arena-orn button, .sem-anim .arena-orn .die17 > span {
   animation: none !important; transition: none !important;
 }

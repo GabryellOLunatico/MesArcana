@@ -544,7 +544,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .placing28 #board polygon,.placing28 #tokens .token{cursor:crosshair}.placing28 #board polygon:hover{stroke:#6ff0da;stroke-width:3}
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
-<link rel="stylesheet" href="ornamentos.css">
+<link rel="stylesheet" href="ornamentos.css?v=2">
 <link rel="stylesheet" href="celular.css?v=2">
 <script src="ornamentos.js"></script>
 <script src="animacoes.js?v=2"></script>
@@ -2833,8 +2833,9 @@ syncRm21();
  $('link21').hidden=false;
  document.querySelector('[data-panel="char"]')?.addEventListener('click',()=>{
   if(role==='Mestre')return;
-  $('char').classList.remove('hidden');
   const me=units.findIndex(u=>u.owner18===myUid21&&!u.removed18);
+  if(me>=0&&$('char').classList.contains('hidden'))return; // segundo toque: o botão acabou de fechar a ficha
+  $('char').classList.remove('hidden');
   if(me>=0){player18=me;if(!canAct(me))selected=null;try{showTab(0)}catch(e){}draw();return}
   if(joinWait21)return msg('Sua ficha já foi enviada. O token aparece assim que o mestre estiver com a arena aberta.');
   pickWanted21=true;post({t:'v18:needSheets'});msg('Escolha a ficha com que você entra na arena.');

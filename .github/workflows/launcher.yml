@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npx install-electron
       - run: npx playwright install chromium
       - name: Preparar uma campanha no launcher
         run: npm test

@@ -5,10 +5,11 @@ import { _electron, chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const AQUI = fileURLToPath(new URL('.', import.meta.url)), RAIZ = join(AQUI, '..');
+// sem barra no fim: no Windows ela engoliria as aspas do caminho ao abrir o programa
+const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = join(AQUI, '..');
 const SITE = 'https://gabryellolunatico.github.io/MesArcana/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const falso = await readFile(join(RAIZ, '.github/firebase-falso.js'), 'utf8');
@@ -72,7 +73,7 @@ async function prepara(ctx, visitante) {
 }
 const erros = [];
 async function abrir() {
-  const app = await _electron.launch({ args: [AQUI, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, MESARCANA_PASTA: pasta, MESARCANA_DADOS: perfil } });
+  const app = await _electron.launch({ timeout: 60000, args: [AQUI, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, MESARCANA_PASTA: pasta, MESARCANA_DADOS: perfil } });
   const p = await app.firstWindow();
   await prepara(app.context(), true);
   await app.evaluate(({ shell }) => { shell.openExternal = async (u) => { globalThis.__abriu = u; }; });

@@ -113,6 +113,16 @@ await passo('Jogador entra com a ficha e o token aparece', async () => {
   await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
   return ate(async () => await unidade(am) && await unidade(aj));
 });
+await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', async () => {
+  await aj.evaluate(() => { for (const p of ['char', 'dice', 'actions', 'mini']) document.querySelector('#' + p).classList.add('hidden'); });
+  for (const p of ['char', 'dice', 'actions', 'mini']) {
+    const toque = () => aj.evaluate((x) => { document.querySelector(`nav button[data-panel="${x}"]`).click(); const e = document.querySelector('#' + x); return { aberto: !e.classList.contains('hidden'), opaco: getComputedStyle(e).opacity }; }, p);
+    const abre = await toque(), fecha = await toque();
+    if (!abre.aberto || abre.opaco !== '1') throw Error(p + ' abriu com opacidade ' + abre.opaco);
+    if (fecha.aberto) throw Error(p + ' não fechou');
+  }
+  await aj.evaluate(() => toggle('actions'));
+});
 // a ficha e o estado da mesa chegam de outro aparelho: campo de número com texto não pode virar parte da página
 await passo('Texto no lugar de número não entra na página do Mestre nem na do jogador', async () => {
   const ruim = (n) => `'"><img src=x onerror="top.__invadiu='${n}'">`, ficha = { id: "x');top.__invadiu='id';('", name: 'Ruim', hpMax: 8, ac: 12, speed: '9m', abilities: {}, hpCurr: ruim('vida') };

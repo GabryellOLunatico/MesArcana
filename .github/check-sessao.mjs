@@ -113,6 +113,16 @@ await passo('Jogador entra com a ficha e o token aparece', async () => {
   await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
   return ate(async () => await unidade(am) && await unidade(aj));
 });
+await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', async () => {
+  await aj.evaluate(() => { for (const p of ['char', 'dice', 'actions', 'mini']) document.querySelector('#' + p).classList.add('hidden'); });
+  for (const p of ['char', 'dice', 'actions', 'mini']) {
+    const toque = () => aj.evaluate((x) => { document.querySelector(`nav button[data-panel="${x}"]`).click(); const e = document.querySelector('#' + x); return { aberto: !e.classList.contains('hidden'), opaco: getComputedStyle(e).opacity }; }, p);
+    const abre = await toque(), fecha = await toque();
+    if (!abre.aberto || abre.opaco !== '1') throw Error(p + ' abriu com opacidade ' + abre.opaco);
+    if (fecha.aberto) throw Error(p + ' não fechou');
+  }
+  await aj.evaluate(() => toggle('actions'));
+});
 // a ficha e o estado da mesa chegam de outro aparelho: campo de número com texto não pode virar parte da página
 await passo('Texto no lugar de número não entra na página do Mestre nem na do jogador', async () => {
   const ruim = (n) => `'"><img src=x onerror="top.__invadiu='${n}'">`, ficha = { id: "x');top.__invadiu='id';('", name: 'Ruim', hpMax: 8, ac: 12, speed: '9m', abilities: {}, hpCurr: ruim('vida') };
@@ -155,6 +165,25 @@ await passo('Personagem posto como NPC: o jogador ainda vê o mapa', async () =>
   if (!await ate(async () => (await mapaDoJogador()).claro)) return false;
   await heroi({ team: 'herois' });
   return ate(async () => !(await mapaDoJogador()).claro);
+});
+const ZUMBI = '1,-2,3,-4,-2,-3', mods = (nome) => am.evaluate((n) => { const u = units.find((x) => x.name === n && !x.removed18); return u && ['forca', 'destreza', 'constituicao', 'inteligencia', 'sabedoria', 'carisma'].map((k) => u.attributes[k]).join(); }, nome);
+await passo('Criatura criada pelo painel ou pelo roteiro entra com modificadores, e o Mestre pode mudar', async () => {
+  const cria = (nome, muda = {}) => am.evaluate(([n, m]) => { npcNext18 = false; enemy18(); const e = document.querySelector('#name18'); e.value = n; e.dispatchEvent(new Event('input')); for (const [k, v] of Object.entries(m)) { const c = document.querySelector('#en41-' + k); c.value = v; c.dispatchEvent(new Event('input')); } saveEnemy18(-1); }, [nome, muda]);
+  await cria('Zumbi'); await cria('Coisa sem nome'); await cria('Zumbi forte', { forca: 5 }); await cria('Parado', { forca: 0, destreza: 0, constituicao: 0, inteligencia: 0, sabedoria: 0, carisma: 0 });
+  await mestre.evaluate(() => document.querySelector('iframe[data-v21]').contentWindow.postMessage({ t: 'host:addMonsters', id: 'x', monsters: [{ nome: 'Zumbi', nd: '1/4', qtd: 2, ca: 8, pv: 22 }] }, location.origin));
+  if (!await ate(() => mods('Zumbi 2'))) return false;
+  const l = {}; for (const n of ['Zumbi', 'Zumbi 1', 'Zumbi 2', 'Coisa sem nome', 'Zumbi forte', 'Parado']) l[n] = await mods(n);
+  if ([l.Zumbi, l['Zumbi 1'], l['Zumbi 2']].some((x) => x !== ZUMBI) || l['Zumbi forte'] !== ZUMBI.replace('1', '5') || l.Parado !== '0,0,0,0,0,0' || !/[1-9]/.test(l['Coisa sem nome'])) throw Error(JSON.stringify(l));
+});
+await passo('Zumbis de mesa salva com tudo em 0 ganham os modificadores ao reabrir, e o 0 escolhido fica', async () => {
+  const chave = `${base2}/arenaV21/private`, naNuvem = (n) => JSON.parse(dados.get(chave).json).units.find((u) => u.name === n);
+  await am.evaluate(() => { for (const u of units) if (/^Zumbi [12]$/.test(u.name)) { delete u.mods41; for (const k in u.attributes) u.attributes[k] = 0; } savePresets(); });
+  if (!await ate(() => naNuvem('Zumbi 1')?.attributes.forca === 0)) return false;
+  await mestre.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; });
+  await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre);
+  if (!await ate(async () => await mods('Zumbi 1') === ZUMBI && await mods('Zumbi 2') === ZUMBI) || await mods('Parado') !== '0,0,0,0,0,0') return false;
+  if (!await ate(() => naNuvem('Zumbi 1')?.attributes.constituicao === 3)) return false;
+  await am.evaluate(() => { for (let i = units.length; i--;) if (/^Zumbi|^Coisa|^Parado/.test(units[i].name)) units.splice(i, 1); turnOrder = units.map((_, i) => i); savePresets(); draw(); });
 });
 // a arena do jogador abre de novo, como no botão Recarregar
 const reabre = async () => { await jogador.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; }); await aj.evaluate(() => { setTimeout(() => location.reload()); }); aj = await arena(jogador); };

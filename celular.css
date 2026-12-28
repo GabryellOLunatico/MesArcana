@@ -118,8 +118,8 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
  .arena-orn .command-top .command{height:56px;font-size:12px}
  .arena-orn #notice{font-size:13px}
  .arena-orn #join21{top:calc(var(--bar) + 124px);width:max-content;max-width:calc(100vw - 32px)}
- /* o resultado do dado fica menor, no canto, sem tampar quem joga */
- .arena-orn #dice-show14{--orb-size:112px;left:auto;right:36px;top:calc(var(--bar) + 72px);transform:none}
+ /* o resultado do dado fica menor, embaixo da fila de quem joga */
+ .arena-orn #dice-show14{--orb-size:112px;left:auto;right:36px;top:calc(var(--bar) + 126px);transform:none}
  .arena-orn #chat18{top:calc(var(--bar) + 70px);max-height:calc(100dvh - var(--bar) - 80px)}
  .arena-orn #chat18 .log{height:min(300px,38dvh)}
  /* editor de barreiras embaixo, com o mapa livre em cima */

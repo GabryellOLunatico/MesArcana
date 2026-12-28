@@ -45,7 +45,7 @@
     return carga ||= new Promise((ok, erro) => {
       if (window.MesaMagias) return ok();
       const s = document.createElement('script');
-      s.src = 'magias.js?v=2'; s.onload = ok;
+      s.src = 'magias.js?v=3'; s.onload = ok;
       s.onerror = () => { carga = null; s.remove(); erro(Error('magias.js')); };
       document.head.append(s);
     });
@@ -56,7 +56,7 @@
     const classes = Object.entries({ Bardo: 'b', Clérigo: 'c', Druida: 'd', Feiticeiro: 'f', Mago: 'm', Paladino: 'p', Ranger: 'r', Bruxo: 'x' }).filter(([, l]) => m.classes.includes(l)).map(([n]) => n).join(', ');
     return item(m.nome, (m.circulo ? m.circulo + 'º círculo' : 'Truque') + (m.conc ? ' · concentração' : '') + (m.ritual ? ' · ritual' : ''),
       `<p>${esc(m.efeito)}</p>` + linha('Tempo', m.tempo) + linha('Alcance', m.alcance) + linha('Duração', m.duracao) + linha('Componentes', m.comp)
-      + linha(m.teste === 'ataque' ? 'Acerto' : 'Salvaguarda', T[m.teste]) + linha(m.cura ? 'Cura' : 'Dano', m.dano) + linha('Com espaço maior', m.maior) + linha('Classes', classes));
+      + linha(m.teste === 'ataque' ? 'Acerto' : 'Salvaguarda', T[m.teste]) + linha(m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', m.dano) + linha('Com espaço maior', m.maior) + linha('Classes', classes));
   }
   async function mostrar() {
     const lista = q('.consulta-lista'), mais = q('.consulta-mais'), magias = aba === 'magias', b = simples(q('input').value.trim());

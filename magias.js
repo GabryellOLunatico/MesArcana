@@ -12,7 +12,7 @@
              da salvaguarda), dano, cura (o dano é vida devolvida), efeito
    Cada linha da lista: [key, nome, círculo, classes, tempo, alcance, duração, marcas, componentes, teste, dano, com espaço maior, frase]
      classes: b bardo · c clérigo · d druida · f feiticeiro · m mago · p paladino · r ranger · x bruxo
-     marcas:  c concentração · r ritual · t truque que cresce no nível 5, 11 e 17 · h cura · s soma o atributo */
+     marcas:  c concentração · r ritual · t truque que cresce no nível 5, 11 e 17 · h cura · v a "cura" é vida extra · s soma o atributo */
 (() => {
   'use strict';
   const LISTA = [
@@ -93,7 +93,7 @@
     ["sanctuary", "Santuário", 1, "c", "1 ação bônus", "9 m", "1 minuto", "", "V, S, M", "", "", "", "Quem quer atacar o alvo precisa passar no teste primeiro."],
     ["unseen-servant", "Servo invisível", 1, "bmx", "1 ação", "18 m", "1 hora", "r", "V, S, M", "", "", "", "Ajudante invisível que faz tarefas simples."],
     ["sleep", "Sono", 1, "bfm", "1 ação", "27 m", "1 minuto", "", "V, S, M", "", "", "", "Rola 5d8: essa quantidade de vida em inimigos dorme."],
-    ["false-life", "Vitalidade falsa", 1, "fm", "1 ação", "Você", "1 hora", "h", "V, S, M", "", "1d4 + 4", "", "Ganha 1d4 + 4 de vida extra."],
+    ["false-life", "Vitalidade falsa", 1, "fm", "1 ação", "Você", "1 hora", "hv", "V, S, M", "", "1d4 + 4", "+5", "Ganha 1d4 + 4 de vida extra."],
     ["calm-emotions", "Acalmar emoções", 2, "bc", "1 ação", "18 m (raio de 6 m)", "1 minuto", "c", "V, S", "cha", "", "", "Acalma pessoas, tira medo e encanto."],
     ["alter-self", "Alterar-se", 2, "fm", "1 ação", "Você", "1 hora", "c", "V, S", "", "", "", "Muda o seu corpo: respira na água, muda de rosto ou ganha garras."],
     ["enhance-ability", "Aprimorar atributo", 2, "bcdf", "1 ação", "Toque", "1 hora", "c", "V, S, M", "", "", "", "O alvo tem vantagem nos testes de um atributo."],
@@ -270,7 +270,7 @@
     ["instant-summons", "Convocação instantânea", 6, "m", "1 minuto", "Toque", "Até ser dissipada", "r", "V, S, M", "", "", "", "Chama um objeto seu para a mão."],
     ["chain-lightning", "Corrente de relâmpagos", 6, "fm", "1 ação", "45 m", "Na hora", "", "V, S, M", "dex", "10d8 raio", "", "O raio acerta 1 alvo e pula para mais 3."],
     ["create-undead", "Criar mortos-vivos", 6, "cmx", "1 minuto", "3 m", "Na hora", "", "V, S, M", "", "", "", "Corpos viram carniçais que obedecem você."],
-    ["heal", "Cura completa", 6, "cd", "1 ação", "18 m", "Na hora", "h", "V, S", "", "70", "", "Cura muita vida e tira cegueira, surdez e doença."],
+    ["heal", "Cura completa", 6, "cd", "1 ação", "18 m", "Na hora", "h", "V, S", "", "70", "+10", "Cura muita vida e tira cegueira, surdez e doença."],
     ["irresistible-dance", "Dança irresistível", 6, "bm", "1 ação", "9 m", "1 minuto", "c", "V", "", "", "", "O alvo dança e não consegue sair do lugar."],
     ["disintegrate", "Desintegrar", 6, "fm", "1 ação", "18 m", "Na hora", "", "V, S, M", "dex", "10d6 + 40 energia", "", "Raio verde. Quem chega a 0 de vida vira pó."],
     ["harm", "Doença plena", 6, "c", "1 ação", "18 m", "Na hora", "", "V, S", "con", "14d6 necrótico", "", "Doença tira muita vida, mas não mata."],
@@ -347,7 +347,7 @@
   const TESTES = { ataque: 'Rola ataque', str: 'Força', dex: 'Destreza', con: 'Constituição', int: 'Inteligência', wis: 'Sabedoria', cha: 'Carisma' };
   const prontas = LISTA.map(([key, nome, circulo, classes, tempo, alcance, duracao, marcas, comp, teste, dano, maior, efeito]) =>
     ({ key, nome, circulo, classes, tempo, alcance, duracao, conc: marcas.includes('c'), ritual: marcas.includes('r'), cresce: marcas.includes('t'),
-      cura: marcas.includes('h'), soma: marcas.includes('s'), comp, teste, dano, maior, efeito }));
+      cura: marcas.includes('h'), vida: marcas.includes('v'), soma: marcas.includes('s'), comp, teste, dano, maior, efeito }));
   const porKey = new Map(prontas.map((m) => [m.key, m]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const porNome = new Map(prontas.map((m) => [simples(m.nome), m]));
@@ -397,7 +397,7 @@
     return [['Tempo de conjuração', m.tempo], ['Alcance', m.alcance], ['Duração', m.duracao], ['Concentração', m.conc ? 'Sim' : ''], ['Ritual', m.ritual ? 'Sim' : ''], ['Componentes', m.comp],
       ['Para acertar', m.teste === 'ataque' ? 'd20 ' + (c.acerto < 0 ? '- ' : '+ ') + Math.abs(c.acerto) : ''],
       ['O alvo testa', m.teste && m.teste !== 'ataque' ? `${TESTES[m.teste]}, precisa de ${c.cd}` : ''],
-      [m.cura ? 'Cura' : 'Dano', c.dano], ['Com espaço maior', m.maior ? (/ 2$/.test(m.maior) ? m.maior.slice(0, -2) + ' a cada 2 círculos' : m.maior + ' por círculo') : '']].filter(([, v]) => v);
+      [m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', c.dano], ['Com espaço maior', m.maior ? (/ 2$/.test(m.maior) ? m.maior.slice(0, -2) + ' a cada 2 círculos' : m.maior + ' por círculo') : '']].filter(([, v]) => v);
   }
 
   /* magias em que se rola ataque, no formato de attackList (ataques.js): entram sozinhas nas ações da Arena */
@@ -406,6 +406,24 @@
       const c = conta(sheet, m), longe = /(\d+(?:,\d+)?) m\b/.exec(m.alcance);
       return { id: m.id, name: m.nome, ability: c.atributo, prof: true, dice: conta(sheet, { ...m, soma: false }).dano, addMod: !!m.soma, hit: 0, dmg: 0, ...(m.anim && { anim: m.anim }), range: longe ? parseFloat(longe[1].replace(',', '.')) : 1.5 };
     });
+  }
+  /* magias que devolvem vida, prontas para a Arena (cura.js). alvos: quantas pessoas; divide: um total só para todos;
+     lenta: demora minutos, só serve fora do combate. Vida extra fica de fora: a Arena não tem esse campo. */
+  function curas(sheet) {
+    return daFicha(sheet).filter((m) => m.cura && !m.vida && m.nome).flatMap((m) => {
+      const dano = /\d+(?:d\d+)?(?:\s*[+-]\s*\d+(?:d\d+)?)*/i.exec(conta(sheet, m).dano)?.[0], longe = /(\d+(?:,\d+)?) ?m\b/.exec(m.alcance), divide = m.key === 'mass-heal';
+      return !dano ? [] : [{ id: m.id, key: m.key, nome: m.nome, circulo: m.circulo, tempo: m.tempo, dano, maior: m.maior, divide,
+        alvos: divide ? Infinity : m.key === 'prayer-of-healing' || /em massa/i.test(m.nome) || /^mass-/.test(m.key || '') ? 6 : 1,
+        alcance: longe ? parseFloat(longe[1].replace(',', '.')) : /^você/i.test(m.alcance) ? 0 : 1.5,
+        bonus: /b[oô]nus/i.test(m.tempo), lenta: /minuto|hora/i.test(m.tempo) }];
+    });
+  }
+  /* o que a magia rola com um espaço maior: subir('1d8 + 3', '+1d8', 2) = '3d8 + 3' */
+  function subir(conta, maior, circulos) {
+    const x = /^\+(\d+)(d\d+)?$/.exec(maior || ''), n = x && circulos > 0 ? x[1] * circulos : 0;
+    if (!n) return conta;
+    const base = /^(\d+)(d\d+)?(?![\dd])/.exec(conta);
+    return base && base[2] === x[2] ? Number(base[1]) + n + (x[2] || '') + conta.slice(base[0].length) : conta + ' + ' + n + (x[2] || '');
   }
   const tem = (sheet) => new Set(daFicha(sheet).map((m) => simples(m.nome)));
   /* o que está escrito no texto livre e ainda não está na lista: a magia pronta de mesmo nome ou uma nova com o que foi escrito */
@@ -427,5 +445,5 @@
     return prontas.filter((m) => (b ? simples(m.nome).includes(b) : m.circulo === circ) && (!soClasse || letras.some((x) => m.classes.includes(x))));
   }
 
-  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, linhas, circulo, ataques, sugestoes, escolher };
+  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, linhas, circulo, ataques, curas, subir, sugestoes, escolher };
 })();

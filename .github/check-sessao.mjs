@@ -225,6 +225,17 @@ await passo('Mapa em JPEG com Cenas pesadas chega ao jogador e a mesa volta a ca
   if (!await ate(() => (JSON.parse(acha(`${mid}/arenaV21/private`).json).cuts || []).length === 3)) return false;
   return ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
 });
+await passo('Trocar a imagem do mapa não deixa o tabuleiro do jogador vazio no meio', async () => {
+  const pub = `${base2}/arenaV21/public`, mapa = `${base2}/arena/mapa`, antes = dados.get(pub), fig = dados.get(mapa), estado = JSON.parse(antes.json);
+  await aj.evaluate(() => { window.__vazio = 0; const ver = () => { if (!document.querySelector('#pic25')) window.__vazio++; window.__vigia = requestAnimationFrame(ver); }; ver(); });
+  const grava = (...ops) => nuvem(JSON.stringify(['write', ops.map(([p, v]) => ['set', p, v])])), noMapa = (id) => [pub, { ...antes, json: JSON.stringify({ ...estado, map25: { ...estado.map25, id } }) }];
+  const chegou = (id) => ate(() => aj.evaluate((x) => pic25?.id === x && document.querySelector('#pic25')?.getAttribute('href') === url25, id));
+  await grava([mapa, { ...fig, id: 'figura1' }]); await jogador.waitForTimeout(300); await grava(noMapa('figura1')); if (!await chegou('figura1')) return false; // a figura chega antes
+  await grava(noMapa('figura2')); await jogador.waitForTimeout(300); await grava([mapa, { ...fig, id: 'figura2' }]); if (!await chegou('figura2')) return false; // o estado chega antes
+  await grava([mapa, fig], [pub, antes]); if (!await chegou(fig.id)) return false;
+  const vazio = await aj.evaluate(() => { cancelAnimationFrame(window.__vigia); return window.__vazio; });
+  if (vazio) throw Error('vazio em ' + vazio + ' quadros');
+});
 const cenasNaNuvem = () => [...dados.keys()].filter((k) => k.startsWith(`${base2}/arenaV21/cena-`));
 const mesaPrivada = () => JSON.parse(acha(`${mid}/arenaV21/private`).json);
 await passo('Mesa antiga: a mídia das Cenas sai da mesa inteira, cada uma no seu arquivo', async () => {

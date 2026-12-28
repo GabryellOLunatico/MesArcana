@@ -72,9 +72,17 @@ async function prepara(ctx, visitante) {
   });
 }
 const erros = [];
+// O processo pode demorar mais que a janela para sair, e enquanto isso uma segunda abertura não cria outra janela.
+async function fechar(app) {
+  const pr = app.process(), saiu = new Promise((ok) => (pr.exitCode !== null ? ok() : pr.once('exit', ok)));
+  await app.close(); await Promise.race([saiu, new Promise((_ok, no) => setTimeout(no, 15000, Error('o programa não encerrou')))]);
+}
 async function abrir() {
   const app = await _electron.launch({ timeout: 60000, args: [AQUI, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, MESARCANA_PASTA: pasta, MESARCANA_DADOS: perfil } });
-  const p = await app.firstWindow();
+  const p = await app.firstWindow().catch(async (e) => {
+    const estado = await Promise.race([app.evaluate(({ app: a, BrowserWindow }) => JSON.stringify([a.isReady(), a.hasSingleInstanceLock(), BrowserWindow.getAllWindows().map((w) => [w.webContents.getURL(), w.webContents.isLoading()])])).catch(String), new Promise((ok) => setTimeout(ok, 5000, 'sem resposta'))]);
+    throw Error(`${e.message.split('\n')[0]} estado: ${estado}`);
+  });
   await prepara(app.context(), true);
   await app.evaluate(({ shell }) => { shell.openExternal = async (u) => { globalThis.__abriu = u; }; });
   p.on('pageerror', (e) => erros.push(e.message)); paginas.add(p);
@@ -137,7 +145,7 @@ await passo('A Arena, dentro do launcher, não fala com o computador sozinha', a
 });
 await passo('Fechar e abrir o launcher: o ato e a Cena voltam da pasta', async () => {
   if (!await fecharArena(p)) return false;
-  await app.close(); paginas.clear(); ({ app, p } = await abrir());
+  await fechar(app); paginas.clear(); ({ app, p } = await abrir());
   if (!await texto(p, 'ficam neste computador')) return false;
   await clica(p, 'Preparar'); const a = await arena(p); await p.waitForTimeout(500);
   if (!await a.evaluate(async () => (await cenas40.abre(cutscenes18[0].media)).length > 800000)) return false;

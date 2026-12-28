@@ -2,6 +2,7 @@
 // guardada no computador, ato e Cena na pasta, reabrir e voltar para a nuvem.
 // Uso: npm test, dentro de launcher/
 import { _electron, chromium } from 'playwright';
+import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -78,7 +79,7 @@ async function fechar(app) {
   await app.close(); await Promise.race([saiu, new Promise((_ok, no) => setTimeout(no, 15000, Error('o programa não encerrou')))]);
 }
 async function abrir() {
-  const app = await _electron.launch({ timeout: 60000, args: [AQUI, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, MESARCANA_PASTA: pasta, MESARCANA_DADOS: perfil } });
+  const app = await _electron.launch({ timeout: 60000, args: [AQUI, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], env: { ...process.env, MESARCANA_PASTA: pasta, MESARCANA_DADOS: perfil, MESARCANA_PARADO: '1' } });
   const p = await app.firstWindow().catch(async (e) => {
     const estado = await Promise.race([app.evaluate(({ app: a, BrowserWindow }) => JSON.stringify([a.isReady(), a.hasSingleInstanceLock(), BrowserWindow.getAllWindows().map((w) => [w.webContents.getURL(), w.webContents.isLoading()])])).catch(String), new Promise((ok) => setTimeout(ok, 5000, 'sem resposta'))]);
     throw Error(`${e.message.split('\n')[0]} estado: ${estado}`);
@@ -145,6 +146,7 @@ await passo('A Arena, dentro do launcher, não fala com o computador sozinha', a
 });
 await passo('Fechar e abrir o launcher: o ato e a Cena voltam da pasta', async () => {
   if (!await fecharArena(p)) return false;
+  if (await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)) throw Error('sw.js registrado no launcher');
   await fechar(app); paginas.clear(); ({ app, p } = await abrir());
   if (!await texto(p, 'ficam neste computador')) return false;
   await clica(p, 'Preparar'); const a = await arena(p); await p.waitForTimeout(500);
@@ -160,6 +162,17 @@ await passo('Levar para a nuvem devolve tudo ao site', async () => {
   if (!await texto(p, 'ficam na nuvem')) return false;
   const k = chave(`/mesas/${mid}`) + '/arenaV21/', nomes = [...dados.keys()].filter((x) => x.startsWith(k)).map((x) => x.slice(k.length));
   return !nomes.includes('pasta') && nomes.filter((n) => n.startsWith('cena-')).length === 2 && nomes.some((n) => n.startsWith('atomapa-'));
+});
+await passo('Sem ferramentas de teste, o programa abre o site publicado duas vezes seguidas', async () => {
+  const limpo = await mkdtemp(join(tmpdir(), 'mesarcana-limpo-')), exe = createRequire(import.meta.url)('electron');
+  for (const vez of [1, 2]) {
+    const saida = await new Promise((ok) => {
+      const f = spawn(exe, [join(AQUI, 'teste-abrir.cjs'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], { env: { ...process.env, MESARCANA_PASTA: join(limpo, 'c'), MESARCANA_DADOS: join(limpo, 'p') } });
+      let t = ''; f.stdout.on('data', (d) => { t += d; }); f.on('exit', () => ok(t)); setTimeout(() => f.kill(), 40000).unref();
+    });
+    if (!saida.includes('ABRIU ' + SITE)) throw Error(`${vez}ª vez: ${saida || 'não carregou'}`);
+  }
+  await rm(limpo, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
 });
 if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
 for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }

@@ -11,7 +11,8 @@
     || (IOS && !/Safari\//.test(UA));
   const aberto = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
-  if ('serviceWorker' in navigator) {
+  // o launcher tem o próprio aviso de falta de internet e não pode depender do sw.js para abrir
+  if ('serviceWorker' in navigator && !window.MesArcanaLauncher) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('MesArcana sw:', e)));
   }
   const WINDOWS = /Windows NT/.test(UA) && !window.MesArcanaLauncher;

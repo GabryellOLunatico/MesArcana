@@ -77,7 +77,7 @@ function abrirJanela() {
   s.setPermissionCheckHandler((wc, p) => PERMITE.has(p) && doSite(wc?.getURL() || ''));
   janela.webContents.on('did-fail-load', (_e, codigo, _d, _u, principal) => { if (principal && codigo !== -3) janela?.loadFile(path.join(__dirname, 'erro.html')); });
   janela.on('closed', () => { login?.cancelar(); janela = null; });
-  janela.loadURL(SITE);
+  janela.loadURL(!app.isPackaged && process.env.MESARCANA_PARADO ? 'about:blank' : SITE); // parado: o teste ainda vai trocar a rede
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

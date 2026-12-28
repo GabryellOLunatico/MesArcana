@@ -1818,9 +1818,10 @@ img,svg{-webkit-user-drag:none}
         }
 
         const deletingMesas = new Set();
-        // Cópia dos atos em users/{uid}/campanhasAtos, um documento para cada um de arenaV21.
+        // Cópia dos atos e das mídias das Cenas em users/{uid}/campanhasAtos, um documento para cada um de arenaV21.
         const actBackupRef = (uid,mesaId,name) => userDoc(uid,'campanhasAtos',mesaId+'~'+name);
-        const actBackupNames = (arenaJson) => { try { return (JSON.parse(arenaJson).acts||[]).filter(a=>/^[a-z0-9]{1,24}$/.test(a.id)).flatMap(a=>['ato-'+a.id,'atomapa-'+a.id]); } catch (_e) { return []; } };
+        const actBackupNames = (arenaJson) => { try { const d=JSON.parse(arenaJson),ids=l=>l.map(x=>x?.id).filter(id=>/^[a-z0-9]{1,24}$/.test(id));
+          return [...ids(d.acts||[]).flatMap(id=>['ato-'+id,'atomapa-'+id]),...ids((d.cuts||[]).map(c=>c?.media)).map(id=>'cena-'+id)]; } catch (_e) { return []; } };
         // As pistas também vão uma por documento, por causa das imagens.
         const clueIds = (a) => (Array.isArray(a?.pistas)?a.pistas:[]).filter(x=>/^[a-z0-9]{6,24}$/.test(x)).slice(0,60);
         async function readClueBackups(uid,mesaId,a) {
@@ -1875,8 +1876,8 @@ img,svg{-webkit-user-drag:none}
               const pic = mapPicOf(await getDocFromServer(mapPicRefs(mesaId)[0]));
               if (pic) batch.set(userDoc(uid,'campanhasMapas',mesaId),pic);
             }
-            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^ato(mapa)?-|^aba$/.test(x.id));
-            if (backup) for (const x of acts.filter(x=>x.id!=='aba')) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
+            const acts = (await getDocsFromServer(collection(db,...mesaPath(mesaId,'arenaV21')))).docs.filter(x=>/^(ato|atomapa|cena)-|^aba$/.test(x.id)), usados = new Set(actBackupNames(archive.arenaV21));
+            if (backup) for (const x of acts.filter(x=>x.id!=='aba'&&(!x.id.startsWith('cena-')||usados.has(x.id)))) await setDoc(actBackupRef(uid,mesaId,x.id),x.data()); // um por vez: juntos passariam do limite de um lote
             acts.forEach(x=>batch.delete(x.ref));
             if (backup) for (const x of clues.docs) await setDoc(actBackupRef(uid,mesaId,'pista-'+x.id),x.data());
             [...clues.docs,...board.docs].forEach(x=>batch.delete(x.ref));
@@ -3050,8 +3051,21 @@ img,svg{-webkit-user-drag:none}
         /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
            só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */
         const actRefs=(mid,id)=>{if(!/^[a-z0-9]{1,24}$/.test(id))throw Error('Ato inválido');return ['ato-','atomapa-'].map(k=>doc(db,...mesaPath(mid,'arenaV21',k+id)));};
+        /* Mídia de uma Cena: arenaV21/cena-{id}, que as regras só deixam o Mestre ler. A arena pede tudo da
+           biblioteca do Mestre por runActs e runScenes, sem saber se ela está na nuvem ou em outro lugar. */
+        async function runScenes(mid,{get,put,del,kind,name,src}){
+          const id=String(get||put||del||'');if(!/^[a-z0-9]{1,24}$/.test(id))throw Error('Cena inválida');
+          const ref=doc(db,...mesaPath(mid,'arenaV21','cena-'+id));
+          if(get)return {src:String((await getDoc(ref)).data()?.src||'')};
+          if(put){
+            if(!['image','video'].includes(kind)||typeof src!=='string'||!src.startsWith('data:')||v21TooBig(src))throw Error('Mídia inválida ou grande demais');
+            await setDoc(ref,{kind,name:String(name||'').slice(0,200),src,at:serverTimestamp()});return {};
+          }
+          await v21Pending;await deleteDoc(ref);return {}; // se a mesa não foi salva, a mídia fica
+        }
         function runActs(mid,d,preparing){
           if(!db)return Promise.reject(Error('Sem conexão com a nuvem.'));
+          if(d.cena)return runScenes(mid,d.cena);
           if(d.get)return Promise.all(actRefs(mid,d.get).map(r=>getDoc(r))).then(([a,b])=>({json:a.data()?.json||null,pic:mapPicOf(b)}));
           // tudo num lote só: ou a troca inteira vale, ou nada muda
           const run=v21Pending=Promise.all([v21Pending,mapPicPending].map(p=>p.catch(()=>{}))).then(async()=>{
@@ -3197,7 +3211,7 @@ img,svg{-webkit-user-drag:none}
             if(clues.length&&a.quadro&&typeof a.quadro==='object')await setDoc(doc(db,...mesaPath(id,'quadro','atual')),Object.fromEntries(['p','f','n'].map(k=>[k,a.quadro[k]&&typeof a.quadro[k]==='object'?a.quadro[k]:{}])));
           }catch(err){console.warn('MesArcana: restaurar pistas',err);showToast('A mesa voltou, mas faltaram pistas.');}
           try{for(const x of saved)await setDoc(doc(db,...mesaPath(id,'arenaV21',x.name)),{...x.data,at:serverTimestamp()});}
-          catch(err){reportCloudError(err,'restaurar atos');throw Error('A mesa voltou, mas faltaram mapas dos atos. Exclua essa mesa e restaure de novo.');}
+          catch(err){reportCloudError(err,'restaurar atos');throw Error('A mesa voltou, mas faltaram mapas dos atos ou mídias das Cenas. Exclua essa mesa e restaure de novo.');}
           showToast('Campanha restaurada. Solicite novas aprovações dos jogadores.');
         }
         async function showRecoveries(){

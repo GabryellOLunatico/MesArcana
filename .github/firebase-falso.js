@@ -23,7 +23,7 @@ const meta = { fromCache: false, hasPendingWrites: false };
 const abre = (v) => (v && typeof v === 'object' ? (v.__ms ? { toMillis: () => v.__ms, seconds: v.__ms / 1000, toDate: () => new Date(v.__ms) } : Array.isArray(v) ? v.map(abre) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abre(x)]))) : v);
 const umDoc = (ref, v) => ({ id: ref.id, ref, metadata: meta, exists: () => v != null, data: () => (v == null ? undefined : abre(v)) });
 const lista = (docs, mudou) => ({ docs, size: docs.length, empty: !docs.length, metadata: meta, forEach: (f) => docs.forEach(f), docChanges: () => mudou });
-const ler = async (r) => umDoc(r, await nuvem('get', r.path));
+const ler = async (r) => { if (negado(r.path)) throw recusa(); return umDoc(r, await nuvem('get', r.path)); };
 const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => (w.op === 'array-contains-any' ? v[w.campo]?.some?.((x) => w.valor.includes(x)) : v[w.campo] === w.valor)));
 export const getDoc = ler, getDocFromServer = ler;
 export const getDocs = async (c) => lista((await lerCol(c)).map((x) => x[2]), []), getDocsFromServer = getDocs;

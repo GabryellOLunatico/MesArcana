@@ -2408,7 +2408,8 @@ syncRm21();
  const uid33=i=>units[i]?.id18||'',at33=id=>units.findIndex(u=>u.id18===id);
  // chat e testes apontam para o personagem pelo código: a posição na lista é outra na tela de cada um
  const talk33=()=>({chat:chat18.slice(-60).map(m=>({...m,to:m.to==null?null:uid33(m.to)})),tests:requests18.slice(-20).map(({i,...t})=>({...t,u:uid33(i)})),ask:ask33,end:end33,rolls:rolls33,sinal:sinal35,feito:done34});
- const snap=()=>JSON.stringify({v:1,...talk33(),verTudo38,event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:c.media&&!c.media.local?c.media:null}))});
+ const midia40=m=>!m||m.local?null:m.id?{id:m.id,kind:m.kind,name:m.name,kb:m.kb}:m;
+ const snap=()=>JSON.stringify({v:1,...talk33(),verTudo38,event18:event21||fx21.length?{...event21,fx:fx21}:null,...board26(),acts:acts26,act:act26,actLive:live26,units:units.map(u=>({...u,attack:undefined})),phase,round,active,turnOrder,init21:Object.fromEntries(units.flatMap((u,i)=>u.id18&&initiativeResults[i]!==undefined?[[u.id18,initiativeResults[i]]]:[])),serial:serial18,ledger:ledger18,cuts:cutscenes18.map(c=>({title:c.title,slides:c.slides,media:midia40(c.media)}))});
  /* O jogador só vê o tabuleiro depois que o estado da mesa chega. */
  const espera39=document.createElement('div');espera39.id='espera39';espera39.hidden=true;espera39.setAttribute('role','status');espera39.innerHTML='<span></span><br><button type="button">Recarregar</button>';espera39.lastChild.onclick=()=>location.reload();document.body.append(espera39);
  let recebeu39=false,esperaT39=null;
@@ -2421,34 +2422,38 @@ syncRm21();
  const deNovo39=()=>{clearTimeout(envioT39);if(shut26())return void window.atos26('start');last='';flush()};envio39.lastChild.onclick=deNovo39;
  const aviso39=()=>{const ato=role==='Mestre'&&!lock26&&shut26(),t=ato?'O ato da sessão não abriu. Os jogadores não estão recebendo o mapa.':falha39?({grande:'A mesa ficou grande demais para a nuvem.','grande-mestre':'A mesa está pesada demais para a nuvem. '+(hubMode21==='sessao'?'Os jogadores recebem o mapa, mas o resto só está guardado':'Ela só está guardada')+' neste aparelho. Apague Cenas com vídeo.',negado:'A nuvem recusou a gravação da mesa.',lento:'A nuvem não está respondendo. Confira a internet.'}[falha39]||'Não deu para salvar a mesa na nuvem.')+(hubMode21==='sessao'&&falha39!=='grande-mestre'?' Os jogadores não estão recebendo as mudanças.':''):'';
   if(envio39.firstChild.textContent!==t)envio39.firstChild.textContent=t;envio39.hidden=!t};
- /* As imagens das Cenas vão junto com a mesa: duas ou três fotos já passavam do limite. */
- const cenas39=async()=>{
-  const l=cutscenes18.filter(c=>c.media?.kind==='image'&&!c.media.local&&c.media.src),peso=()=>l.reduce((n,c)=>n+c.media.src.length,0),cabe=Math.floor(400000/(l.length||1));let mudou=false;
-  if(peso()<=400000)return false;
-  for(const c of l){
-   if(c.media.src.length<=cabe)continue;
-   const i=new Image();i.src=c.media.src;try{await i.decode()}catch(e){continue}
-   for(let lado=1280,q=.7;lado>=320;lado=Math.round(lado*.8),q=Math.max(.5,q-.05)){
-    const k=Math.min(1,lado/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=Math.round(i.width*k);cv.height=Math.round(i.height*k);cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
-    const src=cv.toDataURL('image/jpeg',q);if(src.length<c.media.src.length){c.media={...c.media,src};mudou=true}
-    if(c.media.src.length<=cabe)break}}
-  if(mudou)msg('As imagens das Cenas foram reduzidas para caber na nuvem.');return mudou};
+ /* A imagem ou o vídeo de cada Cena fica num arquivo só dele, que só o Mestre lê. A mesa guarda apenas o id.
+    Quem grava e lê é o painel: a arena não sabe onde a biblioteca do Mestre está. */
+ const arte40=new Map(),lixo40=new Set(),solta40=c=>c.media?.src&&!c.media.id&&!c.media.local;let guardando40=null;
+ // As mesas antigas têm a mídia dentro delas: ela só sai da mesa depois que o arquivo foi gravado.
+ const guarda40=()=>guardando40||=(async()=>{let mudou=false;await null; // o finally só pode limpar depois de a promessa estar guardada
+  try{for(let c;window.HOSTED18&&role==='Mestre'&&(c=cutscenes18.find(solta40));){
+   const m=c.media,id=newId26(),src=m.src;await ask26({cena:{put:id,kind:m.kind,name:String(m.name||''),src}});
+   arte40.set(id,src);m.id=id;m.kb=Math.round(src.length*.75/1024);delete m.src;mudou=true}}catch(e){}
+  finally{guardando40=null}
+  if(mudou)savePresets();return mudou})();
+ window.cenas40={guarda:guarda40,
+  async abre(m){if(!m?.id)return m?.src||'';if(!arte40.has(m.id)){const src=(await ask26({cena:{get:m.id}})).src;if(!src)throw Error('sem mídia');arte40.set(m.id,src)}return arte40.get(m.id)},
+  larga(m){if(m?.id)lixo40.add(m.id)}};
+ // O arquivo de uma Cena apagada só sai depois que a mesa sem ela chegou à nuvem.
+ const varre40=()=>{for(const id of lixo40)if(last&&!last.includes(id)){lixo40.delete(id);arte40.delete(id);ask26({cena:{del:id}}).catch(()=>{})}};
  /* Um mapa importado (.json) com muitas texturas animadas passa do limite de um documento da nuvem, e aí nada da mesa
     chegava aos jogadores. As texturas perdem quadros e tamanho até caber; o desenho do mapa não muda. */
  const menor39=(src,px)=>new Promise(ok=>{const i=new Image();i.onerror=()=>ok(src);i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');g.drawImage(i,0,0,px,px);
   let u=c.toDataURL('image/webp',.7);if(!u.startsWith('data:image/webp')){g.globalCompositeOperation='destination-over';g.fillStyle='#1b1720';g.fillRect(0,0,px,px);u=c.toDataURL('image/jpeg',.7)}ok(u.length<src.length?u:src)};i.src=src});
  let encolhendo39=false;
- const encolhe39=async()=>{
+ const encolhe39=async motivo=>{
+  if(await guarda40())return true;if(motivo==='grande-mestre'&&cutscenes18.some(solta40))return false;
   const ms=Object.values(mats21),peso=()=>ms.reduce((n,m)=>n+m.frames.reduce((a,f)=>a+f.length,0),0);if(encolhendo39)return false;
   encolhendo39=true;
-  try{const cenas=await cenas39();if(cenas||peso()<100000)return cenas;const alvo=Math.min(300000,peso()*.6);
+  try{if(peso()<100000)return false;const alvo=Math.min(300000,peso()*.6);
    for(const px of [128,96,64,48]){
     for(const m of ms)for(let k=0;k<m.frames.length;k++)m.frames[k]=await menor39(m.frames[k],px);
     while(peso()>alvo&&ms.some(m=>m.frames.length>4))for(const m of ms)if(m.frames.length>4){m.frames=m.frames.filter((_,k)=>k%2===0);m.fps=Math.max(1,m.fps/2)}
     if(peso()<=alvo)break}
    renderMats21();draw();msg('As texturas do mapa foram reduzidas para caber na nuvem.');return true}
   finally{encolhendo39=false}};
- const enviado39=m=>{if(role!=='Mestre')return;if(m.startsWith('grande')){encolhe39().then(ok=>{if(ok){last='';flush()}})}falha39=m;clearTimeout(envioT39);if(m==='negado'||m==='erro')envioT39=setTimeout(()=>{last='';flush()},15000);aviso39()};
+ const enviado39=m=>{if(role!=='Mestre')return;if(!m)varre40();if(m.startsWith('grande')){encolhe39(m).then(ok=>{if(ok){last='';flush()}})}falha39=m;clearTimeout(envioT39);if(m==='negado'||m==='erro')envioT39=setTimeout(()=>{last='';flush()},15000);aviso39()};
  const take=()=>{if(role!=='Mestre'||applying||shut26())return null;units.forEach(u=>{if(!u.id18)u.id18='u'+(++serial18)});const x=snap();if(x===last)return null;last=x;return x};
  const flush=()=>{const x=take();if(x)post({t:'v18:save',data:x})};
  window.takeState21=take; // o painel chama ao fechar a página, quando uma mensagem não chegaria a tempo
@@ -2482,7 +2487,7 @@ syncRm21();
   chat18=(Array.isArray(d.chat)?d.chat:[]).map(m=>({...m,to:m.to==null?null:at33(m.to)}));requests18=(Array.isArray(d.tests)?d.tests:[]).map(t=>({...t,i:at33(t.u)})).filter(t=>t.i>=0);
   verTudo38=d.verTudo38===true;olhos38=(Array.isArray(d.olhos38)?d.olhos38:[]).filter(o=>Number.isFinite(o?.q)&&Number.isFinite(o?.r));
   setBoard26(d);const w=new Set(d.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);
-  if(role==='Mestre'&&Array.isArray(d.cuts))cutscenes18=d.cuts.map(c=>({...c,media:c.media||null}));
+  if(role==='Mestre'&&Array.isArray(d.cuts)){cutscenes18=d.cuts.map(c=>({...c,media:c.media&&(c.media.id?/^[a-z0-9]{1,24}$/.test(c.media.id):c.media.src)?c.media:null}));setTimeout(guarda40)}
   turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=snap();applying=false;try{resetSelection()}catch(e){}if(role==='Mestre')window.zerar35?.();draw()};
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
@@ -3144,11 +3149,12 @@ async function pickMedia18(file){if(!master()||!file)return;
  try{if(file.type==='image/jpeg')curMedia18=await shrinkImage18(file);else{const src=await readURL18(file);curMedia18={kind:'video',src,name:file.name,local:src.length>MEDIA_MAX18}}}catch(e){curMedia18=null;msg('Não foi possível carregar o arquivo.')}
  renderMediaInfo18()}
 function renderMediaInfo18(){const el=$('cutmedia18');if(!el)return;const m=curMedia18;
- el.textContent=m?(m.kind==='image'?'Imagem':'Vídeo')+': '+m.name+' · '+Math.round(m.src.length*.75/1024)+' KB'+(m.local?' · grande demais para enviar aos jogadores (só você verá)':' · será enviada aos jogadores'):'Nenhuma mídia.';$('cutclear18').hidden=!m}
+ el.textContent=m?(m.kind==='image'?'Imagem':'Vídeo')+': '+m.name+' · '+(m.src?Math.round(m.src.length*.75/1024):Number(m.kb)||0)+' KB'+(m.local?' · grande demais para enviar aos jogadores (só você verá)':' · será enviada aos jogadores'):'Nenhuma mídia.';$('cutclear18').hidden=!m}
 loadCut18=function(){cutSel18=+$('cutlist18').value;const c=cutscenes18[cutSel18];$('cuttitle18').value=c?.title||'';$('cutbody18').value=c?.slides.join('\n\n')||'';curMedia18=c?.media||null;$('cutfile18').value='';renderMediaInfo18()};
 saveCut18=function(){if(!master())return;const t=safeName($('cuttitle18').value),sl=$('cutbody18').value.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
  if(!t||(!sl.length&&!curMedia18))return msg('Informe título e texto ou uma mídia.');
- const c={title:t,slides:sl,media:curMedia18};if(cutSel18>=0)cutscenes18[cutSel18]=c;else{cutscenes18.push(c);cutSel18=cutscenes18.length-1}saveCuts18();renderCuts18();msg('Cena salva.')};
+ const c={title:t,slides:sl,media:curMedia18},velha=cutscenes18[cutSel18]?.media;if(velha!==curMedia18)window.cenas40?.larga(velha);if(cutSel18>=0)cutscenes18[cutSel18]=c;else{cutscenes18.push(c);cutSel18=cutscenes18.length-1}saveCuts18();window.cenas40?.guarda();renderCuts18();msg('Cena salva.')};
+{const base=delCut18;delCut18=function(){window.cenas40?.larga(cutscenes18[cutSel18]?.media);base()}}
 function lockClose18(isMaster){clearInterval(cutLockTimer18);const b=$('cutc18');if(isMaster){b.disabled=false;b.textContent='Fechar';return}
  let n=3;b.disabled=true;b.textContent='Fechar ('+n+')';cutLockTimer18=setInterval(()=>{n--;if(n<=0){clearInterval(cutLockTimer18);b.disabled=false;b.textContent='Fechar'}else b.textContent='Fechar ('+n+')'},1000)}
 function openScene18(sc,isMaster){if(!sc||typeof sc!=='object')return;
@@ -3159,10 +3165,13 @@ function openScene18(sc,isMaster){if(!sc||typeof sc!=='object')return;
  if(okSrc&&sc.kind==='image'){const i=document.createElement('img');i.src=sc.src;i.alt='Cena';m.append(i)}
  else if(okSrc){const v=document.createElement('video');v.src=sc.src;v.autoplay=true;v.muted=true;v.controls=true;v.loop=true;v.playsInline=true;m.append(v)}
  $('cutplay18').classList.remove('hidden');showCut18();lockClose18(isMaster)}
-playCut18=function(){if(!master())return;const c=cutscenes18[cutSel18];if(!c)return msg('Salve e selecione uma cena.');
- const media=c.media||null,scene={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),title:c.title,slides:c.slides||[],kind:media?media.kind:'text',src:media&&!media.local?media.src:''};
+var abrindo40=false;
+playCut18=async function(){if(!master()||abrindo40)return;const c=cutscenes18[cutSel18];if(!c)return msg('Salve e selecione uma cena.');
+ let src='';
+ if(c.media){abrindo40=true;try{src=window.cenas40?await cenas40.abre(c.media):c.media.src}catch(e){return msg('Não deu para abrir a mídia desta cena. Confira a internet e tente de novo.')}finally{abrindo40=false}}
+ const media=c.media||null,scene={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),title:c.title,slides:c.slides||[],kind:media?media.kind:'text',src:media&&!media.local?src:''};
  if(window.HOSTED18)parent.postMessage({t:'v18:scene',scene},location.origin==='null'?'*':location.origin);
- openScene18({...scene,src:media?media.src:''},true);
+ openScene18({...scene,src},true);
  if(window.HOSTED18&&media&&media.local)msg('Mídia grande demais: exibida só para você.')};
 showCut18=function(){$('cutx18').textContent=cutFrames18[cutPos18]||'';$('cutn18').hidden=cutFrames18.length<2;$('cutn18').textContent=cutPos18>=cutFrames18.length-1?'Concluir':'Avançar ▸'};
 closeCut18=function(){const b=$('cutc18');if(b&&b.disabled)return;clearInterval(cutLockTimer18);$('cutplay18').classList.add('hidden');const v=$('cutm18').querySelector('video');if(v)v.pause();$('cutm18').innerHTML=''};

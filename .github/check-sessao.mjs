@@ -182,6 +182,7 @@ await passo('Gravação do Mestre falha: a arena avisa e reenvia', async () => {
 });
 await passo('Mesa com vídeo pesado: o Mestre cria e apaga ato, e a cópia do aparelho vale ao reabrir', async () => {
   const lista = () => am.evaluate(() => { atos26('list'); return [...document.querySelectorAll('.act26')].map((b) => b.textContent); });
+  await mestre.evaluate(() => { window.__negado = 'arenaV21/cena-'; }); // sem o arquivo da Cena, o vídeo continua dentro da mesa
   await am.evaluate(() => { for (const n of [1, 2]) cutscenes18.push({ title: 'Vídeo ' + n, slides: [''], media: { kind: 'video', src: 'data:video/mp4;base64,' + 'A'.repeat(600000), name: 'v.mp4', local: false } }); savePresets(); });
   if (!await ate(() => am.evaluate(() => document.querySelector('#envio39').textContent.includes('pesada demais')))) return false;
   await lista(); await am.evaluate(() => { atos26('new'); document.querySelector('#name26').value = 'A gruta'; atos26('save'); });
@@ -193,6 +194,8 @@ await passo('Mesa com vídeo pesado: o Mestre cria e apaga ato, e a cópia do ap
   const id = await am.evaluate(() => /'open','(\w+)'/.exec([...document.querySelectorAll('.act26')].at(-1).getAttribute('onclick'))[1]);
   await am.evaluate((x) => atos26('dropped', x), id);
   if (!await ate(async () => (await lista()).length === 1)) return false;
+  if (!await am.evaluate(() => cutscenes18.filter((c) => c.media?.src?.length > 600000).length === 2)) return false;
+  await mestre.evaluate(() => { window.__negado = ''; });
   await am.evaluate(() => { cutscenes18.splice(cutscenes18.length - 2, 2); savePresets(); close18(); });
   return ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
 });
@@ -221,6 +224,37 @@ await passo('Mapa em JPEG com Cenas pesadas chega ao jogador e a mesa volta a ca
   if (!await ate(() => aj.evaluate(() => !!document.querySelector('#pic25') && units.some((u) => u.owner18 === 'jogador')))) return false;
   if (!await ate(() => (JSON.parse(acha(`${mid}/arenaV21/private`).json).cuts || []).length === 3)) return false;
   return ate(() => am.evaluate(() => document.querySelector('#envio39').hidden));
+});
+const cenasNaNuvem = () => [...dados.keys()].filter((k) => k.startsWith(`${base2}/arenaV21/cena-`));
+const mesaPrivada = () => JSON.parse(acha(`${mid}/arenaV21/private`).json);
+await passo('Mesa antiga: a mídia das Cenas sai da mesa inteira, cada uma no seu arquivo', async () => {
+  const antes = await am.evaluate(() => { const l = []; for (const c of cutscenes18) if (c.media?.src) l.push(c.media.src); return l; });
+  const src = (n) => 'data:image/jpeg;base64,' + String(n).repeat(700000);
+  // três imagens na qualidade máxima: juntas passam de 2 MB e nenhuma pode encolher
+  await am.evaluate(() => { for (const n of [7, 8, 9]) cutscenes18.push({ title: 'Antiga ' + n, slides: ['Oi'], media: { kind: 'image', src: 'data:image/jpeg;base64,' + String(n).repeat(700000), name: n + '.jpg', local: false } }); savePresets(); });
+  if (antes.length || !await ate(() => { const c = mesaPrivada().cuts; return c.length === 6 && c.every((x) => x.media.id && !x.media.src); })) return false;
+  const c = mesaPrivada().cuts.slice(3);
+  return c.every((x, i) => dados.get(`${base2}/arenaV21/cena-${x.media.id}`)?.src === src(7 + i)) && !JSON.stringify(acha(`${mid}/arenaV21/public`)).includes(c[0].media.id);
+});
+await passo('Cena guardada à parte abre depois de recarregar e chega ao jogador', async () => {
+  await mestre.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; });
+  await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre); await mestre.waitForTimeout(500);
+  await am.evaluate(() => { toggleCut18(); document.querySelector('#cutlist18').value = '4'; loadCut18(); });
+  if (!await am.evaluate(() => document.querySelector('#cutmedia18').textContent.includes('8.jpg · 513 KB'))) return false;
+  await mestre.evaluate(() => { window.__negado = 'arenaV21/cena-'; });
+  await am.evaluate(() => playCut18()); // sem a nuvem, nada aparece pela metade para ninguém
+  if (!await am.evaluate(() => document.querySelector('#cutplay18').classList.contains('hidden'))) return false;
+  await mestre.evaluate(() => { window.__negado = ''; });
+  await am.evaluate(() => playCut18());
+  const ve = (f) => ate(() => f.evaluate(() => document.querySelector('#cutm18 img')?.getAttribute('src') === 'data:image/jpeg;base64,' + '8'.repeat(700000)));
+  const ok = await ve(am) && await ve(aj);
+  for (const f of [am, aj]) { await ate(() => f.evaluate(() => !document.querySelector('#cutc18').disabled)); await f.evaluate(() => closeCut18()); }
+  return ok;
+});
+await passo('Trocar a mídia ou apagar a Cena tira o arquivo antigo da nuvem', async () => {
+  const [a, b] = [4, 5].map((i) => mesaPrivada().cuts[i].media.id), tem = (id) => cenasNaNuvem().some((k) => k.endsWith(id));
+  await am.evaluate(() => { document.querySelector('#cutlist18').value = '4'; loadCut18(); clearMedia18(); saveCut18(); document.querySelector('#cutlist18').value = '5'; loadCut18(); delCut18(); toggleCut18(); });
+  return await ate(() => !tem(a) && !tem(b)) && cenasNaNuvem().length === 4 && mesaPrivada().cuts.length === 5;
 });
 await passo('Jogada com o Mestre presente vale e sai da nuvem', async () => {
   await ate(() => !acaoNaNuvem()); await jogador.waitForTimeout(3500);
@@ -480,11 +514,14 @@ await passo('Mestre remove o convidado: o link antigo não entra mais', async ()
   const p = await atrasado.abrir(linkVelho), ok = await ate(() => status('atrasado') === 'pendente'); await p.close(); await pc.close(); return ok;
 });
 for (const k of [...dados.keys()]) if (/\/(convidado|atrasado|comum)(\/|$)/.test(k)) dados.delete(k);
-const excluir = async (p) => {
+const fechar = async (p) => {
   await p.evaluate(() => { document.querySelector('#v34-voltar')?.click(); document.querySelector('#close-session-arena-btn')?.click(); });
   await p.waitForTimeout(400);
   await p.evaluate(() => [...(document.querySelector('dialog[open]')?.querySelectorAll('button') || [])].find((b) => b.textContent === 'Salvar e finalizar')?.click());
   await ate(() => p.evaluate(() => !document.querySelector('iframe[data-v21]')));
+};
+const excluir = async (p) => {
+  await fechar(p);
   await p.evaluate(() => document.querySelector('#delete-account-btn').click());
   await p.fill('dialog[open] input', 'excluir');
   await p.evaluate(() => document.querySelector('dialog[open] .arc-dialog-primary').click());
@@ -496,6 +533,22 @@ await passo('Jogador exclui a conta e não sobra nada dele na nuvem', async () =
   await jogador.waitForTimeout(1500);
   const resto = [...sobrou('jogador'), ...await jogador.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('jogador')))];
   if (resto.length) throw Error('sobrou ' + resto.join(', '));
+});
+await passo('Mestre exclui a mesa com cópia e restaura: as mídias das Cenas voltam', async () => {
+  const midias = () => [...dados].filter(([k]) => k.includes('/arenaV21/cena-')).map(([k, v]) => k.split('/').pop() + v.src).sort().join();
+  const antes = midias(), copias = () => [...dados.keys()].filter((k) => k.includes('/campanhasAtos/') && k.includes('~cena-')).length;
+  if (cenasNaNuvem().length !== 4) return false;
+  const orfa = `${base2}/arenaV21/cena-sobra`; dados.set(orfa, { kind: 'image', src: 'data:image/jpeg;base64,x' }); // de uma Cena que não existe mais
+  await fechar(mestre);
+  const botao = (t) => ate(() => mestre.evaluate((x) => { const b = [...(document.querySelector('dialog[open]')?.querySelectorAll('button') || [])].find((e) => e.textContent.trim() === x); b?.click(); return !!b; }, t));
+  await mestre.evaluate((id) => { const b = document.createElement('button'); b.dataset.deleteMesa = id; document.body.append(b); b.click(); b.remove(); }, mid);
+  // o painel pode pedir uma confirmação antes de oferecer a cópia
+  if (!await ate(() => mestre.evaluate(() => { const l = [...(document.querySelector('dialog[open]')?.querySelectorAll('button') || [])], s = l.find((b) => b.textContent.trim() === 'Salvar e excluir'); if (s) { s.click(); return true; } l.find((b) => b.matches('.arc-dialog-primary'))?.click(); return false; }))) throw Error('sem cópia');
+  if (!await ate(() => !dados.has(base2)) || cenasNaNuvem().length || copias() !== 4) throw Error('exclusão');
+  await mestre.evaluate(() => document.querySelector('#recover-open').click());
+  await ate(() => mestre.evaluate(() => { const b = [...document.querySelectorAll('#recover-list button')].find((e) => e.textContent === 'Restaurar'); b?.click(); return !!b; }));
+  for (const v of ['2099-01-01', '20:00']) { await mestre.waitForSelector('dialog[open] input'); await mestre.fill('dialog[open] input', v); await mestre.evaluate(() => document.querySelector('dialog[open] .arc-dialog-primary').click()); await mestre.waitForTimeout(300); }
+  return ate(() => midias() === antes);
 });
 await passo('Mestre exclui a conta e a mesa vai junto', async () => {
   dados.set(`${base2.split('/mesas/')[0]}/cronicas/c1`, { authorUid: 'mestre', summary: 'x' });

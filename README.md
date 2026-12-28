@@ -86,6 +86,14 @@ O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px
 - O botão **Baixar aplicativo** (`instalar.js`) aparece no hub só no celular. No Android, abre a instalação do navegador; no iPhone, mostra os passos (**Compartilhar → Adicionar à Tela de Início**), porque a Apple não deixa o site instalar sozinho. Dentro do WhatsApp, Instagram e parecidos, ensina a abrir no Chrome ou no Safari.
 - O aplicativo é o próprio site: atualiza junto com o `main`. O `sw.js` não guarda arquivos, só mostra um aviso quando falta internet. Nome, cores e ícones ficam no `manifest.webmanifest` e em `mar/`.
 
+## Onde ficam os atos e as Cenas
+
+A mesa (`arenaV21/private`) guarda só a lista. Cada arquivo fica num documento que só o Mestre lê: `ato-{id}`, `atomapa-{id}` e `cena-{id}` (a imagem ou o vídeo da Cena).
+
+- A arena pede esses arquivos ao painel por mensagem (`v18:atos`) e não sabe onde eles estão. No painel, `runActs` e `runScenes` são os únicos lugares que gravam e leem a biblioteca.
+- Mesas antigas tinham a mídia das Cenas dentro delas. Ao abrir a arena do Mestre, cada mídia é gravada no seu arquivo e só depois sai da mesa.
+- O que vai para a tela dos jogadores passa pela nuvem e tem limite: cerca de 525 KB por mapa e 640 KB por imagem ou vídeo de Cena.
+
 ## Quando o Mestre sai
 
 As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21acoes/{uid}` até a arena dele resolver e salvar o resultado; só então sai da nuvem.

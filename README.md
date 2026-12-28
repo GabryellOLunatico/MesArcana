@@ -198,6 +198,15 @@ Na vez de quem joga, o botão grande é sempre **Encerrar turno**. Ele só muda 
 - O Mestre pode **Passar a vez** de um jogador parado ou ausente.
 - No combate, as casas aonde dá para andar têm borda verde, sem cobrir o mapa. Fora do combate nada fica marcado: pode andar para qualquer casa livre.
 
+## De quem é a vez
+
+No combate, quem está na vez tem uma moldura dourada com uma seta em cima, para o Mestre e para os jogadores. Cada participante mostra no mapa e no alto da tela o seu número na ordem da iniciativa.
+
+- Na fila de bolhas, quem está na vez fica sempre na ponta direita, e o próximo logo à esquerda. A fila gira a cada turno; a ordem da iniciativa não muda. Se a vez é de alguém que o jogador não vê, a ponta mostra **?**.
+- Com nomes repetidos, as mensagens dizem o número: "Vez de Goblin (nº 3)".
+- Quem está oculto não tem número, e a moldura dele só aparece para o Mestre.
+- No computador, a câmera vai até quem está na vez só se ele estiver fora da tela.
+
 ## Curar e descanso na arena
 
 No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).

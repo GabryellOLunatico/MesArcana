@@ -28,6 +28,20 @@ button[aria-expanded=true],button.tab-active{border-color:#d6b978;background:lin
 #tokens .token{cursor:pointer}
 .token circle{stroke:#d4b476;stroke-width:3}
 .token.selected circle{stroke:#ffecb1;stroke-width:4}
+/* moldura de quem está na vez e número da ordem da iniciativa */
+.vez40,.ordem40{pointer-events:none}
+.vez40 path{fill:none;stroke-linejoin:round}.vez40 .fundo40{stroke:#14091f;stroke-width:8}.vez40 .aro40{stroke:#ffd23f;stroke-width:4}
+.vez40 .ponta40{fill:#ffd23f;stroke:#14091f;stroke-width:2}
+.vez40 .onda40{stroke:#ffe58a;stroke-width:3;opacity:0;animation:vez40 1.8s ease-out infinite}
+.vez40 .seta40{animation:seta40 .9s ease-in-out infinite alternate}
+@keyframes vez40{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes seta40{to{transform:translateY(-5px)}}
+.sem-anim .vez40 *{animation:none}@media(prefers-reduced-motion:reduce){.vez40 *{animation:none!important}}
+.ordem40 path{fill:#1b1226;stroke:#e6c486;stroke-width:1.5}.token .ordem40 text{font:bold 11px Georgia;fill:#fff4dc}
+.token.vez .ordem40 path{fill:#ffd23f;stroke:#14091f}.token.vez .ordem40 text{fill:#14091f}.token.defeated .ordem40{display:none}
+#party>:first-child{margin-left:auto}#party .oculto40{border-style:dashed;outline:2px solid #ffd23f;outline-offset:2px;color:#ffd23f;font:bold 22px Georgia;background:#21182b}
+#party .ordem40{position:absolute;left:-3px;top:-3px;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;border-radius:9px;background:#1b1226;border:1px solid #e6c486;color:#fff4dc;font:bold 11px/16px Georgia;text-align:center}
+#party .active .ordem40{background:#ffd23f;color:#14091f}
 .token text{font:bold 15px Georgia;fill:#fff4dc;pointer-events:none}
 header{position:fixed;top:0;left:0;width:100%;height:var(--bar);display:flex;align-items:center;gap:20px;z-index:8;background:linear-gradient(180deg,#33263b,#1c1624 55%,#151019);border-bottom:3px double #b3935c;box-shadow:0 5px 18px #0008;padding:0 15px}
 .brand{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:15px;font-weight:bold;letter-spacing:2px;color:#e6c486;text-shadow:0 2px #000}
@@ -889,7 +903,7 @@ function configurationSheet(){
  return '<div class="stack"><div class="block stack"><h4>Controle do mestre</h4>'+battle+'</div><div class="block stack"><h4>Editor do mapa</h4><button '+(phase==='initiative'?'disabled':'')+' onclick="toggleEditor()">'+(editorMode?'Sair do editor':'Modo editor: barreiras')+'</button><p class="subtle">Clique em uma casa vazia para alternar a barreira.</p></div><div class="block stack"><h4>Preferências da arena</h4>'+speed+audiovisual+'<button onclick="full()">Tela cheia</button></div><p class="subtle">Protótipo local: o seletor de modo simula as permissões, sem sincronização online.</p></div>'
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
-function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+units[i].name+'.')}
+function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+nome40(i)+'.')}
 const iniMod36=u=>u.livre36?u.livre36.ini.b:u.attributes.destreza??0;
 function startCombat(){if(!master()||busy||phase!=='idle'||!canStart18())return;editorMode=false;resetSelection();initiativeResults={};phase='initiative';draw();msg('Aguardando iniciativas.')}
 function renderInitiative(){
@@ -908,7 +922,7 @@ function rollParticipantInitiative(i){
  const living=units.map((u,j)=>j).filter(j=>alive(units[j])&&!units[j].hidden16&&!units[j].removed18);
  if(living.every(j=>initiativeResults[j]!==undefined)){
   turnOrder=[...living.sort((a,b)=>initiativeResults[b]-initiativeResults[a]||iniMod36(units[b])-iniMod36(units[a])||a-b),...[]];
-  active=turnOrder[0];round=1;phase='combat';init18();beginTurn(active);resetSelection();draw();playSound('turn');msg('Combate iniciado. Primeiro turno: '+units[active].name+'.')
+  active=turnOrder[0];round=1;phase='combat';init18();beginTurn(active);resetSelection();draw();playSound('turn');msg('Combate iniciado. Primeiro turno: '+nome40(active)+'.')
  }else{draw();msg('Iniciativa de '+units[i].name+' registrada.')}
 }
 function cancelInitiative(){if(!master()||phase!=='initiative'||busy)return;phase='idle';initiativeResults={};resetSelection();draw();msg('Iniciativa cancelada.')}
@@ -960,6 +974,30 @@ function updateAttackDice(){
 /* O mapa é redesenhado a cada toque. Refazer todas as casas e imagens travava o celular em mesas grandes:
    as casas e os tokens que não mudaram ficam, e só a classe e a posição são trocadas. */
 let casas36='',casasCls36=[],tokens36='';
+/* Lugar na iniciativa: o mesmo número no mapa, no alto da tela e nas mensagens. Os ocultos ficam fora da conta,
+   para o Mestre e os jogadores verem os mesmos números e nenhum número denunciar quem está escondido. */
+const ordem40=()=>phase==='combat'&&!combatOver()?new Map(turnOrder.filter(i=>units[i]&&!units[i].removed18&&!units[i].hidden16).map((i,n)=>[i,n+1])):new Map();
+/* nome repetido na luta ganha o número: "Goblin (nº 3)" */
+const nome40=i=>{const u=units[i],o=ordem40();return u?u.name+(o.has(i)&&[...o.keys()].some(j=>j!==i&&units[j].name===u.name)?' (nº '+o.get(i)+')':''):''};
+const aro40='M-24 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0Z',marca40='<g class="vez40"><path class="onda40" d="'+aro40+'"/><path class="fundo40" d="'+aro40+'"/><path class="aro40" d="'+aro40+'"/><path class="ponta40 seta40" d="M-10-46h20L0-30Z"/></g>';
+/* Bolhas do alto da tela: no combate, quem está na vez fica na ponta direita, e à esquerda dele vem o próximo.
+   Quem não vai jogar (derrotado, ou oculto fora da ordem) fica no começo. A ordem da iniciativa não muda. */
+let ultimo40=null,vezFila40='';
+function fila40(){
+ const todos=units.map((_,i)=>i);if(phase!=='combat'||combatOver()){ultimo40=null;return phase==='combat'&&!master()?turnOrder:todos}
+ // a vez é de um oculto: o jogador não o recebe na ordem, então a fila segue de quem jogou por último
+ let p=turnOrder.indexOf(active);if(p>=0)ultimo40=units[active].id18;else p=turnOrder.findIndex(i=>units[i]?.id18===ultimo40)+1;
+ const giro=[...turnOrder.slice(p),...turnOrder.slice(0,p)].filter(i=>i===active||eligible18(i)).reverse();
+ return [...(master()?todos:turnOrder).filter(i=>!giro.includes(i)),...giro]}
+/* só mexe no que mudou: refazer o token recarregaria a imagem dele */
+function marcas40(vistos){
+ const ordem=ordem40(),luta=phase==='combat'&&!combatOver();
+ vistos.forEach((i,n)=>{const el=$('tokens').children[n],num=ordem.get(i),vez=luta&&i===active,m=el.querySelector('.vez40');let o=el.querySelector('.ordem40');
+  el.classList.toggle('vez',vez);if(vez&&!m)el.insertAdjacentHTML('afterbegin',marca40);else if(!vez&&m)m.remove();
+  if(!num)return o?.remove();
+  if(!o){el.insertAdjacentHTML('beforeend','<g class="ordem40" transform="translate(16,16)"><path d="M-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0Z"/><text text-anchor="middle" y="4"></text></g>');o=el.lastElementChild}
+  if(o.lastChild.textContent!==String(num))o.lastChild.textContent=num});
+}
 const atr36=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
 function draw(){
  const p=paths(),route=p.get(target)||[],u=units[viewing()],attacker=selected===null?null:units[selected];
@@ -978,7 +1016,8 @@ function draw(){
  vistos.forEach((i,n)=>{const v=units[i],c=cells.get(key(v.q,v.r)),el=$('tokens').children[n];
   atr36(el,'class','token '+(selected===i?'selected ':'')+(attackMode&&inRange(selected,i)?'attackable ':'')+(attackTarget===i?'targeted ':'')+(alive(v)?'':'defeated'));
   atr36(el,'transform','translate('+c.x+','+c.y+')')});
- $('turn').textContent=phase==='idle'?'Fora de combate':phase==='initiative'?'Rolando iniciativa':combatOver()?'Combate encerrado':'Rodada '+round+' · '+units[active].name;
+ marcas40(vistos);const ordem=ordem40();
+ $('turn').textContent=phase==='idle'?'Fora de combate':phase==='initiative'?'Rolando iniciativa':combatOver()?'Combate encerrado':'Rodada '+round+' · '+nome40(active);
  $('stats').innerHTML='<div class="charline"><span class="portrait"'+(img21(u.img21)?' style="background:center/cover url('+u.img21+')"':'')+'>'+(img21(u.img21)?'':esc(u.name[0]))+'</span><div><b class="charname">'+esc(u.name)+'</b><span class="charclass">'+esc(u.className)+'</span></div></div><div class="statline"><span class="stat"><em>PV</em><b>'+u.hp+'/'+u.max+'</b></span><span class="stat"><em>CA</em><b>'+effectiveCA(u)+'</b></span><span class="stat"><b>'+u.left*METERS_PER_HEX+'/'+u.speed*METERS_PER_HEX+'</b><em>m</em></span></div>';
  $('moveinfo').textContent=attackMode?'Alcance: '+meter(currentAttack(u).range)+(attackTarget!==null?' · Alvo: '+units[attackTarget].name:''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(target?' · trajeto '+meter(route.length*METERS_PER_HEX):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
  $('confirm').disabled=!canAct(selected)||actionMode!=='move'||!route.length||attackMode;
@@ -987,10 +1026,11 @@ function draw(){
  if(actionMode==='buff')$('moveinfo').textContent='Buff · escolha um efeito da ficha.';
  if(actionMode==='prepare')$('moveinfo').textContent='Preparação · confirme na ficha.';
  $('ring').style.setProperty('--hp',u.hp/u.max*100+'%');
- const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(pending21?'Aguarde…':canControl(active)?'Sua vez':'Vez de '+units[active].name);
+ const victors=units.filter(u=>alive(u)&&!u.removed18);$('life').textContent=phase!=='combat'?'Sem turno ativo':combatOver()?(victors.length?victors[0].name+' venceu':'Fim do combate'):(pending21?'Aguarde…':canControl(active)&&!master()?'Sua vez':'Vez de '+nome40(active));
  $('endturn').disabled=phase!=='combat'||busy||combatOver()||editorMode||(!master()&&!canAct(active));
- $('party').innerHTML=(phase==='combat'&&!master()?turnOrder:units.map((_,i)=>i)).map(i=>{if(!visibleUnit(i))return '';const v=units[i],pct=v.hp/v.max*100,color=pct>50?'#9fc18a':pct>25?'#dfb85d':'#db7469';
- const hide18=!master()&&v.team==='inimigos';return '<button title="'+esc(v.name)+(hide18?'':' · PV '+v.hp+'/'+v.max+' · CA '+effectiveCA(v))+'" aria-label="'+esc(v.name)+(hide18?'':', PV '+v.hp+' de '+v.max)+(phase==='combat'&&i===active?', turno ativo':'')+'" class="party-token '+(hide18?'nolife18 ':'')+(phase==='combat'&&i===active?'active ':'')+(alive(v)?'':'defeated')+'" style="--life:'+pct+'%;--life-color:'+color+';--token-color:'+v.color+'" onclick="pick('+i+',true)"><span class="head"'+(img21(v.img21)?' style="background:center/cover url('+v.img21+')"':'')+'>'+(img21(v.img21)?'':esc(v.name[0]))+'</span></button>'}).join('');
+ $('party').innerHTML=fila40().map(i=>{if(!visibleUnit(i))return '';const v=units[i],pct=v.hp/v.max*100,color=pct>50?'#9fc18a':pct>25?'#dfb85d':'#db7469';
+ const hide18=!master()&&v.team==='inimigos';return '<button title="'+esc(v.name)+(hide18?'':' · PV '+v.hp+'/'+v.max+' · CA '+effectiveCA(v))+'" aria-label="'+esc(v.name)+(hide18?'':', PV '+v.hp+' de '+v.max)+(phase==='combat'&&i===active?', turno ativo':'')+'" class="party-token '+(hide18?'nolife18 ':'')+(phase==='combat'&&i===active?'active ':'')+(alive(v)?'':'defeated')+'" style="--life:'+pct+'%;--life-color:'+color+';--token-color:'+v.color+'" onclick="pick('+i+',true)"><span class="head"'+(img21(v.img21)?' style="background:center/cover url('+v.img21+')"':'')+'>'+(img21(v.img21)?'':esc(v.name[0]))+'</span>'+(ordem.has(i)?'<span class="ordem40" aria-hidden="true">'+ordem.get(i)+'</span>':'')+'</button>'}).join('')+(phase==='combat'&&!combatOver()&&!visibleUnit(active)?'<span class="party-token oculto40" role="img" aria-label="Vez de alguém que você não vê" title="Vez de alguém que você não vê">?</span>':'');
+ {const v=phase==='combat'?round+':'+active:'';if(v!==vezFila40){vezFila40=v;$('party').scrollLeft=v?$('party').scrollWidth:0}}
  // fechado, o minimapa não é desenhado; ao abrir, o vigia de #mini desenha
  if(!$('mini').classList.contains('hidden'))$('miniSvg').innerHTML=($('board').innerHTML+$('tokens').innerHTML).replace(/\s(?:onclick|id)="[^"]*"/g,'')+'<rect id="cameraRect" class="camera-rect" x="'+camera.x+'" y="'+camera.y+'" width="'+camera.w+'" height="'+camera.h+'"/>';
  if(tab!==6)renderContext();updateAttackDice();renderInitiative();update13();$('editor-strip').classList.toggle('hidden',!editorMode);document.body.classList.toggle('editor-mode',editorMode);layoutDock();
@@ -1008,7 +1048,7 @@ function pick(i,fromParty=false){
   attackTarget=i;draw();if(attackMode){openDice();msg('Alvo selecionado. Role o D20 de acerto.')}else msg(units[i].name+' selecionado. Clique em um ataque do painel.');return
  }
  if(!canAct(i)){
-  if(master()||i===player18){resetAttackSelection();selected=i;draw();msg('Ficha de '+units[i].name+' · somente consulta e configuração. Ações exigem o turno e o controle correto.')}
+  if(master()||i===player18){resetAttackSelection();selected=i;draw();msg(phase==='combat'&&!combatOver()&&i!==active?'Este é '+nome40(i)+'. A vez é de '+nome40(active)+', com a moldura dourada.':'Ficha de '+units[i].name+' · somente consulta e configuração. Ações exigem o turno e o controle correto.')}
   else msg('Você não controla esse personagem.');return
  }
  selectMode('move',i);draw();msg(phase==='combat'?'Toque em uma casa com borda verde.':'Toque na casa aonde quer ir.')
@@ -1020,7 +1060,7 @@ function choose(k){
  if(attackMode){const i=units.findIndex(v=>alive(v)&&key(v.q,v.r)===k);if(i>=0)pick(i);else msg('Selecione um token inimigo dentro do alcance.');return}
  if(actionMode!=='move'||!canAct(selected)){msg('Selecione Mover no turno do personagem que você controla.');return}
  if(!paths().get(k)?.length){msg('Destino indisponível.');return}
- attackTarget=null;target=k;draw();msg('Confirme o destino dourado.')
+ attackTarget=null;target=k;draw();msg(phase==='combat'&&master()?'Confirme: '+nome40(selected)+' vai para a casa dourada.':'Confirme o destino dourado.')
 }
 
 const attackHits=(i,a,cob=new Map())=>units.map((_,k)=>k).filter(k=>{if(!validEnemy(i,k)||distance(units[i],units[k])>a.range)return false;if(!cob.has(k))cob.set(k,cover18(i,k));return cob.get(k)!==99});
@@ -1325,7 +1365,7 @@ next=function(){
  if(combatOver()){finish16();return}
  const u=units[active];endEffects(active);if(u.skip18&&!u.blocked18){u.skip18=false;u.react18=+alive(u)}
  let p=turnOrder.indexOf(active);
- for(let k=0;k<turnOrder.length;k++){p=(p+1)%turnOrder.length;if(p===0)round++;if(!eligible18(turnOrder[p]))continue;active=turnOrder[p];beginTurn(active);resetSelection();draw();playSound('turn');msg(units[active].name+' · '+(units[active].turnNote18|| (units[active].skip18?'surpreso: sem ações neste turno.':'novo turno.')));return}
+ for(let k=0;k<turnOrder.length;k++){p=(p+1)%turnOrder.length;if(p===0)round++;if(!eligible18(turnOrder[p]))continue;active=turnOrder[p];beginTurn(active);resetSelection();draw();playSound('turn');msg(nome40(active)+' · '+(units[active].turnNote18|| (units[active].skip18?'surpreso: sem ações neste turno.':'novo turno.')));return}
  finish16();
 };
 function attackModes18(i,j){
@@ -3154,9 +3194,9 @@ function guide22(){
   const u=units[active],moved=u.left<u.speed,acted=!u.attacksLeft,end=readyEnd();
   const st=(t,d,now)=>'<span class="'+(d?'done':now?'now':'')+'">'+t+'</span>';
   h='<div class="steps22">'+st('1 · Mover',moved&&!u.left,!acted&&u.left>0)+st('2 · Agir',acted,u.left<=0&&!acted)+st('3 · Encerrar',false,end||acted)+'</div>';
-  h+=(u.prepared18?'<b>Ataque preparado.</b> ':'<b>Sua vez, '+esc(u.name)+'.</b> ')+(end?'':'Você ainda tem '+[acted?'':actions22(u.attacksLeft),u.left>0?meter(u.left*METERS_PER_HEX)+' para andar':''].filter(Boolean).join(' e ')+'. ')+'Acabou? Toque em <b>Encerrar turno</b>.';
+  h+=(u.prepared18?'<b>Ataque preparado.</b> ':(master()?'<b>Vez de '+esc(nome40(active))+'.</b> ':'<b>Sua vez, '+esc(u.name)+'.</b> '))+(end?'':'Você ainda tem '+[acted?'':actions22(u.attacksLeft),u.left>0?meter(u.left*METERS_PER_HEX)+' para andar':''].filter(Boolean).join(' e ')+'. ')+'Acabou? Toque em <b>Encerrar turno</b>.';
  }else if(pending21)h='<b>Aguarde a mesa…</b>';
- else h='<b>Vez de '+esc(units[active]?.name||'outro participante')+'.</b>'+(master()?' Se precisar, toque em <b>Passar a vez</b>.':' Aguarde.');
+ else h='<b>Vez de '+esc(nome40(active)||'outro participante')+'.</b>'+(master()?' Se precisar, toque em <b>Passar a vez</b>.':' Aguarde.');
  if(g.innerHTML!==h)g.innerHTML=h;
 }
 /* Painel de ataques: mostra o que o personagem pode fazer agora; tocar em um ataque já o prepara. */
@@ -3196,7 +3236,7 @@ function pass22(){
  if(u.bonusLeft18>0)left.push('1 ação bônus');
  if(mine&&!left.length)return next();
  if(u.left>0)left.push(meter(u.left*METERS_PER_HEX)+' para andar');
- dialog18(mine?'Encerrar o turno?':'Passar a vez de '+u.name+'?',(left.length?'<p style="margin:0">Ainda sobra: <b>'+left.join(' e ')+'</b>.</p>':'')+'<div class="choice22"><button type="button" onclick="close18()">Voltar</button><button type="button" class="keep22" id="end22">'+(mine?'Encerrar turno':'Passar a vez')+'</button></div>');
+ dialog18(mine?'Encerrar o turno?':'Passar a vez de '+nome40(i)+'?',(left.length?'<p style="margin:0">Ainda sobra: <b>'+left.join(' e ')+'</b>.</p>':'')+'<div class="choice22"><button type="button" onclick="close18()">Voltar</button><button type="button" class="keep22" id="end22">'+(mine?'Encerrar turno':'Passar a vez')+'</button></div>');
  // a vez pode ter mudado com a pergunta aberta
  $('end22').onclick=()=>{$('dialog18').close();if(phase==='combat'&&active===i&&round===r)next()};
 }
@@ -3259,10 +3299,12 @@ mais34(false);
  // No celular o mapa não cabe inteiro num tamanho que dê para tocar: a câmera vai até quem joga.
  let vez='',girou=celular34()&&innerWidth>innerHeight;
  const ver=(z)=>{const c=celular34()&&centro();if(c)focusCamera(c.x,c.y,z||zoom)};
+ // no computador ela só anda se quem está na vez ficou fora da tela
+ const achar=()=>{const u=units[active],c=phase==='combat'&&u&&!u.removed18&&visibleUnit(active)&&cells.get(key(u.q,u.r));if(c&&(c.x<camera.x+30||c.x>camera.x+camera.w-30||c.y<camera.y+50||c.y>camera.y+camera.h-30))focusCamera(c.x,c.y)};
  const draw0=draw;draw=function(){
   const r=draw0.apply(this,arguments),v=phase==='combat'?round+':'+active:'';
   document.body.classList.toggle('lutando',phase==='combat');
-  if(v!==vez){vez=v;if(v)setTimeout(ver,60)}
+  if(v!==vez){vez=v;if(v)setTimeout(()=>celular34()?ver():achar(),60)}
   return r};
  addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.t==='host:init')setTimeout(()=>ver(zoomPara34(44)),120)});
  addEventListener('resize',()=>{const d=celular34()&&innerWidth>innerHeight;if(d!==girou){girou=d;layoutDock();ver(zoomPara34(44))}});

@@ -2,6 +2,8 @@
 
 Hub de RPG: mesas, fichas D&D 5e e arena de combate ao vivo. Site estático publicado no GitHub Pages.
 
+Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabalhar) e [docs/CODIGO.md](docs/CODIGO.md) (onde fica cada coisa).
+
 ## Publicar
 
 O site fica em **https://mesarcana.github.io/MesArcana/**.
@@ -9,7 +11,7 @@ O site fica em **https://mesarcana.github.io/MesArcana/**.
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
 2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
-Para atualizar, basta enviar um novo `index.html` (commit no `main`).
+Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sincronização online (Firebase)
 

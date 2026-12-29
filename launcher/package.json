@@ -1,7 +1,7 @@
 {
   "name": "mesarcana-launcher",
   "productName": "MesArcana",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Launcher do Mestre: a biblioteca da campanha fica no computador",
   "author": "MesArcana",
   "private": true,

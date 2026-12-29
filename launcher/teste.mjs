@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 // sem barra no fim: no Windows ela engoliria as aspas do caminho ao abrir o programa
 const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = join(AQUI, '..');
-const SITE = 'https://gabryellolunatico.github.io/MesArcana/';
+const SITE = 'https://mesarcana.github.io/MesArcana/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const falso = await readFile(join(RAIZ, '.github/firebase-falso.js'), 'utf8');
 const { Biblioteca } = createRequire(import.meta.url)('./biblioteca.js');

@@ -1,0 +1,75 @@
+RASCUNHO: este texto ainda precisa de revisão jurídica e do nome do titular.
+
+LICENÇA DO MESARCANA
+Todos os direitos reservados
+
+Copyright (c) 2026 [NOME DO TITULAR]
+
+Este repositório é público para que o código possa ser lido. Ele não é
+software livre nem de código aberto.
+
+1. O que esta licença cobre
+
+O código, os textos, as imagens, o nome e o logotipo do MesArcana que
+pertencem ao titular, em qualquer versão ("Material"). O conteúdo de
+terceiros listado no item 6 fica de fora.
+
+2. O que é permitido
+
+a) Ler o Material nas páginas do GitHub.
+b) Usar o site oficial do MesArcana e o launcher oficial para jogar, preparar
+   e conduzir partidas, inclusive com as cópias temporárias que o navegador ou
+   o aparelho precisa fazer.
+c) Usar os recursos que os Termos de Serviço do GitHub garantem aos usuários
+   em repositórios públicos, como ver e criar um fork dentro do GitHub. Esses
+   recursos não autorizam nenhum dos usos do item 3.
+d) Copiar e modificar o Material apenas para preparar uma contribuição a este
+   repositório, a convite ou com autorização do titular.
+
+3. O que não é permitido sem autorização por escrito do titular
+
+a) Copiar o Material, no todo ou em parte, fora dos casos do item 2.
+b) Publicar, hospedar, distribuir, vender, alugar ou sublicenciar o Material
+   ou uma versão modificada dele, de graça ou não.
+c) Lançar o Material, ou um produto feito a partir dele, com outro nome ou
+   como se fosse de outra pessoa.
+d) Retirar ou alterar os avisos de autoria e de direitos.
+e) Usar o nome, o logotipo ou a identidade visual do MesArcana para
+   identificar outro produto ou sugerir ligação com o titular.
+
+4. Autorizações
+
+Pedidos de autorização devem ser feitos ao titular: [CONTATO DO TITULAR].
+Só vale a autorização dada por escrito.
+
+5. Direitos previstos em lei
+
+Esta licença não limita os usos que a lei permite sem autorização. A falta de
+reação do titular a um uso indevido não significa autorização. Quem descumprir
+esta licença perde as permissões do item 2, alíneas "b" e "d", e responde
+conforme a lei, inclusive a Lei nº 9.609/1998 e a Lei nº 9.610/1998.
+
+6. Conteúdo de terceiros
+
+O conteúdo abaixo pertence aos seus autores e segue as licenças deles. O
+titular não reivindica direitos sobre ele, e nada nesta licença restringe o
+que essas licenças permitem.
+
+a) System Reference Document 5.1 (SRD 5.1), de Wizards of the Coast LLC,
+   disponível em
+   https://dnd.wizards.com/resources/systems-reference-document, com a licença
+   Creative Commons Attribution 4.0 International
+   (https://creativecommons.org/licenses/by/4.0/legalcode). O MesArcana traz
+   partes desse material traduzidas, resumidas e adaptadas, entre elas o
+   bestiário, as magias, as condições e as ações.
+b) Tailwind CSS 3.4.17, com a licença MIT (https://tailwindcss.com): o CSS
+   gerado que está dentro de index.html.
+c) Programas e fontes que o MesArcana usa ou carrega de outros endereços, como
+   Electron, Firebase e as fontes do Google Fonts, cada um com a sua licença.
+
+Dungeons & Dragons e D&D são marcas da Wizards of the Coast LLC. O MesArcana
+não é afiliado a ela nem aprovado por ela.
+
+7. Sem garantia
+
+O Material é oferecido como está, sem garantias, nos limites da lei.

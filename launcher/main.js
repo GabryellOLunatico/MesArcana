@@ -6,7 +6,7 @@ const { Biblioteca } = require('./biblioteca.js');
 const { pedirLogin } = require('./login.js');
 
 // Os testes abrem uma cópia local do site; o programa instalado só abre o endereço oficial.
-const SITE = (!app.isPackaged && process.env.MESARCANA_SITE) || 'https://gabryellolunatico.github.io/MesArcana/';
+const SITE = (!app.isPackaged && process.env.MESARCANA_SITE) || 'https://mesarcana.github.io/MesArcana/';
 if (!app.isPackaged && process.env.MESARCANA_DADOS) app.setPath('userData', process.env.MESARCANA_DADOS);
 const doSite = (url) => { try { const u = new URL(url), s = new URL(SITE); return u.origin === s.origin && u.pathname.startsWith(s.pathname); } catch { return false; } };
 

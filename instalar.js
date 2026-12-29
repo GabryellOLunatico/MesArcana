@@ -16,7 +16,7 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((e) => console.warn('MesArcana sw:', e)));
   }
   const WINDOWS = /Windows NT/.test(UA) && !window.MesArcanaLauncher;
-  const INSTALADOR = 'https://github.com/GabryellOLunatico/MesArcana/releases/latest/download/MesArcana-Instalador.exe';
+  const INSTALADOR = 'https://github.com/MesArcana/MesArcana/releases/latest/download/MesArcana-Instalador.exe';
   if (!(IOS || ANDROID || WINDOWS) || aberto()) return;
 
   let pedido = null; // convite de instalação do navegador; serve uma vez só

@@ -484,6 +484,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #map.pic25 #board polygon.attack-reach{stroke:#ff9d86}
 #map.pic25 #board polygon.attack-target{fill:#ff3b2888;stroke:#fff}
 #map.pic25 #board polygon:hover{stroke:#ffe0a4}
+/* "Linhas do mapa" desligado: só somem as casas comuns; barreiras, alcance, caminho e alvo continuam marcados.
+   Quem está montando o mapa ou marcando uma casa volta a ver as linhas. */
+.sem-linhas body:not(.editor-mode,.placing28,.marcando35) #map #board polygon:not(.wall,.reach,.route,.attack-reach,.attack-target,:hover){stroke:none;shape-rendering:crispEdges}
+.sem-linhas #fog18 polygon{shape-rendering:crispEdges}
 #map.pic25 #fog18 polygon{opacity:1}
 #map.pic25.all25 #fog18 polygon,#map.claro38 #fog18 polygon{opacity:.35}
 #miniSvg image~polygon:not(.wall):not(.route):not(.attack-target){fill:transparent}
@@ -903,7 +907,7 @@ function beginTurn(i){const u=units[i];u.left=u.speed;u.attacksLeft=1;u.savedMov
 
 function configurationSheet(){
  const speed='<div class="field"><label for="move-speed">Velocidade da animação</label><select id="move-speed" onchange="changeMoveSpeed(this.value)">'+[[260,'Ágil'],[360,'Cadenciada'],[550,'Lenta']].map(([v,n])=>'<option value="'+v+'"'+(moveDelay===v?' selected':'')+'>'+n+'</option>').join('')+'</select></div>';
- const audiovisual='<button onclick="leaveSession()">Encerrar sessão</button><label class="preference"><input type="checkbox" '+(soundEnabled?'checked':'')+' onchange="setSound(this.checked)"> Sons</label><div class="field"><label for="sound-volume">Volume '+soundVolume+'%</label><input id="sound-volume" type="range" min="0" max="100" value="'+soundVolume+'" oninput="setVolume(this.value)"></div><label class="preference"><input type="checkbox" '+(animationsEnabled?'checked':'')+' onchange="setAnimations(this.checked)"> Animações de combate</label>';
+ const audiovisual='<button onclick="leaveSession()">Encerrar sessão</button><label class="preference"><input type="checkbox" '+(soundEnabled?'checked':'')+' onchange="setSound(this.checked)"> Sons</label><div class="field"><label for="sound-volume">Volume '+soundVolume+'%</label><input id="sound-volume" type="range" min="0" max="100" value="'+soundVolume+'" oninput="setVolume(this.value)"></div><label class="preference"><input type="checkbox" '+(animationsEnabled?'checked':'')+' onchange="setAnimations(this.checked)"> Animações de combate</label><label class="preference" title="Só muda a sua tela"><input type="checkbox" '+(gridLines33?'checked':'')+' onchange="setGridLines33(this.checked)"> Linhas do mapa</label>';
  if(!master())return '<div class="stack">'+speed+audiovisual+'<button onclick="full()">Tela cheia</button><p class="subtle">O Mestre inicia o combate e controla os monstros.</p></div>';
  const list=phase==='combat'?turnOrder.map((i,pos)=>{const u=units[i];return '<div class="order-row '+(i===active?'current':'')+'"><span class="order-name">'+(pos+1)+'. '+esc(u.name)+(i===active?' · vez':'')+(!alive(u)?' · derrotado':'')+(initiativeResults[i]!==undefined?' · '+initiativeResults[i]:'')+'</span><button '+(pos===0?'disabled':'')+' onclick="shiftTurn('+i+',-1)" title="Subir">↑</button><button '+(pos===turnOrder.length-1?'disabled':'')+' onclick="shiftTurn('+i+',1)" title="Descer">↓</button><button '+(!alive(u)?'disabled':'')+' onclick="setTurn('+i+')" title="Dar o turno a '+esc(u.name)+'">▶</button></div>'}).join(''):'';
  const battle=phase==='idle'?'<button '+(!canStart18()?'disabled':'')+' onclick="startCombat()">Iniciar combate</button>':phase==='initiative'?'<p class="subtle">Aguardando as iniciativas dos participantes.</p><button onclick="cancelInitiative()">Cancelar início</button>':'<p class="subtle">Rodada '+round+' · '+esc(units[active].name)+'</p>'+list+'<button '+(combatOver()?'disabled':'')+' onclick="next()">Avançar turno</button><button onclick="endCombat()">Encerrar combate</button>';
@@ -1197,10 +1201,14 @@ function resetMap(){focusCamera(MAP_W/2,MAP_H/2,1)}
 function setSound(v){soundEnabled=!!v;window.MesaSom?.definir({on:soundEnabled});savePresets();if(soundEnabled)playSound('roll')}
 function setVolume(v){soundVolume=Math.max(0,Math.min(100,Number(v)||0));window.MesaSom?.definir({vol:soundVolume});const label=$('context').querySelector('label[for="sound-volume"]');if(label)label.textContent='Volume '+soundVolume+'%';savePresets()}
 function setAnimations(v){animationsEnabled=!!v;applyAnimations();savePrefs33();savePresets();renderLayer18()}
-/* na mesa online o resto do estado vai para a nuvem; estas duas escolhas são do aparelho */
+/* na mesa online o resto do estado vai para a nuvem; estas escolhas são do aparelho */
 const PREFS33='mesarcana.arena.prefs';
-function savePrefs33(){try{localStorage.setItem(PREFS33,JSON.stringify({animationsEnabled,moveDelay}))}catch(e){}}
+function savePrefs33(){try{localStorage.setItem(PREFS33,JSON.stringify({animationsEnabled,moveDelay,gridLines33}))}catch(e){}}
 function loadPrefs33(){try{const p=JSON.parse(localStorage.getItem(PREFS33)||'{}');if(typeof p.animationsEnabled==='boolean')animationsEnabled=p.animationsEnabled;if([260,360,550].includes(p.moveDelay))moveDelay=p.moveDelay}catch(e){}}
+let gridLines33=true;try{gridLines33=JSON.parse(localStorage.getItem(PREFS33)||'{}').gridLines33!==false}catch(e){}
+function applyGridLines33(){document.documentElement.classList.toggle('sem-linhas',!gridLines33)}
+function setGridLines33(v){gridLines33=!!v;applyGridLines33();savePrefs33()}
+applyGridLines33();
 function applyAnimations(){document.documentElement.classList.toggle('sem-anim',!animationsEnabled)}
 const mesaSounds={roll:'dado',step:'passo',hit:'golpe',counter:'contra',miss:'esquiva',buff:'magia',turn:'turno',victory18:'vitoria',nat20:'critico',nat1:'falha'};
 const soundPatterns={roll:[[260,.06],[390,.055],[530,.06]],hit:[[165,.085],[95,.12]],miss:[[520,.07],[320,.12]],counter:[[150,.08],[100,.16]],buff:[[420,.075],[630,.1]],turn:[[350,.06],[530,.09]]};

@@ -98,7 +98,7 @@ service cloud.firestore {
         && get(pedidoDoc(appId, mesaId, me())).data.status == 'aprovado';
     }
     function isMember(appId, mesaId) {
-      return isMesaOwner(appId, mesaId) || isApproved(appId, mesaId);
+      return isApproved(appId, mesaId) || isMesaOwner(appId, mesaId);
     }
 //
     // ---------- Funcoes das skins ----------
@@ -214,8 +214,11 @@ service cloud.firestore {
         // Arena V21: 'private' (estado completo) so para o Mestre;
         // 'public' e 'scene' sao lidos pelos jogadores aprovados.
         match /arenaV21/{docId} {
-          allow read: if isMesaOwner(appId, mesaId)
-            || (docId in ['public', 'scene'] && isApproved(appId, mesaId));
+          // 'jogadores' e a lista de aprovados que o Mestre grava junto com o estado: com ela, cada
+          // atualizacao custa uma leitura, e nao tres. Sem ela, vale o pedido aprovado.
+          allow read: if (docId in ['public', 'scene'] && isGoogle()
+              && (me() in resource.data.get('jogadores', []) || isApproved(appId, mesaId)))
+            || isMesaOwner(appId, mesaId);
           allow write: if isMesaOwner(appId, mesaId);
         }
 //

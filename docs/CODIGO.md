@@ -89,12 +89,21 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `public/data/mesas/{id}` | A mesa na lista pública |
 | `.../pedidos`, `.../convite` | Entrada na mesa |
 | `.../arenaV21/private` e `.../public` | Estado da arena: do Mestre e dos jogadores |
+| `.../arena/figuras` | Imagens dos tokens e texturas importadas, fora do estado que vai a cada jogada |
 | `.../arenaV21/ato-*`, `atomapa-*`, `cena-*`, `mapa` | Biblioteca do Mestre |
 | `.../arenaV21acoes/{uid}` | Jogadas à espera do Mestre |
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
 | `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
 | `users/{uid}/...` | Perfil, fichas, monstros do bestiário, crônicas privadas, backups e licenças de skin da conta |
+
+### Gastar pouco do Firebase
+
+O plano grátis tem limite diário de leituras e gravações e limite mensal de tráfego, e vale para o site inteiro.
+
+- **Estado da arena:** vai para todos a cada jogada. Imagem ou texto grande não entra nele: em `index.html`, `separaFiguras` tira as imagens e `poeFiguras` põe de volta na tela do jogador.
+- **Lista `jogadores` em `arenaV21/public`:** com ela, as regras não precisam consultar a mesa e o pedido a cada atualização.
+- **Mesas:** a página escuta as 40 mexidas por último, as da conta e as em que a pessoa entrou, guardadas em `users/{uid}/estado/mesas`. Não volte a escutar a coleção inteira.
 
 Visitantes não gravam na nuvem: os dados deles ficam só na aba do navegador.
 

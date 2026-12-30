@@ -21,13 +21,14 @@ const nuvem = async (...a) => { await rede(); return JSON.parse(await window.__n
 const junta = (a, s) => [a?.path, ...s].filter(Boolean).join('/');
 export const doc = (a, ...s) => { const path = junta(a, s); return { path, id: path.split('/').pop() }; };
 export const collection = (a, ...s) => ({ path: junta(a, s), col: true });
-export const query = (c, ...w) => ({ ...c, where: w.filter((x) => x?.campo) }), where = (campo, op, valor) => ({ campo, op, valor }), orderBy = () => null, limit = () => null;
+export const query = (c, ...w) => ({ ...c, where: w.filter((x) => x?.campo), ordem: w.find((x) => x?.ordem), limite: w.find((x) => x?.limite)?.limite }), where = (campo, op, valor) => ({ campo, op, valor }), orderBy = (ordem, dir) => ({ ordem, dir }), limit = (limite) => ({ limite });
 const meta = { fromCache: false, hasPendingWrites: false };
 const abre = (v) => (v && typeof v === 'object' ? (v.__ms ? { toMillis: () => v.__ms, seconds: v.__ms / 1000, toDate: () => new Date(v.__ms) } : Array.isArray(v) ? v.map(abre) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abre(x)]))) : v);
 const umDoc = (ref, v) => ({ id: ref.id, ref, metadata: meta, exists: () => v != null, data: () => (v == null ? undefined : abre(v)) });
 const lista = (docs, mudou) => ({ docs, size: docs.length, empty: !docs.length, metadata: meta, forEach: (f) => docs.forEach(f), docChanges: () => mudou });
 const ler = async (r) => { if (negado(r.path)) throw recusa(); return umDoc(r, await nuvem('get', r.path)); };
-const lerCol = async (c) => (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => (w.op === 'array-contains-any' ? v[w.campo]?.some?.((x) => w.valor.includes(x)) : v[w.campo] === w.valor)));
+const corta = (c, l) => { const o = c.ordem; if (o) l = l.filter(([, v]) => v[o.ordem] !== undefined).sort((a, b) => (abre(a[1][o.ordem]) - abre(b[1][o.ordem])) * (o.dir === 'desc' ? -1 : 1)); return c.limite ? l.slice(0, c.limite) : l; };
+const lerCol = async (c) => corta(c, (await nuvem('list', c.path)).map(([p, v]) => [p, v, umDoc(doc(null, p), v)]).filter(([, v]) => (c.where || []).every((w) => (w.op === 'array-contains-any' ? v[w.campo]?.some?.((x) => w.valor.includes(x)) : v[w.campo] === w.valor))));
 export const getDoc = ler, getDocFromServer = ler;
 export const getDocs = async (c) => lista((await lerCol(c)).map((x) => x[2]), []), getDocsFromServer = getDocs;
 const negado = (p) => !!window.__negado && p.includes(window.__negado), recusa = () => Object.assign(Error('negado'), { code: 'permission-denied' });

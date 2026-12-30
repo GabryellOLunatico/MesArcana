@@ -1,0 +1,54 @@
+/* MesArcana · botões com emblema do hub: menu do topo e placas da entrada.
+   Os desenhos ficam em <symbol id="ic-…"> no começo do <body> do index.html (ouro com roxo, 100 x 100).
+   Cada botão mostra o desenho e uma palavra curta; o nome completo continua lá para leitores de tela. */
+
+.emblema { display: block; flex: none; overflow: visible; }
+
+/* ── Menu do topo ── */
+.nav-cluster { gap: .3rem; }
+.nav-cluster > .nav-tab-btn {
+  flex-direction: column; justify-content: center; gap: 3px;
+  min-width: 78px; padding: .4rem .5rem .45rem; font-size: .75rem; line-height: 1.1;
+}
+.nav-tab-btn .emblema { width: 32px; height: 32px; transition: transform .18s ease, filter .18s ease; }
+.nav-tab-btn:hover .emblema, .nav-tab-btn.active .emblema { filter: drop-shadow(0 0 6px rgba(168, 112, 255, .85)); }
+.nav-tab-btn:hover .emblema { transform: translateY(-2px); }
+.nav-cluster .alert-counter-pill { position: absolute; top: 0; right: 8px; }
+
+/* ── Placas da entrada ── */
+.placas { display: grid; grid-template-columns: repeat(4, 124px); gap: 14px; }
+.placa {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  aspect-ratio: 1 / 1.12; padding: 12px 6px 13px; border: 1.5px solid #5a3a86; border-radius: 22px; overflow: hidden;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(150, 84, 230, .5), transparent 42%),
+    radial-gradient(circle at 0% 100%, rgba(112, 54, 190, .42), transparent 46%),
+    radial-gradient(circle at 50% 40%, #1d1230 0%, #0f0c16 62%);
+  box-shadow: inset 0 0 14px rgba(139, 92, 246, .35), 0 6px 18px rgba(0, 0, 0, .55);
+  color: #f0d68a; font: 700 1rem/1 Cinzel, Georgia, serif; text-decoration: none; cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .2s ease;
+}
+.placa .emblema { width: 80px; height: 80px; filter: drop-shadow(0 0 7px rgba(150, 84, 230, .75)); transition: transform .18s ease, filter .18s ease; }
+.placa .faiscas { position: absolute; inset: 0; width: 100%; height: 82%; opacity: .75; pointer-events: none; transition: opacity .2s ease; }
+.placa:hover { transform: translateY(-4px); border-color: #d9b65c; box-shadow: inset 0 0 20px rgba(139, 92, 246, .6), 0 0 26px rgba(150, 84, 230, .5); }
+.placa:hover .emblema { transform: scale(1.06); filter: drop-shadow(0 0 11px rgba(240, 214, 138, .7)); }
+.placa:hover .faiscas { opacity: 1; }
+.placa:active { transform: scale(.96); }
+.placa:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.placas-extra { display: flex; justify-content: center; margin-top: 14px; }
+.placas-extra:not(:has(.inst-btn)) { display: none; }
+
+@media (max-width: 650px) {
+  /* todas as abas cabem na tela, sem arrastar para o lado */
+  .header-inner > .nav-cluster { height: 58px; gap: 0; overflow: visible; margin: 0 -10px; padding: 0; }
+  .header-inner > .nav-cluster > .nav-tab-btn { flex: 1 1 0; min-width: 0; height: 58px; padding: 4px 1px; font-size: 12px; }
+  .nav-tab-btn .emblema { width: 29px; height: 29px; }
+  .nav-cluster .alert-counter-pill { right: 2px; }
+  .placas { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .placa { aspect-ratio: auto; height: 136px; font-size: 1.05rem; }
+  .placa .emblema { width: 84px; height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placa, .placa .emblema, .nav-tab-btn .emblema { transition: none; }
+  .placa:hover, .placa:hover .emblema, .nav-tab-btn:hover .emblema { transform: none; }
+}

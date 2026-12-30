@@ -58,7 +58,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `instalar.js` | nenhum | ✓ | | | Botões Baixar aplicativo e Baixar launcher |
 | `painel-launcher.js` | `MesArcanaPainel` | ✓ | | | Painel do launcher; no navegador não faz nada |
 
-Estilos: `ornamentos.css` e `celular.css` valem nas três páginas; `pistas.css`, só no hub. O `sw.js` não guarda arquivos: só mostra um aviso quando falta internet.
+Estilos: `ornamentos.css` e `celular.css` valem nas três páginas; `pistas.css` e `botoes.css` (menu e placas com desenho), só no hub. O `sw.js` não guarda arquivos: só mostra um aviso quando falta internet.
 
 ## Hub e arena
 

@@ -3,7 +3,7 @@
 (function () {
   const L = window.MesArcanaLauncher;
   if (!L) return;
-  let hub = null, escolhida = null, fechado = false, ocupado = '', modos = {}, pasta = '', codigo = '', vez = 0;
+  let hub = null, velho = '', escolhida = null, fechado = false, ocupado = '', modos = {}, pasta = '', codigo = '', vez = 0;
   const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos.filter((x) => x != null)); return e; };
   const css = el('style', { textContent: `
 #painel-launcher{position:fixed;inset:0;z-index:55;display:grid;grid-template-columns:300px 1fr;background:radial-gradient(circle at 70% 20%,#2b2140,#09090b 65%);color:#f4f4f6}
@@ -58,11 +58,25 @@ html:has(#painel-launcher:not([hidden])){overflow:hidden}
       el('div', { className: 'linha' }, modo === 'nuvem' ? botao('Guardar neste computador', () => guardar(m)) : null, modo === 'computador' ? botao('Levar para a nuvem', () => levar(m)) : null,
         botao('Convidar jogadores', () => hub.convidar(m.id)), botao('Editar', () => { fechado = true; desenha(); hub.editar(m.id); }))];
   }
+  // Até a 0.1.1 o launcher não se atualizava: aqui o site pede a troca. Sem resposta do GitHub, segue como está.
+  const INSTALADOR = 'https://github.com/MesArcana/MesArcana/releases/latest/download/MesArcana-Instalador.exe';
+  async function confereVersao(versao) {
+    if (!/^0\.1\./.test(versao)) return;
+    const r = await fetch('https://api.github.com/repos/MesArcana/MesArcana/releases/latest'); if (!r.ok) return;
+    const ultima = /^launcher-v([\d.]+)$/.exec((await r.json()).tag_name)?.[1];
+    if (ultima && !ultima.startsWith('0.1.')) { velho = ultima; desenha(); }
+  }
   const nova = () => { fechado = true; desenha(); hub.editar(null); };
 
   function desenha() {
     if (!hub) return;
     const dentro = hub.arenaAberta();
+    if (velho && !dentro) {
+      painel.hidden = false; voltar.hidden = true;
+      return painel.replaceChildren(el('main', { style: 'grid-column:1/-1' }, el('h2', { textContent: 'Atualize o launcher' }),
+        el('p', { textContent: `Saiu a versão ${velho}. Baixe, feche o launcher e instale por cima. Depois desta, as próximas entram sozinhas.` }), el('p', { textContent: 'Suas campanhas continuam no computador.' }),
+        el('button', { type: 'button', className: 'jogar', textContent: 'Baixar', onclick: () => window.open(INSTALADOR) })));
+    }
     painel.hidden = dentro || fechado; voltar.hidden = dentro || !fechado;
     if (painel.hidden) return;
     const mesas = hub.conta() ? hub.campanhas() : [];
@@ -84,7 +98,7 @@ html:has(#painel-launcher:not([hidden])){overflow:hidden}
   window.MesArcanaPainel = {
     ligar(h) {
       hub = h; document.head.append(css); document.body.append(painel, voltar);
-      L.versao().then((v) => { pasta = v.pasta; desenha(); }).catch(() => {});
+      L.versao().then((v) => { pasta = v.pasta; desenha(); return confereVersao(v.versao); }).catch(() => {});
       desenha();
     },
     atualizar: () => desenha(),

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><meta charset="utf-8"><title>MesArcana</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+body{font:18px system-ui;background:#09090b;color:#f4f4f6;display:grid;place-items:center;height:90vh;margin:0;text-align:center}
+div{max-width:560px;padding:0 24px} h1{color:#d4af37} progress{width:320px;accent-color:#d4af37}
+a{display:inline-block;background:#d4af37;color:#141106;border-radius:12px;font-weight:700;padding:14px 28px;text-decoration:none}
+body:not([data-estado=falhou]) .falhou,body:not([data-estado=baixando]) progress{display:none}
+</style>
+<body data-estado="conferindo">
+<div><h1>MesArcana</h1><p id="texto" role="status">Conferindo a versão do launcher…</p><progress max="100"></progress>
+<p class="falhou"><a href="https://github.com/MesArcana/MesArcana/releases/latest/download/MesArcana-Instalador.exe">Baixar a versão nova</a></p>
+<p class="falhou">Feche o launcher e instale por cima. Suas campanhas continuam no computador. Para tentar de novo por aqui, aperte <b>F5</b>.</p></div>
+<script>
+function mostra(estado, texto) {
+  document.body.dataset.estado = estado;
+  document.querySelector('#texto').textContent = texto;
+  const n = /(\d+)%/.exec(texto); if (n) document.querySelector('progress').value = +n[1];
+}
+</script>

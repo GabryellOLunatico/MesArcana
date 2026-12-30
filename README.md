@@ -124,7 +124,9 @@ A pasta `launcher/` é um programa para Windows (Electron) que abre este mesmo s
 - **Segurança:** a página só alcança as funções de `launcher/preload.js`, e só a página principal do site pode chamá-las. `biblioteca.js` monta os caminhos e recusa qualquer nome ou tipo de arquivo que não seja do MesArcana.
 - **Testar:** `cd launcher && npm ci && npm test`. Para abrir: `npm start`.
 - **Publicar:** aumente `version` em `launcher/package.json`. No `main`, o GitHub gera o instalador no Windows e cria a publicação; o botão **Baixar launcher** (só no Windows) aponta para a última. O instalador ainda não tem assinatura, então o Windows avisa ao abrir.
-- **Endereço do site:** fica em `SITE`, no `launcher/main.js`, e vai dentro do instalador. Se o site mudar de endereço, publique uma versão nova; quem já tem o launcher precisa instalar de novo. A pasta das campanhas não muda.
+- **Atualização obrigatória:** ao abrir, o launcher lê o `latest.yml` da última publicação. Com versão nova, ele baixa, confere o arquivo, instala e reabre antes de mostrar o site (`launcher/atualizar.js`). Nada é interrompido no meio da sessão. Se o GitHub não responder em 10 segundos, o site abre assim mesmo. Quem está na 0.1.1 recebe do site o pedido para baixar; a 0.1.0 precisa ser trocada à mão.
+- **Quem publica, alcança:** toda publicação nova é instalada no computador dos Mestres. Só dê acesso de escrita ao repositório a quem você confia para isso.
+- **Endereço do site:** fica em `SITE`, no `launcher/main.js`, e vai dentro do instalador. Se o site mudar de endereço, publique uma versão nova, e os launchers se atualizam sozinhos. A pasta das campanhas não muda.
 - **`appId`:** ainda tem o nome da conta antiga de propósito. O Windows usa esse código para reconhecer o programa; se mudar, a versão nova entra como um segundo programa em vez de atualizar o que já existe.
 
 ## Quando o Mestre sai

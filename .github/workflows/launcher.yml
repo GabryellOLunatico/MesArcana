@@ -14,7 +14,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: launcher
@@ -32,10 +32,16 @@ jobs:
         run: npm run instalador
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Instalar uma versão antiga e ver ela se atualizar
+        run: npm run teste-atualizar
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
       - uses: actions/upload-artifact@v4
         with:
           name: MesArcana-Instalador
-          path: launcher/saida/MesArcana-Instalador.exe
+          path: |
+            launcher/saida/MesArcana-Instalador.exe
+            launcher/saida/latest.yml
           if-no-files-found: error
 
   # Cada versão nova de launcher/package.json vira uma publicação; o botão "Baixar launcher" aponta para a última.
@@ -55,4 +61,4 @@ jobs:
         run: |
           v="launcher-v$(node -p "require('./launcher/package.json').version")"
           if gh release view "$v" >/dev/null 2>&1; then echo "$v já foi publicada"; exit 0; fi
-          gh release create "$v" MesArcana-Instalador.exe --target "$GITHUB_SHA" --title "Launcher do Mestre ${v#launcher-v}" --notes "Versão de teste para Windows. Atos, mapas e Cenas ficam numa pasta do computador do Mestre."
+          gh release create "$v" MesArcana-Instalador.exe latest.yml --target "$GITHUB_SHA" --title "Launcher do Mestre ${v#launcher-v}" --notes "Versão de teste para Windows. Atos, mapas e Cenas ficam numa pasta do computador do Mestre."

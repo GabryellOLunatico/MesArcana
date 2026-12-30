@@ -9,7 +9,7 @@ Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabal
 O site fica em **https://mesarcana.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `arena.html`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `monstros.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -143,6 +143,17 @@ As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21a
 
 `consulta.js` mostra magias, condições e ações em português, com base no SRD 5.1 (Creative Commons Attribution 4.0). Mantenha a citação da fonte. Não coloque links para cópias dos livros.
 
+## Bestiário
+
+`bestiario.html` mostra as 334 criaturas do SRD 5.1 em português e os monstros que o Mestre cria. Qualquer pessoa consulta; para criar é preciso entrar com o Google.
+
+- As criaturas prontas e as contas ficam em `monstros.js`, que a página, a arena e o roteiro usam. O comentário no alto explica o formato.
+- Os do Mestre ficam em `users/{uid}/bestiario/{id}`, com `json`, `name` e `updatedAt`. As regras atuais do Firestore já cobrem esse caminho.
+- O hub manda os monstros do Mestre para a arena dele com `host:bestiario`. Eles aparecem primeiro em **Bestiário**, com modificadores, ataques e imagem. Os jogadores não recebem a lista nem as habilidades.
+- No roteiro, o nome de um monstro (do SRD ou do Mestre) traz a ficha completa se o ND não for trocado.
+- A arena rola um dano só por ataque: o dano extra, como `2d6 fogo`, entra pela média.
+- Os números são do SRD 5.1, com a licença Creative Commons Attribution 4.0. Mantenha o crédito.
+
 ## Ornamentos, animações e sons
 
 As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons e faíscas). Os sons são gerados pelo navegador, sem arquivos de áudio.
@@ -245,6 +256,10 @@ No combate, quem está na vez tem uma moldura dourada com uma seta em cima, para
 - Com nomes repetidos, as mensagens dizem o número: "Vez de Goblin (nº 3)".
 - Quem está oculto não tem número, e a moldura dele só aparece para o Mestre.
 - No computador, a câmera vai até quem está na vez só se ele estiver fora da tela.
+
+## Editar pelo token
+
+O Mestre toca num token do mapa e aparece um botão em cima dele: **Editar**, nos inimigos e NPCs, abre o painel de edição; **Perfil**, nos personagens dos jogadores, abre o perfil, porque só o dono muda a própria ficha. Outro toque no mapa, ou no mesmo token, tira o botão. Os jogadores não veem.
 
 ## Curar e descanso na arena
 

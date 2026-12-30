@@ -28,8 +28,12 @@ rules_version = '2';
 //   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
 //                                  so o Elite Builder poe selo, resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
+//   - presentes/{codigo}         -> codigo de presente: so o Elite Builder cria, lista e pausa;
+//                                  quem sabe o codigo le e resgata, uma vez por conta.
+//       ` resgates/{uid}         -> marca que a conta ja usou o codigo.
 //   - users/{uid}/**             -> exclusivo do dono da conta
 //       ` skinLicenses           -> dono so resgata skin gratuita (ou a que criou);
+//                                  ou resgata um codigo de presente;
 //                                  licencas pagas vem do servidor (Admin SDK);
 //                                  o dono apaga as suas ao excluir a conta.
 //   - Qualquer outro caminho     -> negado.
@@ -107,6 +111,22 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/artifacts/$(appId)/builders/$(me()))
         && get(/databases/$(database)/documents/artifacts/$(appId)/builders/$(me())).data.active == true
       );
+    }
+//
+    // ---------- Funcoes dos presentes ----------
+    function presenteDoc(appId, codigo) {
+      return /databases/$(database)/documents/artifacts/$(appId)/presentes/$(codigo);
+    }
+    function resgateDoc(appId, codigo) {
+      return /databases/$(database)/documents/artifacts/$(appId)/presentes/$(codigo)/resgates/$(me());
+    }
+    function licencaDoc(appId, skinId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/users/$(me())/skinLicenses/$(skinId);
+    }
+    // O resgate grava tres documentos juntos (uso contado, marca da conta e licenca);
+    // a regra de cada um exige os outros, entao nenhum passa sozinho.
+    function primeiroResgate(appId, codigo) {
+      return !exists(resgateDoc(appId, codigo)) && existsAfter(resgateDoc(appId, codigo));
     }
 //
     match /artifacts/{appId} {
@@ -310,6 +330,39 @@ service cloud.firestore {
         allow write: if isElite();
       }
 //
+      // =============== CODIGOS DE PRESENTE ===============
+      match /presentes/{codigo} {
+        // Ler um documento exige saber o codigo; a lista e so do dono do site.
+        allow get: if isGoogle();
+        allow list: if isElite();
+        allow create: if isElite()
+          && codigo.matches('^[A-Z0-9-]{8,40}$')
+          && data().keys().hasOnly(['skinId', 'limite', 'usos', 'ativo', 'criadoEm'])
+          && data().skinId is string && exists(skinDoc(appId, data().skinId))
+          && data().limite is int && data().limite >= 1 && data().limite <= 10000
+          && data().usos == 0
+          && data().ativo is bool;
+        allow update: if (isElite() && changedOnly(['ativo']) && data().ativo is bool)
+          || (isGoogle()
+            && changedOnly(['usos'])
+            && resource.data.ativo == true
+            && data().usos == resource.data.usos + 1
+            && data().usos <= resource.data.limite
+            && primeiroResgate(appId, codigo)
+            && !exists(licencaDoc(appId, resource.data.skinId))
+            && existsAfter(licencaDoc(appId, resource.data.skinId))
+            && getAfter(licencaDoc(appId, resource.data.skinId)).data.get('presente', '') == codigo);
+        allow delete: if isElite();
+        // Nao sai nem quando o jogador apaga a licenca: senao ele gastaria o codigo dos outros.
+        match /resgates/{uid} {
+          allow read: if (isGoogle() && uid == me()) || isElite();
+          allow create: if isGoogle() && uid == me()
+            && data().keys().hasOnly(['em']) && data().em == request.time
+            && getAfter(presenteDoc(appId, codigo)).data.usos == get(presenteDoc(appId, codigo)).data.usos + 1;
+          allow delete: if isElite();
+        }
+      }
+//
       // =============== DADOS PESSOAIS ===============
       // Perfil (users/{uid}), fichas, cronicas privadas, campanhas, skinSettings...
       match /users/{uid} {
@@ -320,7 +373,7 @@ service cloud.firestore {
         }
 //
         // Licencas de skin: o dono le; so pode criar a propria se a skin for
-        // gratuita e ativa, ou se ele mesmo a criou. Licencas pagas sao gravadas
+        // gratuita e ativa, se ele mesmo a criou, ou com um codigo de presente. Licencas pagas sao gravadas
         // pelo servidor de pagamento (Admin SDK, que ignora estas regras).
         match /skinLicenses/{skinId} {
           allow read: if (signedIn() && uid == me()) || isElite();
@@ -333,6 +386,11 @@ service cloud.firestore {
                 && get(skinDoc(appId, skinId)).data.skin.price == 0)
               || (existsAfter(skinDoc(appId, skinId))
                 && getAfter(skinDoc(appId, skinId)).data.creatorUid == me())
+              // Presente: o codigo precisa ser deste dado e estar sendo usado agora.
+              || (data().get('presente', '') is string
+                && data().get('presente', '').matches('^[A-Z0-9-]{8,40}$')
+                && primeiroResgate(appId, data().presente)
+                && get(presenteDoc(appId, data().presente)).data.skinId == skinId)
             )
           );
           allow update: if isElite();

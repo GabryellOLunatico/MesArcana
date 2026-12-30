@@ -237,6 +237,10 @@ No combate, quem está na vez tem uma moldura dourada com uma seta em cima, para
 - Quem está oculto não tem número, e a moldura dele só aparece para o Mestre.
 - No computador, a câmera vai até quem está na vez só se ele estiver fora da tela.
 
+## Editar pelo token
+
+O Mestre toca num token do mapa e aparece um botão em cima dele: **Editar**, nos inimigos e NPCs, abre o painel de edição; **Perfil**, nos personagens dos jogadores, abre o perfil, porque só o dono muda a própria ficha. Outro toque no mapa, ou no mesmo token, tira o botão. Os jogadores não veem.
+
 ## Curar e descanso na arena
 
 No painel de ações, o Mestre tem **Curar** (escolhe o herói e quantos PV voltam, também em combate) e **Descanso** (curto ou longo, para o grupo todo, fora de combate).

@@ -77,6 +77,8 @@ O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz 
 
 A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, ela mostra só os avisos.
 
+Para corrigir o nome ou o preço de uma skin publicada, a conta dona do site toca em **Editar nome e preço**, na Loja Arcana ou em **Publicar dados**. Quem tem acesso de criador edita só as próprias. Preço 0 deixa a skin gratuita para resgate, e quem já tem a skin continua com ela.
+
 A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: loja, aviso, loja, próximo aviso. A troca espera se a pessoa está com o mouse ou o teclado ali, e **Parar troca** desliga.
 
 - Só a conta dona do site vê **Publicar avisos**, no menu do topo: criar, editar, ocultar e apagar. Os 5 mais novos aparecem na vitrine.

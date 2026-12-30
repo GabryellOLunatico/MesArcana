@@ -811,6 +811,37 @@ await passo('Mestre exclui a conta e a mesa vai junto', async () => {
   const resto = [...dados.keys(), ...await mestre.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':mestre') || k.endsWith('_mestre')))];
   if (resto.length) throw Error('sobrou ' + resto.join(', '));
 });
+await passo('Dono do site corrige o nome e o preço de uma skin que já está na loja', async () => {
+  dados.clear();
+  const skin = 'artifacts/default-app-id/public/data/skins/teste';
+  dados.set(skin, { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado de teste', slug: 'teste', price: 5, ink: '#112233' } });
+  const D = await pessoa('dono3', false), J = await pessoa('jogador3');
+  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  const dono = await D.abrir(), jogador = await J.abrir();
+  const carta = (p) => p.evaluate(() => document.querySelector('#skin-list [data-skin=teste]')?.innerText || '');
+  for (const p of [dono, jogador]) {
+    await p.waitForFunction(() => document.querySelector('.vitrine-ver'));
+    await p.evaluate(() => document.querySelector('#vitrine-loja').click());
+    if (!await ate(async () => (await carta(p)).includes('R$ 5,00'))) throw Error('loja sem a skin: ' + await carta(p));
+  }
+  if ((await carta(jogador)).includes('Editar nome')) throw Error('jogador vê Editar nome e preço');
+  const abre = () => dono.click('#skin-list [data-skin=teste] button:text-is("Editar nome e preço")');
+  const salva = async (nome, preco) => { await dono.fill('#skin-edita [name=nome]', nome); await dono.fill('#skin-edita [name=preco]', preco); await dono.click('#skin-edita [data-salvar]'); };
+  const agora = () => { const { name, price } = dados.get(skin).skin; return name + ' ' + price; };
+  await abre();
+  for (const ruim of ['abc', '-3', '1,999']) {
+    await salva('Dado de teste', ruim);
+    if (!(await dono.textContent('#skin-edita [role=status]')).includes('Preço inválido') || agora() !== 'Dado de teste 5') throw Error(`aceitou "${ruim}"`);
+  }
+  await salva('Dragão Rubro', 'R$ 1.234,56'); if (!await ate(() => agora() === 'Dragão Rubro 1234.56')) throw Error('não gravou: ' + agora());
+  await abre(); await salva('Dragão Rubro', '12,90'); if (!await ate(() => agora() === 'Dragão Rubro 12.9')) throw Error('não gravou: ' + agora());
+  const d = dados.get(skin); if (d.skin.ink !== '#112233' || d.skin.slug !== 'teste' || d.creatorUid !== 'x' || d.active !== true) throw Error('mudou mais que nome e preço');
+  if (!await ate(async () => { const c = await carta(jogador); return c.includes('R$ 12,90') && c.includes('Dragão Rubro'); })) throw Error('jogador não viu a mudança');
+  await abre(); await salva('Dragão Rubro', '0'); await dono.click('.arc-dialog:not(#skin-edita) .arc-dialog-secondary'); await dono.waitForTimeout(150);
+  if (agora() !== 'Dragão Rubro 12.9') throw Error('ficou gratuita sem confirmar');
+  await dono.click('#skin-edita [data-salvar]'); await dono.click('.arc-dialog:not(#skin-edita) .arc-dialog-primary');
+  return ate(() => agora() === 'Dragão Rubro 0');
+});
 await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {
   dados.clear();
   dados.set('artifacts/default-app-id/public/data/skins/teste', { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado de teste', slug: 'teste', price: 5 } });

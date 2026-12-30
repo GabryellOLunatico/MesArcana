@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MesArcana | Bestiário</title>
+<meta name="description" content="Bestiário do MesArcana: mais de 300 criaturas prontas em português e os monstros que você criar, prontos para a arena." />
+<meta name="theme-color" content="#0e0c0f" />
+<style>
+:root{--bg:#0e0c0f;--abyss:#151217;--surface:#1c1820;--elev:#2a2230;--line:#3a3040;--gold:#c9a45c;--gold2:#e8cc86;--violet:#8a7090;--ok:#34d399;--bad:#f87171;--warn:#fbbf24;--tx:#efe9df;--tx2:#b8aeb8;--tx3:#a197a5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;color:var(--gold2)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--abyss)}
+header h1{font-size:18px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea{width:100%;background:var(--abyss);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font:inherit}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);border-color:transparent}
+button,.badge{background:var(--elev);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font:inherit;font-size:15px}
+button{cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+button.pri{background:var(--gold);color:#141106;border-color:var(--gold);font-weight:700}
+button.dng{color:var(--bad);border-color:#6b2f35}
+button:disabled{opacity:.6;cursor:default}
+.badge{display:inline-block;padding:3px 10px;font-size:13px;border-radius:20px;color:var(--tx2)}
+.badge.on-c{color:var(--ok);border-color:#1f5c45}.badge.err-c{color:var(--bad);border-color:#6b2f35}
+a{color:var(--gold2)}
+/* lista e ficha lado a lado no computador; uma de cada vez no celular */
+.partes{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){
+ .partes{grid-template-columns:380px minmax(0,1fr)}
+ .lado{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+ .lista{overflow:auto;flex:1;min-height:0}
+ #voltar{display:none}
+}
+@media(max-width:899px){body.aberta .lado,body:not(.aberta) .ficha{display:none}}
+.filtros{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:12px 0}
+.filtros #busca{grid-column:1/-1}
+.dono{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dono button[aria-pressed=true]{border-color:var(--gold);color:var(--gold2);background:#2b2414}
+#criar{width:100%;min-height:46px;margin-bottom:8px;font-size:16px}
+.conta{margin:0 0 6px;font-size:14px;color:var(--tx2)}
+.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.lista a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line);color:var(--tx);text-decoration:none}
+.lista a:hover{background:var(--surface)}
+.lista a[aria-current=true]{background:#2b2414;box-shadow:inset 3px 0 var(--gold)}
+.lista b{overflow-wrap:anywhere}
+.lista small{display:block;font-size:14px;color:var(--tx2)}
+.lista .nd{font-size:14px;color:var(--gold2);white-space:nowrap}
+.lista .foto{width:42px;height:42px;border-radius:50%;background:center/cover;border:1px solid var(--gold)}
+.lista a:not(:has(.foto)){grid-template-columns:minmax(0,1fr) auto}
+.vazio{padding:20px 10px;color:var(--tx2)}
+.vazio p{margin:0 0 12px}
+.card{background-color:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.fichas-orn .ficha.card{padding:24px}
+#voltar{margin-bottom:16px}
+.topo{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.topo>div{flex:1 1 260px;min-width:0}
+.topo h2{font-size:clamp(24px,4vw,32px);line-height:1.2;overflow-wrap:anywhere}
+.topo p{margin:4px 0 0;color:var(--tx2)}
+.retrato{width:150px;height:150px;border-radius:10px;border:1px solid var(--gold);object-fit:cover;flex:none}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:14px 20px;margin:20px 0;padding:16px 0;border:solid var(--line);border-width:1px 0}
+.numeros dt{font-size:14px;color:var(--tx2)}
+.numeros dd{margin:0;font-size:21px;font-weight:700}
+.numeros dd small{font-size:14px;font-weight:400;color:var(--tx2)}
+.numeros .largo{grid-column:span 2}
+.numeros .largo dd{font-size:17px;line-height:1.5}
+.abs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:24px;text-align:center}
+.abs>*{padding:8px 2px;border-radius:8px;background:var(--abyss);border:1px solid var(--line)}
+.abs span{display:block;font-size:13px;color:var(--tx2)}
+.abs b{display:block;font-size:22px;line-height:1.3;color:var(--gold2)}
+.abs small{font-size:13px;color:var(--tx2)}
+.abs input{padding:6px 2px;text-align:center;font-weight:700}
+@media(max-width:520px){.abs{grid-template-columns:repeat(3,1fr)}}
+.ficha h3{font-size:18px;margin:24px 0 8px}
+.ataques{list-style:none;margin:0;padding:0}
+.ataques li{padding:10px 0;border-bottom:1px solid var(--line)}
+.ataques li:last-child{border:0}
+.ataques p{margin:2px 0 0;color:var(--tx2)}
+.texto{white-space:pre-line;overflow-wrap:anywhere;margin:0;user-select:text;-webkit-user-select:text}
+.acoes{margin-top:26px}
+.credito{margin:22px 0 0;font-size:13px;color:var(--tx3)}
+/* criar e editar */
+form label{display:block;font-size:14px;color:var(--tx2)}
+form label>:is(input,select,textarea){display:block;margin-top:4px;font-size:16px;color:var(--tx)}
+.campos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.campos .duas{grid-column:span 2}
+.dica{margin:0 0 10px;font-size:14px;color:var(--tx2)}
+#sugere{margin:10px 0 0;padding:10px 12px;border:1px solid var(--gold);border-radius:8px}
+.identidade{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+#foto{display:grid;place-content:center;width:120px;height:120px;padding:6px;border-style:dashed;background:var(--abyss) center/cover;font-size:14px;color:var(--tx2)}
+#foto.tem{color:transparent;border-style:solid;border-color:var(--gold)}
+#sem-foto{width:120px;margin-top:6px;padding:6px;font-size:14px}
+.niveis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.niveis button{padding:8px 4px}
+.niveis small{display:block;font-size:13px;color:var(--tx2)}
+.niveis button[aria-pressed=true]{border-color:var(--gold);background:#2b2414;color:var(--gold2)}
+.atq{display:grid;gap:10px 12px;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
+.atq label{grid-column:span 2}
+.atq .nome{grid-column:span 4}
+.atq .marca{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.atq .marca input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
+.atq button{grid-column:span 2;min-height:44px}
+@media(max-width:520px){.atq label,.atq button{grid-column:span 3}.atq .nome{grid-column:1/-1}.identidade{grid-template-columns:1fr}.fichas-orn .ficha.card{padding:18px 16px}}
+#erro{margin:16px 0 0;color:var(--bad)}
+.salvar{position:sticky;bottom:0;margin:22px -8px -8px;padding:12px 8px;background:var(--surface);border-top:1px solid var(--line)}
+.salvar .pri{min-width:160px;min-height:46px;font-size:16px}
+[aria-invalid=true]{border-color:var(--bad)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--elev);border:1px solid var(--gold);padding:10px 16px;border-radius:8px;z-index:9}
+html,body{-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+</style>
+<link rel="stylesheet" href="ornamentos.css?v=2">
+<link rel="stylesheet" href="celular.css?v=3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="mar/icone-192.png">
+<link rel="apple-touch-icon" href="mar/icone-192.png">
+<script src="ornamentos.js"></script>
+<script src="reportar.js"></script>
+</head>
+<body class="fichas-orn">
+<header>
+  <div class="row"><a href="index.html" id="back-link" class="badge" style="color:var(--gold2);text-decoration:none;padding:5px 10px">← Voltar às mesas</a><h1>MesArcana · Bestiário</h1></div>
+  <div class="row">
+    <span id="cloud" class="badge">Conectando…</span>
+    <button id="btn-login" class="pri" hidden>Entrar com Google</button>
+    <span data-som="" data-som-rotulo="som-rotulo"></span>
+    <span data-bug=""></span>
+  </div>
+</header>
+<main class="partes">
+  <section class="lado" aria-label="Lista de monstros">
+    <button type="button" id="criar" class="pri">+ Criar monstro</button>
+    <div class="dono" role="group" aria-label="Quais monstros mostrar">
+      <button type="button" data-dono="" aria-pressed="true">Todos</button>
+      <button type="button" data-dono="meus" aria-pressed="false">Meus monstros</button>
+    </div>
+    <div class="filtros">
+      <input type="search" id="busca" placeholder="Buscar: zumbi, dragão…" aria-label="Buscar monstro pelo nome" autocomplete="off">
+      <select id="f-tipo" aria-label="Tipo"></select>
+      <select id="f-nd" aria-label="Nível de desafio"><option value="">Qualquer ND</option><option value="0-0.5">ND 0 a 1/2</option><option value="1-4">ND 1 a 4</option><option value="5-10">ND 5 a 10</option><option value="11-16">ND 11 a 16</option><option value="17-30">ND 17 a 30</option></select>
+    </div>
+    <p class="conta" id="conta" aria-live="polite"></p>
+    <ul class="lista" id="lista"></ul>
+  </section>
+  <section class="ficha card" id="ficha" aria-label="Ficha do monstro"></section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script src="monstros.js?v=1"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+/* mesmo projeto e mesmo appId do index.html e do fichas.html */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCIyfdwVe-xkfiDmhTjAjp8cEPEukEt3lg',
+  authDomain: 'mesarcana.firebaseapp.com',
+  projectId: 'mesarcana',
+  storageBucket: 'mesarcana.firebasestorage.app',
+  messagingSenderId: '374152376059',
+  appId: '1:374152376059:web:e266c0f997d650516a0a5e'
+};
+const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+const M = window.MesaMonstros;
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sinal = (n) => (n >= 0 ? '+' : '') + n;
+const SIGLAS = ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'], NOMES_AB = ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
+const MAX_MEUS = 500;
+const porNome = (a, b) => M.nome(a).localeCompare(M.nome(b), 'pt-BR');
+const SRD = [...M.SRD].sort(porNome);
+
+let auth = null, db = null, user = null, pare = () => {};
+let meus = [], carregou = false; // carregou: a nuvem já respondeu com os monstros da conta
+let soMeus = false;
+let edicao = null; // { id, novo, tocado, img, tk, mudou, salvando }
+let querCriar = null; // o que fazer depois do login
+
+function avisar(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(avisar.t); avisar.t = setTimeout(() => { el.hidden = true; }, 4000); }
+function nuvem(tipo, t) { $('cloud').className = 'badge ' + tipo; $('cloud').textContent = t; }
+
+/* ===== endereço: #zumbi abre a criatura do SRD, #m-… abre um monstro da conta ===== */
+const chave = (m) => (m.id ? m.id : M.limpo(m.n).replace(/ /g, '-'));
+const acha = (k) => (k ? meus.find((m) => m.id === k) || SRD.find((m) => chave(m) === k || M.limpo(M.nome(m)).replace(/ /g, '-') === k) : null) || null;
+const aberta = () => acha(decodeURIComponent(location.hash.slice(1)));
+function abrir(m) { const h = '#' + chave(m); if (location.hash === h) mostrar(); else location.hash = h; }
+
+/* ===== lista ===== */
+$('f-tipo').innerHTML = '<option value="">Todos os tipos</option>' + M.TIPOS.map((t) => `<option>${t}</option>`).join('');
+function listar() {
+  const q = M.limpo($('busca').value), tipo = $('f-tipo').value, [de, ate] = $('f-nd').value.split('-').map(Number), faixa = $('f-nd').value !== '';
+  const base = soMeus ? meus : [...meus, ...SRD];
+  const achou = base.filter((m) => (!q || [m.n, ...(m.id ? [] : M.PT[m.n] || [])].some((n) => M.limpo(n).includes(q)))
+    && (!tipo || M.tipo(m) === tipo) && (!faixa || (M.valorNd(m.nd) >= de && M.valorNd(m.nd) <= ate)));
+  const agora = aberta();
+  $('conta').textContent = achou.length ? `${achou.length} ${achou.length === 1 ? 'monstro' : 'monstros'}` : '';
+  $('lista').innerHTML = achou.map((m) => `<li><a href="#${esc(encodeURIComponent(chave(m)))}"${m === agora ? ' aria-current="true"' : ''}>${m.tk ? `<span class="foto" style="background-image:url(${m.tk})"></span>` : ''}<span><b>${esc(M.nome(m))}</b><small>${esc(M.tipoTexto(m))}${m.id ? ', criado por você' : ''}</small></span><span class="nd">ND ${m.nd}</span></a></li>`).join('')
+    || `<li class="vazio">${!soMeus || meus.length ? '<p>Nenhum monstro com esses filtros.</p><button type="button" data-faz="limpar">Limpar filtros</button>'
+      : !user ? '<p>Entre com o Google para criar e guardar os seus monstros.</p><button type="button" data-faz="entrar">Entrar com Google</button>'
+      : !carregou ? '<p>Abrindo os seus monstros…</p>'
+      : '<p>Você ainda não criou nenhum monstro. Comece do zero ou abra um pronto e toque em <b>Copiar e mudar</b>.</p>'}</li>`;
+}
+for (const id of ['busca', 'f-tipo', 'f-nd']) $(id).addEventListener('input', listar);
+function escolherDono(v) { soMeus = v; document.querySelectorAll('[data-dono]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.dono === 'meus') === v))); listar(); }
+document.querySelectorAll('[data-dono]').forEach((b) => b.addEventListener('click', () => escolherDono(b.dataset.dono === 'meus')));
+
+/* ===== ficha ===== */
+const ataqueTexto = (a) => {
+  const alcance = a[2] > 5 || a[7] ? `, ${a[7] ? 'à distância, ' : ''}alcance ${M.metros(a[2])}` : '';
+  return `${sinal(a[1])} para acertar${alcance}. Dano ${M.dano(a)}${a[6] ? ' ' + a[6] : ''}${a[8] ? ' mais ' + a[8] : ''}.`;
+};
+function fichaHtml(m) {
+  const mods = m.ab.map(M.mod), img = m.img || m.tk;
+  return `<button type="button" id="voltar" data-faz="lista">← Lista de monstros</button>
+  <div class="topo"><div><h2 tabindex="-1">${esc(M.nome(m))}</h2><p>${esc(M.tipoTexto(m))}${m.id || M.nome(m) === m.n ? '' : `, em inglês ${esc(m.n)}`}</p></div>${img ? `<img class="retrato" src="${img}" alt="">` : ''}</div>
+  <dl class="numeros">
+    <div><dt>Nível de desafio</dt><dd>${m.nd} <small>${m.xp.toLocaleString('pt-BR')} XP</small></dd></div>
+    <div><dt>Vida (PV)</dt><dd>${m.pv}${m.dv ? ` <small>${esc(m.dv)}</small>` : ''}</dd></div>
+    <div><dt>Defesa (CA)</dt><dd>${m.ca}</dd></div>
+    <div><dt>Proficiência</dt><dd>+${m.pb}</dd></div>
+    <div class="largo"><dt>Deslocamento</dt><dd>${M.deslocamento(m) || 'Não anda'}</dd></div>
+  </dl>
+  <div class="abs">${SIGLAS.map((s, j) => `<div title="${NOMES_AB[j]}"><span>${s}</span><b>${sinal(mods[j])}</b><small>${m.ab[j]}</small></div>`).join('')}</div>
+  <h3>Ataques</h3>
+  ${m.mu > 1 ? `<p class="dica">Faz ${m.mu} ataques por turno.</p>` : ''}
+  ${m.a.length ? `<ul class="ataques">${m.a.map((a) => `<li><b>${esc(a[0])}</b><p>${esc(ataqueTexto(a))}</p></li>`).join('')}</ul>` : '<p class="dica">Sem ataque próprio. Na arena entra com um ataque básico.</p>'}
+  ${m.tx ? `<h3>Habilidades</h3><p class="texto">${esc(m.tx)}</p>` : ''}
+  ${m.ds ? `<h3>Descrição</h3><p class="texto">${esc(m.ds)}</p>` : ''}
+  <div class="row acoes">${m.id ? '<button type="button" class="pri" data-faz="editar">Editar</button><button type="button" data-faz="copiar">Duplicar</button><button type="button" class="dng" data-faz="excluir">Excluir</button>'
+    : '<button type="button" class="pri" data-faz="copiar">Copiar e mudar</button>'}</div>
+  <p class="dica" style="margin:18px 0 0">Para usar no combate, abra a arena da sua mesa como Mestre. Em <b>Ficha</b>, aba <b>Config.</b>, toque em <b>Bestiário</b> e escolha ${esc(M.nome(m))}.</p>
+  ${m.id ? '' : '<p class="credito">Números do <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener noreferrer">System Reference Document 5.1</a>, de Wizards of the Coast LLC, com a licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0</a>. Nomes traduzidos pela MesArcana.</p>'}`;
+}
+function mostrar() {
+  const m = aberta(), pedido = location.hash.length > 1;
+  document.body.classList.toggle('aberta', !!edicao || !!m || pedido);
+  if (!edicao) {
+    const esperando = pedido && !m && (user ? !carregou : !auth);
+    $('ficha').innerHTML = m ? fichaHtml(m) : esperando ? '<p class="dica">Abrindo…</p>'
+      : `<button type="button" id="voltar" data-faz="lista">← Lista de monstros</button>${pedido ? '<h2>Monstro não encontrado</h2><p class="dica" style="margin-top:8px">Ele pode ter sido excluído ou estar em outra conta.</p>'
+        : `<h2>Escolha um monstro</h2><p class="dica" style="margin-top:8px">São ${SRD.length} criaturas prontas, com modificadores e ataques. As que você criar também aparecem na arena das suas mesas.</p>`}`;
+  }
+  listar();
+}
+let hashAntes = location.hash;
+window.addEventListener('hashchange', () => {
+  if (edicao) {
+    if (!podeSair()) { history.replaceState(null, '', hashAntes || location.pathname); return; }
+    edicao = null;
+  }
+  const veioDaLista = !document.body.classList.contains('aberta');
+  hashAntes = location.hash; mostrar();
+  if (location.hash.length > 1 && (veioDaLista || innerWidth < 900)) scrollTo(0, 0);
+});
+
+/* ===== criar e editar ===== */
+const podeSair = () => !edicao?.mudou || confirm('Sair sem salvar este monstro?');
+const novoId = () => `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const op = (l, v) => l.map((x) => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
+const NIVEIS = [['Fraco', '1/8'], ['Médio', '1/2'], ['Forte', '2'], ['Chefe', '5']];
+const pesM = (pes) => +(pes * 0.3).toFixed(1), mPes = (m) => Math.round(m / 1.5) * 5; // 1,5 m = 5 pés
+
+function criar(base = null) {
+  if (!user) { querCriar = () => criar(base); entrar(); return; }
+  if (!carregou) return avisar('Espere os seus monstros abrirem.');
+  if (meus.length >= MAX_MEUS) return avisar(`O limite é de ${MAX_MEUS} monstros. Exclua um para criar outro.`);
+  if (!podeSair()) return;
+  const m = base ? { ...base, n: `${M.nome(base)} (cópia)`.slice(0, 60) } : { n: '', t: 'Humanoide médio', ...M.porNd('1/2') };
+  formulario(m, { id: novoId(), novo: true, tocado: !!base });
+}
+function formulario(m, e) {
+  edicao = { ...e, img: m.img || '', tk: m.tk || '', mudou: false, salvando: false };
+  const vel = Object.fromEntries(m.sp.slice(1));
+  $('ficha').innerHTML = `<button type="button" id="voltar" data-faz="cancelar">← Voltar sem salvar</button>
+  <form id="form" novalidate autocomplete="off">
+    <h2 tabindex="-1" style="margin-bottom:16px">${e.novo ? 'Novo monstro' : 'Editar monstro'}</h2>
+    <div class="identidade"><div><button type="button" id="foto" data-faz="foto">Pôr imagem</button><button type="button" id="sem-foto" data-faz="sem-foto">Tirar imagem</button><input type="file" id="arquivo" accept="image/*" hidden></div>
+      <div><label>Nome<input name="n" maxlength="60" value="${esc(m.n)}" placeholder="Ex.: Zumbi do pântano"></label><p id="sugere" hidden></p>
+      <div class="campos" style="margin-top:12px"><label>Tipo<select name="tipo">${op(M.TIPOS, M.tipo(m))}</select></label><label>Tamanho<select name="tamanho">${op(M.TAMANHOS, M.tamanho(m))}</select></label></div></div></div>
+    <h3>Dificuldade</h3>
+    <div class="niveis">${NIVEIS.map(([n, nd]) => `<button type="button" data-nivel="${nd}">${n}<small>ND ${nd}</small></button>`).join('')}</div>
+    <div class="campos"><label>Nível de desafio (ND)<select name="nd">${op(M.NDS, m.nd)}</select></label></div>
+    <p class="dica" id="nd-dica" style="margin-top:10px"></p>
+    <h3>Números</h3>
+    <div class="campos"><label>Vida (PV)<input name="pv" type="number" min="1" max="5000" value="${m.pv}"></label><label>Defesa (CA)<input name="ca" type="number" min="1" max="50" value="${m.ca}"></label><label>Ataques por turno<input name="mu" type="number" min="1" max="6" value="${m.mu}"></label>
+      <label>Anda (metros)<input name="andar" type="number" min="0" max="150" step="1.5" value="${pesM(m.sp[0])}"></label>${Object.entries(M.ANDAR).map(([k, n]) => `<label>${n[0].toUpperCase() + n.slice(1)} (metros)<input name="v-${k}" type="number" min="0" max="150" step="1.5" value="${vel[k] ? pesM(vel[k]) : ''}" placeholder="Não tem"></label>`).join('')}</div>
+    <h3>Atributos</h3>
+    <p class="dica">Escreva o valor, de 1 a 30. O modificador sai sozinho e vai para a arena.</p>
+    <div class="abs">${SIGLAS.map((s, j) => `<label title="${NOMES_AB[j]}"><span>${s}</span><b data-mod="${j}">${sinal(M.mod(m.ab[j]))}</b><input name="ab${j}" type="number" min="1" max="30" value="${m.ab[j]}" aria-label="${NOMES_AB[j]}"></label>`).join('')}</div>
+    <h3>Ataques</h3>
+    <div id="atqs">${m.a.map(ataqueCampos).join('')}</div>
+    <p class="dica" style="margin:12px 0 0">O dano extra entra na arena pela média: 1d6 soma 3.</p>
+    <button type="button" data-faz="mais-atq" style="margin-top:12px">+ Ataque</button>
+    <h3>Habilidades</h3>
+    <label>O que ele faz de especial. Só você vê, na arena.<textarea name="tx" maxlength="4000" placeholder="Ex.: Fortitude de morto-vivo: se a vida chegar a 0, testa CON (CD 5 + dano) e fica com 1.">${esc(m.tx)}</textarea></label>
+    <h3>Descrição</h3>
+    <label>Aparência, história, onde vive.<textarea name="ds" maxlength="4000">${esc(m.ds)}</textarea></label>
+    <p id="erro" role="alert" hidden></p>
+    <div class="salvar row"><button type="submit" class="pri">${e.novo ? 'Criar monstro' : 'Salvar'}</button><button type="button" data-faz="cancelar">Cancelar</button></div>
+  </form>`;
+  document.body.classList.add('aberta');
+  pintarFoto(); pintarNivel(); scrollTo(0, 0);
+  $('form').n.focus({ preventScroll: true });
+}
+function ataqueCampos(a) {
+  return `<div class="atq"><label class="nome">Nome do ataque<input data-a="nome" maxlength="40" value="${esc(a[0])}" placeholder="Ex.: Mordida"></label>
+    <label>Acerto<input data-a="acerto" type="number" min="-50" max="50" value="${a[1]}"></label>
+    <label>Dano<input data-a="dano" maxlength="12" value="${esc(M.dano(a))}" placeholder="Ex.: 2d6+3"></label>
+    <label>Tipo de dano<select data-a="tipo"><option value="">Nenhum</option>${op(M.DANOS, a[6])}</select></label>
+    <label>Dano extra<input data-a="extra" maxlength="30" value="${esc(a[8])}" placeholder="Ex.: 1d6 veneno"></label>
+    <label>Alcance (metros)<input data-a="alcance" type="number" min="1.5" max="99" step="1.5" value="${pesM(a[2])}"></label>
+    <label class="marca"><input data-a="longe" type="checkbox"${a[7] ? ' checked' : ''}>À distância</label>
+    <button type="button" data-faz="menos-atq">Remover ataque</button></div>`;
+}
+function pintarFoto() {
+  $('foto').classList.toggle('tem', !!edicao.img); $('foto').style.backgroundImage = edicao.img ? `url(${edicao.img})` : '';
+  $('foto').textContent = edicao.img ? 'Trocar imagem' : 'Pôr imagem'; $('sem-foto').hidden = !edicao.img;
+}
+function pintarNivel() {
+  const nd = $('form').nd.value;
+  document.querySelectorAll('[data-nivel]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.nivel === nd)));
+  $('nd-dica').innerHTML = `Vale ${M.ND[nd][6].toLocaleString('pt-BR')} XP, com proficiência +${M.ND[nd][0]}. ` + (edicao.tocado ? '<button type="button" data-faz="numeros">Trocar os números pelos do ND ' + nd + '</button>' : 'Vida, defesa, atributos e ataque já vêm preenchidos.');
+}
+function preencher(m) {
+  const f = $('form'), vel = Object.fromEntries(m.sp.slice(1));
+  f.nd.value = m.nd; f.pv.value = m.pv; f.ca.value = m.ca; f.mu.value = m.mu; f.andar.value = pesM(m.sp[0]);
+  for (const k of Object.keys(M.ANDAR)) f['v-' + k].value = vel[k] ? pesM(vel[k]) : '';
+  m.ab.forEach((v, j) => { f['ab' + j].value = v; document.querySelector(`[data-mod="${j}"]`).textContent = sinal(M.mod(v)); });
+  $('atqs').innerHTML = m.a.map(ataqueCampos).join('');
+}
+function trocarNivel(nd, forcar) {
+  $('form').nd.value = nd; edicao.mudou = true;
+  if (!edicao.tocado || forcar) { preencher(M.porNd(nd)); edicao.tocado = false; }
+  pintarNivel();
+}
+/* nome conhecido, como "Zumbi do pântano": oferece a ficha pronta */
+function sugerir() {
+  const m = edicao.novo && !edicao.tocado ? M.criatura($('form').n.value, meus) : null;
+  $('sugere').hidden = !m; edicao.sugestao = m;
+  if (m) $('sugere').innerHTML = `Já existe a ficha de ${esc(M.nome(m))}, ND ${m.nd}. <button type="button" data-faz="usar" style="margin-left:4px">Preencher com ela</button>`;
+}
+function erro(t, campo) {
+  $('erro').textContent = t; $('erro').hidden = !t;
+  document.querySelectorAll('#form [aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
+  if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+  return null;
+}
+/* lê o formulário; devolve null e aponta o campo quando algo não serve */
+function ler() {
+  const f = $('form');
+  const n = (el, nome, min, max) => { const v = el.value.trim() === '' ? NaN : +el.value; if (Number.isFinite(v) && v >= min && v <= max) return v; erro(`${nome}: use um número de ${String(min).replace('.', ',')} a ${max}.`, el); return null; };
+  if (!f.n.value.trim()) return erro('Dê um nome ao monstro.', f.n);
+  const r = { n: f.n.value.trim(), t: `${f.tipo.value} ${f.tamanho.value}`, nd: f.nd.value, tx: f.tx.value.trim(), ds: f.ds.value.trim(), img: edicao.img, tk: edicao.tk, sp: [], ab: [], a: [] };
+  for (const [k, nome, min, max] of [['pv', 'Vida', 1, 5000], ['ca', 'Defesa', 1, 50], ['mu', 'Ataques por turno', 1, 6]]) { if ((r[k] = n(f[k], nome, min, max)) === null) return null; }
+  const anda = n(f.andar, 'Anda', 0, 150); if (anda === null) return null; r.sp.push(mPes(anda));
+  for (const [k, nome] of Object.entries(M.ANDAR)) { const el = f['v-' + k]; if (!el.value.trim() || +el.value === 0) continue; const v = n(el, nome[0].toUpperCase() + nome.slice(1), 0, 150); if (v === null) return null; if (mPes(v)) r.sp.push([k, mPes(v)]); }
+  for (let j = 0; j < 6; j++) { const v = n(f['ab' + j], NOMES_AB[j], 1, 30); if (v === null) return null; r.ab.push(v); }
+  for (const linha of $('atqs').children) {
+    const c = (k) => linha.querySelector(`[data-a="${k}"]`);
+    if (!c('nome').value.trim()) return erro('Dê um nome ao ataque.', c('nome'));
+    const acerto = n(c('acerto'), 'Acerto', -50, 50); if (acerto === null) return null;
+    const d = M.lerDano(c('dano').value); if (!d) return erro('Dano: escreva como 2d6+3, 1d8 ou 5.', c('dano'));
+    const alcance = n(c('alcance'), 'Alcance', 1.5, 99); if (alcance === null) return null;
+    r.a.push([c('nome').value.trim(), acerto, mPes(alcance), ...d, c('tipo').value, c('longe').checked ? 1 : 0, c('extra').value.trim()]);
+  }
+  erro('');
+  return M.conferir(r, edicao.id);
+}
+async function salvar() {
+  if (edicao.salvando) return;
+  const m = ler(); if (!m) return;
+  if (!user) return erro('Você saiu da conta. Entre com o Google e salve de novo.');
+  const e = edicao, b = $('form').querySelector('[type=submit]'), rotulo = b.textContent;
+  e.salvando = true; b.disabled = true; b.textContent = 'Salvando…';
+  const demora = setTimeout(() => { if (edicao === e) erro('A internet está demorando. O monstro ainda não foi salvo; deixe esta página aberta.'); }, 8000);
+  try {
+    await setDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'bestiario', m.id), { json: JSON.stringify(m), name: m.n, updatedAt: Date.now() });
+    guardar(m);
+    if (edicao !== e) return;
+    edicao = null; avisar(`${m.n} foi salvo.`); abrir(m);
+  } catch (x) {
+    if (edicao === e) erro(x.code === 'permission-denied' ? 'A nuvem não aceitou. Saia da conta, entre de novo e tente outra vez.' : 'Não deu para salvar. Confira a internet e tente de novo.');
+  } finally { clearTimeout(demora); e.salvando = false; if (b.isConnected) { b.disabled = false; b.textContent = rotulo; } }
+}
+function guardar(m) { meus = [...meus.filter((x) => x.id !== m.id), m].sort(porNome); }
+async function excluir(m) {
+  if (!confirm(`Excluir ${m.n}? Não dá para desfazer. Quem já está na arena continua lá.`)) return;
+  try { await deleteDoc(doc(db, 'artifacts', APP_ID, 'users', user.uid, 'bestiario', m.id)); }
+  catch (_e) { return avisar('Não deu para excluir. Confira a internet e tente de novo.'); }
+  meus = meus.filter((x) => x.id !== m.id); avisar(`${m.n} foi excluído.`); paraLista();
+}
+function paraLista() { edicao = null; history.replaceState(null, '', location.pathname); hashAntes = ''; mostrar(); }
+
+/* imagem: um recorte quadrado para a ficha e outro, pequeno, para o token */
+async function porFoto(arq) {
+  const e = edicao; if (!e || !arq) return;
+  try {
+    const bmp = await createImageBitmap(arq), lado = Math.min(bmp.width, bmp.height);
+    const corte = (tam) => {
+      const c = document.createElement('canvas'); c.width = c.height = tam;
+      c.getContext('2d').drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, tam, tam);
+      const u = c.toDataURL('image/webp', .82); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/jpeg', .85);
+    };
+    if (edicao !== e) return;
+    e.img = corte(320); e.tk = corte(96); e.mudou = true; pintarFoto();
+  } catch (_e) { avisar('Não deu para abrir essa imagem. Tente uma foto JPG ou PNG.'); }
+}
+
+/* ===== toques ===== */
+document.addEventListener('click', (ev) => {
+  const nivel = ev.target.closest('[data-nivel]'); if (nivel) return trocarNivel(nivel.dataset.nivel);
+  const b = ev.target.closest('[data-faz]'); if (!b) return;
+  const m = aberta();
+  ({
+    lista: paraLista,
+    limpar: () => { $('busca').value = $('f-tipo').value = $('f-nd').value = ''; listar(); },
+    entrar, copiar: () => m && criar(m), editar: () => m?.id && formulario(m, { id: m.id, novo: false, tocado: true }), excluir: () => m?.id && excluir(m),
+    cancelar: () => { if (!podeSair()) return; edicao = null; mostrar(); },
+    foto: () => $('arquivo').click(), 'sem-foto': () => { edicao.img = edicao.tk = ''; edicao.mudou = true; pintarFoto(); },
+    'mais-atq': () => { if ($('atqs').children.length >= 12) return avisar('O limite é de 12 ataques.'); $('atqs').insertAdjacentHTML('beforeend', ataqueCampos(['', M.ND[$('form').nd.value][3], 5, 1, 6, 0, 'cortante', 0, ''])); edicao.mudou = edicao.tocado = true; pintarNivel(); $('atqs').lastElementChild.querySelector('input').focus(); },
+    'menos-atq': () => { b.closest('.atq').remove(); edicao.mudou = edicao.tocado = true; pintarNivel(); },
+    numeros: () => trocarNivel($('form').nd.value, true),
+    usar: () => { const s = edicao.sugestao; if (!s) return; preencher(s); $('form').tipo.value = M.tipo(s); $('form').tamanho.value = M.tamanho(s); if (s.tx) $('form').tx.value = s.tx; edicao.mudou = edicao.tocado = true; $('sugere').hidden = true; pintarNivel(); }
+  })[b.dataset.faz]?.();
+});
+$('criar').addEventListener('click', () => criar());
+$('ficha').addEventListener('submit', (ev) => { ev.preventDefault(); salvar(); });
+$('ficha').addEventListener('input', (ev) => {
+  if (!edicao) return;
+  const el = ev.target; if (el.id === 'arquivo') return;
+  edicao.mudou = true; el.removeAttribute('aria-invalid');
+  if (el.name === 'nd') return trocarNivel(el.value);
+  if (el.name === 'n') return sugerir();
+  if (/^ab\d$/.test(el.name)) document.querySelector(`[data-mod="${el.name[2]}"]`).textContent = el.value ? sinal(M.mod(+el.value)) : '';
+  if (!['tipo', 'tamanho', 'tx', 'ds'].includes(el.name) && !edicao.tocado) { edicao.tocado = true; pintarNivel(); sugerir(); }
+});
+$('ficha').addEventListener('change', (ev) => { if (ev.target.id === 'arquivo') { const f = ev.target.files[0]; ev.target.value = ''; porFoto(f); } });
+document.addEventListener('paste', (ev) => { const f = [...(ev.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (edicao && f) { ev.preventDefault(); porFoto(f); } });
+window.addEventListener('beforeunload', (ev) => { if (edicao?.mudou) { ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ===== conta ===== */
+async function entrar() {
+  if (!auth) return avisar('Sem conexão com a nuvem agora. Recarregue a página.');
+  const launcher = window.MesArcanaLauncher; // no launcher do Mestre, o login acontece no navegador
+  try { await (launcher ? signInWithCredential(auth, GoogleAuthProvider.credential((await launcher.entrar()).idToken)) : signInWithPopup(auth, new GoogleAuthProvider())); }
+  catch (e) { querCriar = null; if (e.code !== 'auth/popup-closed-by-user') avisar('Não deu para entrar com o Google. Tente de novo.'); }
+}
+$('btn-login').addEventListener('click', entrar);
+function ouvir(uid) {
+  pare = onSnapshot(collection(db, 'artifacts', APP_ID, 'users', uid, 'bestiario'), (snap) => {
+    if (user?.uid !== uid) return;
+    const l = [];
+    snap.forEach((d) => { try { const m = M.conferir(JSON.parse(d.data().json), d.id); if (m) l.push(m); } catch (_e) { /* monstro ilegível: fica de fora */ } });
+    meus = l.sort(porNome); carregou = true; nuvem('on-c', 'Google Online'); mostrar();
+    if (querCriar) { const f = querCriar; querCriar = null; f(); }
+  }, () => { nuvem('err-c', 'Erro na nuvem'); avisar('Não deu para abrir os seus monstros. Recarregue a página.'); });
+}
+try {
+  const app = initializeApp(FIREBASE_CONFIG);
+  auth = getAuth(app); db = getFirestore(app);
+  onAuthStateChanged(auth, (u) => {
+    pare(); pare = () => {}; meus = []; carregou = false;
+    user = u && !u.isAnonymous && u.providerData?.some((p) => p.providerId === 'google.com') ? u : null;
+    $('btn-login').hidden = !!user;
+    nuvem('', user ? 'Abrindo…' : 'Visitante');
+    if (user) ouvir(user.uid);
+    mostrar();
+  });
+} catch (_e) { nuvem('err-c', 'Sem nuvem'); }
+mostrar();
+</script>
+</body>
+</html>

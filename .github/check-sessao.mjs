@@ -141,6 +141,20 @@ await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', a
   }
   await aj.evaluate(() => toggle('actions'));
 });
+await passo('Mestre toca no token e abre a edição direto; no herói abre o perfil, e o jogador não vê o botão', async () => {
+  const botao = (f) => f.evaluate(() => { const b = document.querySelector('#editar46'); return b.hidden ? '' : b.textContent; });
+  const toca = (f, id) => f.evaluate((x) => { const i = units.findIndex((u) => u.id18 === x); document.querySelector('#unit-' + i).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, id);
+  const janela = () => am.evaluate(() => { document.querySelector('#editar46').click(); const t = document.querySelector('#dialog18').open && document.querySelector('#title18').textContent; close18(); return t; });
+  const [lobo, heroi] = await am.evaluate(() => { const u = newUnit18('Lobo do teste', 'inimigos', spawnCell18('inimigos')); units.push(u); draw(); focusCamera(600, 420, 1, false); return [u.id18, units.find((x) => x.owner18 === 'jogador' && !x.removed18).id18]; });
+  await toca(am, lobo); if (await botao(am) !== '✎ Editar') throw Error('inimigo: ' + await botao(am));
+  await toca(am, lobo); if (await botao(am)) throw Error('o segundo toque não tirou o botão');
+  await toca(am, lobo); let t = await janela(); if (t !== 'Editar Lobo do teste') throw Error('abriu: ' + t);
+  if (await botao(am)) throw Error('o botão ficou depois de abrir');
+  await toca(am, heroi); if (await botao(am) !== '☰ Perfil') throw Error('herói: ' + await botao(am));
+  t = await janela(); if (!String(t).startsWith('Perfil')) throw Error('abriu: ' + t);
+  await toca(aj, heroi); if (await botao(aj)) throw Error('o jogador viu o botão');
+  await am.evaluate(() => { units.splice(units.findIndex((u) => u.name === 'Lobo do teste'), 1); resetSelection(); savePresets(); draw(); });
+});
 // a ficha e o estado da mesa chegam de outro aparelho: campo de número com texto não pode virar parte da página
 await passo('Texto no lugar de número não entra na página do Mestre nem na do jogador', async () => {
   const ruim = (n) => `'"><img src=x onerror="top.__invadiu='${n}'">`, ficha = { id: "x');top.__invadiu='id';('", name: 'Ruim', hpMax: 8, ac: 12, speed: '9m', abilities: {}, hpCurr: ruim('vida') };
@@ -202,13 +216,55 @@ await passo('Criatura criada pelo painel ou pelo roteiro entra com modificadores
 });
 await passo('Zumbis de mesa salva com tudo em 0 ganham os modificadores ao reabrir, e o 0 escolhido fica', async () => {
   const chave = `${base2}/arenaV21/private`, naNuvem = (n) => JSON.parse(dados.get(chave).json).units.find((u) => u.name === n);
-  await am.evaluate(() => { for (const u of units) if (/^Zumbi [12]$/.test(u.name)) { delete u.mods41; for (const k in u.attributes) u.attributes[k] = 0; } savePresets(); });
+  await am.evaluate(() => { for (const u of units) if (/^Zumbi [12]$/.test(u.name)) { delete u.mods41; delete u.srd21; for (const k in u.attributes) u.attributes[k] = 0; } savePresets(); });
   if (!await ate(() => naNuvem('Zumbi 1')?.attributes.forca === 0)) return false;
   await mestre.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; });
   await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre);
   if (!await ate(async () => await mods('Zumbi 1') === ZUMBI && await mods('Zumbi 2') === ZUMBI) || await mods('Parado') !== '0,0,0,0,0,0') return false;
   if (!await ate(() => naNuvem('Zumbi 1')?.attributes.constituicao === 3)) return false;
   await am.evaluate(() => { for (let i = units.length; i--;) if (/^Zumbi|^Coisa|^Parado|^Urso/.test(units[i].name)) units.splice(i, 1); turnOrder = units.map((_, i) => i); savePresets(); draw(); });
+});
+/* ── bestiário: página própria, ligada à arena e ao roteiro ── */
+const ficha = (f, nome) => f.evaluate((n) => { const u = units.find((x) => x.name === n && !x.removed18); return u && { mods: Object.values(u.attributes).join(), ataques: u.attacks.map((a) => `${a.name} ${a.fixedAttack} ${a.dice}d${a.sides}+${a.bonus} ${a.range}`), pv: u.max, ca: u.ca, vezes: u.multi21, img: !!u.img21, texto: u.tracos46 || '' }; }, nome);
+await passo('Mestre cria um monstro no bestiário e erro de preenchimento aponta o campo', async () => {
+  const b = await M.abrir('bestiario.html');
+  await b.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');
+  await b.click('#criar'); await b.fill('[name=n]', 'Zumbi do pântano'); await b.click('[data-faz=usar]');
+  await b.fill('[name=pv]', '40'); await b.fill('[name=ab0]', '18'); await b.fill('[name=tx]', '<b>Fede</b> muito'); await b.click('[data-faz=mais-atq]');
+  const ult = b.locator('.atq').last();
+  await ult.locator('[data-a=nome]').fill('Mordida'); await ult.locator('[data-a=dano]').fill('2d'); await ult.locator('[data-a=acerto]').fill('6'); await ult.locator('[data-a=alcance]').fill('3');
+  await b.setInputFiles('#arquivo', 'mar/icone-192.png'); await b.waitForSelector('#foto.tem');
+  await b.click('#form [type=submit]');
+  if (!(await b.textContent('#erro')).includes('Dano') || [...dados.keys()].some((k) => k.includes('/bestiario/'))) throw Error('salvou com dano errado');
+  await ult.locator('[data-a=dano]').fill('2d8+4'); await b.click('#form [type=submit]');
+  await b.waitForSelector('.topo h2:text("Zumbi do pântano")');
+  await b.close(); return [...dados.keys()].some((k) => k.includes('users/mestre/bestiario/'));
+});
+await passo('O monstro do bestiário entra na arena com modificadores, ataques e imagem, e o jogador não vê os números', async () => {
+  if (!await ate(() => am.evaluate(() => meus46.length === 1))) throw Error('não chegou à arena');
+  const nome = await am.evaluate(() => { srd21(-1); srdList21('pantano'); const b = document.querySelector('#srdlist21 button'), t = b.textContent; b.click(); return t; });
+  const u = await ficha(am, 'Zumbi do pântano');
+  if (!nome.includes('seu') || u?.mods !== '4,-2,3,-4,-2,-3' || u.pv !== 40 || !u.img || u.texto !== '<b>Fede</b> muito' || u.ataques.length !== 2 || !u.ataques[1].endsWith('6 2d8+4 3') || !u.ataques[0].startsWith('Pancada')) throw Error(JSON.stringify([nome, u]));
+  // o painel Inimigo também acha o monstro do Mestre pelo nome
+  await am.evaluate(() => { units.forEach((x) => { if (x.name === 'Zumbi do pântano') x.removed18 = true; }); npcNext18 = false; enemy18(); const e = document.querySelector('#name18'); e.value = 'Zumbi do pântano'; e.dispatchEvent(new Event('input')); saveEnemy18(-1); });
+  const p = await ficha(am, 'Zumbi do pântano');
+  if (!p || p.ataques.join() !== u.ataques.join() || p.mods !== u.mods || p.pv !== 40 || !p.img || !p.texto) throw Error('painel: ' + JSON.stringify(p));
+  await am.evaluate(() => { tab = 3; player18 = selected = units.findIndex((x) => x.name === 'Zumbi do pântano'); });
+  if (!await ate(() => acha(`${mid}/arenaV21/public`).json.includes('Zumbi do pântano')) || /Fede|Mordida/.test(acha(`${mid}/arenaV21/public`).json)) throw Error('o jogador recebeu o segredo');
+});
+await passo('Pelo roteiro, os monstros do SRD e os do Mestre entram com os ataques próprios', async () => {
+  await am.evaluate(() => { units.forEach((u) => { if (/^Zumbi/.test(u.name)) u.removed18 = true; }); });
+  await mestre.evaluate((m) => document.querySelector(`[data-prep-mesa="${m}"]`)?.click(), mid);
+  await ate(() => mestre.evaluate(() => [...document.querySelectorAll('#prep-bestiary option')].some((o) => o.value === 'Zumbi do pântano')));
+  await mestre.evaluate(() => document.querySelector('#prep-body [data-prep="add-item"][data-target="encontros"]').click());
+  const campo = (n, v) => mestre.evaluate(([i, x]) => { const e = document.querySelectorAll('.prep-monster [data-key=nome]')[i]; e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); const r = e.closest('.prep-monster'); return ['nd', 'ca', 'pv'].map((k) => r.querySelector(`[data-key=${k}]`).value).join(); }, [n, v]);
+  const a = await campo(0, 'Zumbi do pântano'); await mestre.evaluate(() => document.querySelector('[data-prep="add-monster"]').click()); const b = await campo(1, 'Lobo');
+  if (a !== '1/4,8,40' || b !== '1/4,13,11') throw Error(a + ' ' + b);
+  await mestre.evaluate(() => { document.querySelector('[data-prep="to-arena"]').click(); document.querySelector('#prep-modal').classList.remove('open'); });
+  if (!await ate(() => ficha(am, 'Lobo'))) return false;
+  const l = await ficha(am, 'Lobo'), z = await ficha(am, 'Zumbi do pântano');
+  if (!l.ataques[0].startsWith('Mordida') || z?.ataques.length !== 2) throw Error(JSON.stringify([l, z]));
+  await am.evaluate(() => { for (let i = units.length; i--;) if (/^Zumbi|^Lobo/.test(units[i].name)) units.splice(i, 1); player18 = 0; selected = 0; tab = 0; turnOrder = units.map((_, i) => i); savePresets(); draw(); });
 });
 // a arena do jogador abre de novo, como no botão Recarregar
 const reabre = async () => { await jogador.evaluate(() => { delete document.querySelector('iframe[data-v21]').dataset.ready; }); await aj.evaluate(() => { setTimeout(() => location.reload()); }); aj = await arena(jogador); };

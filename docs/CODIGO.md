@@ -12,7 +12,7 @@ index.html  (hub: mesas, loja, crônicas, livros, login)
   │
   ├── arena.html     aberta dentro do hub, num iframe; não fala com o Firestore
   │
-fichas.html  (página separada; fala com o Firestore por conta própria)
+fichas.html, bestiario.html  (páginas separadas; falam com o Firestore por conta própria)
 
 launcher/    programa para Windows que abre o mesmo site
 ```
@@ -24,6 +24,7 @@ launcher/    programa para Windows que abre o mesmo site
 | `index.html` | Hub inteiro: login, mesas, pedidos e convites, Loja Arcana e skins, avisos, preparação da sessão, crônicas e a ligação da arena com a nuvem |
 | `arena.html` | Tabuleiro, combate, iniciativa, mapas, atos, Cenas, bestiário e chat |
 | `fichas.html` | Criar e editar fichas, com gravação na conta |
+| `bestiario.html` | Criaturas prontas e os monstros que o Mestre cria |
 | `privacidade.html` | O que o site guarda |
 | `entrar-launcher.html` | Login do launcher, feito no navegador |
 
@@ -42,6 +43,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
 | `ferramentas.js` | `MesaFerramentas` | | ✓ | ✓ | Kits e ferramentas |
 | `ataques.js` | `MesaAtaques` | | ✓ | ✓ | Armas, ataques prontos e leitura do texto antigo |
+| `monstros.js` | `MesaMonstros` | no roteiro | ✓ | | Criaturas do SRD e contas dos monstros. Também em `bestiario.html` |
 | `magias.js` | `MesaMagias` | na aba Livros | ✓ | ✓ | Magias |
 | `buffs.js` | `MesaBuffs` | | ✓ | ✓ | Buffs. Precisa de `regras.js` |
 | `animacoes.js` | `MesaAnim` | | ✓ | ✓ | Animações dos ataques |
@@ -62,7 +64,7 @@ Estilos: `ornamentos.css` e `celular.css` valem nas três páginas; `pistas.css`
 
 A arena roda num iframe chamado `arena-v18` e não tem acesso ao Firebase. As duas páginas trocam recados com `postMessage`:
 
-- **Do hub para a arena:** nomes que começam com `host:`. Exemplos: `host:init` (abre a mesa), `host:data` (estado novo), `host:action` (jogada de um jogador), `host:map`, `host:atos`.
+- **Do hub para a arena:** nomes que começam com `host:`. Exemplos: `host:init` (abre a mesa), `host:data` (estado novo), `host:action` (jogada de um jogador), `host:map`, `host:atos`, `host:bestiario` (monstros do Mestre).
 - **Da arena para o hub:** nomes com `v` e um número. Exemplos: `v18:ready`, `v18:save` (gravar o estado), `v18:action` (jogada do jogador), `v18:feito` (jogada resolvida), `v18:atos`, `v37:pistas`.
 
 Quem recebe confere a origem e a janela que mandou. Ao criar um recado novo, mantenha essa conferência e, no hub, confira também se quem pede é o Mestre da mesa. Em `index.html`, procure `addEventListener('message'`; em `arena.html`, procure `ponte com o painel principal`.
@@ -93,7 +95,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
 | `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
-| `users/{uid}/...` | Perfil, fichas, crônicas privadas, backups e licenças de skin da conta |
+| `users/{uid}/...` | Perfil, fichas, monstros do bestiário, crônicas privadas, backups e licenças de skin da conta |
 
 ### Gastar pouco do Firebase
 

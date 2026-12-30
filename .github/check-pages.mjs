@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-const PAGES = ['index.html', 'arena.html', 'fichas.html', 'privacidade.html', 'entrar-launcher.html'];
+const PAGES = ['index.html', 'arena.html', 'fichas.html', 'bestiario.html', 'privacidade.html', 'entrar-launcher.html'];
 const ROOT = process.cwd();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png',

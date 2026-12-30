@@ -809,6 +809,32 @@ await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a 
   await visita.evaluate(() => document.querySelector('#vitrine-troca [data-face=parar]').click());
   await espera(90); return vira('Sessão aberta <b>sábado</b>');
 });
+await passo('Dono cria um código de presente, e o jogador resgata o dado uma vez só', async () => {
+  dados.clear();
+  dados.set('artifacts/default-app-id/public/data/skins/legacy', { active: false, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado Legacy', slug: 'legacy', price: 5 } });
+  const D = await pessoa('dono2', false), N = await pessoa('novato');
+  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  const dono = await D.abrir(), novato = await N.abrir();
+  await dono.waitForFunction(() => document.querySelector('#presentes-nav')?.offsetWidth);
+  await dono.waitForTimeout(500); await dono.click('#presentes-nav');
+  await dono.fill('#presentes-dlg [name=limite]', '1'); await dono.click('#presentes-dlg [data-criar]');
+  if (!await ate(() => dono.evaluate(() => !!document.querySelector('.presente-codigo')))) throw Error('código não apareceu');
+  const codigo = await dono.textContent('.presente-codigo');
+  if (!/^LEGACY-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo)) throw Error('código ' + codigo);
+  if (await novato.evaluate(() => getComputedStyle(document.querySelector('#presentes-nav')).display !== 'none')) throw Error('jogador vê Códigos de presente');
+  const tenta = async (t, resposta) => {
+    await novato.fill('#presente-codigo', t); await novato.click('#presente-enviar');
+    if (!await ate(() => novato.evaluate((x) => document.querySelector('#presente-aviso').textContent.includes(x), resposta), 4000)) throw Error(`${t}: ${await novato.textContent('#presente-aviso')}`);
+  };
+  await novato.waitForSelector('#skin-list', { state: 'attached' }); await novato.evaluate(() => document.querySelector('#vitrine-presente').click());
+  await novato.waitForFunction(() => document.querySelector('#skin-account').textContent.includes('novato'));
+  await tenta('LEGACY-ZZZZ-ZZZZ', 'não existe');
+  await tenta(' ' + codigo.toLowerCase().replaceAll('-', ' ') + ' ', 'Presente resgatado! Dado Legacy');
+  if (!dados.has('artifacts/default-app-id/users/novato/skinLicenses/legacy')) throw Error('sem licença');
+  if (!await ate(() => novato.evaluate(() => !!document.querySelector('#skin-list [data-skin=legacy]')))) throw Error('não está em Minhas skins');
+  await tenta(codigo, 'já usou');
+  return ate(() => dono.evaluate(() => document.querySelector('.avisos-lista').textContent.includes('usado por 1 de 1')));
+});
 for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }
 await browser.close(); server.close();
 process.exit(falhas ? 1 : 0);

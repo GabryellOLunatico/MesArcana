@@ -101,6 +101,13 @@ await confere('jogador não muda o aviso', false, pede('ana', 'PATCH', A, aviso(
 await confere('jogador não apaga o aviso', false, pede('ana', 'DELETE', A));
 await confere('aviso comprido demais é recusado', false, pede('dono', 'PATCH', A, aviso({ texto: 'a'.repeat(301) })));
 await confere('campo estranho no aviso é recusado', false, pede('dono', 'PATCH', A, aviso({ outro: 'x' })));
+const foto = 'data:image/webp;base64,', cheia = foto + 'A'.repeat(90000 - foto.length);
+await confere('dono do site publica aviso com imagem no limite', true, pede('dono', 'PATCH', A, aviso({ imagem: cheia })));
+await confere('dono do site tira a imagem do aviso', true, pede('dono', 'PATCH', A, aviso({ imagem: '' })));
+await confere('jogador não põe imagem no aviso', false, pede('ana', 'PATCH', A, aviso({ imagem: foto + 'AAAA' })));
+await confere('imagem grande demais no aviso é recusada', false, pede('dono', 'PATCH', A, aviso({ imagem: cheia + 'A' })));
+await confere('imagem em SVG no aviso é recusada', false, pede('dono', 'PATCH', A, aviso({ imagem: 'data:image/svg+xml;base64,AAAA' })));
+await confere('endereço no lugar da imagem é recusado', false, pede('dono', 'PATCH', A, aviso({ imagem: 'https://exemplo.com/a.webp' })));
 await confere('dono do site apaga o aviso', true, pede('dono', 'DELETE', A));
 // ── códigos de presente ──
 const RAIZ = '/artifacts/app', COD = 'LEGACY-ABCD-2345', PR = `${RAIZ}/presentes/${COD}`, nomeDoc = (p) => 'projects/teste/databases/(default)/documents' + p;

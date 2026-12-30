@@ -859,13 +859,13 @@ await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a 
   await espera(28); if (!await vira(loja)) throw Error('trocou cedo demais');
   await espera(3); if (!await vira(launcher)) throw Error('não mostrou o aviso: ' + await mostra());
   await espera(30); if (!await vira(loja)) throw Error('não voltou à loja: ' + await mostra());
-  if (await visita.evaluate(() => getComputedStyle(document.querySelector('#avisos-nav')).display !== 'none')) throw Error('visitante vê Publicar avisos');
-  await dono.waitForFunction(() => document.querySelector('#avisos-nav')?.offsetWidth);
-  await dono.click('#avisos-nav');
-  await dono.fill('#avisos-dlg [name=titulo]', 'Sessão aberta <b>sábado</b>'); await dono.fill('#avisos-dlg [name=texto]', 'Venha jogar.'); await dono.fill('#avisos-dlg [name=link]', 'http://inseguro.example');
-  await dono.click('#avisos-dlg [data-enviar]');
-  if (!await ate(() => dono.evaluate(() => document.querySelector('#avisos-dlg [role=status]').textContent.includes('https://')))) throw Error('aceitou link sem https');
-  await dono.fill('#avisos-dlg [name=link]', ''); await dono.click('#avisos-dlg [data-enviar]');
+  if (await visita.evaluate(() => getComputedStyle(document.querySelector('#painel-nav')).display !== 'none')) throw Error('visitante vê o Painel do site');
+  await dono.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth);
+  await dono.click('#painel-nav'); await dono.click('#painel-abas [data-aba=avisos]');
+  await dono.fill('#painel-avisos [name=titulo]', 'Sessão aberta <b>sábado</b>'); await dono.fill('#painel-avisos [name=texto]', 'Venha jogar.'); await dono.fill('#painel-avisos [name=link]', 'http://inseguro.example');
+  await dono.click('#painel-avisos [data-enviar]');
+  if (!await ate(() => dono.evaluate(() => document.querySelector('#painel-avisos [role=status]').textContent.includes('https://')))) throw Error('aceitou link sem https');
+  await dono.fill('#painel-avisos [name=link]', ''); await dono.click('#painel-avisos [data-enviar]');
   if (!await ate(() => [...dados].some(([k, v]) => k.includes('/avisos/') && v.titulo.startsWith('Sessão aberta')))) throw Error('não gravou');
   await espera(1); await visita.waitForTimeout(300);
   await visita.click('#vitrine-troca [data-face=aviso]'); await visita.mouse.move(0, 0);
@@ -883,13 +883,14 @@ await passo('Dono cria um código de presente, e o jogador resgata o dado uma ve
   const D = await pessoa('dono2', false), N = await pessoa('novato');
   await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   const dono = await D.abrir(), novato = await N.abrir();
-  await dono.waitForFunction(() => document.querySelector('#presentes-nav')?.offsetWidth);
-  await dono.waitForTimeout(500); await dono.click('#presentes-nav');
-  await dono.fill('#presentes-dlg [name=limite]', '1'); await dono.click('#presentes-dlg [data-criar]');
+  await dono.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth);
+  await dono.click('#painel-nav'); await dono.click('#painel-abas [data-aba=presentes]');
+  await dono.waitForFunction(() => document.querySelector('#painel-presentes [name=skin]').value === 'legacy');
+  await dono.fill('#painel-presentes [name=limite]', '1'); await dono.click('#painel-presentes [data-criar]');
   if (!await ate(() => dono.evaluate(() => !!document.querySelector('.presente-codigo')))) throw Error('código não apareceu');
   const codigo = await dono.textContent('.presente-codigo');
   if (!/^LEGACY-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo)) throw Error('código ' + codigo);
-  if (await novato.evaluate(() => getComputedStyle(document.querySelector('#presentes-nav')).display !== 'none')) throw Error('jogador vê Códigos de presente');
+  if (await novato.evaluate(() => getComputedStyle(document.querySelector('#painel-nav')).display !== 'none')) throw Error('jogador vê o Painel do site');
   const tenta = async (t, resposta) => {
     await novato.fill('#presente-codigo', t); await novato.click('#presente-enviar');
     if (!await ate(() => novato.evaluate((x) => document.querySelector('#presente-aviso').textContent.includes(x), resposta), 4000)) throw Error(`${t}: ${await novato.textContent('#presente-aviso')}`);
@@ -902,6 +903,30 @@ await passo('Dono cria um código de presente, e o jogador resgata o dado uma ve
   if (!await ate(() => novato.evaluate(() => !!document.querySelector('#skin-list [data-skin=legacy]')))) throw Error('não está em Minhas skins');
   await tenta(codigo, 'já usou');
   return ate(() => dono.evaluate(() => document.querySelector('.avisos-lista').textContent.includes('usado por 1 de 1')));
+});
+await passo('Trocar de aba no painel guarda o texto, e o criador vê só Publicar dados', async () => {
+  dados.clear();
+  dados.set('artifacts/default-app-id/builders/criador', { active: true });
+  const D = await pessoa('dono3', false), C = await pessoa('criador');
+  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  const dono = await D.abrir(), criador = await C.abrir();
+  const ve = (p, s) => p.evaluate((x) => !!document.querySelector(x)?.offsetWidth, s);
+  await dono.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth); await dono.click('#painel-nav');
+  if (!await ve(dono, '#skin-json')) throw Error('o painel não abriu nos dados');
+  await dono.click('#painel-abas [data-aba=avisos]'); await dono.fill('#painel-avisos [name=titulo]', 'Pela metade');
+  if (await ve(dono, '#skin-json')) throw Error('os dados continuaram na aba de avisos');
+  await dono.click('#painel-abas [data-aba=presentes]'); await dono.click('#painel-abas [data-aba=avisos]');
+  if (await dono.inputValue('#painel-avisos [name=titulo]') !== 'Pela metade') throw Error('perdeu o texto');
+  await dono.click('#skin-close'); if (await dono.$('#painel-avisos')) throw Error('fechar deixou a aba montada');
+  await criador.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth);
+  if (await criador.textContent('#painel-nav') !== 'Publicar dados') throw Error('nome errado para o criador');
+  await criador.click('#painel-nav');
+  return await ve(criador, '#skin-json') && !await ve(criador, '#painel-abas');
+});
+await passo('O bestiário abre pelos Livros e volta para eles', async () => {
+  const p = await M.abrir(); await p.click('.nav-cluster [data-tab=arquivo]'); await p.click('#livro-bestiario');
+  await p.waitForSelector('#back-link'); await p.click('#back-link');
+  return ate(() => p.evaluate(() => !!document.querySelector('#livro-bestiario')?.offsetWidth));
 });
 for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }
 await browser.close(); server.close();

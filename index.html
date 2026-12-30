@@ -135,7 +135,9 @@
 
       .arena-roll-toast { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 12; max-width: 320px; background-color: var(--bg-abyss); border: 1px solid var(--accent-gold); border-radius: var(--radius-md); padding: 0.65rem 0.8rem; pointer-events: none; }
       .floating-dice-card { position: fixed; left: 1rem; bottom: 1rem; z-index: 45; width: min(330px, calc(100vw - 2rem)); background-color: var(--bg-abyss); border: 1px solid var(--border-gold); border-radius: var(--radius-xl); padding: 0.95rem; }
-      .floating-dice-card.collapsed { width: auto; padding: 0.45rem 0.75rem; border-radius: 999px; }
+      .floating-dice-card.collapsed { width: auto; padding: 0; border-radius: 999px; transition: box-shadow 0.2s; }
+      .floating-dice-card.collapsed:hover { box-shadow: 0 0 18px rgba(212, 175, 55, 0.35); }
+      #expand-dice-card-btn { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; }
       @media (min-width: 640px) { .floating-dice-card { left: 1.5rem; bottom: 1.5rem; } }
 
       .go-d20-btn { width: 78px; height: 78px; border-radius: 999px; background-color: var(--accent-gold); border: 2px solid #f3d674; color: var(--accent-gold-ink); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
@@ -2294,7 +2296,7 @@ img,svg{-webkit-user-drag:none}
           syncOwner: null,
           myRequests: {},
           diceCard: {
-            collapsed: window.innerWidth <= 640 // no celular começa recolhida; a escolha salva do usuário prevalece
+            collapsed: true // começa recolhida para não tapar o site; a escolha salva do usuário prevalece
           },
           arena: {
             showGrid: false,

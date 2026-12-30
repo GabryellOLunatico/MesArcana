@@ -123,6 +123,20 @@ await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', a
   }
   await aj.evaluate(() => toggle('actions'));
 });
+await passo('Mestre toca no token e abre a edição direto; no herói abre o perfil, e o jogador não vê o botão', async () => {
+  const botao = (f) => f.evaluate(() => { const b = document.querySelector('#editar46'); return b.hidden ? '' : b.textContent; });
+  const toca = (f, id) => f.evaluate((x) => { const i = units.findIndex((u) => u.id18 === x); document.querySelector('#unit-' + i).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, id);
+  const janela = () => am.evaluate(() => { document.querySelector('#editar46').click(); const t = document.querySelector('#dialog18').open && document.querySelector('#title18').textContent; close18(); return t; });
+  const [lobo, heroi] = await am.evaluate(() => { const u = newUnit18('Lobo do teste', 'inimigos', spawnCell18('inimigos')); units.push(u); draw(); focusCamera(600, 420, 1, false); return [u.id18, units.find((x) => x.owner18 === 'jogador' && !x.removed18).id18]; });
+  await toca(am, lobo); if (await botao(am) !== '✎ Editar') throw Error('inimigo: ' + await botao(am));
+  await toca(am, lobo); if (await botao(am)) throw Error('o segundo toque não tirou o botão');
+  await toca(am, lobo); let t = await janela(); if (t !== 'Editar Lobo do teste') throw Error('abriu: ' + t);
+  if (await botao(am)) throw Error('o botão ficou depois de abrir');
+  await toca(am, heroi); if (await botao(am) !== '☰ Perfil') throw Error('herói: ' + await botao(am));
+  t = await janela(); if (!String(t).startsWith('Perfil')) throw Error('abriu: ' + t);
+  await toca(aj, heroi); if (await botao(aj)) throw Error('o jogador viu o botão');
+  await am.evaluate(() => { units.splice(units.findIndex((u) => u.name === 'Lobo do teste'), 1); resetSelection(); savePresets(); draw(); });
+});
 // a ficha e o estado da mesa chegam de outro aparelho: campo de número com texto não pode virar parte da página
 await passo('Texto no lugar de número não entra na página do Mestre nem na do jogador', async () => {
   const ruim = (n) => `'"><img src=x onerror="top.__invadiu='${n}'">`, ficha = { id: "x');top.__invadiu='id';('", name: 'Ruim', hpMax: 8, ac: 12, speed: '9m', abilities: {}, hpCurr: ruim('vida') };

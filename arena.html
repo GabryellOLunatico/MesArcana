@@ -554,6 +554,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #respawn28{display:block;width:100%;margin:0 0 10px;padding:10px;font-size:14px;border-radius:8px}#respawn28.hidden{display:none}
 #strip28{position:fixed;z-index:31;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px;border:1px solid #e1bb7b;background:#2d2242f5;border-radius:8px;box-shadow:0 4px 20px #0008;color:#ffe3a1}
 #strip28[hidden],#strip28 [hidden]{display:none}#strip28 button{padding:9px 12px;font-size:14px;border-radius:8px}
+#editar46{position:fixed;z-index:3;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:15px;font-weight:700;white-space:nowrap;color:#ffe9b8;background:linear-gradient(#5b3f78,#2a1c3b);border:1.5px solid #e6c486;border-radius:12px;box-shadow:0 4px 14px #000a}#editar46[hidden],.marcando35 #editar46{display:none}
 #spawn28{pointer-events:none}#spawn28 polygon{fill:#58d6c233;stroke:#6ff0da;stroke-width:3.5}#spawn28 path{fill:#6ff0da;stroke:#0d2b28;stroke-width:1.2;stroke-linejoin:round}
 .placing28 #board polygon,.placing28 #tokens .token{cursor:crosshair}.placing28 #board polygon:hover{stroke:#6ff0da;stroke-width:3}
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
@@ -3449,6 +3450,34 @@ mais34(false);
  let trava=null;
  const acorda=async()=>{if(document.visibilityState!=='visible'||trava&&!trava.released||!celular34())return;try{trava=await navigator.wakeLock?.request('screen')}catch(e){}};
  document.addEventListener('visibilitychange',acorda);document.addEventListener('pointerup',acorda);acorda();
+}
+/* ===== Editar pelo token ===== */
+/* O Mestre toca num token do mapa e o botão aparece em cima dele: Editar (inimigo e NPC) ou Perfil (personagem de
+   jogador, que só o dono muda). Outro toque no mapa, ou no mesmo token, tira o botão. */
+{
+ const b=document.createElement('button');b.id='editar46';b.type='button';b.hidden=true;document.body.append(b);
+ let quem=null,antes=null;
+ const inimigo=u=>u.team==='inimigos';
+ const poe=()=>{
+  const i=units.indexOf(quem),c=quem&&cells.get(key(quem.q,quem.r)),m=$('map').getScreenCTM?.();
+  if(i<0||!c||!m||!master()||busy||editorMode||attackMode||placing28||phase==='initiative'||quem.removed18||!visibleUnit(i)){b.hidden=true;return}
+  const x=m.a*c.x+m.e,y=m.d*c.y+m.f,raio=22*m.d,r=$('map').getBoundingClientRect();
+  if(x<r.left||x>r.right||y<r.top||y>r.bottom){b.hidden=true;return}
+  const t=inimigo(quem)?'✎ Editar':'☰ Perfil';if(b.textContent!==t)b.textContent=t;
+  b.setAttribute('aria-label',(inimigo(quem)?'Editar ':'Perfil de ')+quem.name);b.hidden=false;
+  const meio=b.offsetWidth/2+8,alto=b.offsetHeight,teto=document.querySelector('nav.ribbon').getBoundingClientRect().bottom+6;
+  b.style.left=Math.min(innerWidth-meio,Math.max(meio,x))+'px';
+  b.style.top=(y-raio-alto-8<teto?y+raio+8:y-raio-alto-8)+'px'};
+ b.onclick=()=>{const u=quem,i=units.indexOf(u);quem=null;poe();if(i<0||!master())return;inimigo(u)?enemy18(i):profile18(i)};
+ // todo toque no mapa tira o botão; se foi num token, o pick logo abaixo põe de novo
+ $('map').addEventListener('click',()=>{antes=quem;quem=null;poe()},true);
+ const pick0=pick,draw0=draw,camera0=setCamera;
+ pick=function(i,fromParty=false){
+  const livre=!fromParty&&master()&&!attackMode&&!placing28&&!['buff','prepare'].includes(actionMode),r=pick0.apply(this,arguments);
+  if(livre&&units[i]!==antes)quem=units[i];antes=null;poe();return r};
+ draw=function(){const r=draw0.apply(this,arguments);poe();return r};
+ setCamera=function(){const r=camera0.apply(this,arguments);poe();return r};
+ addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
 <script src="combate.js?v=2"></script>

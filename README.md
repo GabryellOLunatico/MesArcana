@@ -83,6 +83,15 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 - Os avisos ficam em `public/data/avisos`. Para publicar, cole antes o `firestore.rules` deste repositório no console do Firebase.
 - O primeiro aviso, do launcher, vem no próprio site (`AVISO_LAUNCHER`, em `index.html`) e aparece mesmo sem as regras novas. Editar ou ocultar grava uma cópia na nuvem, que passa a valer.
 
+### Códigos de presente
+
+Quem recebe um código toca em **Tenho um código**, na vitrine, ou abre a Loja Arcana, digita e ganha o dado em **Minhas skins**. É preciso entrar com o Google.
+
+- Só a conta dona do site vê **Códigos de presente**, no menu do topo: escolhe um dado publicado, o começo do código (`LEGACY`, por exemplo) e quantas pessoas podem usar. O resto do código é sorteado, para ninguém adivinhar.
+- Cada conta usa o mesmo código uma vez só. **Pausar** para de aceitar resgates; quem já ganhou continua com o dado.
+- Para um dado só de presente, publique e toque em **Ocultar** em **Publicar dados**: ele sai da loja, mas o código continua entregando.
+- Ficam em `presentes/{codigo}`. Para funcionar, cole antes o `firestore.rules` deste repositório no console do Firebase.
+
 ## No celular
 
 O `celular.css` ajusta hub, fichas e arena para tela pequena, em pé (até 650px de largura) e deitada (tela baixa com toque). Ele carrega por último e não muda o computador.

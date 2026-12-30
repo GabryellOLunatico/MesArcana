@@ -92,6 +92,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `.../arenaV21acoes/{uid}` | Jogadas à espera do Mestre |
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
+| `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
 | `users/{uid}/...` | Perfil, fichas, crônicas privadas, backups e licenças de skin da conta |
 
 ### Gastar pouco do Firebase

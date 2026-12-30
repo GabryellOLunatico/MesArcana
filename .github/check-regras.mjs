@@ -102,5 +102,42 @@ await confere('jogador não apaga o aviso', false, pede('ana', 'DELETE', A));
 await confere('aviso comprido demais é recusado', false, pede('dono', 'PATCH', A, aviso({ texto: 'a'.repeat(301) })));
 await confere('campo estranho no aviso é recusado', false, pede('dono', 'PATCH', A, aviso({ outro: 'x' })));
 await confere('dono do site apaga o aviso', true, pede('dono', 'DELETE', A));
+// ── códigos de presente ──
+const RAIZ = '/artifacts/app', COD = 'LEGACY-ABCD-2345', PR = `${RAIZ}/presentes/${COD}`, nomeDoc = (p) => 'projects/teste/databases/(default)/documents' + p;
+const presente = (x) => ({ skinId: 'legacy', limite: 2, usos: 0, ativo: true, ...x });
+// o mesmo lote que resgataPresente grava; `sem` tira uma das partes
+async function resgata(uid, usos, { sem = '', cod = COD, skin = 'legacy' } = {}) {
+  const p = `${RAIZ}/presentes/${cod}`, w = [
+    sem !== 'marca' && { update: { name: nomeDoc(`${p}/resgates/${uid}`), fields: {} }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] },
+    sem !== 'uso' && { update: { name: nomeDoc(p), ...campos({ usos }) }, updateMask: { fieldPaths: ['usos'] } },
+    sem !== 'licenca' && { update: { name: nomeDoc(`${RAIZ}/users/${uid}/skinLicenses/${skin}`), ...campos({ skinId: skin, presente: cod }) } }
+  ].filter(Boolean);
+  const r = await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes: w }) });
+  if (![200, 403].includes(r.status)) throw Error(`${r.status} ${await r.text()}`);
+  return r.ok;
+}
+for (const s of ['legacy', 'outra']) await pede('owner', 'PATCH', `${RAIZ}/public/data/skins/${s}`, { active: false, creatorUid: 'dono', skin: { slug: s, price: 5 } });
+await confere('jogador não cria código de presente', false, pede('ana', 'PATCH', PR, presente()));
+await confere('código de dado que não existe é recusado', false, pede('dono', 'PATCH', PR, presente({ skinId: 'nada' })));
+await confere('dono cria o código de presente', true, pede('dono', 'PATCH', PR, presente()));
+await confere('jogador não lista os códigos', false, pede('ana', 'GET', `${RAIZ}/presentes`));
+await confere('dono lista os códigos', true, pede('dono', 'GET', `${RAIZ}/presentes`));
+await confere('jogador lê o código que conhece', true, pede('ana', 'GET', PR));
+await confere('visitante não lê o código', false, pede('', 'GET', PR));
+await confere('jogador não muda o limite', false, pede('ana', 'PATCH', PR, { limite: 99, $so: ['limite'] }));
+for (const sem of ['marca', 'uso', 'licenca']) await confere(`resgate sem ${sem} é recusado`, false, resgata('ana', 1, { sem }));
+await confere('código de um dado não entrega outro', false, resgata('ana', 1, { skin: 'outra' }));
+await confere('uso contado errado é recusado', false, resgata('ana', 2));
+await confere('Ana resgata o presente', true, resgata('ana', 1));
+await confere('Ana não resgata de novo', false, resgata('ana', 2));
+await confere('Ana apaga a licença', true, pede('ana', 'DELETE', `${RAIZ}/users/ana/skinLicenses/legacy`));
+await confere('nem assim a Ana gasta outro uso', false, resgata('ana', 2));
+await confere('Ana não apaga a marca do resgate', false, pede('ana', 'DELETE', `${PR}/resgates/ana`));
+await confere('dono pausa o código', true, pede('dono', 'PATCH', PR, { ativo: false, $so: ['ativo'] }));
+await confere('código pausado não entrega', false, resgata('bia', 2));
+await confere('dono reativa o código', true, pede('dono', 'PATCH', PR, { ativo: true, $so: ['ativo'] }));
+await confere('Bia usa a última vaga', true, resgata('bia', 2));
+await confere('código esgotado não entrega', false, resgata('caio', 3));
+await confere('jogador não dá licença paga a si mesmo', false, pede('caio', 'PATCH', `${RAIZ}/users/caio/skinLicenses/legacy`, { skinId: 'legacy' }));
 emulador.kill();
 process.exit(falhas ? 1 : 0);

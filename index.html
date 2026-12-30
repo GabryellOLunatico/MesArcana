@@ -308,6 +308,7 @@ img,svg{-webkit-user-drag:none}
         <nav class="nav-cluster" aria-label="Navegação principal do workspace">
           <button type="button" class="nav-tab-btn active" data-tab="mesas">Mesas</button>
           <a class="nav-tab-btn" href="fichas.html">Fichas</a>
+          <a class="nav-tab-btn" href="bestiario.html">Bestiário</a>
           <button type="button" class="nav-tab-btn" data-tab="mestre">
             <span>Perfil do Mestre</span>
             <span id="nav-alert-count" class="alert-counter-pill" style="display: none;">0</span>
@@ -356,6 +357,7 @@ img,svg{-webkit-user-drag:none}
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             <button type="button" class="btn btn-primary" data-tab="mesas">Explorar Mesas</button>
             <a class="btn" href="fichas.html">Fichas</a>
+            <a class="btn" href="bestiario.html">Bestiário</a>
             <button type="button" class="btn btn-violet" data-tab="mestre">Perfil do Mestre</button>
             <span data-instalar="btn"></span>
           </div>
@@ -1305,6 +1307,8 @@ img,svg{-webkit-user-drag:none}
         }
 
         function stopUserSync() {
+          meusMonstros.pare();
+          Object.assign(meusMonstros, { uid: '', lista: [], pare: () => {} });
           if (!us) return;
           clearTimeout(us.timer);
           us.unsubs.forEach((f) => typeof f === 'function' && f());
@@ -1623,7 +1627,7 @@ img,svg{-webkit-user-drag:none}
           }
           const cron = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), where('authorUid', '==', uid)));
           await deleteRefs(cron.docs.map((d) => d.ref));
-          for (const name of ['fichas', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings']) {
+          for (const name of ['fichas', 'bestiario', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings']) {
             await deleteRefs((await getDocsFromServer(userCol(uid, name))).docs.map((d) => d.ref));
           }
           // com regras antigas no Firebase a licença não sai; ela guarda só o código da skin
@@ -3005,7 +3009,7 @@ img,svg{-webkit-user-drag:none}
             send({t:'host:init',role:owner?'Mestre':'Jogador',mesa:activeMesa.name,data,uid:currentUserUid(),modo:owner?(preparing?'preparacao':'sessao'):'',maxAtos:biblioteca[mid]?.aqui?200:20,cura:owner&&activeMesa.healing?.enabled?activeMesa.healing:null});
             frame.dataset.ready='1';
             mandarPistas();
-            if(owner)mandarGuia();
+            if(owner){mandarGuia();ouvirMonstros();mandarMonstros();}
             if(owner){
               // ao vivo: publica já o que foi montado em preparação
               if(!preparing||unsaved)send({t:'host:flush'});
@@ -3850,7 +3854,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         let prep = null; // roteiro aberto: { mid, uid, data, dirty, timer }
         let prepArenaMesaId = null; // mesa com a arena aberta em preparação, invisível aos jogadores
         let prepArenaQueue = []; // encontros esperando a arena terminar de abrir
-        let prepBestiary = [];
 
         const prepId = () => Math.random().toString(36).slice(2, 10);
         const prepRef = (mesaId) => doc(db, ...mesaPath(mesaId, 'anotacoesMestre', 'preparacao'));
@@ -4008,24 +4011,61 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           if (prep) savePrep(prep);
         }
 
-        // Os nomes do bestiário vêm da própria arena, para não manter duas listas.
-        async function loadPrepBestiary() {
-          if (prepBestiary.length) return;
-          try {
-            const html = await (await fetch('arena.html')).text();
-            const found = html.match(/^const SRD21=(\[.*\]);\s*$/m);
-            prepBestiary = found ? JSON.parse(found[1]).map((m) => ({ nome: m.n, nd: m.nd, ca: m.ca, pv: m.pv })) : [];
-          } catch (_e) { /* sem bestiário: o Mestre ainda cria monstros por nome e ND */ }
-          $('prep-bestiary').innerHTML = [...prepBestiary, ...MONSTER_PRESETS.map((m) => ({ nome: m.name, nd: m.cr, ca: m.ac, pv: m.hp }))]
+        /* Bestiário: as criaturas do SRD estão em monstros.js, carregado só quando o Mestre precisa.
+           As dele ficam em users/{uid}/bestiario e seguem para a arena, que não fala com a nuvem. */
+        let monstrosJs = null;
+        const carregarMonstros = () => (monstrosJs ||= new Promise((ok, no) => {
+          const s = document.createElement('script');
+          s.src = 'monstros.js?v=1'; s.onload = () => ok(window.MesaMonstros); s.onerror = () => { monstrosJs = null; s.remove(); no(Error('monstros.js')); };
+          document.head.append(s);
+        }));
+        const meusMonstros = { uid: '', lista: [], pare: () => {} };
+        function ouvirMonstros() {
+          const uid = isGoogleAuthenticated() ? currentUserUid() : '';
+          if (!db || meusMonstros.uid === uid) return;
+          meusMonstros.pare();
+          Object.assign(meusMonstros, { uid, lista: [], pare: () => {} });
+          if (!uid) return;
+          carregarMonstros().then((M) => {
+            if (meusMonstros.uid !== uid) return;
+            meusMonstros.pare = onSnapshot(userCol(uid, 'bestiario'), (snap) => {
+              if (meusMonstros.uid !== uid) return;
+              const lista = [];
+              // a imagem grande e a descrição ficam na página do bestiário; a arena usa só o token
+              snap.forEach((d) => { try { const m = M.conferir(JSON.parse(d.data().json), d.id); if (m) lista.push({ ...m, img: '', ds: '' }); } catch (_e) { /* monstro ilegível: fica de fora */ } });
+              meusMonstros.lista = lista.sort((a, b) => a.n.localeCompare(b.n, 'pt-BR'));
+              mandarMonstros();
+              listarMonstrosPrep();
+            }, (err) => { if (meusMonstros.uid === uid) meusMonstros.uid = ''; reportCloudError(err, 'abrir bestiário'); });
+          }).catch(() => { if (meusMonstros.uid === uid) meusMonstros.uid = ''; });
+        }
+        function mandarMonstros() {
+          const frame = document.querySelector('iframe[data-v21]');
+          if (frame?.dataset.ready !== '1' || !isOwnerOf(state.activeSessionMesaId) || meusMonstros.uid !== currentUserUid()) return;
+          frame.contentWindow.postMessage({ t: 'host:bestiario', lista: meusMonstros.lista }, location.origin === 'null' ? '*' : location.origin);
+        }
+        function listarMonstrosPrep() {
+          const M = window.MesaMonstros;
+          $('prep-bestiary').innerHTML = [...(M ? [...meusMonstros.lista, ...M.SRD].map((m) => ({ nome: M.nome(m), nd: m.nd, ca: m.ca, pv: m.pv })) : []), ...MONSTER_PRESETS.map((m) => ({ nome: m.name, nd: m.cr, ca: m.ac, pv: m.hp }))]
             .filter((m, i, all) => all.findIndex((x) => x.nome === m.nome) === i)
             .map((m) => `<option value="${escapeHtml(m.nome)}">ND ${m.nd} • CA ${m.ca} • PV ${m.pv}</option>`)
             .join('');
         }
+        async function loadPrepBestiary() {
+          ouvirMonstros();
+          await carregarMonstros().catch(() => { /* sem bestiário: o Mestre ainda cria monstros por nome e ND */ });
+          listarMonstrosPrep();
+        }
 
+        // Só os do Mestre viajam com a ficha; a arena já conhece os do SRD.
+        function fichaMinha(nome) {
+          const m = window.MesaMonstros?.criatura(nome, meusMonstros.lista);
+          return m?.id ? m : null;
+        }
         function findPrepMonster(nome) {
+          const pronto = window.MesaMonstros?.exata(nome, meusMonstros.lista);
+          if (pronto) return pronto;
           const wanted = nome.trim().toLowerCase();
-          const srd = prepBestiary.find((m) => m.nome.toLowerCase() === wanted);
-          if (srd) return srd;
           const preset = MONSTER_PRESETS.find((m) => m.name.toLowerCase() === wanted);
           return preset ? { nd: preset.cr, ca: preset.ac, pv: preset.hp } : null;
         }
@@ -4266,7 +4306,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         }
 
         function sendEncounterToArena(p, enc) {
-          const monsters = enc.monstros.filter((m) => m.nome.trim()).map(({ nome, nd, qtd, ca, pv }) => ({ nome: nome.trim(), nd, qtd, ca, pv }));
+          const monsters = enc.monstros.filter((m) => m.nome.trim()).map(({ nome, nd, qtd, ca, pv }) => ({ nome: nome.trim(), nd, qtd, ca, pv, ficha: fichaMinha(nome) }));
           if (!monsters.length) return showToast('Dê um nome a pelo menos um monstro do encontro.');
           const entry = { mid: p.mid, id: enc.id, monsters };
           const frame = document.querySelector('iframe[data-v21]');

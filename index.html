@@ -215,6 +215,21 @@ img,svg{-webkit-user-drag:none}
 .vitrine-aviso h3{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.3;color:var(--accent-gold)}
 .vitrine-aviso p{max-width:95ch;font-size:15px;line-height:1.5;white-space:pre-line}
 .vitrine-aviso .btn{align-self:flex-start;margin-top:4px}
+/* Aviso com imagem: ela fica ao lado do texto e abre grande no toque. */
+.vitrine-aviso.com-imagem{flex-direction:row;align-items:center;gap:18px;overflow:hidden}
+.vitrine-aviso.com-imagem.sozinho{height:190px}
+.vitrine-aviso.com-imagem::before,.vitrine-aviso.com-imagem::after{display:none}
+.aviso-imagem{flex:0 1 auto;max-width:42%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.aviso-imagem img{display:block;width:100%;height:100%;object-fit:contain;border-radius:var(--radius-md)}
+.aviso-imagem:focus-visible{outline:2px solid var(--accent-gold);outline-offset:-2px}
+.aviso-texto{flex:1;min-width:0;max-height:100%;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.aviso-grande{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--accent-gold);border-radius:12px;background:#0b0b0e;overflow:hidden}
+.aviso-grande::backdrop{background:#000c}
+.aviso-grande img{display:block;max-width:calc(100vw - 26px);max-height:calc(100dvh - 26px)}
+.aviso-grande button{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--accent-gold);border-radius:999px;background:#0b0b0ee6;color:#fff;font-weight:600;cursor:pointer}
+.aviso-previa{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 12px}
+.aviso-previa[hidden]{display:none}
+.aviso-previa img{max-width:220px;max-height:130px;border:1px solid var(--border-muted);border-radius:8px}
 .vitrine-troca{display:flex;justify-content:center;gap:6px;margin-top:8px}
 .vitrine-troca[hidden]{display:none}
 .vitrine-troca button{min-height:36px;padding:4px 14px;border:1px solid var(--border-muted);border-radius:999px;font-size:13px;color:var(--text-secondary);cursor:pointer}
@@ -3866,6 +3881,24 @@ const AVISO_LAUNCHER={id:'launcher',fixo:true,ativo:true,titulo:'Hospede a arena
 let avisos=[AVISO_LAUNCHER],avisosProntos=false,vitrineTemLoja=false,vitrinePos=0,vitrineTempo=0,vitrineParada=false;
 const avisoDoc=(...id)=>['artifacts',appId,'public','data','avisos',...id];
 const avisoLink=l=>{try{const u=new URL(l);return u.protocol==='https:'?u.href:'';}catch{return '';}};
+// A imagem vai dentro do próprio aviso, e todo visitante a baixa: por isso é reduzida até caber neste limite.
+const AVISO_IMAGEM_MAX=90000;
+const avisoImagem=u=>typeof u==='string'&&u.length<=AVISO_IMAGEM_MAX&&/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+async function reduzImagemAviso(arquivo){
+ const url=URL.createObjectURL(arquivo);
+ try{const im=new Image();im.src=url;await im.decode();
+  for(const [lado,q] of [[1100,.82],[1100,.65],[900,.65],[750,.6],[600,.55],[450,.5]]){
+   const k=Math.min(1,lado/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+   const g=c.getContext('2d');let u;g.drawImage(im,0,0,c.width,c.height);u=c.toDataURL('image/webp',q);
+   if(!u.startsWith('data:image/webp')){g.globalCompositeOperation='destination-over';g.fillStyle='#141216';g.fillRect(0,0,c.width,c.height);u=c.toDataURL('image/jpeg',q);} // jpeg não tem transparência
+   if(avisoImagem(u))return u;}
+  return '';
+ }catch{return '';}finally{URL.revokeObjectURL(url);}
+}
+function abreImagemAviso(src,titulo){
+ const d=document.createElement('dialog'),im=document.createElement('img'),b=document.createElement('button');d.className='aviso-grande';d.setAttribute('aria-label',titulo);im.src=src;im.alt='Imagem do aviso: '+titulo;b.type='button';b.textContent='Fechar';
+ d.append(im,b);d.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+}
 const avisoQuando=a=>a.criadoEm?.toMillis?.()??Date.now();
 function recebeAvisos(s){const nuvem=s.docs.map(d=>({id:d.id,...d.data()}));avisos=(nuvem.some(a=>a.id==='launcher')?nuvem:[AVISO_LAUNCHER,...nuvem]).sort((a,b)=>avisoQuando(b)-avisoQuando(a));avisosProntos=true;mostraVitrine();$('painel-avisos')?.desenha();}
 function vitrineFila(){const vivos=avisos.filter(a=>a.ativo).slice(0,VITRINE_AVISOS);return vitrineTemLoja?(vivos.length?vivos.flatMap(a=>[null,a]):[null]):vivos;} // null = loja
@@ -3875,10 +3908,13 @@ function mostraVitrine(){
  const a=fila[vitrinePos]||null;
  $('vitrine-face-loja').hidden=!vitrineTemLoja;$('vitrine-face-loja').classList.toggle('fora',!!a);
  caixa.hidden=!temAviso;caixa.classList.toggle('fora',!a);caixa.classList.toggle('sozinho',!vitrineTemLoja);
- if(a){const chave=JSON.stringify([a.id,a.titulo,a.texto,a.link]);if(caixa.dataset.chave!==chave){caixa.dataset.chave=chave;
-  const tipo=document.createElement('small'),t=document.createElement('h3'),p=document.createElement('p');tipo.textContent='Aviso da comunidade · '+new Date(avisoQuando(a)).toLocaleDateString('pt-BR',{day:'numeric',month:'long'});t.textContent=a.titulo;p.textContent=a.texto;caixa.replaceChildren(tipo,t,p);
-  const link=avisoLink(a.link);if(link){const l=document.createElement('a');l.className='btn btn-sm';l.href=link;l.target='_blank';l.rel='noopener noreferrer';l.textContent='Abrir link';caixa.append(l);}
-  if(a.id==='launcher'&&window.MesaInstalar){const l=document.createElement('button');l.type='button';l.className='btn btn-sm';l.textContent='Baixar launcher';l.onclick=window.MesaInstalar;caixa.append(l);}caixa.scrollTop=0;}}
+ if(a){const chave=JSON.stringify([a.id,a.titulo,a.texto,a.link,a.imagem]);if(caixa.dataset.chave!==chave){caixa.dataset.chave=chave;
+  const tipo=document.createElement('small'),t=document.createElement('h3'),p=document.createElement('p');tipo.textContent='Aviso da comunidade · '+new Date(avisoQuando(a)).toLocaleDateString('pt-BR',{day:'numeric',month:'long'});t.textContent=a.titulo;p.textContent=a.texto;
+  const foto=avisoImagem(a.imagem),corpo=foto?document.createElement('div'):caixa;caixa.classList.toggle('com-imagem',!!foto);
+  if(foto){const ver=document.createElement('button'),im=document.createElement('img');ver.type='button';ver.className='aviso-imagem';ver.setAttribute('aria-label','Ampliar a imagem do aviso: '+a.titulo);im.src=foto;im.alt='';ver.append(im);ver.onclick=()=>abreImagemAviso(foto,a.titulo);corpo.className='aviso-texto';caixa.replaceChildren(ver,corpo);}
+  corpo.replaceChildren(tipo,t,p);
+  const link=avisoLink(a.link);if(link){const l=document.createElement('a');l.className='btn btn-sm';l.href=link;l.target='_blank';l.rel='noopener noreferrer';l.textContent='Abrir link';corpo.append(l);}
+  if(a.id==='launcher'&&window.MesaInstalar){const l=document.createElement('button');l.type='button';l.className='btn btn-sm';l.textContent='Baixar launcher';l.onclick=window.MesaInstalar;corpo.append(l);}caixa.scrollTop=0;}}
  $('vitrine-troca').hidden=fila.length<2;
  for(const b of $('vitrine-troca').children){const f=b.dataset.face;if(f==='loja')b.hidden=!vitrineTemLoja;b.setAttribute('aria-pressed',String(f==='parar'?vitrineParada:f===(a?'aviso':'loja')));}
 }
@@ -3896,9 +3932,10 @@ function iniciaVitrine(){
 }
 function montaAvisos(){
  const d=document.createElement('section');d.id='painel-avisos';d.className='painel-aba avisos-dlg';d.setAttribute('aria-label','Avisos da comunidade');
- d.innerHTML=`<form><label>Título<input name="titulo" maxlength="80" required></label><label>Aviso<textarea name="texto" maxlength="300" required></textarea></label><label>Link (opcional)<input name="link" type="url" maxlength="300" placeholder="https://"></label><p role="status"></p><div class="arc-dialog-actions"><button type="button" class="arc-dialog-secondary" data-novo hidden>Cancelar edição</button><button class="arc-dialog-primary" data-enviar>Publicar aviso</button></div></form><div class="avisos-lista"></div>`;
- const q=x=>d.querySelector(x),form=q('form'),diz=t=>{q('[role=status]').textContent=t;};let editando=null;
- const edita=a=>{editando=a?.id||null;form.elements.titulo.value=a?.titulo||'';form.elements.texto.value=a?.texto||'';form.elements.link.value=a?.link||'';q('[data-novo]').hidden=!a;q('[data-enviar]').textContent=a?'Salvar aviso':'Publicar aviso';if(a)form.elements.titulo.focus();};
+ d.innerHTML=`<form><label>Título<input name="titulo" maxlength="80" required></label><label>Aviso<textarea name="texto" maxlength="300" required></textarea></label><label>Link (opcional)<input name="link" type="url" maxlength="300" placeholder="https://"></label><label>Imagem (opcional)<input name="imagem" type="file" accept="image/*"></label><div class="aviso-previa" hidden><img alt="Prévia da imagem do aviso"><button type="button" class="arc-dialog-secondary" data-sem-imagem>Tirar imagem</button></div><p role="status"></p><div class="arc-dialog-actions"><button type="button" class="arc-dialog-secondary" data-novo hidden>Cancelar edição</button><button class="arc-dialog-primary" data-enviar>Publicar aviso</button></div></form><div class="avisos-lista"></div>`;
+ const q=x=>d.querySelector(x),form=q('form'),diz=t=>{q('[role=status]').textContent=t;};let editando=null,imagem='',tinhaImagem=false,lendo=0;
+ const poeImagem=u=>{imagem=u;const c=q('.aviso-previa');c.hidden=!u;if(u)c.querySelector('img').src=u;else{c.querySelector('img').removeAttribute('src');form.elements.imagem.value='';}};
+ const edita=a=>{lendo++;q('[data-enviar]').disabled=false;poeImagem(avisoImagem(a?.imagem));tinhaImagem=!!a?.imagem;editando=a?.id||null;form.elements.titulo.value=a?.titulo||'';form.elements.texto.value=a?.texto||'';form.elements.link.value=a?.link||'';q('[data-novo]').hidden=!a;q('[data-enviar]').textContent=a?'Salvar aviso':'Publicar aviso';if(a)form.elements.titulo.focus();};
  const tenta=async(f,certo)=>{diz('');try{await f();diz(certo);return true;}catch(e){diz(e?.code==='permission-denied'?'A nuvem recusou. Publique as regras novas do Firestore (firestore.rules) no console do Firebase e tente de novo.':'Não deu para salvar. Confira a internet e tente de novo.');return false;}};
  const muda=(id,novo)=>{const a=avisos.find(x=>x.id===id);if(!a?.fixo)return updateDoc(doc(db,...avisoDoc(id)),novo);const {titulo,texto,link,ativo}=a;return setDoc(doc(db,...avisoDoc(id)),{titulo,texto,link,ativo,...novo,criadoEm:serverTimestamp()});};
  d.desenha=()=>{const vivos=avisos.filter(a=>a.ativo);q('.avisos-lista').replaceChildren(...avisos.map(a=>{
@@ -3908,9 +3945,14 @@ function montaAvisos(){
   c.append(t,p,ac);return c;}));};
  form.onsubmit=async e=>{e.preventDefault();const v=n=>form.elements[n].value.trim(),dados={titulo:v('titulo'),texto:v('texto'),link:v('link')},id=editando;
   if(!dados.titulo||!dados.texto)return diz('Escreva o título e o aviso.');if(dados.link&&!avisoLink(dados.link))return diz('O link precisa começar com https://');
+  if(imagem||tinhaImagem)dados.imagem=imagem; // sem imagem, o aviso é gravado como antes
   const b=q('[data-enviar]');b.disabled=true;
   if(await tenta(()=>id?muda(id,dados):setDoc(doc(db,...avisoDoc(crypto.randomUUID())),{...dados,ativo:true,criadoEm:serverTimestamp()}),id?'Aviso salvo.':'Aviso publicado.'))edita(null);b.disabled=false;};
  q('[data-novo]').onclick=()=>{edita(null);diz('');};
+ q('[data-sem-imagem]').onclick=()=>{lendo++;q('[data-enviar]').disabled=false;poeImagem('');diz('');};
+ form.elements.imagem.onchange=async e=>{const f=e.target.files[0];if(!f)return;const vez=++lendo,b=q('[data-enviar]');b.disabled=true;diz('Preparando a imagem…');
+  const u=await reduzImagemAviso(f);if(vez!==lendo)return;b.disabled=false;
+  if(u){poeImagem(u);diz('');}else{e.target.value='';diz('Não deu para usar essa imagem. Tente outra, em PNG, JPG ou WebP.');}};
  d.desenha();if(!avisosProntos)diz('Os avisos ainda não carregaram. Se continuar assim, publique as regras novas do Firestore no console do Firebase.');
  return d;
 }

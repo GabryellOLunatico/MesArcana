@@ -1,6 +1,6 @@
 // No Windows, depois de `npm run instalador`: instala uma versão antiga de verdade, abre e espera ela virar a nova sozinha.
 import { execFileSync, spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
+import { createReadStream, realpathSync } from 'node:fs';
 import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -21,8 +21,9 @@ const servidor = createServer(async (q, r) => {
   const f = join(AQUI, 'saida', nome); r.writeHead(200, { 'content-length': (await stat(f)).size }); createReadStream(f).pipe(r);
 }).listen(PORTA, '127.0.0.1');
 
-const pasta = join(await mkdtemp(join(tmpdir(), 'mesarcana-instalado-')), 'MesArcana'), exe = join(pasta, 'MesArcana.exe');
-const versao = () => { try { return ps(`(Get-Item '${exe}').VersionInfo.ProductVersion`); } catch { return ''; } };
+// nome comprido: o Windows do GitHub dá a pasta temporária como RUNNER~1, e o programa reabre com o caminho inteiro
+const pasta = join(realpathSync.native(await mkdtemp(join(tmpdir(), 'mesarcana-instalado-'))), 'MesArcana'), exe = join(pasta, 'MesArcana.exe');
+const versao = () => { try { return ps(`(Get-Item '${exe}' -ErrorAction SilentlyContinue).VersionInfo.ProductVersion`); } catch { return ''; } };
 const abertos = () => { try { return Number(ps(`@(Get-Process MesArcana -ErrorAction SilentlyContinue | Where-Object Path -eq '${exe}').Count`)); } catch { return 0; } };
 // /D= vai por último e sem aspas: é a regra do instalador
 execFileSync(join(AQUI, 'saida', 'velha', 'MesArcana-Instalador.exe'), ['/S', `/D=${pasta}`], { windowsVerbatimArguments: true });
@@ -32,7 +33,7 @@ spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
 
 const fim = Date.now() + 240000;
 while (!(versao().startsWith(nova) && abertos())) {
-  if (Date.now() > fim) { console.log(`✗ versão ${versao()}, abertos ${abertos()}, pedidos ${pedidos}`); process.exit(1); }
+  if (Date.now() > fim) { console.log(`✗ versão ${versao()}, abertos ${abertos()}, pedidos ${pedidos}`); console.log(ps('Get-Process MesArcana -ErrorAction SilentlyContinue | Format-List Id,Path,StartTime | Out-String')); process.exit(1); }
   await espera(3000);
 }
 await espera(8000);

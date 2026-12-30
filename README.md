@@ -77,11 +77,11 @@ O efeito em volta do dado pode ser fogo, gelo, magia, raio, veneno, sombra, luz 
 
 A aba **Mesas** mostra, acima da lista, até 6 dados publicados e ativos na Loja Arcana, com o nome e o preço de lá. Tocar no dado rola um D20 de brincadeira, que não entra no registro; tocar no nome abre a loja nele. Quem já tem um dado vê "Já é sua", e os que a pessoa não tem vêm primeiro. Sem dados na loja, ela mostra só os avisos.
 
-Para corrigir o nome ou o preço de uma skin publicada, a conta dona do site toca em **Editar nome e preço**, na Loja Arcana ou em **Publicar dados**. Quem tem acesso de criador edita só as próprias. Preço 0 deixa a skin gratuita para resgate, e quem já tem a skin continua com ela.
+Para corrigir o nome ou o preço de uma skin publicada, a conta dona do site toca em **Editar nome e preço**, na Loja Arcana ou em **Painel do site → Dados**. Quem tem acesso de criador vê **Publicar dados** no lugar do painel e edita só as próprias. Preço 0 deixa a skin gratuita para resgate, e quem já tem a skin continua com ela.
 
 A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: loja, aviso, loja, próximo aviso. A troca espera se a pessoa está com o mouse ou o teclado ali, e **Parar troca** desliga.
 
-- Só a conta dona do site vê **Publicar avisos**, no menu do topo: criar, editar, ocultar e apagar. Os 5 mais novos aparecem na vitrine.
+- Só a conta dona do site vê **Painel do site → Avisos**, no menu do topo: criar, editar, ocultar e apagar. Os 5 mais novos aparecem na vitrine.
 - Os avisos ficam em `public/data/avisos`. Para publicar, cole antes o `firestore.rules` deste repositório no console do Firebase.
 - O primeiro aviso, do launcher, vem no próprio site (`AVISO_LAUNCHER`, em `index.html`) e aparece mesmo sem as regras novas. Editar ou ocultar grava uma cópia na nuvem, que passa a valer.
 
@@ -89,9 +89,9 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 
 Quem recebe um código toca em **Tenho um código**, na vitrine, ou abre a Loja Arcana, digita e ganha o dado em **Minhas skins**. É preciso entrar com o Google.
 
-- Só a conta dona do site vê **Códigos de presente**, no menu do topo: escolhe um dado publicado, o começo do código (`LEGACY`, por exemplo) e quantas pessoas podem usar. O resto do código é sorteado, para ninguém adivinhar.
+- Só a conta dona do site vê **Painel do site → Códigos de presente**, no menu do topo: escolhe um dado publicado, o começo do código (`LEGACY`, por exemplo) e quantas pessoas podem usar. O resto do código é sorteado, para ninguém adivinhar.
 - Cada conta usa o mesmo código uma vez só. **Pausar** para de aceitar resgates; quem já ganhou continua com o dado.
-- Para um dado só de presente, publique e toque em **Ocultar** em **Publicar dados**: ele sai da loja, mas o código continua entregando.
+- Para um dado só de presente, publique e toque em **Ocultar** em **Painel do site → Dados**: ele sai da loja, mas o código continua entregando.
 - Ficam em `presentes/{codigo}`. Para funcionar, cole antes o `firestore.rules` deste repositório no console do Firebase.
 
 ## No celular

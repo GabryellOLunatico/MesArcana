@@ -416,7 +416,7 @@ img,svg{-webkit-user-drag:none}
             </div>
           </div>
 
-          <div class="surface-card p-3 mb-3"><button id="recover-open" class="btn">Campanhas recuperáveis</button><button id="heal-config" class="btn">Configurar cura da mesa ativa</button><div id="recover-list"></div><input id="recover-import" type="file" accept=".json" hidden></div><div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <div class="surface-card p-3 mb-3"><button id="recover-open" class="btn">Campanhas recuperáveis</button><button id="heal-config" class="btn">Configurar cura da mesa ativa</button><div id="recover-list"></div><input id="recover-import" type="file" accept=".json" hidden></div><div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div><div id="mesas-mais" class="text-center mt-4" hidden><button type="button" id="mesas-mais-btn" class="btn">Mostrar mais mesas</button></div>
         </section>
 
         
@@ -646,7 +646,7 @@ img,svg{-webkit-user-drag:none}
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
       import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, reauthenticateWithCredential, deleteUser, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer, getDocsFromServer, runTransaction, query, where, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, writeBatch, updateDoc, serverTimestamp, getDocFromServer, getDocsFromServer, runTransaction, query, where, orderBy, limit, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
       (function () {
         const $ = (id) => document.getElementById(id);
@@ -660,7 +660,6 @@ img,svg{-webkit-user-drag:none}
         let auth = null;
         let cloudUser = null;
         let cloudSyncedIds = new Set();
-        let mesasUnsub = null;
         let arenaDragging = false;
         let lastArenaSig = '';
         let arenaTimer = null;
@@ -863,7 +862,7 @@ img,svg{-webkit-user-drag:none}
               const st = snap.exists() ? snap.data().status : null;
               const prev = myReq()[mesaId] || null;
               if (st) myReq()[mesaId] = st;
-              else delete myReq()[mesaId];
+              else { delete myReq()[mesaId]; esquecerEntrada(mesaId); }
               if (st === 'aprovado') watchArena(mesaId);
               else stopArena(mesaId);
               const mesa = state.mesas.find((m) => m.id === mesaId);
@@ -891,7 +890,7 @@ img,svg{-webkit-user-drag:none}
           }
           remoteIds.forEach((id) => {
             if (isOwnerOf(id)) watchOwnerRequests(id);
-            else watchMyRequest(id);
+            else if (entradas?.has(id)) watchMyRequest(id);
           });
           Object.keys(accessWatch).forEach((k) =>
             Object.keys(accessWatch[k]).forEach((id) => {
@@ -929,6 +928,7 @@ img,svg{-webkit-user-drag:none}
               showToast('Pedido enviado! Aguarde o Mestre aprovar.');
             }
             persistLocal();
+            lembrarEntrada(mesaId);
             watchMyRequest(mesaId);
             refreshMesas();
           } catch (err) {
@@ -942,6 +942,7 @@ img,svg{-webkit-user-drag:none}
             if (db && isGoogleAuthenticated()) {
               await deleteDoc(pedidoRef(mesaId, currentUserUid()));
               delete myReq()[mesaId];
+              esquecerEntrada(mesaId);
               stopArena(mesaId);
               if (state.activeSessionMesaId === mesaId) { state.activeSessionMesaId = null; rememberArena(null); }
               persistLocal();
@@ -951,6 +952,9 @@ img,svg{-webkit-user-drag:none}
             reportCloudError(err, 'sair da mesa');
           }
         }
+
+        // undefined = a lista de pedidos ainda não chegou
+        const aprovadosDe = (mid) => pedidosByMesa[mid]?.filter((p) => p.status === 'aprovado').map((p) => p.uid);
 
         async function decideAccess(mesaId, uid, status) {
           if (!requireGoogleLogin('aprovar ou recusar jogadores')) return;
@@ -964,6 +968,9 @@ img,svg{-webkit-user-drag:none}
             const troca = status === 'recusado' && (await getDoc(conviteRef(mesaId)).catch(() => null))?.exists();
             if (troca) batch.set(conviteRef(mesaId), { codigo: novoCodigo(), em: Date.now() });
             await batch.commit();
+            // a arena guarda quem pode ler: quem saiu sai dali na hora, sem esperar a próxima jogada
+            if (status !== 'aprovado') await updateDoc(doc(db, ...mesaPath(mesaId, 'arenaV21', 'public')), { jogadores: (aprovadosDe(mesaId) || []).filter((x) => x !== uid) })
+              .catch((err) => { if (err?.code !== 'not-found') throw err; }); // a arena desta mesa ainda não abriu
             if (troca) showToast('Feito. O link do convite mudou: para chamar mais gente, mande o novo.');
           } catch (err) {
             reportCloudError(err, 'aprovar ou recusar jogador');
@@ -1005,6 +1012,7 @@ img,svg{-webkit-user-drag:none}
         async function resgatarConvite() {
           const c = lerConvite();
           if (!c || resgatando || !db || !isGoogleAuthenticated() || !mesasLidas) return;
+          if (!mesasAvulsas.get(c.mid)?.lida) return acompanharMesa(c.mid); // volta aqui quando ela responder
           if (!cloudSyncedIds.has(c.mid)) { largarConvite(); return showToast(`A mesa "${c.nome}" não existe mais. Peça outro convite ao Mestre.`); }
           if (isOwnerOf(c.mid)) { largarConvite(); return showToast('Este convite é da sua própria mesa. Mande o link para os jogadores.'); }
           const uid = currentUserUid();
@@ -1016,6 +1024,7 @@ img,svg{-webkit-user-drag:none}
             largarConvite();
             myReq()[c.mid] = 'aprovado';
             persistLocal();
+            lembrarEntrada(c.mid);
             watchMyRequest(c.mid);
             setActiveTab('mesas');
             refreshMesas();
@@ -1497,6 +1506,7 @@ img,svg{-webkit-user-drag:none}
           if (db) {
             setCloudStatus('guest', 'Modo visitante: mesas públicas visíveis, fichas temporárias salvas nesta aba (sessionStorage). Faça login com Google para salvar na nuvem.');
           }
+          mesasDaConta();
           refreshPersonalUI();
           refreshMesas();
           pedirLoginDoConvite();
@@ -1537,6 +1547,7 @@ img,svg{-webkit-user-drag:none}
           renderRegistrationHeaderBadge();
           renderGoogleBox();
           startUserSync(user);
+          mesasDaConta();
           syncAccessWatch(cloudSyncedIds);
           reopenArena();
           refreshMesas();
@@ -1617,13 +1628,13 @@ img,svg{-webkit-user-drag:none}
             await deleteDoc(m.ref); // por último: as regras olham o dono da mesa para deixar apagar o resto
           }
           // mesas dos outros: a rolagem sai antes do pedido, porque só quem está aprovado mexe nela
-          for (const mid of Object.keys(myReq())) {
+          for (const mid of new Set([...Object.keys(myReq()), ...(entradas || [])])) {
             await deleteDoc(doc(db, ...mesaPath(mid, 'skinRolls', uid))).catch(() => {});
             await deleteRefs(['arenaV21acoes', 'iniciativas', 'pedidos'].map((c) => doc(db, ...mesaPath(mid, c, uid))));
           }
           const cron = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), where('authorUid', '==', uid)));
           await deleteRefs(cron.docs.map((d) => d.ref));
-          for (const name of ['fichas', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings']) {
+          for (const name of ['fichas', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings', 'estado']) {
             await deleteRefs((await getDocsFromServer(userCol(uid, name))).docs.map((d) => d.ref));
           }
           // com regras antigas no Firebase a licença não sai; ela guarda só o código da skin
@@ -1676,87 +1687,161 @@ img,svg{-webkit-user-drag:none}
           }
         }
 
+        /* ── QUAIS MESAS CARREGAR ──
+           Ler a lista inteira gastava o limite diário do Firebase a cada visita. A página escuta só as mesas mexidas por
+           último, as da própria conta e, uma a uma, as em que a pessoa entrou ou para as quais recebeu convite.
+           users/{uid}/estado/mesas guarda em quais mesas a conta já pediu para entrar. */
+        const MESAS_POR_VEZ = 40;
+        let mesasLimite = MESAS_POR_VEZ, entradas = null, contaDasMesas = '';
+        const fontesMesas = {}, mesasAvulsas = new Map(), convidadas = new Set(); // convidadas: links abertos nesta página
+        const mesasCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'mesas');
+        const haMaisMesas = () => (fontesMesas.recentes?.docs?.size || 0) >= mesasLimite;
+        function escutarMesas(nome, alvo) {
+          fontesMesas[nome]?.parar?.();
+          const f = fontesMesas[nome] = { docs: fontesMesas[nome]?.docs || null, cache: true, pendente: false };
+          f.parar = onSnapshot(alvo, { includeMetadataChanges: true }, (snap) => {
+            if (fontesMesas[nome] !== f) return;
+            f.pendente = snap.metadata.hasPendingWrites;
+            if (f.pendente) return;
+            f.docs = new Map(snap.docs.map((d) => [d.id, d.data()]));
+            f.cache = Boolean(snap.metadata.fromCache);
+            juntarMesas();
+          }, (err) => { if (fontesMesas[nome] === f) delete fontesMesas[nome]; reportCloudError(err, 'lista de mesas — ' + nome); });
+        }
+        const escutarRecentes = () => escutarMesas('recentes', query(mesasCol(), orderBy('updatedAt', 'desc'), limit(mesasLimite)));
+        function mostrarMaisMesas() { mesasLimite += MESAS_POR_VEZ; escutarRecentes(); }
+        function acompanharMesa(mid) {
+          if (!db || !mid || String(mid).includes('/') || mesasAvulsas.has(mid)) return;
+          const a = { lida: false, dados: null };
+          mesasAvulsas.set(mid, a);
+          a.parar = onSnapshot(doc(db, ...mesaPath(mid)), (s) => {
+            if (mesasAvulsas.get(mid) !== a || (!s.exists() && s.metadata.fromCache)) return; // sem rede: ainda não dá para saber
+            a.lida = true; a.dados = s.exists() ? s.data() : null;
+            if (!a.dados) esquecerEntrada(mid);
+            juntarMesas();
+          }, (err) => { if (mesasAvulsas.get(mid) === a) mesasAvulsas.delete(mid); reportCloudError(err, 'mesa ' + mid); });
+        }
+        const entradasRef = (uid) => userDoc(uid, 'estado', 'mesas');
+        function lembrarEntrada(mid) {
+          acompanharMesa(mid);
+          if (!entradas || entradas.has(mid)) return;
+          entradas.add(mid);
+          setDoc(entradasRef(currentUserUid()), { m: { [mid]: true } }, { merge: true }).catch((err) => console.warn('MesArcana: guardar entrada', err));
+        }
+        function esquecerEntrada(mid) {
+          if (!entradas?.delete(mid)) return;
+          setDoc(entradasRef(currentUserUid()), { m: { [mid]: deleteField() } }, { merge: true }).catch((err) => console.warn('MesArcana: tirar entrada', err));
+        }
+        // Troca de conta: larga as mesas da conta anterior e busca as desta.
+        async function mesasDaConta() {
+          const uid = currentUserUid() || '';
+          if (!db || uid === contaDasMesas) return;
+          contaDasMesas = uid; entradas = null;
+          fontesMesas.minhas?.parar?.(); delete fontesMesas.minhas;
+          mesasAvulsas.forEach((a) => a.parar?.()); mesasAvulsas.clear();
+          const convite = lerConvite(); if (convite) convidadas.add(convite.mid);
+          convidadas.forEach(acompanharMesa);
+          if (!uid) return juntarMesas();
+          escutarMesas('minhas', query(mesasCol(), where('ownerUid', '==', uid)));
+          const ids = new Set(Object.keys(myReq())); // o que este aparelho já sabia
+          try {
+            const guardado = (await getDoc(entradasRef(uid))).data();
+            Object.keys(guardado?.m || {}).forEach((id) => ids.add(id));
+            if (!guardado?.v) { // primeira vez da conta: procura uma vez em todas as mesas, como o site fazia em toda visita
+              const outras = (await getDocs(mesasCol())).docs.filter((d) => d.data().ownerUid !== uid && !ids.has(d.id));
+              const pedidos = await Promise.all(outras.map((d) => getDoc(pedidoRef(d.id, uid))));
+              pedidos.forEach((p, i) => { if (p.exists()) ids.add(outras[i].id); });
+              if (contaDasMesas !== uid) return;
+              await setDoc(entradasRef(uid), { v: 1, m: Object.fromEntries([...ids].map((id) => [id, true])) }, { merge: true });
+            }
+          } catch (err) { reportCloudError(err, 'procurar suas mesas'); }
+          if (contaDasMesas !== uid) return;
+          entradas = new Set([...ids, ...Object.keys(myReq())]);
+          entradas.forEach(acompanharMesa);
+          juntarMesas();
+        }
         function startPublicMesasListener() {
-          if (!db || mesasUnsub) return;
-          const mesasCol = collection(db, 'artifacts', appId, 'public', 'data', 'mesas');
-          mesasUnsub = onSnapshot(
-            mesasCol,
-            { includeMetadataChanges: true },
-            (snap) => {
-              if (snap.metadata.hasPendingWrites) return;
-              const remoteIds = new Set();
-              let changed = false;
-              snap.forEach((docSnap) => {
-                const data = docSnap.data();
-                if (data) {
-                  delete data.arena;
-                  delete data.arenaUpdatedAt;
-                }
-                if (!data || !data.name) return;
-                const mId = docSnap.id;
-                const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','sessionStatus','updatedAt','activityAt','healing'];
-                Object.keys(data).forEach(k => { if (!publicKeys.includes(k)) delete data[k]; });
-                remoteIds.add(mId);
-                if (!snap.metadata.fromCache) cloudSyncedIds.add(mId);
+          if (!db || fontesMesas.recentes) return;
+          escutarRecentes();
+          convidadas.forEach(acompanharMesa); // o link pode ter aberto antes de o Firebase ligar
+        }
+        // Junta as fontes na lista da tela. Só tira mesa da tela quando todas já responderam.
+        function juntarMesas() {
+          const fontes = Object.values(fontesMesas);
+          if (fontes.some((f) => f.pendente)) return;
+          const fromCache = !fontesMesas.recentes || fontes.some((f) => f.cache || !f.docs) || [...mesasAvulsas.values()].some((a) => !a.lida)
+            || contaDasMesas !== (currentUserUid() || '') || (contaDasMesas && (!entradas || !fontesMesas.minhas));
+          const docs = new Map();
+          mesasAvulsas.forEach((a, id) => { if (a.dados) docs.set(id, a.dados); });
+          fontes.forEach((f) => f.docs?.forEach((d, id) => docs.set(id, d)));
+          const remoteIds = new Set();
+          let changed = false;
+          docs.forEach((original, mId) => {
+            const data = original && { ...original };
+            if (data) {
+              delete data.arena;
+              delete data.arenaUpdatedAt;
+            }
+            if (!data || !data.name) return;
+            const publicKeys = ['name','model','theme','date','time','gmName','ownerUid','started','sessionStatus','updatedAt','activityAt','healing'];
+            Object.keys(data).forEach(k => { if (!publicKeys.includes(k)) delete data[k]; });
+            remoteIds.add(mId);
+            cloudSyncedIds.add(mId);
 
-                const idx = state.mesas.findIndex((m) => m.id === mId);
-                if (idx >= 0) {
-                  const prev = state.mesas[idx];
-                  if (
-                    prev.activityAt?.seconds !== data.activityAt?.seconds || JSON.stringify(prev.healing) !== JSON.stringify(data.healing) || prev.name !== data.name ||
-                    prev.date !== data.date ||
-                    prev.time !== data.time ||
-                    prev.model !== data.model ||
-                    prev.theme !== data.theme ||
-                    Boolean(prev.started) !== Boolean(data.started) || prev.sessionStatus !== data.sessionStatus ||
-                    (data.ownerUid && prev.ownerUid !== data.ownerUid)
-                  ) {
-                    state.mesas[idx] = { ...prev, ...data, sessionStatus: data.sessionStatus || '', notes: data.ownerUid === currentUserUid() ? (prev.notes || '') : '', id: mId, cloudPublished: true };
-                    changed = true;
-                  }
-                } else {
-                  state.mesas.unshift({
-                    id: mId,
-                    name: data.name,
-                    model: data.model || 'D&D 5e — Guia do Mestre',
-                    theme: data.theme || 'Fantasia Sombria',
-                    date: data.date || getTodayIso(),
-                    time: data.time || '20:00',
-                    notes: '',
-                    gmName: data.gmName || 'Mestre',
-                    ownerUid: data.ownerUid || '',
-                    started: Boolean(data.started), sessionStatus: data.sessionStatus || '', activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
-                  });
-                  changed = true;
-                }
+            const idx = state.mesas.findIndex((m) => m.id === mId);
+            if (idx >= 0) {
+              const prev = state.mesas[idx];
+              if (
+                prev.activityAt?.seconds !== data.activityAt?.seconds || JSON.stringify(prev.healing) !== JSON.stringify(data.healing) || prev.name !== data.name ||
+                prev.date !== data.date ||
+                prev.time !== data.time ||
+                prev.model !== data.model ||
+                prev.theme !== data.theme ||
+                Boolean(prev.started) !== Boolean(data.started) || prev.sessionStatus !== data.sessionStatus ||
+                (data.ownerUid && prev.ownerUid !== data.ownerUid)
+              ) {
+                state.mesas[idx] = { ...prev, ...data, sessionStatus: data.sessionStatus || '', notes: data.ownerUid === currentUserUid() ? (prev.notes || '') : '', id: mId, cloudPublished: true };
+                changed = true;
+              }
+            } else {
+              state.mesas.unshift({
+                id: mId,
+                name: data.name,
+                model: data.model || 'D&D 5e — Guia do Mestre',
+                theme: data.theme || 'Fantasia Sombria',
+                date: data.date || getTodayIso(),
+                time: data.time || '20:00',
+                notes: '',
+                gmName: data.gmName || 'Mestre',
+                ownerUid: data.ownerUid || '',
+                started: Boolean(data.started), sessionStatus: data.sessionStatus || '', activityAt: data.activityAt, updatedAt: data.updatedAt, healing: data.healing, cloudPublished: true
               });
+              changed = true;
+            }
+          });
 
-              const fromCache = Boolean(snap.metadata && snap.metadata.fromCache);
-              if (!fromCache) {
-                mesasLidas = true;
-                const beforeLen = state.mesas.length;
-                state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
-                if (state.mesas.length !== beforeLen) changed = true;
+          if (!fromCache) {
+            mesasLidas = true;
+            const beforeLen = state.mesas.length;
+            state.mesas = state.mesas.filter((m) => remoteIds.has(m.id) || !(cloudSyncedIds.has(m.id) || m.cloudPublished));
+            if (state.mesas.length !== beforeLen) changed = true;
 
-                if (isGoogleAuthenticated()) {
-                  setCloudStatus('online', `Conectado como ${state.registration.email || state.registration.name}: mesas e fichas sincronizando.`);
-                  syncAccessWatch(remoteIds);
-                  if (reopenArena()) changed = true;
-                  publishPendingMesas();
-                } else {
-                  setCloudStatus('guest', 'Modo visitante: mesas públicas carregadas. Faça login com Google para criar ou participar.');
-                  applyAccessGate();
-                }
-                renderGuia();
-              }
+            if (isGoogleAuthenticated()) {
+              setCloudStatus('online', `Conectado como ${state.registration.email || state.registration.name}: mesas e fichas sincronizando.`);
+              syncAccessWatch(remoteIds);
+              if (reopenArena()) changed = true;
+              publishPendingMesas();
+            } else {
+              setCloudStatus('guest', 'Modo visitante: mesas públicas carregadas. Faça login com Google para criar ou participar.');
+              applyAccessGate();
+            }
+            renderGuia();
+          }
 
-              if (changed) {
-                persistLocal();
-                refreshMesas();
-              }
-            },
-            (err) => { mesasUnsub = null; reportCloudError(err, mesasCol.path); }
-          );
+          if (changed) {
+            persistLocal();
+            refreshMesas();
+          }
         }
 
         async function initCloudSync() {
@@ -1929,7 +2014,7 @@ img,svg{-webkit-user-drag:none}
             if (backup) for (const x of clues.docs) await setDoc(actBackupRef(uid,mesaId,'pista-'+x.id),x.data());
             [...clues.docs,...board.docs].forEach(x=>batch.delete(x.ref));
             batch.delete(doc(db,...mesaPath(mesaId,'anotacoesMestre','discord')));
-            mapPicRefs(mesaId).forEach(r=>batch.delete(r));
+            [...mapPicRefs(mesaId),figurasRef(mesaId)].forEach(r=>batch.delete(r));
             await batch.commit();
             return true;
           } catch (err) {
@@ -2477,6 +2562,7 @@ img,svg{-webkit-user-drag:none}
         function importMesaFromInviteData(data, autoOpen = true) {
           if (!data || !data.name) return false;
           const mesaId = data.id || `mesa-convite-${Date.now()}`;
+          if (data.id) { convidadas.add(mesaId); acompanharMesa(mesaId); }
           const existing = state.mesas.find((m) => m.id === mesaId);
           if (existing) {
             existing.name = data.name;
@@ -2932,7 +3018,7 @@ img,svg{-webkit-user-drag:none}
             const grande = v21TooBig(data), put = v21Writes(mid, data, preparing, copy.rev, grande);
             // sem resposta da nuvem a gravação fica na fila, sem erro nenhum: depois de 10 s o Mestre é avisado
             const demora = setTimeout(() => avisaEnvio(mid, 'lento'), 10000);
-            v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
+            v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { put.gravou(); if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
             v21Pending.finally(() => clearTimeout(demora)).catch(() => {});
             v21Pending.then(() => avisaEnvio(mid, grande && !biblioteca[mid]?.aqui ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
           } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
@@ -2986,18 +3072,19 @@ img,svg{-webkit-user-drag:none}
           const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
           const read=()=>{try{return localStorage.getItem(storage)}catch(e){return null}};
-          let unsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{}, mapUnsub=()=>{};
+          let unsub=()=>{}, figUnsub=()=>{}, sceneUnsub=()=>{}, actUnsub=()=>{}, mapUnsub=()=>{};
           let tabUnsub=()=>{};
           // Um erro encerra a escuta do Firestore de vez: sem abrir outra, o jogador ficava preso no mapa inicial até recarregar.
           const ouvir=(ref,ver,nome,aviso)=>{let fim=false,pare=()=>{},t=0,n=0;
             const abre=()=>{pare=onSnapshot(ref,s=>{n=0;ver(s);},err=>{if(fim||!frame.isConnected)return;reportCloudError(err,nome);aviso?.(err?.code==='permission-denied'?'negado':'erro');t=setTimeout(abre,Math.min(30000,2000*2**n++));});};
             abre();return()=>{fim=true;clearTimeout(t);pare();};};
-          const stopAll=()=>{unsub();sceneUnsub();actUnsub();mapUnsub();tabUnsub();};
+          const stopAll=()=>{unsub();figUnsub();sceneUnsub();actUnsub();mapUnsub();tabUnsub();};
           rememberArena({uid:currentUserUid(),mid:activeMesa.id,prep:preparing});
           frame.addEventListener('load',async()=>{
             const mid=activeMesa.id;
             stopAll(); // a arena recarregou sozinha: sem isso cada jogada chegaria duas vezes
             delete frame.dataset.ready;
+            delete figurasNaNuvem[mid]; // outra aba pode ter mudado as figuras
             let data=owner?read():null,unsaved=false;
             if(db&&owner){tabUnsub=claimArena(mid,frame,()=>arenaTaken(mid,preparing));
               try{await Promise.race([v21Pending.catch(()=>{}),new Promise(ok=>setTimeout(ok,4000))]);const s=await getDoc(doc(db,...mesaPath(mid,'arenaV21','private'))),b=await acharBiblioteca(mid);if(b&&!b.aqui)showToast(FORA_DAQUI);const r=newestArena(mid,s.data(),b?.aqui?await launcher.ler(b.id,'mesa'):null);if(s.exists()||r.data)({data,unsaved}=r);}catch(err){reportCloudError(err,'carregar arena (privado)');showToast('Falha ao carregar Arena V21 da nuvem.');return;}}
@@ -3027,11 +3114,19 @@ img,svg{-webkit-user-drag:none}
                 send({t:'host:action',uid,a,skin:arenaSkin(a.skinId),tarde:first});
                 if(!a.jid)deleteDoc(ch.doc.ref).catch(()=>{});}); // jogador com a página antiga aberta
               if(!snap.metadata.fromCache)first=false;},err=>reportCloudError(err,'escutar jogadas'));}
-            if(db&&!owner){const skinsSent=new Set();let lastData='';unsub=ouvir(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(!frame.isConnected)return;if(!s.exists()){if(!s.metadata.fromCache)send({t:'host:espera',motivo:'vazio'});return;}const data=s.data().json,fora=!!s.data().fora;
-              if(data===lastData)return send({t:'host:mestre',fora});lastData=data;
-              // skins dos dados dos outros: cada uma vai uma vez, antes da rolagem que a usa
-              try{const skins={};for(const {skin} of JSON.parse(data).rolls||[])if(skin&&!skinsSent.has(skin)){const x=arenaSkin(skin);if(x){skins[skin]=x;skinsSent.add(skin);}}if(Object.keys(skins).length)send({t:'host:skins',skins});}catch(_e){}
-              send({t:'host:data',data});send({t:'host:mestre',fora});},'ler arena (público)',motivo=>send({t:'host:espera',motivo}));
+            if(db&&!owner){const skinsSent=new Set(),desistiu=new Set();let lastData='',cru='',fora=false,figs={},faltou=false,espera=0;
+              const entrega=()=>{clearTimeout(espera);espera=0;if(!frame.isConnected||!cru)return;
+                const {data,falta}=poeFiguras(cru,figs);faltou=falta.length>0;
+                // a figura nova costuma chegar no mesmo instante; se não vier, a mesa abre sem ela
+                if(falta.some(c=>!desistiu.has(c))){espera=setTimeout(()=>{falta.forEach(c=>desistiu.add(c));entrega();},3000);return;}
+                if(data!==lastData){lastData=data;
+                  // skins dos dados dos outros: cada uma vai uma vez, antes da rolagem que a usa
+                  try{const skins={};for(const {skin} of JSON.parse(cru).rolls||[])if(skin&&!skinsSent.has(skin)){const x=arenaSkin(skin);if(x){skins[skin]=x;skinsSent.add(skin);}}if(Object.keys(skins).length)send({t:'host:skins',skins});}catch(_e){}
+                  send({t:'host:data',data});}
+                send({t:'host:mestre',fora});};
+              figUnsub=ouvir(figurasRef(mid),s=>{try{figs=JSON.parse(s.data()?.json||'{}');}catch(_e){figs={};}if(faltou)entrega();},'ler figuras');
+              unsub=ouvir(doc(db,...mesaPath(mid,'arenaV21','public')),s=>{if(!frame.isConnected)return;if(!s.exists()){if(!s.metadata.fromCache)send({t:'host:espera',motivo:'vazio'});return;}
+                cru=s.data().json;fora=!!s.data().fora;if(!espera)entrega();},'ler arena (público)',motivo=>send({t:'host:espera',motivo}));
             mapUnsub=ouvir(mapPicRefs(mid)[1],s=>{if(frame.isConnected)send({t:'host:map',pic:mapPicOf(s)});},'ler mapa');
             let lastScene='';sceneUnsub=onSnapshot(doc(db,...mesaPath(mid,'arenaV21','scene')),s=>{if(!frame.isConnected||!s.exists())return;const d=s.data();if(d.id!==lastScene&&Date.now()-(d.at?.toMillis?.()||0)<120000){lastScene=d.id;send({t:'host:scene',scene:JSON.parse(d.json)});}},err=>reportCloudError(err,'ler cena'));}
           });
@@ -3086,6 +3181,24 @@ img,svg{-webkit-user-drag:none}
           return pic;});}
         function saveMapPic(mid,pic,preparing){return mapPicPending=mapPicPending.catch(()=>{}).then(()=>{
           const batch=writeBatch(db);mapPicRefs(mid).slice(0,preparing?1:2).forEach(r=>pic?batch.set(r,{id:String(pic.id),src:String(pic.src),at:serverTimestamp()}):batch.delete(r));return batch.commit();});}
+        /* Imagens dos tokens e texturas importadas vão para arena/figuras, que só muda quando aparece uma figura nova.
+           No estado dos jogadores, enviado a cada jogada, fica só o código de cada uma. */
+        const figurasRef=mid=>doc(db,...mesaPath(mid,'arena','figuras')),figurasNaNuvem={};
+        const codigoFig=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+'-'+t.length.toString(36);};
+        function separaFiguras(pub){
+          const rostos={},mats=JSON.stringify(pub.mats21);let texturas='';
+          for(const u of pub.units)if(typeof u.img21==='string'&&u.img21.length>300){const c=codigoFig(u.img21);rostos[c]=u.img21;u.img21='fig:'+c;}
+          if(mats.length>1000){texturas=codigoFig(mats);pub.figMats=texturas;pub.mats21={};}
+          return {rostos,texturas,json:JSON.stringify({rostos,texturas,mats:texturas?mats:''})};
+        }
+        // Devolve o estado com as figuras no lugar; falta = códigos que ainda não chegaram.
+        function poeFiguras(json,figs){
+          if(!json.includes('"fig:')&&!json.includes('"figMats"'))return {data:json,falta:[]};
+          const p=JSON.parse(json),falta=[];
+          for(const u of p.units||[])if(typeof u.img21==='string'&&u.img21.startsWith('fig:')){const c=u.img21.slice(4);u.img21=figs.rostos?.[c]||null;if(!u.img21)falta.push(c);}
+          if(p.figMats){if(figs.texturas===p.figMats)p.mats21=JSON.parse(figs.mats);else falta.push(p.figMats);delete p.figMats;}
+          return {data:JSON.stringify(p),falta};
+        }
         let v21Pending=Promise.resolve();
         const v21TooBig=json=>new TextEncoder().encode(json).length>950000;
         // Prepara a gravação da arena: o estado completo do Mestre e, com a mesa em sessão, o que os jogadores veem.
@@ -3099,9 +3212,22 @@ img,svg{-webkit-user-drag:none}
           // a vez é de quem os jogadores não veem: vai um lugar vazio, para a tela não dizer que a vez é de outro
           const secretTurn=full.phase==='combat'&&!map.has(full.active)?[{id18:'oculto',name:'Inimigo',team:'inimigos',className:'',removed18:true,hp:1,max:1,ca:10,speed:0,left:0,q:0,r:0,color:'#51406f',attributes:{},attacks:[{name:'Ataque',attribute:'forca',range:1.5,dice:1,sides:4,bonus:0}],skills:[],effects:[],buffs:[],classInfo:{},defaultAttack:0}]:[];
           const pub={v:1,event18:full.event18||null,units:visible.map(({u})=>({id18:u.id18,owner18:u.owner18||null,name:u.name,team:u.team,className:u.className,race:u.race,q:u.q,r:u.r,hp:u.hp,max:u.max,ca:u.ca,speed:u.speed,left:u.left,attacksLeft:u.attacksLeft||0,react18:u.react18||0,bonusLeft18:u.bonusLeft18||0,dead18:!!u.dead18,stable18:!!u.stable18,deathOK18:hero(u)?u.deathOK18:undefined,deathFail18:hero(u)?u.deathFail18:undefined,skip18:!!u.skip18,blocked18:!!u.blocked18,color:u.color,sig21:u.sig21||null,trained18:hero(u)?u.trained18:undefined,saves18:hero(u)?u.saves18:undefined,spell18:hero(u)?u.spell18:undefined,xp18:hero(u)?u.xp18:undefined,sugou41:hero(u)?u.sugou41:undefined,gastos45:hero(u)?u.gastos45:undefined,modo41:hero(u)?u.modo41:undefined,attributes:hero(u)?(u.attributes||{}):{},attacks:hero(u)?(u.attacks||[]):[],skills:[],effects:hero(u)?(u.effects||[]):[],buffs:hero(u)?(u.buffs||[]).map(({note,...b})=>b):[],classInfo:{},level18:u.level18||1,livre36:hero(u)?u.livre36:undefined,img21:(typeof u.img21==='string'&&u.img21.length<200000)?u.img21:null,face31:u.face31,sheet31:u.sheet31,defaultAttack:hero(u)?(u.defaultAttack||0):0})).concat(secretTurn),chat:full.chat||[],tests:(full.tests||[]).filter(t=>visible.some(({u})=>u.id18===t.u)),ask:full.ask||null,end:full.end||null,rolls:full.rolls||[],feito:full.feito||{},sinal:full.sinal||null,walls:full.walls,tex:full.tex,board21:full.board21||null,mats21:full.mats21||{},mat21:full.mat21||{},map25:full.map25||null,verTudo38:full.verTudo38===true,olhos38:full.units.filter(u=>hero(u)&&u.hidden16&&!u.removed18&&u.hp>0).map(u=>({q:u.q,r:u.r,vision18:u.vision18})),act:actAt<0?null:{id:full.act,n:actAt+1,name:full.acts[actAt].name},phase:full.phase,round:full.round,init21:Object.fromEntries(visible.filter(({u})=>full.init21?.[u.id18]!==undefined).map(({u})=>[u.id18,full.init21[u.id18]])),active:map.get(full.active)??(secretTurn.length?visible.length:0),turnOrder:(full.turnOrder||[]).filter(n=>map.has(n)).map(n=>map.get(n))};
-          const json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
-          if(!soPublico&&v21TooBig(data)||v21TooBig(json))throw Error('Arena excede limite de armazenamento');
-          return b=>{if(!preparing&&!secret)discord.arena(mid,pub);if(!soPublico)b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});if(!preparing&&!secret)b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(gmAway&&{fora:Date.now()})});};
+          const fig=separaFiguras(pub),json=JSON.stringify(pub),secret=actAt>=0&&full.act!==full.actLive; // montando um ato que ainda não é o da mesa
+          if(!soPublico&&v21TooBig(data)||v21TooBig(json)||v21TooBig(fig.json))throw Error('Arena excede limite de armazenamento');
+          let foi=false;
+          const put=b=>{
+            if(!soPublico)b.set(doc(db,...mesaPath(mid,'arenaV21','private')),{json:data,rev,at:serverTimestamp()});
+            if(preparing||secret)return;
+            discord.arena(mid,pub);
+            const tem=figurasNaNuvem[mid],novas=Object.keys(fig.rostos);
+            foi=novas.some(c=>!tem?.rostos.has(c))||Boolean(fig.texturas&&tem?.texturas!==fig.texturas);
+            if(foi)b.set(figurasRef(mid),{json:fig.json,at:serverTimestamp()});
+            // com a lista aqui, as regras deixam o jogador ler sem consultar a mesa e o pedido a cada jogada
+            const jogadores=aprovadosDe(mid);
+            b.set(doc(db,...mesaPath(mid,'arenaV21','public')),{json,at:serverTimestamp(),...(jogadores&&{jogadores}),...(gmAway&&{fora:Date.now()})});
+          };
+          put.gravou=()=>{if(foi)figurasNaNuvem[mid]={rostos:new Set(Object.keys(fig.rostos)),texturas:fig.texturas};}; // só depois de a nuvem confirmar
+          return put;
         }
         /* Atos (mapas em sequência). Cada ato guardado tem dois documentos em arenaV21, que as regras
            só deixam o Mestre ler: ato-{id} (mapa e inimigos) e atomapa-{id} (a imagem, até 700 KB). */
@@ -3129,7 +3255,7 @@ img,svg{-webkit-user-drag:none}
           // tudo num lote só: ou a troca inteira vale, ou nada muda
           const run=v21Pending=Promise.all([v21Pending,mapPicPending].map(p=>p.catch(()=>{}))).then(async()=>{
             const b=writeBatch(db),live=mapPicRefs(mid),pic=p=>({id:String(p.id),src:String(p.src),at:serverTimestamp()}),rev=TAB_ID+'-ato'+Date.now().toString(36);
-            const grande=v21TooBig(d.data);v21Writes(mid,d.data,preparing,rev,grande)(b);
+            const grande=v21TooBig(d.data),put=v21Writes(mid,d.data,preparing,rev,grande);put(b);
             if(d.put){
               const [ref,picRef]=actRefs(mid,d.put.id);
               if(v21TooBig(d.put.json))throw Error('Ato excede limite de armazenamento');
@@ -3142,7 +3268,7 @@ img,svg{-webkit-user-drag:none}
             }
             if(d.del&&!pasta)actRefs(mid,d.del).forEach(r=>b.delete(r));
             if('map' in d)live.slice(0,preparing?1:2).forEach(r=>d.map?b.set(r,pic(d.map)):b.delete(r));
-            await b.commit();
+            await b.commit();put.gravou();
             if(d.del&&pasta)await Promise.all(actRefs(mid,d.del).map(r=>launcher.apagar(pasta,r.id))).catch(err=>console.warn('MesArcana: apagar ato da pasta',err));
             // a do Mestre não coube na nuvem: a cópia deste aparelho continua valendo ao reabrir
             if(grande){keepArenaLocal(mid,d.data);avisaEnvio(mid,pasta?'':'grande-mestre');return {};}
@@ -3334,6 +3460,8 @@ img,svg{-webkit-user-drag:none}
           renderGuia();
           const grid = $('mesas-grid');
           if (!grid) return;
+          const mais = $('mesas-mais');
+          if (mais) mais.hidden = !haMaisMesas();
           const today = getTodayIso();
           const q = (state.mesaSearch || '').toLowerCase().trim();
 
@@ -4618,6 +4746,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               renderMesas();
             });
           });
+          on('mesas-mais-btn', 'click', mostrarMaisMesas);
           on('mesa-search-input', 'input', (ev) => {
             state.mesaSearch = ev.target.value;
             renderMesas();

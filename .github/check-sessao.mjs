@@ -113,6 +113,24 @@ await passo('Jogador entra com a ficha e o token aparece', async () => {
   await aj.waitForSelector('[data-sheet21]'); await aj.evaluate(() => document.querySelector('[data-sheet21]').click());
   return ate(async () => await unidade(am) && await unidade(aj));
 });
+await passo('Imagem do token vai uma vez só: chega ao jogador e fica fora do estado de cada jogada', async () => {
+  const img = 'data:image/webp;base64,' + 'QUJD'.repeat(1000), pub = `${base2}/arenaV21/public`, fig = `${base2}/arena/figuras`;
+  await am.evaluate((i) => { units.find((u) => u.owner18 === 'jogador').img21 = i; savePresets(); }, img);
+  if (!await ate(() => aj.evaluate((i) => units.find((u) => u.owner18 === 'jogador')?.img21 === i, img))) return false;
+  if (dados.get(pub).json.includes('QUJDQUJD') || !dados.get(fig).json.includes(img)) throw Error('a imagem foi no estado');
+  const quando = JSON.stringify(dados.get(fig).at), cor = await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador'), c = u.color; u.color = '#112233'; savePresets(); return c; });
+  if (!await ate(() => aj.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador'); return u?.color === '#112233' && u.img21?.length > 3000; }))) return false;
+  await am.evaluate((c) => { units.find((u) => u.owner18 === 'jogador').color = c; savePresets(); }, cor);
+  return JSON.stringify(dados.get(fig).at) === quando;
+});
+await passo('O estado leva a lista de quem pode ler, e quem é removido sai dela na hora', async () => {
+  const pub = `${base2}/arenaV21/public`, novo = { uid: 'saiu', name: 'Saiu', status: 'aprovado' };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/pedidos/saiu`, novo]]])); await mestre.waitForTimeout(400);
+  await am.evaluate(() => { round += 0; units[0].left = 1; savePresets(); });
+  if (!await ate(() => dados.get(pub).jogadores?.includes('saiu') && dados.get(pub).jogadores.includes('jogador'))) return false;
+  await mestre.evaluate((id) => { const b = document.createElement('button'); b.dataset.decide = `${id}|saiu|recusado`; document.body.append(b); b.click(); b.remove(); }, mid);
+  const ok = await ate(() => dados.get(pub).jogadores.join() === 'jogador'); dados.delete(`${base2}/pedidos/saiu`); return ok;
+});
 await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', async () => {
   await aj.evaluate(() => { for (const p of ['char', 'dice', 'actions', 'mini']) document.querySelector('#' + p).classList.add('hidden'); });
   for (const p of ['char', 'dice', 'actions', 'mini']) {
@@ -445,6 +463,25 @@ await passo('Mestre recolhe a carta e ela some do jogador', async () => {
   const ok = await ate(() => jogador.evaluate(() => document.querySelector('.jan37 .vazio37')?.textContent.includes('Nenhuma pista'))); await jan(jogador, '[data-p=fechar]'); return ok;
 });
 if (process.env.FOTO) { await visivel(mestre, false); await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO }); await visivel(mestre, true); }
+/* ── lista de mesas: só as recentes, as da conta e as em que a pessoa entrou ── */
+await passo('Com muitas mesas, carrega as recentes, as próprias e as em que entrou; o resto vem no botão', async () => {
+  const raiz = base2.replace(/[^/]+$/, ''), mesa = (n, dono, em) => dados.set(raiz + n, { name: n, ownerUid: dono, date: '2099-01-01', time: '20:00', updatedAt: em });
+  for (let i = 0; i < 60; i++) mesa('cheia' + i, 'outro', Date.now() + 1000 + i);
+  mesa('minha-velha', 'visita', 5); mesa('entrei-velha', 'outro', 6); mesa('convite-velha', 'outro', 7);
+  dados.set(raiz + 'entrei-velha/pedidos/visita', { uid: 'visita', name: 'V', status: 'aprovado' });
+  const V = await pessoa('visita'), nomes = (p) => p.evaluate(() => [...document.querySelectorAll('#mesas-grid h3')].map((h) => h.textContent));
+  let p = await V.abrir();
+  const confere = async () => ate(async () => { const n = await nomes(p); return n.length === 42 && n.includes('minha-velha') && n.includes('entrei-velha') && !n.includes('cheia3') && n.includes('cheia59'); });
+  if (!await confere()) throw Error('primeira visita: ' + (await nomes(p)).length);
+  const lista = () => [...dados].find(([k]) => k.endsWith('users/visita/estado/mesas'))?.[1];
+  if (!await ate(() => lista()?.v === 1 && lista().m['entrei-velha'])) throw Error('não guardou a entrada');
+  await p.close(); await V.ctx.clearCookies(); p = await V.abrir(); if (!await confere()) throw Error('segunda visita');
+  await p.evaluate(() => document.querySelector('#mesas-mais-btn').click());
+  if (!await ate(async () => (await nomes(p)).includes('cheia3'))) throw Error('mostrar mais');
+  await p.evaluate(() => document.querySelector('[data-start-mesa="cheia3"],[data-ask-mesa="cheia3"],[data-request-mesa="cheia3"],[data-enter-arena="cheia3"]')?.click());
+  if (!await ate(() => lista().m.cheia3)) throw Error('pedido novo não entrou na lista');
+  await p.close(); for (const k of [...dados.keys()]) if (/mesas\/(cheia|minha-velha|entrei-velha|convite-velha)|users\/visita/.test(k)) dados.delete(k);
+});
 /* ── outro sistema: um combate inteiro com a ficha livre ── */
 const L = await pessoa('livre');
 let pl, al, lista;

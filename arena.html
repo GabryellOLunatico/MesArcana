@@ -472,6 +472,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 @media(max-width:650px){nav.ribbon .medallion[title^="Cenas ("],nav.ribbon .medallion[title^="Criar NPC"]{display:none}}
 .enemy24 .nums24{display:grid;grid-template-columns:repeat(6,1fr);gap:0 8px}.enemy24 .nums24 label{grid-column:span 2}.enemy24>.nums24 label:nth-child(n+4){grid-column:span 3}
 .meu46{margin-left:6px;padding:1px 6px;border:1px solid currentColor;border-radius:9px;font:600 11px/1.4 inherit;color:#e8cc86}
+#dialog18 .pronta41{margin:0 0 10px;font-size:15px}#dialog18 .pronta41 button{width:100%;margin:0;padding:10px}
 .enemy24 .mods41{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.enemy24 .mods41 label{text-align:center}#dialog18 .enemy24 .mods41 input{width:100%;padding:7px 2px;text-align:center}
 .enemy24 summary{cursor:pointer;padding:8px 0}#dialog18 .enemy24 .save24{display:block;width:100%;margin:10px 0 0;padding:12px;font-size:16px}
 #dialog18 .choice22 .keep22{background:#e8cc86;color:#2a1d12;font-weight:700;text-shadow:none}
@@ -1119,7 +1120,7 @@ function rollAttack(){
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,skill?.name??data.name,trace,total,calculation+' · CA '+ca+' · '+summary+(counterTotal!==null?' · '+counterTotal+' de dano sofrido':''));
  if(dmgTotal!==null){
  const damage=damageAttack(a,data),sum=damageTrace.map(d=>'D'+d.s+': '+d.n).join(' + '),attrDmg=data.damageAttribute?(a.attributes[data.damageAttribute]??0):0,conditionDmg=effectTotal(a,'damage');
- const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+signed(attrDmg)+(data.damageAttribute?' ('+attributeNames[data.damageAttribute]+')':' (atributo)')+' '+signed(conditionDmg)+' (condições))'+' = '+dmgTotal;
+ const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+(data.damageAttribute?signed(attrDmg)+' ('+attributeNames[data.damageAttribute]+') ':'')+signed(conditionDmg)+' (condições))'+' = '+dmgTotal;
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name)
  }
  lastRoll30={i,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace,sangue:sugou};showRoll30(lastRoll30);
@@ -1606,19 +1607,37 @@ const bestiary18=[
 // Painel de inimigo: a dificuldade (ND) preenche os números e tudo continua editável.
 const levels24=[['Fraco','1/8'],['Médio','1/2'],['Forte','2'],['Chefe','5']];
 const numbers24=[['prof','Proficiência',0,20],['ca','Defesa (CA)',1,50],['hp','Vida (PV)',1,5000],['hit','Acerto',-50,50],['min','Dano de',0,9999],['max','Dano até',0,9999],['cd','CD de magia',0,50],['xp','XP',0,10000000]];
-let enemyImg24=null,enemyShown24=null,enemyOpen24=0,modsMeus41=false;
+let enemyImg24=null,enemyShown24=null,enemyOpen24=0,modsMeus41=false,numsMeus41=false,pronta41=null;
 const field24=id=>{const [,label,min,max]=numbers24.find(x=>x[0]===id);return '<label>'+label+'<input type="number" step="1" min="'+min+'" max="'+max+'" id="en24-'+id+'"></label>'};
 function split24(v){const [lo,hi]=String(v[4]).split('–').map(Number);return {prof:v[0],ca:v[1],hp:v[2],hit:v[3],min:lo,max:hi??lo,cd:v[5],xp:v[6]}}
 function fill24(v){for(const [id] of numbers24)$('en24-'+id).value=v[id]}
 function level24(nd){
- $('nd18').value=nd;fill24(split24(ND18[nd]));mark24();sugere41();
+ numsMeus41=true;pronta41=null;$('nd18').value=nd;fill24(split24(ND18[nd]));mark24();sugere41();aviso41();
 }
 // Modificadores: vêm do nome ou do ND até o Mestre escrever os dele.
 const mods41=()=>Object.keys(attributeNames).map(k=>[k,$('en41-'+k)]);
 function preenche41(m){for(const [k,el] of mods41())el.value=m?.[k]??0}
 function sugere41(){if(!modsMeus41)preenche41(modsDe41($('name18').value,$('nd18').value))}
+/* Nome do bestiário traz a ficha pronta: números, modificadores e os ataques da própria criatura. Quem muda a dificuldade
+   ou o dano fica com os números dele num ataque só, com o nome e o alcance do ataque da criatura. */
+function ficha41(nome){const m=criatura41(nome);if(!m)return null;const t={};srdApply21(t,m);const v=split24(t.ndStats18);v.min=Math.max(0,v.min);v.max=Math.max(v.min,v.max);return {t,v,nome:m.n}}
+function poePronta41(f){pronta41=f;$('nd18').value=f.t.nd18;fill24(f.v);mark24();if(!modsMeus41)preenche41(f.t.attributes);if(!enemyImg24&&img21(f.t.img21)){enemyImg24=f.t.img21;showImg24()}aviso41()}
+function pelosNumeros41(){return pronta41&&['hit','min','max'].every(k=>+$('en24-'+k).value===pronta41.v[k])}
+function aviso41(){
+ const e=$('pronta41'),novo=enemyShown24===null,f=pronta41||(novo?null:ficha41($('name18').value));e.hidden=!f;if(!f)return;
+ e.innerHTML=pronta41?(pelosNumeros41()?'<b>Ataques:</b> '+f.t.attacks.map(a=>esc(a.name)).join(', ')+(f.t.multi21>1?' ('+f.t.multi21+' por turno)':''):'<b>Ataque:</b> '+esc(f.t.attacks[0].name)+', com os seus números')
+  :'<button type="button">Usar a ficha e os ataques de '+esc(f.t.name)+'</button>';
+ const b=e.querySelector('button');if(b)b.onclick=()=>{modsMeus41=false;poePronta41(f)};
+}
+function nome41(){
+ if(enemyShown24!==null)return aviso41(); // ao editar, só o botão troca a ficha
+ const f=numsMeus41?null:ficha41($('name18').value);
+ if(f){if(f.nome!==pronta41?.nome)poePronta41(f);return}
+ if(pronta41){pronta41=null;$('nd18').value='1/2';fill24(split24(ND18['1/2']));mark24()}
+ sugere41();aviso41();
+}
 function mark24(){document.querySelectorAll('[data-nd24]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nd24===$('nd18').value))}
-function model24(){const m=bestiary18[+$('best18').value];if(!m)return;$('name18').value=m.name;level24(m.nd)}
+function model24(){const m=bestiary18[+$('best18').value];if(!m)return;$('name18').value=m.name;const f=ficha41(m.name);f?poePronta41(f):level24(m.nd)}
 function numbersOf24(u){
  const v=split24(u.ndStats18??ND18[u.nd18]??ND18['0']),a=u.attack;
  if(!u.ndStats18&&a){v.hit=a.fixedAttack??(u.attributes?.[a.attribute]??0)+(u.proficiency??2);v.min=a.dice+a.bonus;v.max=a.dice*a.sides+a.bonus}
@@ -1653,13 +1672,14 @@ function enemy18(i=-1){
  const u=units[i],nd=ND18[u?.nd18]?u.nd18:u?'0':'1/2',npc=u?u.npc18:npcNext18;
  const keys=['0','1/8','1/4','1/2',...Array.from({length:30},(_,k)=>String(k+1))];
  enemyOpen24++;enemyImg24=u?.img21??null;enemyShown24=u?numbersOf24(u):null;
- dialog18(u?'Editar '+u.name:npc?'Novo NPC':'Novo inimigo','<div class="enemy24"><div class="top24"><button type="button" class="face24" onclick="$(\'enemy-file24\').click()"><span id="enemy-face24" aria-hidden="true"></span><small id="enemy-imgtxt24"></small></button><input type="file" id="enemy-file24" accept="image/*" hidden onchange="pickImg24(this)"><div><label>Nome<input id="name18" maxlength="60" autocomplete="off" placeholder="Ex.: Goblin" value="'+esc(u?.name??'')+'"></label><button type="button" onclick="pasteImg24()">Colar imagem</button><button type="button" id="enemy-noimg24" onclick="enemyImg24=null;showImg24()">Sem imagem</button></div></div>'+
+ dialog18(u?'Editar '+u.name:npc?'Novo NPC':'Novo inimigo','<div class="enemy24"><div class="top24"><button type="button" class="face24" onclick="$(\'enemy-file24\').click()"><span id="enemy-face24" aria-hidden="true"></span><small id="enemy-imgtxt24"></small></button><input type="file" id="enemy-file24" accept="image/*" hidden onchange="pickImg24(this)"><div><label>Nome<input id="name18" maxlength="60" autocomplete="off" placeholder="Ex.: Goblin" value="'+esc(u?.name??'')+'"></label><button type="button" onclick="pasteImg24()">Colar imagem</button><button type="button" id="enemy-noimg24" onclick="enemyImg24=null;showImg24()">Sem imagem</button></div></div><div id="pronta41" class="pronta41" role="status" hidden></div>'+
  '<b>Dificuldade</b><div class="levels24">'+levels24.map(([n,k])=>'<button type="button" data-nd24="'+k+'" onclick="level24(\''+k+'\')">'+n+'<small>ND '+k+'</small></button>').join('')+'</div><label>Outro nível<select id="nd18" onchange="level24(this.value)">'+keys.map(k=>'<option value="'+k+'"'+(k===nd?' selected':'')+'>ND '+k+'</option>').join('')+'</select></label>'+
  '<div class="nums24">'+['hp','ca','hit','min','max'].map(field24).join('')+'</div><b>Modificadores</b><div class="mods41">'+ATTR17.map(([l,k])=>'<label title="'+attributeNames[k]+'">'+l+'<input type="number" step="1" min="-10" max="30" id="en41-'+k+'" aria-label="Modificador de '+attributeNames[k]+'" oninput="modsMeus41=true"></label>').join('')+'</div><label class="check24"><input type="checkbox" id="enemy-hide18" '+(u?.hidden16?'checked':'')+'> Esconder dos jogadores</label>'+
  '<details><summary>Mais opções</summary><label>Copiar um pronto<select id="best18" onchange="model24()"><option value="-1">Nenhum</option>'+bestiary18.map((m,j)=>opt18(j,m.name+' · ND '+m.nd)).join('')+'</select></label><div class="nums24">'+['prof','cd','xp'].map(field24).join('')+'</div></details>'+
  '<button type="button" class="save24" onclick="saveEnemy18('+i+')">'+(u?'Salvar':npc?'Criar NPC':'Criar inimigo')+'</button></div>');
  fill24(enemyShown24??split24(ND18[nd]));mark24();showImg24();
- modsMeus41=false;if(u)preenche41(u.attributes);else{sugere41();$('name18').addEventListener('input',sugere41)}
+ modsMeus41=false;if(u)preenche41(u.attributes);numsMeus41=false;pronta41=null;$('name18').addEventListener('input',nome41);nome41();
+ for(const [id] of numbers24)$('en24-'+id).addEventListener('input',()=>{numsMeus41=true;aviso41()});
 }
 function spawnCell18(team){if(team==='herois'&&spawnOn28())return order28().find(c=>legalMove18(-1,c));return [...cells.values()].filter(c=>!c.wall&&legalMove18(-1,c)).sort((a,b)=>team==='herois'?distance(a,{q:2,r:4})-distance(b,{q:2,r:4}):distance(a,{q:9,r:5})-distance(b,{q:9,r:5}))[0]}
 function newUnit18(name,team,c){
@@ -1680,18 +1700,23 @@ function saveEnemy18(i){
  const name=safeName($('name18').value)||prev?.name||(npcNext18?'Personagem':'Inimigo')+' '+(units.filter(x=>x.team==='inimigos'&&!x.removed18).length+1);
  const u=prev??newUnit18(name,'inimigos',c),wasAlive=alive(u);
  // Sem mexer em acerto e dano, a criatura guarda o ataque que já tinha.
- const keepAttack=prev?.attack&&!m&&['hit','min','max'].every(k=>v[k]===enemyShown24[k]);
- if(!prev||m){u.speed=m?.speed??u.speed;u.race=m?.race??u.race}
+ const f=pronta41??(prev?null:ficha41(name)),inteira=!!pronta41&&['hit','min','max'].every(k=>v[k]===f.v[k]);
+ const keepAttack=prev?.attack&&!m&&!f&&['hit','min','max'].every(k=>v[k]===enemyShown24[k]);
+ if(f){u.speed=f.t.speed;u.race=f.t.race;u.className=f.t.className;if(!prev||phase!=='combat')u.left=u.speed;else u.left=Math.min(u.left??0,u.speed)}
+ else if(!prev||m){u.speed=m?.speed??u.speed;u.race=m?.race??u.race}
  if(prev&&u.nd18!==nd&&/^ND \S+/.test(u.className??''))u.className=u.className.replace(/^ND \S+/,'ND '+nd);
  if(!prev||u.max!==v.hp)u.hp=!prev?v.hp:!wasAlive?0:phase==='idle'?v.hp:Math.min(u.hp,v.hp);
  u.attributes=mods;u.mods41=true;u.name=name;u.nd18=nd;u.ndStats18=[v.prof,v.ca,v.hp,v.hit,v.min===v.max?String(v.min):v.min+'–'+v.max,v.cd,v.xp];u.proficiency=v.prof;u.ca=v.ca;u.max=v.hp;u.hidden16=$('enemy-hide18').checked;
  if(img21(enemyImg24))u.img21=enemyImg24;else delete u.img21;
- if(!keepAttack){
-  const a={name:m?.weapon??u.attack?.name??'Ataque da criatura',attribute:'forca',range:u.attack?.range??1.5,dice:1,sides:v.max-v.min+1,bonus:v.min-1,fixedAttack:v.hit,animation:u.attack?.animation??'melee'};
+ if(inteira){u.attacks=f.t.attacks;u.defaultAttack=0;u.attack=u.attacks[0];u.multi21=f.t.multi21;u.srd21=f.t.srd21;if(f.t.tracos46)u.tracos46=f.t.tracos46;else delete u.tracos46;u.weaponND18=false}
+ else if(!keepAttack){
+  const base=f?.t.attacks[0],a={name:base?.name??m?.weapon??u.attack?.name??'Ataque da criatura',attribute:base?.attribute??'forca',range:base?.range??u.attack?.range??1.5,dice:1,sides:v.max-v.min+1,bonus:v.min-1,fixedAttack:v.hit,animation:base?.animation??u.attack?.animation??'melee'};
   if(prev){u.attacks[u.defaultAttack]=a;if(u.multi21>1)u.multi21=1}else u.attacks=[a];
   u.attack=a;u.weaponND18=true;
  }
  if(!prev){units.push(u);i=units.length-1}
+ // Fora do combate, a ficha e a carta de dados já abrem na criatura nova, e não em quem estava antes.
+ if(!prev&&phase==='idle'&&!editorMode){resetSelection();selected=i}
  if(!u.hidden16)join18(i);savePresets();close18();draw();msg(prev?u.name+' foi salvo.':u.name+' entrou na arena.');
 }
 function xp18(i,delta,reason){

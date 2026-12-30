@@ -170,6 +170,13 @@ const ZUMBI = '1,-2,3,-4,-2,-3', mods = (nome) => am.evaluate((n) => { const u =
 await passo('Criatura criada pelo painel ou pelo roteiro entra com modificadores, e o Mestre pode mudar', async () => {
   const cria = (nome, muda = {}) => am.evaluate(([n, m]) => { npcNext18 = false; enemy18(); const e = document.querySelector('#name18'); e.value = n; e.dispatchEvent(new Event('input')); for (const [k, v] of Object.entries(m)) { const c = document.querySelector('#en41-' + k); c.value = v; c.dispatchEvent(new Event('input')); } saveEnemy18(-1); }, [nome, muda]);
   await cria('Zumbi'); await cria('Coisa sem nome'); await cria('Zumbi forte', { forca: 5 }); await cria('Parado', { forca: 0, destreza: 0, constituicao: 0, inteligencia: 0, sabedoria: 0, carisma: 0 });
+  // a ficha pronta traz os ataques da criatura; com dano mudado à mão, fica um ataque com o nome dela
+  await cria('Urso marrom'); await am.evaluate(() => { enemy18(); const e = document.querySelector('#name18'); e.value = 'Zumbi bravo'; e.dispatchEvent(new Event('input')); document.querySelector('#en24-max').value = 20; saveEnemy18(-1); });
+  const at = await am.evaluate(() => ['Zumbi', 'Urso marrom', 'Zumbi bravo'].map((n) => { const u = units.find((x) => x.name === n); return [u.hp, u.ca, u.multi21 || 1, ...u.attacks.map((a) => `${a.name} ${a.fixedAttack} ${a.dice}d${a.sides}+${a.bonus}`)].join('|'); }).concat(units[viewing()].name));
+  if (at[0] !== '22|8|1|Pancada · concussão 3 1d6+1' || at[1].split('|').length < 5 || !/Pancada.* 3 1d19\+1$/.test(at[2]) || at[3] !== 'Zumbi bravo') throw Error(JSON.stringify(at));
+  // o zumbi antigo, com ataque genérico, recebe a ficha pronta pelo botão de editar
+  const velho = await am.evaluate(() => { const u = units.find((x) => x.name === 'Zumbi bravo'), i = units.indexOf(u); u.attacks[0].name = 'Ataque da criatura'; enemy18(i); document.querySelector('#pronta41 button').click(); saveEnemy18(i); return `${u.name}|${u.max}|${u.attack.name}|${u.attacks.length}`; });
+  if (velho !== 'Zumbi bravo|22|Pancada · concussão|1') throw Error(velho);
   await mestre.evaluate(() => document.querySelector('iframe[data-v21]').contentWindow.postMessage({ t: 'host:addMonsters', id: 'x', monsters: [{ nome: 'Zumbi', nd: '1/4', qtd: 2, ca: 8, pv: 22 }] }, location.origin));
   if (!await ate(() => mods('Zumbi 2'))) return false;
   const l = {}; for (const n of ['Zumbi', 'Zumbi 1', 'Zumbi 2', 'Coisa sem nome', 'Zumbi forte', 'Parado']) l[n] = await mods(n);
@@ -183,7 +190,7 @@ await passo('Zumbis de mesa salva com tudo em 0 ganham os modificadores ao reabr
   await am.evaluate(() => { setTimeout(() => location.reload()); }); am = await arena(mestre);
   if (!await ate(async () => await mods('Zumbi 1') === ZUMBI && await mods('Zumbi 2') === ZUMBI) || await mods('Parado') !== '0,0,0,0,0,0') return false;
   if (!await ate(() => naNuvem('Zumbi 1')?.attributes.constituicao === 3)) return false;
-  await am.evaluate(() => { for (let i = units.length; i--;) if (/^Zumbi|^Coisa|^Parado/.test(units[i].name)) units.splice(i, 1); turnOrder = units.map((_, i) => i); savePresets(); draw(); });
+  await am.evaluate(() => { for (let i = units.length; i--;) if (/^Zumbi|^Coisa|^Parado|^Urso/.test(units[i].name)) units.splice(i, 1); turnOrder = units.map((_, i) => i); savePresets(); draw(); });
 });
 /* ── bestiário: página própria, ligada à arena e ao roteiro ── */
 const ficha = (f, nome) => f.evaluate((n) => { const u = units.find((x) => x.name === n && !x.removed18); return u && { mods: Object.values(u.attributes).join(), ataques: u.attacks.map((a) => `${a.name} ${a.fixedAttack} ${a.dice}d${a.sides}+${a.bonus} ${a.range}`), pv: u.max, ca: u.ca, vezes: u.multi21, img: !!u.img21, texto: u.tracos46 || '' }; }, nome);
@@ -206,6 +213,10 @@ await passo('O monstro do bestiário entra na arena com modificadores, ataques e
   const nome = await am.evaluate(() => { srd21(-1); srdList21('pantano'); const b = document.querySelector('#srdlist21 button'), t = b.textContent; b.click(); return t; });
   const u = await ficha(am, 'Zumbi do pântano');
   if (!nome.includes('seu') || u?.mods !== '4,-2,3,-4,-2,-3' || u.pv !== 40 || !u.img || u.texto !== '<b>Fede</b> muito' || u.ataques.length !== 2 || !u.ataques[1].endsWith('6 2d8+4 3') || !u.ataques[0].startsWith('Pancada')) throw Error(JSON.stringify([nome, u]));
+  // o painel Inimigo também acha o monstro do Mestre pelo nome
+  await am.evaluate(() => { units.forEach((x) => { if (x.name === 'Zumbi do pântano') x.removed18 = true; }); npcNext18 = false; enemy18(); const e = document.querySelector('#name18'); e.value = 'Zumbi do pântano'; e.dispatchEvent(new Event('input')); saveEnemy18(-1); });
+  const p = await ficha(am, 'Zumbi do pântano');
+  if (!p || p.ataques.join() !== u.ataques.join() || p.mods !== u.mods || p.pv !== 40 || !p.img || !p.texto) throw Error('painel: ' + JSON.stringify(p));
   await am.evaluate(() => { tab = 3; player18 = selected = units.findIndex((x) => x.name === 'Zumbi do pântano'); });
   if (!await ate(() => acha(`${mid}/arenaV21/public`).json.includes('Zumbi do pântano')) || /Fede|Mordida/.test(acha(`${mid}/arenaV21/public`).json)) throw Error('o jogador recebeu o segredo');
 });

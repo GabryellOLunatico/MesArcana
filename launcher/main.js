@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Biblioteca } = require('./biblioteca.js');
 const { pedirLogin } = require('./login.js');
+const { atualizar } = require('./atualizar.js');
 
 // Os testes abrem uma cópia local do site; o programa instalado só abre o endereço oficial.
 const SITE = (!app.isPackaged && process.env.MESARCANA_SITE) || 'https://mesarcana.github.io/MesArcana/';
@@ -64,6 +65,20 @@ app.on('web-contents-created', (_e, c) => {
   });
 });
 
+// O site só abre depois de conferir a versão. Com versão nova, ela é instalada antes; no meio da sessão, nada é interrompido.
+let conferida = false, conferindo = false;
+async function abrirSite() {
+  if (conferindo) return;
+  if (conferida) return janela?.loadURL(SITE);
+  conferindo = true;
+  try {
+    await janela.loadFile(path.join(__dirname, 'atualizar.html'));
+    const mostra = (estado, texto) => janela?.webContents.executeJavaScript(`mostra(${JSON.stringify(estado)}, ${JSON.stringify(texto)})`).catch(() => {});
+    conferida = await atualizar({ app, mostra });
+    if (conferida) janela?.loadURL(SITE);
+  } catch (e) { console.warn('MesArcana atualização:', e); } finally { conferindo = false; }
+}
+
 function abrirJanela() {
   janela = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600, backgroundColor: '#09090b', autoHideMenuBar: true, title: 'MesArcana',
@@ -76,8 +91,10 @@ function abrirJanela() {
   s.setPermissionRequestHandler((wc, p, ok) => ok(PERMITE.has(p) && doSite(wc?.getURL() || '')));
   s.setPermissionCheckHandler((wc, p) => PERMITE.has(p) && doSite(wc?.getURL() || ''));
   janela.webContents.on('did-fail-load', (_e, codigo, _d, _u, principal) => { if (principal && codigo !== -3) janela?.loadFile(path.join(__dirname, 'erro.html')); });
+  janela.webContents.on('did-navigate', (_e, url, http) => { if (http >= 400 && doSite(url)) janela?.loadFile(path.join(__dirname, 'erro.html')); });
   janela.on('closed', () => { login?.cancelar(); janela = null; });
-  janela.loadURL(!app.isPackaged && process.env.MESARCANA_PARADO ? 'about:blank' : SITE); // parado: o teste ainda vai trocar a rede
+  if (!app.isPackaged && process.env.MESARCANA_PARADO) janela.loadURL('about:blank'); // o teste ainda vai trocar a rede
+  else abrirSite();
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -85,7 +102,7 @@ else {
   app.on('second-instance', () => { if (janela?.isMinimized()) janela.restore(); janela?.focus(); });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'MesArcana', submenu: [
-      { label: 'Recarregar', accelerator: 'F5', click: () => janela?.loadURL(SITE) },
+      { label: 'Recarregar', accelerator: 'F5', click: () => abrirSite() },
       { label: 'Tela cheia', role: 'togglefullscreen' }, { label: 'Aumentar', role: 'zoomIn' }, { label: 'Diminuir', role: 'zoomOut' },
       { type: 'separator' }, { label: 'Sair', role: 'quit' }] }, { label: 'Editar', role: 'editMenu' }]));
     try { usarPasta(lerPasta()); } catch { usarPasta(pastaPadrao()); }

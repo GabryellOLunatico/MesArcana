@@ -1,7 +1,7 @@
 {
   "name": "mesarcana-launcher",
   "productName": "MesArcana",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Launcher do Mestre: a biblioteca da campanha fica no computador",
   "author": "MesArcana",
   "private": true,
@@ -9,7 +9,11 @@
   "scripts": {
     "start": "electron .",
     "test": "node teste.mjs",
+    "teste-atualizar": "node teste-atualizar.mjs",
     "instalador": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -18,14 +22,16 @@
   },
   "build": {
     "appId": "io.github.gabryellolunatico.mesarcana",
-    "files": ["main.js", "preload.js", "biblioteca.js", "login.js", "erro.html"],
+    "files": ["main.js", "preload.js", "biblioteca.js", "login.js", "atualizar.js", "erro.html", "atualizar.html"],
     "directories": { "output": "saida" },
     "win": { "target": "nsis", "icon": "../mar/icone-512.png" },
+    "publish": { "provider": "generic", "url": "https://github.com/MesArcana/MesArcana/releases/latest/download" },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "language": "1046",
+      "differentialPackage": false,
       "artifactName": "MesArcana-Instalador.${ext}"
     },
     "electronFuses": {

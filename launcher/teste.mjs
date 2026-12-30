@@ -3,6 +3,7 @@
 // Uso: npm test, dentro de launcher/
 import { _electron, chromium } from 'playwright';
 import { spawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { createRequire } from 'node:module';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -43,6 +44,24 @@ await passo('A pasta só aceita os arquivos do MesArcana', async () => {
   await b.gravar(id, 'cena-a1', { kind: 'image', src: 'data:image/png;base64,AAAA' });
   if ((await readdir(join(pasta, id))).filter((n) => n.startsWith('cena-a1.')).length !== 2) return false;
   await rm(join(pasta, id), { recursive: true });
+});
+
+await passo('Versão nova é obrigatória: baixa, instala e só então abre o site', async () => {
+  const { atualizar } = createRequire(import.meta.url)('./atualizar.js'), dir = await mkdtemp(join(tmpdir(), 'mesarcana-versao-'));
+  const tenta = async (muda = {}) => {
+    const feito = [], telas = [], u = Object.assign(new EventEmitter(), { checkForUpdates: async () => ({ isUpdateAvailable: true, updateInfo: { version: '9.0.0' } }),
+      downloadUpdate: async () => { u.emit('download-progress', { percent: 43.7 }); feito.push('baixou'); }, quitAndInstall: (...a) => feito.push('instalou ' + a) }, muda);
+    const abre = await atualizar({ app: { isPackaged: true, getPath: () => dir }, mostra: (e, t) => telas.push(e + ' ' + t), atualizador: u, espera: 200 });
+    return { abre, feito: feito.join(), telas: telas.join('|') };
+  };
+  const erra = async () => { throw Error('sem rede'); };
+  for (const checkForUpdates of [async () => ({ isUpdateAvailable: false }), erra, () => new Promise(() => {})]) { const r = await tenta({ checkForUpdates }); if (!r.abre || r.feito) throw Error('não abriu o site'); }
+  let r = await tenta({ downloadUpdate: erra }); if (r.abre || r.feito || !r.telas.includes('falhou')) throw Error('download: ' + JSON.stringify(r));
+  r = await tenta(); if (r.abre || r.feito !== 'baixou,instalou true,true' || !r.telas.includes('43%')) throw Error('troca: ' + JSON.stringify(r));
+  // abriu de novo ainda na versão antiga: mostra o download à mão, sem abrir e fechar sem fim; o F5 tenta outra vez
+  r = await tenta(); if (r.abre || r.feito || !r.telas.includes('falhou')) throw Error('repetição: ' + JSON.stringify(r));
+  r = await tenta(); await rm(dir, { recursive: true });
+  return r.feito.includes('instalou');
 });
 
 /* ── a "nuvem" ── */
@@ -163,6 +182,15 @@ await passo('Levar para a nuvem devolve tudo ao site', async () => {
   const k = chave(`/mesas/${mid}`) + '/arenaV21/', nomes = [...dados.keys()].filter((x) => x.startsWith(k)).map((x) => x.slice(k.length));
   return !nomes.includes('pasta') && nomes.filter((n) => n.startsWith('cena-')).length === 2 && nomes.some((n) => n.startsWith('atomapa-'));
 });
+await passo('Launcher antigo, que não se atualiza, recebe do site o pedido para trocar', async () => {
+  let ultima = '0.1.1';
+  await app.context().route('https://api.github.com/**', (r) => r.fulfill({ json: { tag_name: 'launcher-v' + ultima }, headers: { 'access-control-allow-origin': '*' } }));
+  await app.evaluate(({ app: a }) => { a.getVersion = () => '0.1.1'; });
+  await p.reload(); if (!await texto(p, 'A cripta')) return false; // a nova ainda não saiu: segue normal
+  ultima = '0.2.0'; await p.reload();
+  return await texto(p, 'Saiu a versão 0.2.0') && await p.evaluate(() => !document.querySelector('#painel-launcher .lista'));
+});
+if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
 await passo('Sem ferramentas de teste, o programa abre o site publicado duas vezes seguidas', async () => {
   const limpo = await mkdtemp(join(tmpdir(), 'mesarcana-limpo-')), exe = createRequire(import.meta.url)('electron');
   for (const vez of [1, 2]) {
@@ -174,7 +202,6 @@ await passo('Sem ferramentas de teste, o programa abre o site publicado duas vez
   }
   await rm(limpo, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
 });
-if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
 for (const e of new Set(erros)) { falhas++; console.log('✗ erro de script: ' + e); }
 await app.close(); await navegador?.close();
 for (const d of [pasta, perfil]) await rm(d, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});

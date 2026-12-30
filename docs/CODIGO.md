@@ -119,7 +119,9 @@ Em `arena.html`, `combate.js` e `cura.js`, muitas funções e variáveis termina
 | `preload.js` | As únicas funções que a página pode chamar |
 | `biblioteca.js` | Lê e grava a pasta da campanha |
 | `login.js` | Login do Google pelo navegador |
+| `atualizar.js`, `atualizar.html` | Instala a versão nova antes de abrir o site |
 | `teste.mjs` | Testes |
+| `teste-atualizar.mjs` | Só no Windows: instala uma versão antiga e confere se ela se atualiza |
 
 Aumentar `version` em `launcher/package.json` faz o merge publicar um instalador novo.
 

@@ -65,6 +65,8 @@ const ate = async (f, ms = 12000) => { const fim = Date.now() + ms; for (;;) { c
 const visivel = (p, v) => p.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, v ? 'visible' : 'hidden');
 
 const M = await pessoa('mestre'), J = await pessoa('jogador');
+// guarda o que o site repete a cada 30 segundos, para o teste rodar na hora
+await M.ctx.addInitScript(() => { const s = window.setInterval; window.__trinta = []; window.setInterval = (f, ms, ...a) => { if (ms === 30000) window.__trinta.push(f); return s(f, ms, ...a); }; });
 let mestre = await M.abrir(), am, aj, jogador, mid;
 
 const guia = (p) => p.evaluate(() => { const g = document.querySelector('#guia-mesas'); return g.hidden ? '' : g.textContent; });
@@ -140,6 +142,37 @@ await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', a
     if (fecha.aberto) throw Error(p + ' não fechou');
   }
   await aj.evaluate(() => toggle('actions'));
+});
+await passo('Passar o mouse nos botões não cria camada nova na tela', async () => {
+  // animar transform, opacity ou filter no mouse cria e apaga camadas da placa de vídeo, o que pode piscar a tela em alguns computadores
+  const ficha = await M.ctx.newPage(); await ficha.goto(new URL('fichas.html', mestre.url()).href); await ficha.waitForTimeout(600);
+  await am.evaluate(() => document.querySelector('#dice').classList.remove('hidden'));
+  const hub = await M.abrir(); await hub.waitForTimeout(600);
+  const olha = async (pg, f, sel) => {
+    const ruins = []; let vistos = 0;
+    for (const e of await f.$$(sel)) {
+      const b = await e.isVisible() && await e.boundingBox(), v = pg.viewportSize();
+      if (!b || b.x < 0 || b.y < 0 || b.x + b.width > v.width || b.y + b.height > v.height || vistos >= 14) continue;
+      await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2); vistos++;
+      ruins.push(...await e.evaluate((x) => x.getAnimations({ subtree: true }).flatMap((a) => a.effect.getKeyframes().flatMap(Object.keys)).filter((k) => ['transform', 'opacity', 'filter'].includes(k)).map((k) => k + ' em ' + (x.id || x.className))));
+    }
+    if (!vistos) throw Error('nenhum botão visível: ' + sel);
+    return ruins;
+  };
+  const ruins = [...await olha(mestre, am, 'nav.ribbon button'), ...await olha(mestre, am, '#dice button'), ...await olha(hub, hub, '.nav-tab-btn, .placa, .btn, .mesa-card'), ...await olha(ficha, ficha, 'button')];
+  await am.evaluate(() => document.querySelector('#dice').classList.add('hidden')); await hub.close(); await ficha.close();
+  if (ruins.length) throw Error([...new Set(ruins)].join(', '));
+});
+await passo('Com a arena aberta, a rotina de 30 segundos não redesenha o site atrás dela', async () => {
+  const r = await mestre.evaluate(async () => {
+    if (!document.querySelector('iframe[data-v21]') || !document.querySelector('#mesas-grid .mesa-card') || !window.__trinta.length) return 'nada para conferir';
+    window.__trinta.forEach((f) => f()); await new Promise((ok) => setTimeout(ok, 50));
+    const v = []; const o = new MutationObserver((l) => l.forEach((m) => v.push(m.target.id || m.target.className || m.target.tagName))); o.observe(document.body, { subtree: true, childList: true });
+    window.__trinta.forEach((f) => f()); await new Promise((ok) => setTimeout(ok, 50)); o.disconnect();
+    const pulsa = document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => a.animationName);
+    return [...v, ...pulsa].join(', ');
+  });
+  if (r) throw Error(r);
 });
 await passo('Mestre toca no token e abre a edição direto; no herói abre o perfil, e o jogador não vê o botão', async () => {
   const botao = (f) => f.evaluate(() => { const b = document.querySelector('#editar46'); return b.hidden ? '' : b.textContent; });

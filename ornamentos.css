@@ -55,9 +55,11 @@
   background: var(--orn-divisor) left center / 260px 14px no-repeat;
 }
 
-/* ── Botões ── */
+/* ── Botões ──
+   Passar o mouse muda cor e brilho aos poucos, mas o movimento (transform) é na hora. Animar transform, opacity ou filter
+   cria e apaga camadas da placa de vídeo a cada passada do mouse, o que pode piscar a tela em alguns computadores. */
 .btn, .chip, .nav-tab-btn, .go-d20-btn, .fichas-orn button, .fichas-orn a.badge, .fichas-orn label.badge {
-  transition: background-color .16s ease, border-color .16s ease, box-shadow .2s ease, transform .12s ease;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .2s ease;
 }
 .btn:hover, .chip:hover, .fichas-orn button:hover { border-color: #b8923d; box-shadow: 0 0 12px rgba(212, 175, 55, .2); }
 .btn-primary, .go-d20-btn, .fichas-orn button.pri {
@@ -74,16 +76,14 @@
 .go-d20-btn:active { transform: rotate(14deg) scale(.94); }
 
 /* ── Cartões ── */
-.mesa-card, .chronicle-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.mesa-card, .chronicle-card { transition: border-color .2s ease, box-shadow .2s ease; }
 @media (hover: hover) {
   .mesa-card:hover, .chronicle-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, .45), 0 0 16px rgba(212, 175, 55, .14); }
   .mesa-card:not(.today-alert):not(.in-session):hover, .chronicle-card:hover { border-color: #b8923d; }
 }
 
 /* ── Entradas ── */
-.workspace-panel.active { animation: orn-surgir .28s ease-out; }
-.modal-overlay.open, .scene-popup-overlay.open { animation: orn-aparecer .18s ease-out; }
-.modal-overlay.open > .modal-panel, .scene-popup-overlay.open > .scene-popup-card { animation: orn-abrir .26s cubic-bezier(.2, .9, .3, 1.15); }
+/* As abas e janelas do site abrem na hora: surgindo do transparente, a tela ficava escura a cada escolha. */
 .toast-banner.visible { animation: orn-surgir .24s ease-out; }
 
 /* ── Fichas ── */
@@ -101,11 +101,11 @@
 .arena-orn .panel::after { background-image: var(--orn-bl), var(--orn-br); background-position: left bottom, right bottom; }
 /* No minimapa o texto encosta na borda: cantos menores. */
 .arena-orn #mini::before, .arena-orn #mini::after { height: 14px; background-size: 14px 14px; }
-.arena-orn button { transition: border-color .16s ease, box-shadow .2s ease, transform .12s ease; }
+.arena-orn button { transition: border-color .16s ease, box-shadow .2s ease; }
 .arena-orn button:hover:not(:disabled) { box-shadow: 0 0 12px rgba(232, 204, 134, .35); }
 .arena-orn .medallion:hover:not(:disabled) { transform: translateY(-2px); }
 .arena-orn button:active:not(:disabled) { transform: scale(.95); }
-.arena-orn .die17:hover:not(:disabled) > span { animation: orn-dado .5s ease-in-out; }
+.arena-orn .die17:hover:not(:disabled) > span { transform: scale(1.15); }
 /* Painéis e janelas da arena abrem na hora: surgindo do transparente, a tela parecia piscar a cada toque. */
 
 /* ── Botão de som e faíscas (criados por ornamentos.js) ── */
@@ -122,11 +122,8 @@
 
 @keyframes orn-girar { to { transform: rotate(360deg); } }
 @keyframes orn-brilho { from { background-position: 130% 0, 0 0; } to { background-position: -30% 0, 0 0; } }
-@keyframes orn-aparecer { from { opacity: 0; } }
 @keyframes orn-surgir { from { opacity: 0; transform: translateY(8px); } }
-@keyframes orn-abrir { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 @keyframes orn-rolagem { from { opacity: 0; transform: translateX(-10px); text-shadow: 0 0 12px #f3d674; } }
-@keyframes orn-dado { 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg); } }
 @keyframes orn-faisca {
   from { transform: rotate(45deg) scale(1); opacity: 1; }
   to { transform: translate(var(--fx-x), var(--fx-y)) rotate(225deg) scale(.2); opacity: 0; }
@@ -135,7 +132,6 @@
 /* Sem movimento: preferência do aparelho ou "Animações" desligado na arena. */
 @media (prefers-reduced-motion: reduce) {
   .hero-section::before, .btn, .chip, .nav-tab-btn, .go-d20-btn, .mesa-card, .chronicle-card,
-  .workspace-panel, .modal-overlay, .modal-overlay > .modal-panel, .scene-popup-overlay, .scene-popup-overlay > .scene-popup-card,
   .toast-banner, .fichas-orn *, .arena-orn button, .arena-orn .die17 > span {
     animation: none !important; transition: none !important;
   }

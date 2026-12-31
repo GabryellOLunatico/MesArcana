@@ -1,0 +1,84 @@
+/* MesArcana · botões e painéis da arena no estilo do hub (botoes.css): ouro com roxo, títulos em Cinzel e ícones desenhados.
+   A borda dourada fica. Os desenhos são <symbol id="ic-…"> no começo do <body> do arena.html; emblema('nome') cria um. */
+.arena-orn {
+  --placa: radial-gradient(circle at 100% 0, rgba(150, 84, 230, .5), transparent 55%), radial-gradient(circle at 0 100%, rgba(112, 54, 190, .45), transparent 58%), #150e20;
+  --placa-acesa: radial-gradient(circle at 100% 0, rgba(176, 112, 255, .7), transparent 62%), radial-gradient(circle at 0 100%, rgba(140, 76, 226, .65), transparent 62%), #24153a;
+  --cinzel: Cinzel, Georgia, serif;
+}
+.arena-orn .emblema { display: block; flex: none; width: 1.3em; height: 1.3em; overflow: visible; pointer-events: none; }
+
+/* ── Barra do topo ── */
+.arena-orn header { background: linear-gradient(180deg, #241638, #120c1c 70%); }
+.arena-orn header .brand { font-family: var(--cinzel); color: #f0d68a; }
+.arena-orn header .utility button:not(.mode18) { border-color: #a9854a; border-radius: 9px; background: var(--placa); color: #f0d68a; box-shadow: inset 0 0 8px rgba(139, 92, 246, .3); }
+.arena-orn header .utility button .emblema { width: 21px; height: 21px; }
+.arena-orn header :is(.som-btn, .bug-btn) svg { fill: #5b2f96; stroke: #e9c46c; }
+.arena-orn header .mode18:not(.sessao) { border-color: #a9854a; border-radius: 9px; background: var(--placa); color: #f0d68a; }
+
+/* ── Botões redondos embaixo da barra ── */
+.arena-orn nav.ribbon .medallion { border-color: #c9a256; background: var(--placa); box-shadow: inset 0 0 10px rgba(139, 92, 246, .4), 0 3px 8px #000a; }
+.arena-orn nav.ribbon .nav-icon svg.emblema { width: 29px; height: 29px; transform: none; filter: drop-shadow(0 0 4px rgba(150, 84, 230, .75)); }
+.arena-orn nav.ribbon .med-label { border-color: #8d6c3a; border-radius: 5px; background: #150e20; color: #f0d68a; }
+
+/* ── Painéis ── */
+.arena-orn .panel {
+  border-color: #b08a4a;
+  background:
+    radial-gradient(circle at 100% 0, rgba(150, 84, 230, .3), transparent 240px),
+    radial-gradient(circle at 0 100%, rgba(112, 54, 190, .28), transparent 260px), #120c1cf5;
+  box-shadow: inset 0 0 0 3px #0f0a17, inset 0 0 0 4px #6f5330, inset 0 0 22px rgba(139, 92, 246, .22), 0 8px 22px #000a;
+}
+.arena-orn .panel-title { font-family: var(--cinzel); font-weight: 700; color: #f0d68a; background: linear-gradient(90deg, rgba(112, 54, 190, .3), rgba(29, 18, 48, .5), rgba(150, 84, 230, .3)); }
+.arena-orn .panel-title .cap::before { content: ""; width: 8px; height: 8px; margin: 0 3px; border: 1.5px solid #e9c46c; background: #7a45c4; transform: rotate(45deg); }
+.arena-orn .panel :is(.close, .mini-tools button, .command, .die17, .link21 button, #mais34),
+.arena-orn :is(#tabs, #context, #commands18, #rapido35, #heal27) button,
+.arena-orn :is(#respawn28, #cancel-attack, #confirm) { border-color: #a9854a; background: var(--placa); color: #f0d68a; box-shadow: inset 0 0 8px rgba(139, 92, 246, .25); }
+.arena-orn :is(#tabs button, .command, .die17) { border-radius: 12px; }
+.arena-orn :is(#tabs, .command) .symbol { display: grid; place-items: center; }
+.arena-orn #tabs button { height: 54px; }
+.arena-orn #tabs .emblema { width: 27px; height: 27px; }
+.arena-orn .command-top .command { height: 60px; gap: 2px; }
+.arena-orn .command .emblema { width: 26px; height: 26px; }
+.arena-orn .die17 span { color: #e9c46c; }
+.arena-orn .charname { font-family: var(--cinzel); }
+
+/* ── Aceso: mouse em cima, painel aberto ou opção ligada ── */
+.arena-orn header .utility button:not(.mode18):hover:not(:disabled),
+.arena-orn nav.ribbon .medallion:is(:hover, [aria-expanded=true], .on18, [aria-pressed=true]),
+.arena-orn .panel :is(.close, .mini-tools button, .command, .die17, .link21 button, #mais34):hover:not(:disabled),
+.arena-orn :is(#tabs, #context, #commands18, #rapido35, #heal27) button:hover:not(:disabled),
+.arena-orn :is(#respawn28, #cancel-attack, #confirm):hover:not(:disabled),
+.arena-orn .panel :is(button.tab-active, .die17.sel17) { border-color: #ffe3a1; background: var(--placa-acesa); box-shadow: inset 0 0 12px rgba(168, 112, 255, .5), 0 0 13px rgba(168, 112, 255, .5); }
+
+@media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
+  .arena-orn nav.ribbon .nav-icon svg.emblema { width: 30px; height: 30px; }
+  .arena-orn header .utility button .emblema { width: 24px; height: 24px; }
+  .arena-orn #tabs button { height: 52px; }
+  .arena-orn #mais34 { border-radius: 12px; }
+}
+@media (max-height: 500px) and (min-width: 651px) and (pointer: coarse) {
+  .arena-orn .command-top .command { height: 48px; }
+  .arena-orn .command .emblema { width: 22px; height: 22px; }
+}
+
+/* ── Chat, barreiras e janelas ── */
+.arena-orn :is(#chat18, #terrain18, #dialog18) {
+  border-color: #b08a4a; border-radius: 12px;
+  background: radial-gradient(circle at 100% 0, rgba(150, 84, 230, .3), transparent 240px), radial-gradient(circle at 0 100%, rgba(112, 54, 190, .28), transparent 260px), #120c1cfa;
+}
+.arena-orn :is(#chat18 > b, #terrain18 h3, #dialog18 h3) { font-family: var(--cinzel); color: #f0d68a; }
+.arena-orn #chat18 > b { font-size: 14px; }
+.arena-orn #chat18 .log { border-color: #5a3a86; border-radius: 8px; background: #0f0a17; }
+/* só troca o botão comum: os de ouro, verde ou vermelho continuam com a cor deles */
+:where(.arena-orn) button { border-color: #a9854a; border-radius: 8px; background: var(--placa); color: #f0d68a; }
+:where(.arena-orn) button:hover { border-color: #ffe3a1; background: var(--placa-acesa); }
+
+/* ── Barras de rolagem ── */
+.arena-orn { scrollbar-color: #c39a45 #241638; }
+:where(.arena-orn *) { scrollbar-width: thin; }
+
+/* o topo é apertado no computador: ícones menores para não encostar no aviso da vez */
+@media (min-width: 901px) {
+  .arena-orn header .utility button:has(.ulab22) { padding: 0 7px !important; }
+  .arena-orn header .utility button .emblema { width: 18px; height: 18px; }
+}

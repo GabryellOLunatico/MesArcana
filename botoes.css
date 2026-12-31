@@ -10,7 +10,7 @@
   flex-direction: column; justify-content: center; gap: 3px;
   min-width: 78px; padding: .4rem .5rem .45rem; font-size: .75rem; line-height: 1.1;
 }
-.nav-tab-btn .emblema { width: 32px; height: 32px; transition: transform .18s ease, filter .18s ease; }
+.nav-tab-btn .emblema { width: 32px; height: 32px; }
 .nav-tab-btn:hover .emblema, .nav-tab-btn.active .emblema { filter: drop-shadow(0 0 6px rgba(168, 112, 255, .85)); }
 .nav-tab-btn:hover .emblema { transform: translateY(-2px); }
 .nav-cluster .alert-counter-pill { position: absolute; top: 0; right: 8px; }
@@ -26,10 +26,10 @@
     radial-gradient(circle at 50% 40%, #1d1230 0%, #0f0c16 62%);
   box-shadow: inset 0 0 14px rgba(139, 92, 246, .35), 0 6px 18px rgba(0, 0, 0, .55);
   color: #f0d68a; font: 700 1rem/1 Cinzel, Georgia, serif; text-decoration: none; cursor: pointer;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .2s ease;
+  transition: border-color .18s ease, box-shadow .2s ease; /* sem transform, opacity ou filter: ver Botões em ornamentos.css */
 }
-.placa .emblema { width: 80px; height: 80px; filter: drop-shadow(0 0 7px rgba(150, 84, 230, .75)); transition: transform .18s ease, filter .18s ease; }
-.placa .faiscas { position: absolute; inset: 0; width: 100%; height: 82%; opacity: .75; pointer-events: none; transition: opacity .2s ease; }
+.placa .emblema { width: 80px; height: 80px; filter: drop-shadow(0 0 7px rgba(150, 84, 230, .75)); }
+.placa .faiscas { position: absolute; inset: 0; width: 100%; height: 82%; opacity: .75; pointer-events: none; }
 .placa:hover { transform: translateY(-4px); border-color: #d9b65c; box-shadow: inset 0 0 20px rgba(139, 92, 246, .6), 0 0 26px rgba(150, 84, 230, .5); }
 .placa:hover .emblema { transform: scale(1.06); filter: drop-shadow(0 0 11px rgba(240, 214, 138, .7)); }
 .placa:hover .faiscas { opacity: 1; }
@@ -53,7 +53,7 @@
   padding: 10px 6px; border: 1.5px solid #5a3a86; border-radius: 14px; color: #f0d68a; font-size: .85rem;
   background: radial-gradient(circle at 100% 0, rgba(150, 84, 230, .4), transparent 50%), #130d1d; box-shadow: inset 0 0 12px rgba(139, 92, 246, .3);
 }
-.acao-dado .emblema { width: 40px; height: 40px; transition: transform .18s ease; }
+.acao-dado .emblema { width: 40px; height: 40px; }
 #skin-list .loja-acoes .btn.acao-dado:hover { border-color: #d9b65c; box-shadow: inset 0 0 16px rgba(139, 92, 246, .5), 0 0 18px rgba(150, 84, 230, .45); }
 .acao-dado:hover .emblema { transform: translateY(-2px) scale(1.06); }
 /* comprar e resgatar são o passo principal: borda de ouro já acesa */
@@ -70,6 +70,6 @@
   .placa .emblema { width: 84px; height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .placa, .placa .emblema, .nav-tab-btn .emblema, .acao-dado .emblema { transition: none; }
+  .placa { transition: none; }
   .placa:hover, .placa:hover .emblema, .nav-tab-btn:hover .emblema, .acao-dado:hover .emblema { transform: none; }
 }

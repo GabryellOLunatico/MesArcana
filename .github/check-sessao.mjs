@@ -141,6 +141,26 @@ await passo('Os painéis do jogador abrem sem piscar e o segundo toque fecha', a
   }
   await aj.evaluate(() => toggle('actions'));
 });
+await passo('Passar o mouse nos botões não cria camada nova na tela', async () => {
+  // animar transform, opacity ou filter no mouse cria e apaga camadas da placa de vídeo, o que pode piscar a tela em alguns computadores
+  const ficha = await M.ctx.newPage(); await ficha.goto(new URL('fichas.html', mestre.url()).href); await ficha.waitForTimeout(600);
+  await am.evaluate(() => document.querySelector('#dice').classList.remove('hidden'));
+  const hub = await M.abrir(); await hub.waitForTimeout(600);
+  const olha = async (pg, f, sel) => {
+    const ruins = []; let vistos = 0;
+    for (const e of await f.$$(sel)) {
+      const b = await e.isVisible() && await e.boundingBox(), v = pg.viewportSize();
+      if (!b || b.x < 0 || b.y < 0 || b.x + b.width > v.width || b.y + b.height > v.height || vistos >= 14) continue;
+      await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2); vistos++;
+      ruins.push(...await e.evaluate((x) => x.getAnimations({ subtree: true }).flatMap((a) => a.effect.getKeyframes().flatMap(Object.keys)).filter((k) => ['transform', 'opacity', 'filter'].includes(k)).map((k) => k + ' em ' + (x.id || x.className))));
+    }
+    if (!vistos) throw Error('nenhum botão visível: ' + sel);
+    return ruins;
+  };
+  const ruins = [...await olha(mestre, am, 'nav.ribbon button'), ...await olha(mestre, am, '#dice button'), ...await olha(hub, hub, '.nav-tab-btn, .placa, .btn, .mesa-card'), ...await olha(ficha, ficha, 'button')];
+  await am.evaluate(() => document.querySelector('#dice').classList.add('hidden')); await hub.close(); await ficha.close();
+  if (ruins.length) throw Error([...new Set(ruins)].join(', '));
+});
 await passo('Mestre toca no token e abre a edição direto; no herói abre o perfil, e o jogador não vê o botão', async () => {
   const botao = (f) => f.evaluate(() => { const b = document.querySelector('#editar46'); return b.hidden ? '' : b.textContent; });
   const toca = (f, id) => f.evaluate((x) => { const i = units.findIndex((u) => u.id18 === x); document.querySelector('#unit-' + i).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, id);

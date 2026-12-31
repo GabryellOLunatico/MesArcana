@@ -94,6 +94,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `.../arenaV21acoes/{uid}` | Jogadas à espera do Mestre |
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
+| `public/data/presenca/{uid}` | Hora do último sinal de cada conta, para saber quem está online |
 | `public/data/presenca/dono` | Hora do último sinal do dono do site, para a pedra do topo pulsar |
 | `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
 | `users/{uid}/...` | Perfil, fichas, monstros do bestiário, crônicas privadas, backups e licenças de skin da conta |
@@ -105,6 +106,7 @@ O plano grátis tem limite diário de leituras e gravações e limite mensal de 
 - **Estado da arena:** vai para todos a cada jogada. Imagem ou texto grande não entra nele: em `index.html`, `separaFiguras` tira as imagens e `poeFiguras` põe de volta na tela do jogador.
 - **Lista `jogadores` em `arenaV21/public`:** com ela, as regras não precisam consultar a mesa e o pedido a cada atualização.
 - **Mesas:** a página escuta as 40 mexidas por último, as da conta e as em que a pessoa entrou, guardadas em `users/{uid}/estado/mesas`. Não volte a escutar a coleção inteira.
+- **Online:** cada conta grava a hora a cada 5 minutos. Em outra tela, como um perfil, use `await MesaPresenca.ver(uid)`, que devolve `true` ou `false` e guarda a resposta por 5 minutos. Não escute a coleção `presenca`: cada gravação custaria uma leitura para cada pessoa online.
 
 Visitantes não gravam na nuvem: os dados deles ficam só na aba do navegador.
 

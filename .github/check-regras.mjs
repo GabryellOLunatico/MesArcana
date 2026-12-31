@@ -109,12 +109,32 @@ await confere('imagem grande demais no aviso é recusada', false, pede('dono', '
 await confere('imagem em SVG no aviso é recusada', false, pede('dono', 'PATCH', A, aviso({ imagem: 'data:image/svg+xml;base64,AAAA' })));
 await confere('endereço no lugar da imagem é recusado', false, pede('dono', 'PATCH', A, aviso({ imagem: 'https://exemplo.com/a.webp' })));
 await confere('dono do site apaga o aviso', true, pede('dono', 'DELETE', A));
+// ── jogadores online ──
+const PRES = '/artifacts/app/public/data/presenca';
+// a hora vem do servidor, como no serverTimestamp do site; `em` põe uma hora escolhida pelo jogador
+async function sinal(quem, uid, { em, extra } = {}) {
+  const w = { update: { name: 'projects/teste/databases/(default)/documents' + `${PRES}/${uid}`, fields: { ...(em && { em: { timestampValue: em } }), ...(extra && campos(extra).fields) } }, ...(!em && { updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] }) };
+  const r = await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(quem && { Authorization: 'Bearer ' + conta(quem) }) }, body: JSON.stringify({ writes: [w] }) });
+  if (![200, 403].includes(r.status)) throw Error(`${r.status} ${await r.text()}`);
+  return r.ok;
+}
+await confere('jogadora grava o próprio sinal', true, sinal('ana', 'ana'));
+await confere('e grava de novo', true, sinal('ana', 'ana'));
+await confere('jogador não grava o sinal de outro', false, sinal('ze', 'ana'));
+await confere('visitante não grava sinal', false, sinal('', 'ana'));
+await confere('hora inventada é recusada', false, sinal('ana', 'ana', { em: '2099-01-01T00:00:00Z' }));
+await confere('sinal com nome é recusado', false, sinal('ana', 'ana', { extra: { nome: 'Ana' } }));
+await confere('quem tem conta vê o sinal da Ana', true, pede('ze', 'GET', `${PRES}/ana`));
+await confere('visitante não vê o sinal da Ana', false, pede('', 'GET', `${PRES}/ana`));
+await confere('ninguém lista quem está online', false, pede('ze', 'GET', PRES));
+await confere('jogador não apaga o sinal de outro', false, pede('ze', 'DELETE', `${PRES}/ana`));
+await confere('jogadora apaga o próprio sinal', true, pede('ana', 'DELETE', `${PRES}/ana`));
 // ── dono do site online ──
 const P = '/artifacts/app/public/data/presenca/dono';
-const sinal = async (uid, campos = {}) => (await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes: [{ update: { name: 'projects/teste/databases/(default)/documents' + P, fields: campos }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] }] }) })).status === 200;
-await confere('jogador não se passa pelo dono online', false, sinal('ana'));
-await confere('dono do site marca que está online', true, sinal('dono'));
-await confere('o sinal não leva mais nada além da hora', false, sinal('dono', { nome: { stringValue: 'x' } }));
+const sinalDono = async (uid, campos = {}) => (await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes: [{ update: { name: 'projects/teste/databases/(default)/documents' + P, fields: campos }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] }] }) })).status === 200;
+await confere('jogador não se passa pelo dono online', false, sinalDono('ana'));
+await confere('dono do site marca que está online', true, sinalDono('dono'));
+await confere('o sinal não leva mais nada além da hora', false, sinalDono('dono', { nome: { stringValue: 'x' } }));
 await confere('hora inventada é recusada', false, pede('dono', 'PATCH', P, { em: 1 }));
 await confere('visitante vê se o dono está online', true, pede('', 'GET', P));
 await confere('jogador não apaga o sinal', false, pede('ana', 'DELETE', P));

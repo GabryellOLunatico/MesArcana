@@ -89,6 +89,15 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 
 A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. Ela fica parada e pulsa enquanto o dono do site está online: com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a pedra para. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
 
+### Jogadores online
+
+O Mestre vê, em **Jogadores**, quem da mesa está online. O jogador aprovado vê o mesmo selo ao lado do nome do Mestre, no cartão da mesa.
+
+- Cada conta com o hub ou a arena à vista grava a hora em `public/data/presenca/{uid}` a cada 5 minutos; depois de 7 sem hora nova, deixa de aparecer. As páginas de fichas e do bestiário não contam.
+- Só quem entrou com o Google vê, uma pessoa por vez. Não existe lista de quem está online.
+- Para se esconder, a pessoa toca no botão com o nome dela, no topo, e desmarca **Mostrar aos outros jogadores quando estou online**. Vale também para a pedra do dono do site.
+- Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
+
 ### Códigos de presente
 
 Quem recebe um código toca em **Tenho um código**, na vitrine, ou abre a Loja Arcana, digita e ganha o dado em **Minhas skins**. É preciso entrar com o Google.
@@ -191,7 +200,7 @@ A pasta `mar/` tem `og.jpg`, a imagem de prévia ao colar o link no WhatsApp/Dis
 Quem entra com Google tem o **perfil, as fichas e as crônicas** salvos no Firestore, em `artifacts/{appId}/users/{uid}/`:
 
 - `fichas/{id}` e `cronicas/{id}`: um documento por ficha/crônica (JSON), com data da última alteração.
-- Documento `users/{uid}`: nome, papel (Mestre/Jogador) e nome de Mestre.
+- Documento `users/{uid}`: nome, papel (Mestre/Jogador), nome de Mestre e se a pessoa escondeu que está online (`escondeOnline`).
 
 Como funciona:
 - Salva sozinho (cerca de 1 segundo depois de editar) e atualiza os outros aparelhos da mesma conta em tempo real.

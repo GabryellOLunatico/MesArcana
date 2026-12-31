@@ -469,6 +469,28 @@ await passo('Sinal no mapa chega dos dois lados e sai da nuvem', async () => {
 const discord = [];
 const jan = (p, q) => p.evaluate((x) => document.querySelector('.jan37 ' + x).click(), q);
 const pistasNuvem = () => [...dados].filter(([k]) => k.startsWith(`${base2}/pistas/`)).map(([k, v]) => ({ id: k.split('/').pop(), ...v }));
+await passo('Fala do jogador vira balão sobre o personagem nas duas telas; a do Mestre e a conversa antiga, não', async () => {
+  const baloes = (f) => f.evaluate(() => [...document.querySelectorAll('.falas47:not([hidden]) .fala47')].map((e) => e.textContent));
+  const fala = (f, t) => f.evaluate((x) => { document.querySelector('#chatin18').value = x; sendChat18(); }, t);
+  const nome = await am.evaluate(() => units.find((u) => u.owner18 === 'jogador').name), oi = `${nome}: Abro a <b>porta</b>?`;
+  await fala(aj, 'Abro a <b>porta</b>?');
+  if ((await baloes(aj)).join() !== oi) throw Error('o próprio balão não apareceu na hora: ' + await baloes(aj));
+  if (!await ate(async () => (await baloes(am)).includes(oi))) throw Error('não chegou ao Mestre: ' + await baloes(am));
+  if (!await ate(() => aj.evaluate(() => chat18.some((m) => m.text.startsWith('Abro a'))))) throw Error('não voltou ao jogador');
+  if ((await baloes(aj)).filter((t) => t === oi).length !== 1) throw Error('balão repetido');
+  // fica preso ao token, também depois de a câmera se mover
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador'), c = cells.get(u.q + ',' + u.r); focusCamera(c.x, c.y, 2, false); });
+  await mestre.waitForTimeout(200);
+  const d = await am.evaluate(() => { const i = units.findIndex((x) => x.owner18 === 'jogador'), t = document.querySelector('#unit-' + i + ' circle').getBoundingClientRect(), b = document.querySelector('.falas47').getBoundingClientRect(); return Math.min(Math.abs(t.top - b.bottom), Math.abs(b.top - t.bottom)); });
+  if (d > 25) throw Error('balão longe do token: ' + d);
+  await fala(am, 'Está trancada.');
+  if (!await ate(() => aj.evaluate(() => chat18.some((m) => m.text === 'Está trancada.')))) return false;
+  if ([...await baloes(am), ...await baloes(aj)].some((t) => t.includes('trancada'))) throw Error('a fala do Mestre virou balão');
+  // quem abre a arena depois lê a conversa no chat, sem balões velhos
+  await reabre(); if (!await mesaAberta()) return false;
+  if (!await aj.evaluate(() => chat18.some((m) => m.text.startsWith('Abro a'))) || (await baloes(aj)).length) throw Error('balão antigo ao reabrir');
+  if (!await ate(async () => !(await baloes(am)).length, 9000)) throw Error('o balão não sumiu');
+});
 await passo('Mestre liga o Discord da mesa', async () => {
   await M.ctx.route('https://discord.com/**', (r) => { if (r.request().method() === 'POST') discord.push(r.request().postDataJSON()); return r.fulfill({ status: r.request().method() === 'POST' ? 204 : 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' }, body: '' }); });
   await mestre.evaluate(() => document.querySelector('.arena-barra [data-discord-mesa]').click());

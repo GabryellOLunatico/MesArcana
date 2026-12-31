@@ -160,7 +160,7 @@ As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21a
 
 ## Ornamentos, animações e sons
 
-As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons e faíscas). Os sons são gerados pelo navegador, sem arquivos de áudio.
+As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons, faíscas e a runa do topo do hub, que treme de vez em quando). Os sons são gerados pelo navegador, sem arquivos de áudio.
 
 - O botão **Som** no topo liga e desliga; a escolha fica salva no aparelho e vale para hub, fichas e arena. No celular, dentro da arena, o ajuste fica em **Ficha → Config.**, junto com o volume.
 - Quem usa "reduzir movimento" no aparelho não vê as animações.

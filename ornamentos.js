@@ -200,30 +200,28 @@
     pintarBotoes();
   }
 
-  /* ── Runa do topo do hub: treme de vez em quando ──
-     Entre um tremor e outro não há animação nenhuma rodando, para não ocupar a placa de vídeo à toa. */
-  function runaTreme() {
+  /* ── Pedra da assinatura, no topo do hub: parada, e pulsa enquanto o dono do site está online ──
+     Entre um pulso e outro não há animação nenhuma rodando, para não ocupar a placa de vídeo à toa. */
+  const parada = matchMedia('(prefers-reduced-motion: reduce)');
+  const larga = matchMedia('(min-width: 1240px)'); // mesma medida de ornamentos.css: abaixo dela a pedra não aparece
+  let pulsaAte = 0, pulso = 0;
+  const pedraAparece = () => larga.matches && !parada.matches && !document.hidden && !document.querySelector('iframe[data-v21]');
+  function pulsar() {
+    clearTimeout(pulso);
+    if (Date.now() >= pulsaAte) return;
     const topo = document.querySelector('.hero-section');
-    if (!topo || !topo.animate) return;
-    const parada = matchMedia('(prefers-reduced-motion: reduce)');
-    const larga = matchMedia('(min-width: 1240px)'); // mesma medida de ornamentos.css: abaixo dela a runa não aparece
-    const visivel = () => larga.matches && !parada.matches && !document.hidden &&
-      !document.querySelector('iframe[data-v21]') && topo.offsetParent && topo.getBoundingClientRect().bottom > 0;
-    const passos = [[0, 0], [-2, -.7], [3, .8], [-3, -1], [3, 1], [-3, -.8], [2, .6], [-1, -.3], [0, 0]]
-      .map(([x, giro]) => ({ transform: `translateX(${x}px) rotate(${giro}deg)` }));
-    const agendar = () => setTimeout(() => {
-      if (visivel()) topo.animate(passos, { duration: 650, pseudoElement: '::before' });
-      agendar();
-    }, 6000 + Math.random() * 6000);
-    agendar();
+    if (topo?.animate && pedraAparece() && topo.offsetParent && topo.getBoundingClientRect().bottom > 0)
+      topo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 1400, easing: 'ease-in-out', pseudoElement: '::before' });
+    pulso = setTimeout(pulsar, 3000);
   }
+  // index.html diz até quando o dono do site conta como online.
+  window.MesaPedra = { aparece: pedraAparece, pulsarAte: (ms) => { pulsaAte = ms; pulsar(); } };
 
   window.MesaSom = {
     tocar, dado, definir, pref,
     temPreferencia: () => temPref,
     aoMudar: (fn) => { ouvintes.push(fn); }
   };
-  const iniciar = () => { montarBotoes(); runaTreme(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
-  else iniciar();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarBotoes);
+  else montarBotoes();
 })();

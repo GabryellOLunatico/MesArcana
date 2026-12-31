@@ -174,6 +174,24 @@ await passo('Com a arena aberta, a rotina de 30 segundos não redesenha o site a
   });
   if (r) throw Error(r);
 });
+await passo('As animações do terreno só correm com terreno animado no mapa', async () => {
+  const parado = () => am.evaluate(() => document.querySelector('#map').animationsPaused());
+  if (!await parado()) throw Error('correm num mapa sem terreno animado');
+  await am.evaluate(() => { const c = [...cells.values()].find((x) => !x.wall); c.anim = 'pulso'; draw(); });
+  if (await parado()) throw Error('não correm com terreno animado');
+  await am.evaluate(() => { for (const c of cells.values()) delete c.anim; draw(); });
+  return parado();
+});
+await passo('Uma novidade da mesa desenha o mapa do jogador uma vez só', async () => {
+  await jogador.waitForTimeout(600);
+  await aj.evaluate(() => { const d = draw; window.__velho = d; window.__vezes = 0; draw = function () { window.__vezes++; return d.apply(this, arguments); }; });
+  const msg = 'novidade' + Date.now();
+  await am.evaluate((id) => { chat18.push({ id, from: 'Mestre', text: 'oi' }); savePresets(); }, msg);
+  const chegou = await ate(() => aj.evaluate((id) => chat18.some((x) => x.id === id), msg)); await jogador.waitForTimeout(300);
+  const n = await aj.evaluate(() => { draw = window.__velho; return window.__vezes; });
+  if (chegou && n !== 1) throw Error(n + ' desenhos');
+  return chegou;
+});
 await passo('Mestre toca no token e abre a edição direto; no herói abre o perfil, e o jogador não vê o botão', async () => {
   const botao = (f) => f.evaluate(() => { const b = document.querySelector('#editar46'); return b.hidden ? '' : b.textContent; });
   const toca = (f, id) => f.evaluate((x) => { const i = units.findIndex((u) => u.id18 === x); document.querySelector('#unit-' + i).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, id);
@@ -896,6 +914,30 @@ await passo('Dono do site corrige o nome e o preço de uma skin que já está na
   if (agora() !== 'Dragão Rubro 12.9') throw Error('ficou gratuita sem confirmar');
   await dono.click('#skin-edita [data-salvar]'); await dono.click('.arc-dialog:not(#skin-edita) .arc-dialog-primary');
   return ate(() => agora() === 'Dragão Rubro 0');
+});
+await passo('O dado com efeito da vitrine para quando ninguém o vê, e a página traz só as crônicas recentes', async () => {
+  const guardados = new Map(dados), raiz = 'artifacts/default-app-id/public/data/'; dados.clear();
+  dados.set(raiz + 'skins/fogo', { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Fogo', slug: 'fogo', price: 5, effect: 'fire', effectStrength: 75 } });
+  for (let i = 0; i < 25; i++) dados.set(raiz + 'cronicas/c' + i, { title: 'Crônica ' + i, summary: 'x', authorUid: 'x', updatedAt: 1000 + i });
+  const V = await pessoa('visita', false);
+  await V.ctx.addInitScript(() => { window.__desenhos = 0; const c = CanvasRenderingContext2D.prototype.clearRect; CanvasRenderingContext2D.prototype.clearRect = function () { if (this.canvas.closest('#vitrine')) window.__desenhos++; return c.apply(this, arguments); }; });
+  const p = await V.abrir(); await p.waitForSelector('.vitrine-dado canvas', { state: 'attached' });
+  const conta = async () => { await p.waitForTimeout(400); await p.evaluate(() => { window.__desenhos = 0; }); await p.waitForTimeout(700); return p.evaluate(() => window.__desenhos); };
+  await p.evaluate(() => document.querySelector('#vitrine').scrollIntoView({ block: 'center' }));
+  if (!await conta()) throw Error('não anima à vista');
+  await p.evaluate(() => document.querySelector('#skin-modal').classList.add('open')); if (await conta()) throw Error('anima atrás da loja');
+  await p.evaluate(() => document.querySelector('#skin-modal').classList.remove('open')); if (!await conta()) throw Error('não voltou ao fechar a loja');
+  await p.evaluate(() => document.querySelector('#vitrine-face-loja').classList.add('fora')); if (await conta()) throw Error('anima atrás do aviso');
+  await p.evaluate(() => { document.querySelector('#vitrine-face-loja').classList.remove('fora'); const d = document.createElement('div'); d.id = 'cobre'; document.body.append(d); });
+  await p.evaluate(() => { document.onclick = (e) => { if (e.target.id === 'cobre') e.target.requestFullscreen(); }; Object.assign(document.querySelector('#cobre').style, { position: 'fixed', inset: 0, zIndex: 9999 }); });
+  await p.click('#cobre'); if (!await ate(() => p.evaluate(() => !!document.fullscreenElement))) throw Error('sem tela cheia');
+  if (await conta()) throw Error('anima atrás da tela cheia');
+  await p.evaluate(() => { document.querySelector('#cobre').remove(); });
+  const cartas = () => p.evaluate(() => document.querySelectorAll('#chronicles-grid .chronicle-card').length);
+  if (await cartas() !== 20) throw Error(await cartas() + ' crônicas de início');
+  await p.evaluate(() => document.querySelector('#cronicas-mais-btn').click());
+  const ok = await ate(async () => await cartas() === 25 && await p.evaluate(() => document.querySelector('#cronicas-mais').hidden));
+  await V.ctx.close(); dados.clear(); guardados.forEach((v, k) => dados.set(k, v)); return ok;
 });
 await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {
   dados.clear();

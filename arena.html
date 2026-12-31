@@ -575,7 +575,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js?v=1"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=4"></script>
+<script src="dados.js?v=5"></script>
 <script src="monstros.js?v=1"></script>
 <script src="ataques.js?v=5"></script>
 <script src="racas.js?v=2"></script>
@@ -2158,7 +2158,10 @@ draw();
 })();
 function renderLayer18(){const g=$('layer18'),polys=document.querySelectorAll('#board polygon');if(!g)return;let h='',i=0;const moving=animationsEnabled&&!reducedMotion();
  for(const [,c] of cells){const pl=polys[i++];if(moving&&c.anim&&pl&&!c.wall)h+='<polygon points="'+pl.getAttribute('points')+'" fill="url(#'+(c.anim==='ciclo5'?'cyc18':'pulse18')+')"/>'}
- g.innerHTML=h}
+ g.innerHTML=h;
+ // as animações do SVG acordam a tela 60 vezes por segundo mesmo sem ninguém usar: só correm com terreno animado no mapa
+ const usa=!!h||[...cells.values()].some(c=>c.mat&&mats21[c.mat]?.animate),mapa=$('map');
+ if(mapa.animationsPaused&&mapa.animationsPaused()===usa)usa?mapa.unpauseAnimations():mapa.pauseAnimations()}
 // painel de terreno
 (function(){const t=$('terrain18');t.innerHTML='<h3>Editor de terreno</h3><div class="tools18"><button data-t="wall" class="sel">Barreira</button><button data-t="texture">Textura</button><button data-t="erase">Apagar</button></div><label>Textura<select id="tex18"><option value="grass">Grama</option><option value="stone">Pedra</option><option value="sand">Areia</option></select></label><label>Animação<select id="animsel18"><option value="">Sem animação</option><option value="pulso">Pulso suave</option><option value="ciclo5">Ciclo de 5 quadros</option></select></label><p class="subtle">Escolha a ferramenta e clique nas casas.</p><div class="sep18"></div><div class="tools18"><button onclick="npcNext18=false;enemy18(-1)">Criar inimigo</button><button onclick="npcNext18=true;enemy18(-1)">Criar NPC</button><button onclick="srd21(-1)" style="grid-column:1/-1">Bestiário SRD</button><button onclick="toggleCut18()" style="grid-column:1/-1">Cutscenes</button></div><button onclick="toggleEditor()">Concluir edição</button>';
  t.querySelectorAll('.tools18 button[data-t]').forEach(b=>b.onclick=()=>{tool18=b.dataset.t;t.querySelectorAll('.tools18 button[data-t]').forEach(x=>x.classList.toggle('sel',x===b))})})();
@@ -3195,12 +3198,12 @@ syncRm21();
   if(started){const loop=()=>{place33();if(walks33.size)requestAnimationFrame(loop)};requestAnimationFrame(loop)}
   place33()};
  {const base=draw;draw=function(){const r=base.apply(this,arguments);if(walks33.size)place33();return r}}
- const applyPlayer21=(str,init)=>{
+ const recebe21=(str,init,depois)=>{
   const keep={mode:actionMode,target,attack:attackMode,tgt:attackTarget!==null?units[attackTarget]?.id18:null,choice:attackChoice};
   const was=new Map(units.filter(u=>!u.removed18&&u.id18).map(u=>[u.id18,key(u.q,u.r)])),board=boardSig21;
   apply(str);
   let d={};try{d=limpa40(JSON.parse(str)||{})}catch(e){}
-  if(!init&&board===boardSig21&&(d.act?.id||'')===seen26)walk33(was);else walks33.clear();
+  if(!init&&board===boardSig21&&(d.act?.id||'')===seen26)depois.push(()=>walk33(was));else walks33.clear();
   const me=units.findIndex(u=>u.owner18===myUid21&&!u.removed18);
   document.body.classList.toggle('myturn21',me>=0&&phase==='combat'&&active===me&&canAct(me));
   if(d.act&&d.act.id!==seen26){seen26=d.act.id;if(!init)card26(+d.act.n||1,safeName(d.act.name||''))}
@@ -3232,6 +3235,10 @@ syncRm21();
   else{selectMode('move',me);if(keep.mode==='move'&&keep.target&&paths().get(keep.target)?.length)target=keep.target}
   draw();
  };
+ /* Receber o estado pede o desenho em vários pontos; o mapa é desenhado uma vez só, no fim, e aí os passos começam. */
+ const applyPlayer21=(str,init)=>{
+  const desenha=draw,depois=[];let pediu=false;draw=()=>{pediu=true};
+  try{recebe21(str,init,depois)}finally{draw=desenha;if(pediu)draw();depois.forEach(f=>f())}};
  const baseMove21=move,baseRoll21=rollAttack,baseNext21=next,baseAction21=action18,baseStart21=startAttack,baseInit21=rollParticipantInitiative;
  rollParticipantInitiative=function(i){
   if(role==='Mestre')return baseInit21.apply(this,arguments);

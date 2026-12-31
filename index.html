@@ -318,7 +318,7 @@ img,svg{-webkit-user-drag:none}
 <script src="reportar.js"></script>
 <script src="instalar.js?v=1"></script>
 <script src="consulta.js"></script>
-<script src="dados.js?v=4"></script>
+<script src="dados.js?v=5"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
 <script src="painel-launcher.js?v=2"></script>
@@ -521,6 +521,7 @@ img,svg{-webkit-user-drag:none}
           <button type="button" id="new-chronicle-btn" class="btn btn-primary">+ Nova Crônica</button>
         </div>
         <div id="chronicles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="cronicas-mais" class="text-center mt-4" hidden><button type="button" id="cronicas-mais-btn" class="btn">Ver mais crônicas</button></div>
       </div>
     </section>
 
@@ -712,10 +713,8 @@ img,svg{-webkit-user-drag:none}
         let auth = null;
         let cloudUser = null;
         let cloudSyncedIds = new Set();
-        let arenaDragging = false;
         let lastArenaSig = '';
         let arenaTimer = null;
-        const remoteArenaCache = {};
 
         /* >>> COLE AQUI a configuração do SEU projeto Firebase (Configurações do projeto > Seus apps > Web) <<< */
         const FIREBASE_CONFIG = {
@@ -813,7 +812,7 @@ img,svg{-webkit-user-drag:none}
         }
 
         /* ── PERMISSÃO PARA JOGAR (o jogador pede com conta Google, o Mestre aprova) ── */
-        const accessWatch = { owner: {}, mine: {}, arena: {} };
+        const accessWatch = { owner: {}, mine: {} };
         const pedidosByMesa = {};
         let playersModalMesaId = null;
         const mesaPath = (mesaId, ...rest) => ['artifacts', appId, 'public', 'data', 'mesas', mesaId, ...rest];
@@ -851,7 +850,6 @@ img,svg{-webkit-user-drag:none}
             accessWatch[k] = {};
           });
           Object.keys(pedidosByMesa).forEach((k) => delete pedidosByMesa[k]);
-          Object.keys(remoteArenaCache).forEach((k) => delete remoteArenaCache[k]);
         }
 
         function watchOwnerRequests(mesaId) {
@@ -884,25 +882,6 @@ img,svg{-webkit-user-drag:none}
           );
         }
 
-        function watchArena(mesaId) {
-          if (!isGoogleAuthenticated() || accessWatch.arena[mesaId]) return;
-          const uid = currentUserUid();
-          accessWatch.arena[mesaId] = onSnapshot(
-            arenaRef(mesaId),
-            (snap) => {
-              if (currentUserUid() !== uid || !accessWatch.arena[mesaId]) return;
-              if (snap.exists()) applyRemoteArena(mesaId, snap.data());
-            },
-            (err) => { delete accessWatch.arena[mesaId]; reportCloudError(err, 'arena/atual — mesa ' + mesaId); }
-          );
-        }
-
-        function stopArena(mesaId) {
-          if (typeof accessWatch.arena[mesaId] === 'function') accessWatch.arena[mesaId]();
-          delete accessWatch.arena[mesaId];
-          delete remoteArenaCache[mesaId];
-        }
-
         function watchMyRequest(mesaId) {
           if (accessWatch.mine[mesaId] || !isGoogleAuthenticated()) return;
           const uid = currentUserUid();
@@ -915,8 +894,6 @@ img,svg{-webkit-user-drag:none}
               const prev = myReq()[mesaId] || null;
               if (st) myReq()[mesaId] = st;
               else { delete myReq()[mesaId]; esquecerEntrada(mesaId); }
-              if (st === 'aprovado') watchArena(mesaId);
-              else stopArena(mesaId);
               const mesa = state.mesas.find((m) => m.id === mesaId);
               const nome = mesa ? mesa.name : 'a mesa';
               if (prev !== st) {
@@ -995,7 +972,6 @@ img,svg{-webkit-user-drag:none}
               await deleteDoc(pedidoRef(mesaId, currentUserUid()));
               delete myReq()[mesaId];
               esquecerEntrada(mesaId);
-              stopArena(mesaId);
               if (state.activeSessionMesaId === mesaId) { state.activeSessionMesaId = null; rememberArena(null); }
               persistLocal();
               refreshMesas();
@@ -1086,7 +1062,6 @@ img,svg{-webkit-user-drag:none}
             if (!vai || currentUserUid() !== uid) return;
             if (!aberta) { location.href = 'fichas.html'; return; }
             state.activeSessionMesaId = c.mid;
-            applyRemoteArena(c.mid);
             refreshMesas();
             persistLocal();
           } catch (err) {
@@ -1347,7 +1322,6 @@ img,svg{-webkit-user-drag:none}
         function resetPersonalStateToDefaults() {
           state.arena = JSON.parse(JSON.stringify(isolatedDefaults.arena));
           state.diceCard = JSON.parse(JSON.stringify(isolatedDefaults.diceCard));
-          arenaDragging = false;
           playersModalMesaId = null;
           imageCache.clear();
           const defSheet = createDefaultSheet();
@@ -2122,25 +2096,6 @@ img,svg{-webkit-user-drag:none}
           }, 350);
         }
 
-        function applyRemoteArena(mesaId, arena) {
-          if (arena) remoteArenaCache[mesaId] = arena;
-          const a = remoteArenaCache[mesaId];
-          if (!a || !Array.isArray(a.tokens)) return;
-          if (!isGoogleAuthenticated() || mesaId !== state.activeSessionMesaId || isOwnerOf(mesaId) || arenaDragging) return;
-          const before = JSON.stringify(arenaPayload());
-          state.arena.tokens = a.tokens.map((t) => ({ ...t }));
-          state.arena.showGrid = a.showGrid !== false; state.arena.terrainImage = a.terrainImage || ''; state.arena.scene = a.scene || ''; state.arena.mode = a.mode || 'arena'; state.arena.initiative = a.initiative || null;
-          if (!state.arena.tokens.some((t) => t.id === state.arena.selectedTokenId)) {
-            state.arena.selectedTokenId = state.arena.tokens[0] ? state.arena.tokens[0]?.id || null : null;
-          }
-          if (JSON.stringify(arenaPayload()) === before) return;
-          renderFloatingDiceCard(); requestInitiativeRoll();
-          persistLocal();
-          drawArenaCanvas();
-          const ae = document.activeElement;
-          if (!(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) renderSessionLaunchBox();
-        }
-
         /* ── D&D 5e DATA TABLES (RACES, CLASSES, ALL 18 SKILLS, DMG CR TABLE p.274) ── */
         const RACES = [
           { name: 'Humano', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }, speed: '9m (30 pés)' },
@@ -2552,6 +2507,14 @@ img,svg{-webkit-user-drag:none}
           input.addEventListener('change',e=>{use(e.target.files?.[0]);input.value='';});
         }
 
+        // Troca o conteúdo só se ele mudou: a abertura do site e a nuvem pedem o mesmo desenho várias vezes.
+        const desenhado = new WeakMap();
+        function poeHtml(el, html) {
+          if (desenhado.get(el) === html) return;
+          desenhado.set(el, html);
+          el.innerHTML = html;
+        }
+
         function refreshMesas() {
           renderAlerts();
           renderMesas();
@@ -2771,10 +2734,10 @@ img,svg{-webkit-user-drag:none}
           const container = $('today-gm-alerts-container');
           if (!container) return;
           if (todayMesas.length === 0) {
-            container.innerHTML = '';
+            poeHtml(container, '');
             return;
           }
-          container.innerHTML = todayMesas
+          poeHtml(container, todayMesas
             .map(
               (m) => `
               <div class="gm-alert-box flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2800,7 +2763,7 @@ img,svg{-webkit-user-drag:none}
               </div>
             `
             )
-            .join('');
+            .join(''));
         }
 
         /* ── MESAS & ARENA WITH DMG 5e MONSTER EDITOR (IMAGE + CR) ── */
@@ -2951,20 +2914,6 @@ img,svg{-webkit-user-drag:none}
           showToast(`${newTok.name} (ND ${newTok.cr}) lançado na arena!`);
         }
 
-        let initiativePromptKey = '';
-        function requestInitiativeRoll() {
-          if(document.querySelector("iframe[data-v21]")) return;
-          const m=state.activeSessionMesaId, i=state.arena.initiative, uid=currentUserUid();
-          if(!m || !i?.pending?.includes(uid) || isOwnerOf(m) || !i.id) return;
-          const key=m+':'+i.id+':'+uid;
-          if(initiativePromptKey===key || document.getElementById('initiative-dialog')) return;
-          const sh=getCurrentSheet(); if(!sh)return;
-          const dlg=document.createElement('dialog'); dlg.id='initiative-dialog'; dlg.className='modal-panel'; dlg.style.cssText='margin:auto;color:var(--text-primary);border:1px solid var(--accent-gold)';
-          dlg.innerHTML=`<h3>⚔ Iniciativa — ${escapeHtml(sh.name)}</h3><p>1d20 + DES ${formatMod(calcMod(sh.abilities.dex))}</p><label>Bônus extra<input class="input" type="number" value="0" id="initiative-bonus" min="-100" max="100"></label><button class="btn btn-primary" id="initiative-roll">Lançar D20</button><button class="btn" id="initiative-later">Depois</button>`;
-          document.body.append(dlg); dlg.showModal();
-          const close=()=>{dlg.close();dlg.remove();}; dlg.oncancel=()=>dlg.remove(); $('initiative-later').onclick=close;
-          $('initiative-roll').onclick=async()=>{const btn=$('initiative-roll');btn.disabled=true; const raw=1+Math.floor(Math.random()*20), dex=calcMod(sh.abilities.dex), bonus=Math.max(-100,Math.min(100,Math.trunc(Number($('initiative-bonus').value)||0))); try {await setDoc(doc(db,...mesaPath(m,'iniciativas',uid)),{uid,roundId:i.id,name:sh.name,raw,dex,bonus,total:raw+dex+bonus});initiativePromptKey=key;close();showToast('Iniciativa: '+(raw+dex+bonus));}catch(e){btn.disabled=false;showToast('Não foi possível enviar a iniciativa.');}};
-        }
         /* Arena aberta nesta aba. Fica guardada para reabrir sozinha se a página recarregar
            (F5, celular que descarta a aba, ida à página de fichas). Fechar a arena apaga a marca. */
         const ARENA_OPEN_KEY = 'mesarcana.arenaAberta';
@@ -3113,7 +3062,7 @@ img,svg{-webkit-user-drag:none}
           if (!box) return;
           const activeMesa = state.mesas.find(m => m.id === state.activeSessionMesaId);
           const owner = !!activeMesa && isOwnerOf(activeMesa.id);
-          if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { pistas.arena(null); box.style.display='none'; box.innerHTML=''; return; }
+          if (!activeMesa || !isGoogleAuthenticated() || (!owner && myReq()[activeMesa.id] !== 'aprovado')) { pistas.arena(null); box.style.display='none'; if (box.firstChild) box.innerHTML=''; return; }
           pistas.arena(activeMesa.id);
           const preparing = owner && prepArenaMesaId === activeMesa.id;
           const storageKey = currentUserUid()+':'+activeMesa.id+':'+owner;
@@ -4657,7 +4606,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           const el = $('gm-profile-content');
           if (!el) return;
           const myMesas = isGoogleAuthenticated() ? state.mesas.filter((m) => isOwnerOf(m.id)) : [];
-          el.innerHTML = `
+          poeHtml(el, `
             <div class="surface-card p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -4697,8 +4646,9 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
                       </div>`
               }
             </div>
-          `;
-          on('gm-login-prompt-btn', 'click', () => requireGoogleLogin('acessar o Perfil do Mestre'));
+          `);
+          const entrar = $('gm-login-prompt-btn');
+          if (entrar) entrar.onclick = () => requireGoogleLogin('acessar o Perfil do Mestre');
         }
 
         function renderArchiveTab() {
@@ -4766,12 +4716,17 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         /* ── CRÔNICAS PÚBLICAS: todo mundo lê; só o autor edita ou apaga ── */
         let publicChronicles = [];
         let chroniclesUnsub = null;
+        // Ler todas gastava mais do limite diário do Firebase a cada crônica publicada: vêm as recentes, e o botão traz mais.
+        const CRONICAS_POR_VEZ = 20;
+        let cronicasLimite = CRONICAS_POR_VEZ;
+        function mostrarMaisCronicas() { cronicasLimite += CRONICAS_POR_VEZ; chroniclesUnsub?.(); chroniclesUnsub = null; startPublicChronicles(); }
         const cronRef = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'cronicas', id);
         function startPublicChronicles() {
           if (!db || chroniclesUnsub) return;
-          chroniclesUnsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), (snap) => {
+          chroniclesUnsub = onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), orderBy('updatedAt', 'desc'), limit(cronicasLimite)), (snap) => {
             publicChronicles = snap.docs.map((d) => ({ ...d.data(), id: d.id, _public: true }))
               .sort((x, y) => (Number(y.updatedAt) || 0) - (Number(x.updatedAt) || 0));
+            $('cronicas-mais').hidden = snap.docs.length < cronicasLimite;
             renderChronicles();
           }, (err) => reportCloudError(err, 'ler crônicas'));
         }
@@ -4962,6 +4917,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             });
           });
           on('mesas-mais-btn', 'click', mostrarMaisMesas);
+          on('cronicas-mais-btn', 'click', mostrarMaisCronicas);
           on('mesa-search-input', 'input', (ev) => {
             state.mesaSearch = ev.target.value;
             renderMesas();
@@ -5266,7 +5222,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
                   if (!previous.started) discord.sessao(mesaId, targetMesa.name, true);
                 }
                 state.activeSessionMesaId = targetMesa.id;
-                applyRemoteArena(targetMesa.id);
                 /* Arena antiga desativada: a V21 carrega o próprio estado em renderSessionLaunchBox. */
                 setActiveTab('mesas');
                 refreshMesas();
@@ -5324,7 +5279,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               if (!ok || currentUserUid() !== uid) return;
               state.mesas = state.mesas.filter((m) => m.id !== id);
               if (state.activeSessionMesaId === id) state.activeSessionMesaId = null;
-              delete remoteArenaCache[id];
               persistLocal();
               refreshMesas();
               showToast('Mesa excluída com sucesso.');

@@ -187,7 +187,7 @@ A pasta `mar/` tem `og.jpg`, a imagem de prévia ao colar o link no WhatsApp/Dis
 Quem entra com Google tem o **perfil, as fichas e as crônicas** salvos no Firestore, em `artifacts/{appId}/users/{uid}/`:
 
 - `fichas/{id}` e `cronicas/{id}`: um documento por ficha/crônica (JSON), com data da última alteração.
-- Documento `users/{uid}`: nome, papel (Mestre/Jogador) e nome de Mestre.
+- Documento `users/{uid}`: nome, papel (Mestre/Jogador), nome de Mestre e se a pessoa escondeu que está online (`escondeOnline`).
 
 Como funciona:
 - Salva sozinho (cerca de 1 segundo depois de editar) e atualiza os outros aparelhos da mesma conta em tempo real.

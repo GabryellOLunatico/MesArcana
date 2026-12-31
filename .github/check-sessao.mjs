@@ -884,6 +884,38 @@ await passo('Mestre exclui a conta e a mesa vai junto', async () => {
   const resto = [...dados.keys(), ...await mestre.evaluate(() => Object.keys(localStorage).filter((k) => k.includes(':mestre') || k.endsWith('_mestre')))];
   if (resto.length) throw Error('sobrou ' + resto.join(', '));
 });
+await passo('Jogador e Mestre se veem online, e quem se esconde some', async () => {
+  dados.clear();
+  const raiz = 'artifacts/default-app-id', mesa = `${raiz}/public/data/mesas/online1`, presenca = (u) => `${raiz}/public/data/presenca/${u}`;
+  dados.set(mesa, { id: 'online1', name: 'Mesa online', model: 'x', theme: 'x', date: '2099-01-01', time: '20:00', gmName: 'Corvo', ownerUid: 'mestre4', started: false, updatedAt: 1, activityAt: { __ms: Date.now() } });
+  dados.set(`${mesa}/pedidos/jogador4`, { uid: 'jogador4', name: 'Ana', status: 'aprovado', requestedAt: 1 });
+  dados.set(`${raiz}/users/jogador4/estado/mesas`, { v: 1, m: { online1: true } });
+  // o relógio da página anda quando o teste manda, para não esperar os minutos de verdade
+  const M4 = await pessoa('mestre4'), J4 = await pessoa('jogador4'), V4 = await pessoa('visita4', true, true);
+  for (const x of [M4, J4]) await x.ctx.addInitScript(() => { const d = Date.now; window.__adianta = 0; Date.now = () => d() + window.__adianta; });
+  const m = await M4.abrir();
+  if (!await ate(() => dados.has(presenca('mestre4')))) throw Error('o Mestre não gravou a hora');
+  if (Object.keys(dados.get(presenca('mestre4'))).join() !== 'em') throw Error('gravou mais do que a hora');
+  const j = await J4.abrir(), v = await V4.abrir(), selo = (p) => p.evaluate(() => !!document.querySelector('#mesas-grid .online'));
+  if (!await ate(() => selo(j))) throw Error('o jogador não vê o Mestre online');
+  if (!await ate(() => v.evaluate(() => document.querySelector('#mesas-grid')?.textContent.includes('Mesa online'))) || await selo(v)) throw Error('visitante');
+  if ([...dados.keys()].some((k) => k.endsWith('/visita4'))) throw Error('visitante gravou presença');
+  if (!await ate(() => dados.has(presenca('jogador4')))) throw Error('o jogador não gravou a hora');
+  const jogadores = () => m.evaluate(() => { document.querySelector('[data-players-mesa]').click(); return !!document.querySelector('#players-list .online'); });
+  if (!await ate(jogadores)) throw Error('o Mestre não vê o jogador online');
+  if (!await m.evaluate(() => window.MesaPresenca.ver('jogador4'))) throw Error('MesaPresenca');
+  // o jogador se esconde: a hora sai da nuvem, e a escolha vale depois de recarregar
+  await j.evaluate(() => { document.querySelector('#open-registration-btn').click(); document.querySelector('#mostra-online').click(); });
+  if (!await ate(() => !dados.has(presenca('jogador4')) && dados.get(`${raiz}/users/jogador4`)?.escondeOnline === true)) throw Error('não escondeu');
+  await j.reload(); if (!await ate(() => j.evaluate(() => { const c = document.querySelector('#mostra-online'); return !!c && !c.disabled && !c.checked; }))) throw Error('esqueceu a escolha');
+  await j.waitForTimeout(500); if (dados.has(presenca('jogador4'))) throw Error('voltou a aparecer sozinho');
+  await m.evaluate(() => { window.__adianta = 6 * 60000; });
+  if (await m.evaluate(() => window.MesaPresenca.ver('jogador4'))) throw Error('o Mestre ainda vê quem se escondeu');
+  // sem sinal novo, o Mestre deixa de aparecer
+  if (!await ate(() => selo(j))) throw Error('o selo sumiu cedo');
+  await m.close(); await j.evaluate(() => { window.__adianta = 8 * 60000; });
+  if (await j.evaluate(() => window.MesaPresenca.ver('mestre4'))) throw Error('continuou online depois de sair');
+});
 await passo('Dono do site corrige o nome e o preço de uma skin que já está na loja', async () => {
   dados.clear();
   const skin = 'artifacts/default-app-id/public/data/skins/teste';

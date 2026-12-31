@@ -306,6 +306,7 @@ img,svg{-webkit-user-drag:none}
 .guia-dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:460px}.guia-dois .btn,.guia-mesas li .btn{min-height:48px;font-size:16px;justify-content:center}.guia-mesas ol{list-style:none;counter-reset:g;margin:0;padding:0;display:grid;gap:4px}
 .guia-mesas li{counter-increment:g;position:relative;padding:8px 0 8px 42px;color:#a5a5b0;font-size:16px}.guia-mesas li::before{content:counter(g);position:absolute;left:0;top:5px;width:28px;height:28px;display:grid;place-content:center;border:1px solid #57505f;border-radius:50%;font-size:14px}.guia-mesas li b{display:block;font-weight:600}.guia-mesas li small{display:block;font-size:15px;margin:2px 0 0}.guia-mesas li .btn{margin-top:10px;min-width:180px}
 .guia-mesas li.agora{color:#fff}.guia-mesas li.agora::before{background:#c5a15e;border-color:#c5a15e;color:#17120a;font-weight:700}.guia-mesas li.feito::before{content:"✓";border-color:#7fbf6a;color:#a9e58d}.guia-troca{margin-top:12px;min-height:44px;padding:0;border:0;background:none;color:#c9b6f5;text-decoration:underline;font:inherit;cursor:pointer}
+.online{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font-size:12px;font-weight:600;color:#8fe0a4;vertical-align:middle}.online::before{content:"";width:8px;height:8px;border-radius:50%;background:#4cc470}.mostra-online{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-size:14px;cursor:pointer}.mostra-online input{width:20px;height:20px;flex:none;accent-color:#c5a15e}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
 <link rel="stylesheet" href="ornamentos.css?v=5">
@@ -1261,7 +1262,7 @@ img,svg{-webkit-user-drag:none}
             <div class="flex items-center gap-3 surface-elevated p-2">
               ${isHttp(p.photo) ? `<img src="${escapeHtml(p.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />` : '<span class="badge badge-violet">G</span>'}
               <div class="min-w-0 flex-1">
-                <div class="text-sm font-semibold truncate">${escapeHtml(p.name || 'Jogador')}</div>
+                <div class="text-sm font-semibold truncate">${escapeHtml(p.name || 'Jogador')}${p.status === 'aprovado' ? seloOnline(p.uid) : ''}</div>
                 <div class="text-xs text-[#7a7a86]">Conta Google verificada</div>
               </div>
               <div class="flex gap-1.5">${actions}</div>
@@ -1276,6 +1277,7 @@ img,svg{-webkit-user-drag:none}
             group('Na mesa', ok, (p) => btn(p, 'recusado', 'Remover', 'btn-danger')) +
             group('Recusados', no, (p) => btn(p, 'aprovado', 'Aprovar', 'btn-sm')) ||
             '<p class="text-sm text-[#b4b4be]">Ninguém pediu para entrar ainda. Toque em Convidar Jogadores e mande o link no grupo.</p>';
+          olhaOnline(ok.map((p) => p.uid)).then((mudou) => { if (mudou && playersModalMesaId === mesa.id) renderPlayersModal(); });
         }
 
         /* ── BANCO DE DADOS DO JOGADOR (Firestore: perfil, fichas e crônicas EXCLUSIVOS da conta Google) ── */
@@ -1446,11 +1448,14 @@ img,svg{-webkit-user-drag:none}
                 state.registration.registered = true;
               }
               if (d.gmName) state.gm.name = d.gmName;
+              state.registration.escondeOnline = d.escondeOnline === true;
               persistLocal();
               refreshPersonalUI();
             }
             mine.profileReady = true;
             scheduleUserSync();
+            renderGoogleBox();
+            bateOnline();
           } catch (err) {
             syncError(err);
           }
@@ -1493,7 +1498,7 @@ img,svg{-webkit-user-drag:none}
               jobs.push(deleteDoc(userDoc(mine.uid, name, id)));
             });
           });
-          const profile = { name: state.registration.name || '', role: state.registration.role || 'Mestre', gmName: state.gm.name || '' };
+          const profile = { name: state.registration.name || '', role: state.registration.role || 'Mestre', gmName: state.gm.name || '', escondeOnline: state.registration.escondeOnline === true };
           const psig = JSON.stringify(profile);
           if (mine.profileReady && psig !== mine.profileSig) {
             mine.profileSig = psig;
@@ -1511,6 +1516,50 @@ img,svg{-webkit-user-drag:none}
           const ready = Object.values(us.ready).every(Boolean) && us.profileReady;
           return ready && (await pushUserData());
         }
+
+        /* ── JOGADORES ONLINE ──
+           Cada conta grava só a hora em public/data/presenca/{uid}, a cada PRESENCA_BATE e com a página à vista. Quem
+           quer saber lê o documento daquela conta e guarda a resposta por PRESENCA_BATE. Não escute a coleção: cada
+           gravação custaria uma leitura para cada pessoa online. Outras telas usam window.MesaPresenca.ver(uid). */
+        const PRESENCA_BATE = 5 * 60000, PRESENCA_VALE = 7 * 60000;
+        setInterval(bateOnline, 60000); document.addEventListener('visibilitychange', bateOnline);
+        const presencaRef = (uid) => doc(db, 'artifacts', appId, 'public', 'data', 'presenca', uid);
+        const batida = { uid: '', em: 0 }, vistos = new Map();
+        // A escolha de esconder vem com o perfil; antes de ele chegar, não grava nada.
+        const podeAparecer = () => Boolean(db && us?.profileReady && us.uid === currentUserUid() && !state.registration.escondeOnline);
+        function bateOnline() {
+          const uid = currentUserUid();
+          if (!podeAparecer() || document.visibilityState !== 'visible') return;
+          if (batida.uid === uid && Date.now() - batida.em < PRESENCA_BATE) return;
+          Object.assign(batida, { uid, em: Date.now() });
+          setDoc(presencaRef(uid), { em: serverTimestamp() }).catch((err) => console.warn('MesArcana: presença', err));
+        }
+        async function mostrarOnline(mostra) {
+          if (!podeAparecer() && !mostra) return;
+          state.registration.escondeOnline = !mostra;
+          saveState();
+          batida.em = 0;
+          if (mostra) return bateOnline();
+          try { await deleteDoc(presencaRef(currentUserUid())); } catch (err) { console.warn('MesArcana: presença', err); }
+        }
+        const estaOnline = (uid) => (uid === currentUserUid() ? podeAparecer() : (vistos.get(uid)?.em || 0) > Date.now() - PRESENCA_VALE);
+        // Devolve true quando alguém entrou ou saiu desde a última olhada.
+        async function olhaOnline(uids) {
+          if (!db || !currentUserUid() || document.visibilityState !== 'visible') return false;
+          const lista = [...new Set(uids)].filter((u) => u && u !== currentUserUid()), antes = lista.map(estaOnline);
+          await Promise.all(lista.map((u) => {
+            const v = vistos.get(u) || { lido: -Infinity, em: 0, vez: null };
+            if (Date.now() - v.lido >= PRESENCA_BATE) {
+              v.lido = Date.now();
+              v.vez = getDoc(presencaRef(u)).then((d) => { v.em = d.data()?.em?.toMillis?.() || 0; }).catch((err) => console.warn('MesArcana: presença', err));
+              vistos.set(u, v);
+            }
+            return v.vez;
+          }));
+          return lista.some((u, i) => estaOnline(u) !== antes[i]);
+        }
+        window.MesaPresenca = { ver: async (uid) => { await olhaOnline([uid]); return estaOnline(uid); } };
+        const seloOnline = (uid) => (estaOnline(uid) ? ' <span class="online">online</span>' : '');
 
         /* ── GERENCIAMENTO DE SESSÃO (VISITANTE vs CONTA GOOGLE) ── */
         function enterGuestMode() {
@@ -1590,7 +1639,7 @@ img,svg{-webkit-user-drag:none}
             const photo = isHttp(r.photo)
               ? `<img src="${escapeHtml(r.photo)}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-full" />`
               : '<span class="badge badge-emerald">G</span>';
-            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta Google conectada: suas fichas, crônicas e mesas são isoladas pelo seu UID e salvas permanentemente na nuvem.')}<div class="flex flex-wrap items-center gap-2 mt-3"><a class="btn btn-sm" href="privacidade.html">Privacidade</a><button type="button" id="delete-account-btn" class="btn btn-danger btn-sm">Excluir minha conta</button></div>`;
+            box.innerHTML = `<div class="flex items-center gap-3">${photo}<div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(r.name || '')}</div><div class="text-xs text-[#b4b4be] truncate">${escapeHtml(r.email || '')}</div></div><button type="button" id="google-logout-btn" class="btn btn-sm">Sair</button></div>${hint('Conta Google conectada: suas fichas, crônicas e mesas são isoladas pelo seu UID e salvas permanentemente na nuvem.')}<label class="mostra-online"><input type="checkbox" id="mostra-online" ${r.escondeOnline ? '' : 'checked'} ${us?.profileReady ? '' : 'disabled'} /> Mostrar aos outros jogadores quando estou online</label><div class="flex flex-wrap items-center gap-2 mt-3"><a class="btn btn-sm" href="privacidade.html">Privacidade</a><button type="button" id="delete-account-btn" class="btn btn-danger btn-sm">Excluir minha conta</button></div>`;
           } else if (auth) {
             box.innerHTML = `<button type="button" id="google-login-btn" class="btn btn-primary w-full">Entrar com Google (Gmail)</button>${hint('Visitantes sem login podem visualizar mesas públicas, editar fichas temporárias (salvas apenas nesta sessão) e rolar dados. Para criar mesas, participar de campanhas, entrar na arena ou salvar fichas permanentemente, entre com sua conta Google.')}`;
           } else {
@@ -1668,6 +1717,7 @@ img,svg{-webkit-user-drag:none}
           // com regras antigas no Firebase a licença não sai; ela guarda só o código da skin
           try { await deleteRefs((await getDocsFromServer(userCol(uid, 'skinLicenses'))).docs.map((d) => d.ref)); }
           catch (err) { console.warn('MesArcana: licenças de skin', err); }
+          await deleteDoc(presencaRef(uid)).catch((err) => console.warn('MesArcana: presença', err)); // com regras antigas não existe
           await deleteDoc(userDoc(uid));
         }
         async function deleteAccount() {
@@ -3458,7 +3508,10 @@ img,svg{-webkit-user-drag:none}
           if (days > 0) return ['Agendada · '+days+' dia(s)','badge-gold'];
           return [days === 0 ? 'Aguardando início' : 'Aguardando reagendamento','badge-amber'];
         }
+        // Só das mesas em que a pessoa joga: olhar o Mestre de todas gastaria uma leitura por mesa da lista.
+        const mestreConhecido = (m) => Boolean(m.ownerUid) && !isOwnerOf(m.id) && myReq()[m.id] === 'aprovado';
         function renderMesas() {
+          if (!state.activeSessionMesaId) olhaOnline(state.mesas.filter(mestreConhecido).map((m) => m.ownerUid)).then((mudou) => { if (mudou) renderMesas(); });
           renderSessionLaunchBox();
           renderGuia();
           const grid = $('mesas-grid');
@@ -3511,7 +3564,7 @@ img,svg{-webkit-user-drag:none}
                       <div><span class="text-[#7a7a86] block">Dia</span><strong class="mono">${escapeHtml(formatDateBr(m.date))}</strong></div>
                       <div><span class="text-[#7a7a86] block">Horário</span><strong class="mono">${escapeHtml(m.time)}</strong></div>
                     </div>
-                    ${m.gmName ? `<div class="text-[11px] text-[#7a7a86]">Mestre: <strong class="text-[#b4b4be]">${escapeHtml(m.gmName)}</strong></div>` : ''}
+                    ${m.gmName ? `<div class="text-[11px] text-[#7a7a86]">Mestre: <strong class="text-[#b4b4be]">${escapeHtml(m.gmName)}</strong>${mestreConhecido(m) ? seloOnline(m.ownerUid) : ''}</div>` : ''}
                     ${isOwnerOf(m.id) && m.notes ? `<p class="text-xs text-[#b4b4be]">${escapeHtml(m.notes)}</p>` : ''}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#27272e]">
@@ -4836,6 +4889,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             if (ev.target.closest('#google-logout-btn')) googleSignOut();
             if (ev.target.closest('#delete-account-btn')) deleteAccount();
           });
+          on('reg-google-box', 'change', (ev) => { if (ev.target.id === 'mostra-online') mostrarOnline(ev.target.checked); });
           on('registration-form', 'submit', (ev) => {
             ev.preventDefault();
             if (!requireGoogleLogin('salvar seu perfil na nuvem')) return;

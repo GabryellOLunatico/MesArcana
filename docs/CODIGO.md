@@ -37,7 +37,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | Arquivo | Objeto | Hub | Arena | Fichas | Para quê |
 |---|---|:-:|:-:|:-:|---|
 | `dados.js` | `MesaDados` | ✓ | ✓ | ✓ | Carta de dados, rolagens e desenho das skins |
-| `ornamentos.js` | `MesaSom` | ✓ | ✓ | ✓ | Sons e faíscas |
+| `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e o pulso da pedra no topo do hub |
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
@@ -94,6 +94,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `.../arenaV21acoes/{uid}` | Jogadas à espera do Mestre |
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
+| `public/data/presenca/dono` | Hora do último sinal do dono do site, para a pedra do topo pulsar |
 | `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
 | `users/{uid}/...` | Perfil, fichas, monstros do bestiário, crônicas privadas, backups e licenças de skin da conta |
 

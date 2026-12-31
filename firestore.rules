@@ -25,6 +25,7 @@ rules_version = '2';
 //   - public/data/cronicas       -> todos leem; so o autor altera.
 //   - public/data/skins          -> todos leem; Elite Builder / builders publicam.
 //   - public/data/avisos         -> todos leem; so o Elite Builder escreve.
+//   - public/data/presenca/dono  -> todos leem; o Elite Builder grava so a hora em que esta online.
 //   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
 //                                  so o Elite Builder poe selo, resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
@@ -309,6 +310,16 @@ service cloud.firestore {
             || (data().imagem is string && data().imagem.size() <= 90000
               && (data().imagem == '' || data().imagem.matches('^data:image/(webp|jpeg);base64,.+$'))))
           && data().ativo is bool;
+        allow delete: if isElite();
+      }
+//
+      // =============== DONO DO SITE ONLINE ===============
+      // So a hora do ultimo sinal: a pedra do topo pulsa enquanto ela e recente.
+      match /public/data/presenca/dono {
+        allow get: if true;
+        allow create, update: if isElite()
+          && data().keys().hasOnly(['em'])
+          && data().em == request.time;
         allow delete: if isElite();
       }
 //

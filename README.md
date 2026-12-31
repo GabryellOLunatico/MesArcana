@@ -85,6 +85,10 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 - Os avisos ficam em `public/data/avisos`. Para publicar, cole antes o `firestore.rules` deste repositório no console do Firebase.
 - O primeiro aviso, do launcher, vem no próprio site (`AVISO_LAUNCHER`, em `index.html`) e aparece mesmo sem as regras novas. Editar ou ocultar grava uma cópia na nuvem, que passa a valer.
 
+### Pedra da assinatura
+
+A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. Ela fica parada e pulsa enquanto o dono do site está online: com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a pedra para. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
+
 ### Códigos de presente
 
 Quem recebe um código toca em **Tenho um código**, na vitrine, ou abre a Loja Arcana, digita e ganha o dado em **Minhas skins**. É preciso entrar com o Google.
@@ -160,7 +164,7 @@ As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21a
 
 ## Ornamentos, animações e sons
 
-As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons, faíscas e a runa do topo do hub, que treme de vez em quando). Os sons são gerados pelo navegador, sem arquivos de áudio.
+As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons, faíscas e o pulso da pedra no topo do hub). Os sons são gerados pelo navegador, sem arquivos de áudio.
 
 - O botão **Som** no topo liga e desliga; a escolha fica salva no aparelho e vale para hub, fichas e arena. No celular, dentro da arena, o ajuste fica em **Ficha → Config.**, junto com o volume.
 - Quem usa "reduzir movimento" no aparelho não vê as animações.

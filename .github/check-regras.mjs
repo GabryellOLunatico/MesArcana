@@ -109,6 +109,15 @@ await confere('imagem grande demais no aviso é recusada', false, pede('dono', '
 await confere('imagem em SVG no aviso é recusada', false, pede('dono', 'PATCH', A, aviso({ imagem: 'data:image/svg+xml;base64,AAAA' })));
 await confere('endereço no lugar da imagem é recusado', false, pede('dono', 'PATCH', A, aviso({ imagem: 'https://exemplo.com/a.webp' })));
 await confere('dono do site apaga o aviso', true, pede('dono', 'DELETE', A));
+// ── dono do site online ──
+const P = '/artifacts/app/public/data/presenca/dono';
+const sinal = async (uid, campos = {}) => (await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes: [{ update: { name: 'projects/teste/databases/(default)/documents' + P, fields: campos }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] }] }) })).status === 200;
+await confere('jogador não se passa pelo dono online', false, sinal('ana'));
+await confere('dono do site marca que está online', true, sinal('dono'));
+await confere('o sinal não leva mais nada além da hora', false, sinal('dono', { nome: { stringValue: 'x' } }));
+await confere('hora inventada é recusada', false, pede('dono', 'PATCH', P, { em: 1 }));
+await confere('visitante vê se o dono está online', true, pede('', 'GET', P));
+await confere('jogador não apaga o sinal', false, pede('ana', 'DELETE', P));
 // ── códigos de presente ──
 const RAIZ = '/artifacts/app', COD = 'LEGACY-ABCD-2345', PR = `${RAIZ}/presentes/${COD}`, nomeDoc = (p) => 'projects/teste/databases/(default)/documents' + p;
 const presente = (x) => ({ skinId: 'legacy', limite: 2, usos: 0, ativo: true, ...x });

@@ -878,6 +878,7 @@ await passo('Mestre exclui a mesa com cópia e restaura: as mídias das Cenas vo
   return ate(() => midias() === antes);
 });
 await passo('Mestre exclui a conta e a mesa vai junto', async () => {
+  dados.delete(`${base2.split('/mesas/')[0]}/presenca/visita`); // o sinal de outra conta, de um passo anterior, não sai com a do Mestre
   dados.set(`${base2.split('/mesas/')[0]}/cronicas/c1`, { authorUid: 'mestre', summary: 'x' });
   if (!await excluir(mestre)) return false;
   await mestre.waitForTimeout(1500);
@@ -970,6 +971,27 @@ await passo('O dado com efeito da vitrine para quando ninguém o vê, e a págin
   await p.evaluate(() => document.querySelector('#cronicas-mais-btn').click());
   const ok = await ate(async () => await cartas() === 25 && await p.evaluate(() => document.querySelector('#cronicas-mais').hidden));
   await V.ctx.close(); dados.clear(); guardados.forEach((v, k) => dados.set(k, v)); return ok;
+});
+await passo('A pedra do topo só pulsa com o dono do site online e para com a arena aberta', async () => {
+  dados.clear();
+  const D = await pessoa('dono', false), V = await pessoa('visita', false, true), J2 = await pessoa('outro', false);
+  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  // conta os pulsos sem depender do relógio da animação
+  await V.ctx.addInitScript(() => { window.__pulsos = 0; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (o?.pseudoElement === '::before' && this.matches('.hero-section')) window.__pulsos++; return a.call(this, k, o); }; });
+  await V.ctx.clock.install();
+  const visita = await V.abrir(); await visita.setViewportSize({ width: 1440, height: 800 });
+  const pulsos = async (s) => { const n = await visita.evaluate(() => window.__pulsos); await visita.clock.runFor(s * 1000); return (await visita.evaluate(() => window.__pulsos)) - n; };
+  await J2.abrir(); if (await pulsos(30)) throw Error('pulsou sem o dono');
+  if (acha('/presenca/dono')) throw Error('outra conta marcou presença');
+  await D.abrir(); if (!await ate(() => acha('/presenca/dono'))) throw Error('o dono não marcou presença');
+  await D.ctx.close();
+  if (!await ate(async () => (await pulsos(3)) > 0)) throw Error('não pulsou com o dono online');
+  await visita.evaluate(() => { const f = document.createElement('iframe'); f.setAttribute('data-v21', ''); f.id = 'falsa'; document.body.append(f); });
+  if (await pulsos(30)) throw Error('pulsou atrás da arena');
+  await visita.evaluate(() => document.querySelector('#falsa').remove());
+  if (!await ate(async () => (await pulsos(12)) > 0)) throw Error('não voltou a pulsar');
+  await visita.clock.runFor(8 * 60000); if (await pulsos(30)) throw Error('continuou depois que o dono saiu');
+  await V.ctx.close(); await J2.ctx.close();
 });
 await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {
   dados.clear();

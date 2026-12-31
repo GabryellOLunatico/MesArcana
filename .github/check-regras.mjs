@@ -129,6 +129,15 @@ await confere('visitante não vê o sinal da Ana', false, pede('', 'GET', `${PRE
 await confere('ninguém lista quem está online', false, pede('ze', 'GET', PRES));
 await confere('jogador não apaga o sinal de outro', false, pede('ze', 'DELETE', `${PRES}/ana`));
 await confere('jogadora apaga o próprio sinal', true, pede('ana', 'DELETE', `${PRES}/ana`));
+// ── dono do site online ──
+const P = '/artifacts/app/public/data/presenca/dono';
+const sinalDono = async (uid, campos = {}) => (await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes: [{ update: { name: 'projects/teste/databases/(default)/documents' + P, fields: campos }, updateTransforms: [{ fieldPath: 'em', setToServerValue: 'REQUEST_TIME' }] }] }) })).status === 200;
+await confere('jogador não se passa pelo dono online', false, sinalDono('ana'));
+await confere('dono do site marca que está online', true, sinalDono('dono'));
+await confere('o sinal não leva mais nada além da hora', false, sinalDono('dono', { nome: { stringValue: 'x' } }));
+await confere('hora inventada é recusada', false, pede('dono', 'PATCH', P, { em: 1 }));
+await confere('visitante vê se o dono está online', true, pede('', 'GET', P));
+await confere('jogador não apaga o sinal', false, pede('ana', 'DELETE', P));
 // ── códigos de presente ──
 const RAIZ = '/artifacts/app', COD = 'LEGACY-ABCD-2345', PR = `${RAIZ}/presentes/${COD}`, nomeDoc = (p) => 'projects/teste/databases/(default)/documents' + p;
 const presente = (x) => ({ skinId: 'legacy', limite: 2, usos: 0, ativo: true, ...x });

@@ -27,6 +27,7 @@ rules_version = '2';
 //   - public/data/avisos         -> todos leem; so o Elite Builder escreve.
 //   - public/data/presenca/{uid} -> cada conta grava a hora do seu ultimo sinal; quem tem conta
 //                                  Google le uma por vez; ninguem lista.
+//   - public/data/presenca/dono  -> todos leem; o Elite Builder grava so a hora em que esta online.
 //   - public/data/bugs           -> todos leem (sem nome do autor); conta Google cria;
 //                                  so o Elite Builder poe selo, resolve ou apaga.
 //   - builders/{uid}             -> o proprio le; so o Elite Builder concede.
@@ -322,6 +323,16 @@ service cloud.firestore {
         allow create, update: if isGoogle() && uid == me()
           && data().keys().hasOnly(['em']) && data().em == request.time;
         allow delete: if isGoogle() && uid == me();
+      }
+//
+      // =============== DONO DO SITE ONLINE ===============
+      // So a hora do ultimo sinal: a pedra do topo pulsa enquanto ela e recente.
+      match /public/data/presenca/dono {
+        allow get: if true;
+        allow create, update: if isElite()
+          && data().keys().hasOnly(['em'])
+          && data().em == request.time;
+        allow delete: if isElite();
       }
 //
       // =============== BUGS REPORTADOS ===============

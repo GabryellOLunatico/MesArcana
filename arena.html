@@ -556,6 +556,13 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #respawn28{display:block;width:100%;margin:0 0 10px;padding:10px;font-size:14px;border-radius:8px}#respawn28.hidden{display:none}
 #strip28{position:fixed;z-index:31;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 20px);box-sizing:border-box;padding:10px 12px;border:1px solid #e1bb7b;background:#2d2242f5;border-radius:8px;box-shadow:0 4px 20px #0008;color:#ffe3a1}
 #strip28[hidden],#strip28 [hidden]{display:none}#strip28 button{padding:9px 12px;font-size:14px;border-radius:8px}
+#falas47{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.falas47{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;max-width:min(230px,calc(100vw - 16px))}.falas47[hidden]{display:none}
+.fala47{position:relative;box-sizing:border-box;max-width:100%;padding:6px 11px;border:1.5px solid #96703a;border-radius:12px;background:linear-gradient(#fbf1d8,#ecd9b0);color:#2b1b12;font-size:14px;line-height:1.3;overflow-wrap:anywhere;box-shadow:0 3px 10px #0009;animation:fala47 .18s ease-out}
+.fala47 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}.fala47 b{color:#5b2f7d}
+.falas47:not(.solta) .fala47:last-child:after{content:"";position:absolute;left:calc(50% + var(--bico,0px));bottom:-6px;width:9px;height:9px;background:#ecd9b0;border:solid #96703a;border-width:0 1.5px 1.5px 0;transform:translateX(-50%) rotate(45deg)}
+.falas47.baixo:not(.solta) .fala47:last-child:after{display:none}.falas47.baixo:not(.solta) .fala47:first-child:before{content:"";position:absolute;left:calc(50% + var(--bico,0px));top:-6px;width:9px;height:9px;background:#fbf1d8;border:solid #96703a;border-width:1.5px 0 0 1.5px;transform:translateX(-50%) rotate(45deg)}
+@keyframes fala47{from{opacity:0;transform:translateY(8px) scale(.92)}}.sem-anim .fala47{animation:none}@media(prefers-reduced-motion:reduce){.fala47{animation:none}}
 #editar46{position:fixed;z-index:3;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:15px;font-weight:700;white-space:nowrap;color:#ffe9b8;background:linear-gradient(#5b3f78,#2a1c3b);border:1.5px solid #e6c486;border-radius:12px;box-shadow:0 4px 14px #000a}#editar46[hidden],.marcando35 #editar46{display:none}
 #spawn28{pointer-events:none}#spawn28 polygon{fill:#58d6c233;stroke:#6ff0da;stroke-width:3.5}#spawn28 path{fill:#6ff0da;stroke:#0d2b28;stroke-width:1.2;stroke-linejoin:round}
 .placing28 #board polygon,.placing28 #tokens .token{cursor:crosshair}.placing28 #board polygon:hover{stroke:#6ff0da;stroke-width:3}
@@ -2072,7 +2079,7 @@ function renderChat18(){const log=$('chatlog18'),to=$('chatto18');if(!log)return
  const seen=chat18.filter(chatVisible18),h=seen.map(m=>'<p class="'+(m.to!=null?'priv':'')+'"><b>'+esc(m.from)+(m.to!=null?' → '+esc(units[m.to]?.name||''):'')+':</b> '+esc(m.text)+'</p>').join('')+outbox33.map(m=>'<p class="subtle"><b>Enviando…</b> '+esc(m.text)+'</p>').join('')||'<p>Sem mensagens.</p>';
  if(log.dataset.h33!==h){log.dataset.h33=h;log.innerHTML=h;log.scrollTop=log.scrollHeight}
  const newest=seen.at(-1)?.id||'';if(!$('chat18').classList.contains('hidden'))chatRead33=newest;$('chatdot18').hidden=!newest||newest===chatRead33}
-function sendChat18(){const t=$('chatin18').value.trim().slice(0,300);if(!t)return;const m=master()?{id:newId33(),from:'Mestre',to:$('chatto18').value===''?null:+$('chatto18').value,text:t}:{id:newId33(),from:units[player18].name,to:null,text:t};chat18.push(m);$('chatin18').value='';savePresets();renderChat18()}
+function sendChat18(){const t=$('chatin18').value.trim().slice(0,300);if(!t)return;const m=master()?{id:newId33(),from:'Mestre',to:$('chatto18').value===''?null:+$('chatto18').value,text:t}:{id:newId33(),from:units[player18].name,u:units[player18].id18||='u'+(++serial18),to:null,text:t};chat18.push(m);$('chatin18').value='';savePresets();renderChat18()}
 // editor de terreno
 const toggleEditor0=toggleEditor,panels18=['char','dice','actions','mini'];let saved18=null;
 function leaveEdit18(){if($('terrain18').classList.contains('hidden'))return;$('terrain18').classList.add('hidden');(saved18||[]).forEach(id=>$(id).classList.remove('hidden'));saved18=null;syncDock();layoutDock()}
@@ -2632,6 +2639,7 @@ syncRm21();
   serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
   if(role==='Mestre'){acts26=cleanActs26(d.acts);act26=String(d.act||'');live26=String(d.actLive||'')}
   chat18=(Array.isArray(d.chat)?d.chat:[]).map(m=>({...m,to:m.to==null?null:at33(m.to)}));requests18=(Array.isArray(d.tests)?d.tests:[]).map(t=>({...t,i:at33(t.u)})).filter(t=>t.i>=0);
+  if(role==='Mestre'||!recebeu39)window.falas47?.jaVistas(); // conversa de antes de abrir a arena não vira balão
   verTudo38=d.verTudo38===true;olhos38=(Array.isArray(d.olhos38)?d.olhos38:[]).filter(o=>Number.isFinite(o?.q)&&Number.isFinite(o?.r));
   setBoard26(d);const w=new Set(d.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);
   if(role==='Mestre'&&Array.isArray(d.cuts)){cutscenes18=d.cuts.map(c=>({...c,media:c.media&&(c.media.id?/^[a-z0-9]{1,24}$/.test(c.media.id):c.media.src)?c.media:null}));setTimeout(guarda40)}
@@ -3093,18 +3101,21 @@ syncRm21();
   clearTimeout(chatT33);const m=outbox33[0];if(!m)return;
   if(pending21||joinWait21||longe34()||Date.now()-auto30<3000){chatT33=setTimeout(pump33,700);return}
   if(m.n>=3&&data34<=sent34){mudo34=true;m.n=0;aviso34();chatT33=setTimeout(pump33,700);return} // fica na fila até o Mestre voltar
-  if(m.n>=3){outbox33.shift();if(!$('chatin18').value)$('chatin18').value=m.text;renderChat18();msg('A mensagem não chegou. O Mestre precisa estar com a arena aberta.');return pump33()}
+  if(m.n>=3){outbox33.shift();window.falas47?.tira(m.id);if(!$('chatin18').value)$('chatin18').value=m.text;renderChat18();msg('A mensagem não chegou. O Mestre precisa estar com a arena aberta.');return pump33()}
   if(!m.n)sent34=Date.now();
   m.n++;post({t:'v18:action',a:{type:'chat',id:m.id,text:m.text}});chatT33=setTimeout(pump33,6000)};
  const baseChat33=sendChat18;
  sendChat18=function(){
   if(role==='Mestre')return baseChat33.apply(this,arguments);
   const text=$('chatin18').value.trim().slice(0,300);if(!text)return;
-  outbox33.push({id:newId33(),text,n:0});$('chatin18').value='';renderChat18();if(outbox33.length===1)pump33()};
+  const m={id:newId33(),text,n:0},eu=units.find(u=>u.owner18===myUid21&&!u.removed18);outbox33.push(m);$('chatin18').value='';renderChat18();
+  if(eu)window.falas47?.diz({id:m.id,u:eu.id18,from:eu.name,text}); // o próprio balão não espera a nuvem
+  if(outbox33.length===1)pump33()};
  const chatIn33=async(uid,a)=>{
   while(lock26)await sleep21(150);
   const text=String(a.text||'').trim().slice(0,300),id=String(a.id||'').slice(0,24);if(!text||!id||chat18.some(m=>m.id===id))return;
-  chat18.push({id,from:units.find(u=>u.owner18===uid&&!u.removed18)?.name||'Jogador',to:null,text});savePresets();renderChat18()};
+  const quem=units.find(u=>u.owner18===uid&&!u.removed18);
+  chat18.push({id,from:quem?.name||'Jogador',...(quem&&{u:quem.id18}),to:null,text});savePresets();renderChat18()};
  /* Ataque de oportunidade: a pergunta vai para o dono do personagem. O Mestre pode decidir no lugar dele. */
  const baseAsk33=reactionAsk18;
  reactionAsk18=function(i,j){
@@ -3503,6 +3514,49 @@ mais34(false);
  let trava=null;
  const acorda=async()=>{if(document.visibilityState!=='visible'||trava&&!trava.released||!celular34())return;try{trava=await navigator.wakeLock?.request('screen')}catch(e){}};
  document.addEventListener('visibilitychange',acorda);document.addEventListener('pointerup',acorda);acorda();
+}
+/* ===== Balões de fala ===== */
+/* O que o jogador escreve no chat aparece num balão em cima do personagem dele, para todos. A mensagem traz em `u` o
+   código do personagem; as do Mestre e as particulares não têm, e ficam só no chat. */
+{
+ const caixa=document.createElement('div');caixa.id='falas47';caixa.setAttribute('aria-hidden','true');document.body.append(caixa);
+ const MAX=3,vistas=new Set(),grupos=new Map();let laco=0;
+ const some=e=>{const g=e.parentNode;clearTimeout(e.fim47);e.remove();if(g&&!g.children.length){g.remove();grupos.delete(g.dataset.u)}};
+ // acompanha o token enquanto ele anda e enquanto a câmera se move; sem balão na tela, não roda
+ const poe=()=>{
+  const m=$('map').getScreenCTM?.(),r=$('map').getBoundingClientRect(),postos=[];
+  // embaixo dos botões e da fila de quem joga (deitado no celular, a fila fica no pé da tela)
+  const teto=Math.max(r.top,...[...document.querySelectorAll('nav.ribbon,nav.ribbon .med-label,#party')].map(e=>e.getBoundingClientRect()).filter(q=>q.height&&q.top<innerHeight/2).map(q=>q.bottom))+6,painel=$('actions').getBoundingClientRect();
+  for(const [id,g] of grupos){
+   const i=units.findIndex(u=>u.id18===id),t=i<0||units[i].removed18||!visibleUnit(i)?null:$('unit-'+i)?.transform.baseVal.consolidate()?.matrix;
+   g.hidden=!t||!m;if(g.hidden)continue;
+   postos.push({g,x:m.a*t.e+m.e,y:m.d*t.f+m.f,raio:22*m.d,w:g.offsetWidth,h:g.offsetHeight})}
+  postos.sort((a,b)=>b.y-a.y);const feitos=[];
+  for(const p of postos){
+   const fora=p.x<r.left||p.x>r.right||p.y<r.top||p.y>r.bottom||painel.width&&p.x>painel.left&&p.x<painel.right&&p.y>painel.top&&p.y<painel.bottom,baixo=!fora&&p.y-p.raio-p.h-8<teto;
+   let left=Math.min(r.right-p.w-8,Math.max(r.left+8,p.x-p.w/2)),top=baixo?p.y+p.raio+8:p.y-p.raio-p.h-8;
+   if(fora)top=Math.min(r.bottom-p.h-8,Math.max(teto,top)); // quem fala fora da tela aparece na beirada, sem ficar atrás do painel de ações
+   if(fora&&painel.width&&left+p.w>painel.left&&top+p.h>painel.top&&painel.left-p.w-8>r.left)left=painel.left-p.w-8;
+   const base=top,bate=()=>feitos.find(f=>left<f.left+f.w+4&&left+p.w+4>f.left&&top<f.top+f.h+4&&top+p.h+4>f.top);
+   for(let f,n=0;n<8&&(f=bate());n++)top=baixo?f.top+f.h+5:f.top-p.h-5;
+   if(!baixo&&top<teto){top=teto;for(let f,n=0;n<8&&(f=bate());n++)top=f.top+f.h+5} // sem espaço em cima: desce
+   feitos.push({left,top,w:p.w,h:p.h});
+   p.g.classList.toggle('baixo',baixo);p.g.classList.toggle('solta',fora||top!==base);
+   const meio=Math.max(0,p.w/2-16);p.g.style.setProperty('--bico',Math.max(-meio,Math.min(meio,p.x-left-p.w/2))+'px');
+   p.g.style.left=left+'px';p.g.style.top=top+'px'}};
+ const roda=()=>{poe();laco=grupos.size?requestAnimationFrame(roda):0};
+ const diz=m=>{
+  if(!m?.id||vistas.has(m.id))return;vistas.add(m.id);if(!m.u||m.to!=null)return;
+  const id=String(m.u);let g=grupos.get(id);
+  if(!g){g=document.createElement('div');g.className='falas47';g.dataset.u=id;grupos.set(id,g);caixa.append(g)}
+  const e=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b'),texto=String(m.text||'');
+  e.className='fala47';e.dataset.id=m.id;b.textContent=m.from+': ';s.append(b,texto);e.append(s);g.append(e);
+  while(g.children.length>MAX)some(g.firstChild);
+  e.fim47=setTimeout(()=>some(e),Math.min(14000,5000+texto.length*60)); // texto longo fica mais tempo
+  if(!laco)roda()};
+ window.falas47={diz,jaVistas:()=>chat18.forEach(m=>vistas.add(m.id)),
+  tira:id=>{const e=[...caixa.querySelectorAll('.fala47')].find(x=>x.dataset.id===id);if(e)some(e)}};
+ const render0=renderChat18;renderChat18=function(){const r=render0.apply(this,arguments);chat18.filter(chatVisible18).forEach(diz);return r};
 }
 /* ===== Editar pelo token ===== */
 /* O Mestre toca num token do mapa e o botão aparece em cima dele: Editar (inimigo e NPC) ou Perfil (personagem de

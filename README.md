@@ -261,6 +261,14 @@ No combate, quem está na vez tem uma moldura dourada com uma seta em cima, para
 - Quem está oculto não tem número, e a moldura dele só aparece para o Mestre.
 - No computador, a câmera vai até quem está na vez só se ele estiver fora da tela.
 
+## Balões de fala
+
+O que um jogador escreve no chat aparece também num balão em cima do personagem dele, na tela de todos, mesmo com o chat fechado.
+
+- O balão acompanha o token e some sozinho: de 5 a 14 segundos, conforme o tamanho do texto. Cada personagem mostra até três; a conversa inteira continua no chat.
+- Quem fala fora da parte do mapa que está na tela aparece na beirada, com o nome.
+- As mensagens do Mestre e as particulares ficam só no chat. Quem abre a arena no meio da sessão não vê balões das mensagens antigas.
+
 ## Editar pelo token
 
 O Mestre toca num token do mapa e aparece um botão em cima dele: **Editar**, nos inimigos e NPCs, abre o painel de edição; **Perfil**, nos personagens dos jogadores, abre o perfil, porque só o dono muda a própria ficha. Outro toque no mapa, ou no mesmo token, tira o botão. Os jogadores não veem.

@@ -200,11 +200,30 @@
     pintarBotoes();
   }
 
+  /* ── Runa do topo do hub: treme de vez em quando ──
+     Entre um tremor e outro não há animação nenhuma rodando, para não ocupar a placa de vídeo à toa. */
+  function runaTreme() {
+    const topo = document.querySelector('.hero-section');
+    if (!topo || !topo.animate) return;
+    const parada = matchMedia('(prefers-reduced-motion: reduce)');
+    const larga = matchMedia('(min-width: 1240px)'); // mesma medida de ornamentos.css: abaixo dela a runa não aparece
+    const visivel = () => larga.matches && !parada.matches && !document.hidden &&
+      !document.querySelector('iframe[data-v21]') && topo.offsetParent && topo.getBoundingClientRect().bottom > 0;
+    const passos = [[0, 0], [-2, -.7], [3, .8], [-3, -1], [3, 1], [-3, -.8], [2, .6], [-1, -.3], [0, 0]]
+      .map(([x, giro]) => ({ transform: `translateX(${x}px) rotate(${giro}deg)` }));
+    const agendar = () => setTimeout(() => {
+      if (visivel()) topo.animate(passos, { duration: 650, pseudoElement: '::before' });
+      agendar();
+    }, 6000 + Math.random() * 6000);
+    agendar();
+  }
+
   window.MesaSom = {
     tocar, dado, definir, pref,
     temPreferencia: () => temPref,
     aoMudar: (fn) => { ouvintes.push(fn); }
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarBotoes);
-  else montarBotoes();
+  const iniciar = () => { montarBotoes(); runaTreme(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
 })();

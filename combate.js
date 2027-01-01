@@ -165,7 +165,7 @@ function rolarArea35() {
   const ks = casasArea35(a), alvos = naArea35(a, ks).filter((i) => !a.fora.has(units[i].id18)); if (!alvos.length) return;
   const i = porId35(a.quem), dt = [], cheio = a.dano ? Math.max(0, rollModifier(modifierTerms(a.dano), dt)) : 0, quem = i < 0 ? 'Ambiente' : units[i].name;
   area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock();
-  if (i >= 0) { if (phase === 'combat' && canAttack(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); }
+  if (i >= 0) { if (phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); }
   const titulo = 'Teste de ' + attributeNames[a.teste] + ' · ' + a.nome, res = [];
   nuvem35()?.juntos(true);
   for (const j of alvos) {

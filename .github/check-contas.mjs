@@ -65,6 +65,14 @@ const buff = (c, key) => B.inteiro(ficha(c), { id: 'x', key }).valor;
 confere('Fúria cresce com o nível de Bárbaro', [buff('Bárbaro 1 / Guerreiro 9', 'furia'), buff('Bárbaro 9', 'furia'), buff('Bárbaro 16', 'furia')], [2, 3, 4]);
 confere('Inspiração cresce com o nível de Bardo', [buff('Bardo 1 / Ladino 9', 'inspiracao'), buff('Bardo 5', 'inspiracao'), buff('Bardo 15', 'inspiracao')], [3, 4, 6]);
 
+const golpes = (...a) => R.ataquesPorAcao(ficha(...a));
+confere('Ataque Extra: Guerreiro 4, 5, 11 e 20', ['Guerreiro 4', 'Guerreiro 5', 'Guerreiro 11', 'Guerreiro 20'].map((c) => golpes(c)), [1, 2, 3, 4]);
+confere('Ataque Extra: as outras classes de luta têm 2 no nível 5', ['Bárbaro 5', 'Monge 5', 'Paladino 5', 'Guardiao (Ranger) 5', 'Bárbaro 20'].map((c) => golpes(c)), [2, 2, 2, 2, 2]);
+confere('Ataque Extra: não soma entre classes e olha o nível da classe', [golpes('Guerreiro 5 / Bárbaro 5'), golpes('Guerreiro 4 / Paladino 4'), golpes('Ladino 20'), golpes('Mago 5 / Guerreiro 11')], [2, 1, 1, 3]);
+confere('Ataque Extra: ficha livre ou sem ficha tem 1', [R.ataquesPorAcao(null), R.ataquesPorAcao({ system: 'livre', className: 'Guerreiro', level: 20 })], [1, 1]);
+const naArena = A.paraArena({ ...ficha('Mago 5'), attackList: [{ id: 'a', ...A.arma(ficha('Mago 5'), 'Raio de fogo') }, { id: 'b', ...A.arma(ficha('Mago 5'), 'Adaga') }] });
+confere('Arena: magia é marcada e arma não', naArena.map((a) => [a.name, !!a.magia]), [['Raio de fogo', true], ['Adaga', false]]);
+
 const f = ficha('Mago 1', { int: 16, str: 16 }), raio = { id: 'a', ...A.arma(f, 'Raio de fogo'), anim: '.fogo' }, meu = { id: 'b', ...A.arma(f, 'Espada longa'), dice: '1d8+3' };
 f.attackList = [raio, meu]; const antes = A.prontos(f); f.level = 5; A.acompanhar(f, antes);
 confere('Ataque pronto cresce com o nível e guarda a animação; o mudado fica', [f.attackList[0].dice, f.attackList[0].anim, f.attackList[1]], ['2d10', '.fogo', JSON.parse(JSON.stringify(meu))]);

@@ -351,7 +351,7 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     if (extra) detalhe += ' ' + sinal(extra);
     total += extra;
     const e = criar({ quem, titulo, trace, total, detalhe: detalhe + ' = ' + total });
-    mudar({ pool: {}, historico: [e, ...c.historico] });
+    mudar({ pool: {}, mod: '0', historico: [e, ...c.historico] }); // o modificador vale para uma rolagem só
     return e;
   }
   /* Teste com bônus próprio (perícia, atributo): não mexe no que está escolhido na carta. */
@@ -509,6 +509,7 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
       erro.hidden = true;
       const f = ficha(); let e;
       try { e = rolar({ quem: f?.nome || '', mods: f?.mods }); } catch (x) { erro.textContent = x.message; erro.hidden = false; return; }
+      campo.value = estado().mod;
       aoRolar(e);
     }
     campo.addEventListener('input', () => { erro.hidden = true; mudar({ mod: campo.value }); });

@@ -740,6 +740,35 @@ await passo('Dhampir morde na mesa online: cura, guarda o dano para o próximo a
   if (regras.cheia || regras.morto || regras.nao || regras.usos || regras.guardou !== 6 || !regras.teste || regras.gastou || regras.descanso !== 2) falha('regras', regras);
   return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
 });
+/* ── Ataque Extra, vantagem e bônus do jogador ── */
+await passo('Guerreiro 5 ataca duas vezes com uma ação, e vale a vantagem e o bônus que o jogador marcou, não os do Mestre', async () => {
+  const id = (await unidade(am)).id, ficha = { id: 'dh', name: 'Vlad', race: 'Humano', className: 'Guerreiro', level: 5, hpMax: 44, ac: 16, speed: '9m', abilities: { str: 16, dex: 10, con: 14, int: 10, wis: 10, cha: 10 }, attackList: [{ id: 'e', name: 'Espada', ability: 'str', prof: true, dice: '1d8', addMod: true, hit: 0, dmg: 0, range: 1.5 }, { id: 'r', name: 'Raio de fogo', ability: 'int', prof: true, dice: '1d10', addMod: false, hit: 0, dmg: 0, range: 36 }] };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'guerreiro5', type: 'ficha', unit: id, sheet: ficha }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(() => am.evaluate(() => units.find((x) => x.owner18 === 'jogador' && !x.removed18).attacks.some((a) => a.name === 'Espada')))) throw Error('a ficha não chegou');
+  await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), c = [...cells.values()].find((x) => !x.wall && distance(x, u) <= 1.5 && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const alvo = newUnit18('Boneco', 'inimigos', c); Object.assign(alvo, { hp: 500, max: 500, ca: 1 }); alvo.attacks = [{ name: 'Faca', attribute: 'forca', range: 1.5, dice: 1, sides: 4, bonus: 0 }]; units.push(alvo);
+    turnOrder = [units.indexOf(u), units.indexOf(alvo)]; phase = 'combat'; init18(); active = turnOrder[0]; beginTurn(active); document.querySelector('#adv16').value = '-1'; document.querySelector('#extra').value = '+9'; savePresets(); draw();
+  });
+  const conta = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), l = rollLog.filter((e) => e.title === 'Espada'); return { acao: u.attacksLeft, golpes: u.golpes47, n: l.length, trace: l[0]?.trace.map((d) => d.s + (d.used18 ? '*' : '')).sort().join(), extra: l[0]?.detail.match(/([+-]\d+) \(extras\)/)?.[1] }; });
+  const ataca = (nome, adv, extra) => aj.evaluate(([nome, adv, extra]) => {
+    startAttack(null, units[active].attacks.findIndex((a) => a.name === nome)); if (!attackMode) return 'recusado';
+    attackTarget = units.findIndex((u) => u.name === 'Boneco'); document.querySelector('#adv16').value = adv; document.querySelector('#extra').value = extra; rollAttack(); const t = document.querySelector('#dialog18').textContent; document.querySelector('#yes21').click();
+    return [t.includes('com vantagem'), document.querySelector('#adv16').value, document.querySelector('#extra').value].join();
+  }, [nome, adv, extra]);
+  const pronto = (g) => ate(() => aj.evaluate((g) => phase === 'combat' && !pending21 && units[active].owner18 === 'jogador' && units[active].golpes47 === g, g));
+  if (!await pronto(0)) throw Error('a vez não chegou');
+  let t = await ataca('Espada', '1', '+2'); if (t !== 'true,0,0') throw Error('tela do jogador: ' + t);
+  if (!await pronto(1)) throw Error('o segundo ataque não chegou: ' + JSON.stringify(await conta()));
+  let r = await conta(); if (r.acao !== 0 || r.golpes !== 1 || r.n !== 1 || r.trace !== '20,20*' || r.extra !== '+2') throw Error(JSON.stringify(r));
+  if (await ataca('Raio de fogo', '0', '0') !== 'recusado') throw Error('a magia entrou no Ataque Extra');
+  t = await ataca('Espada', '0', '0'); if (t !== 'false,0,0') throw Error('segundo: ' + t);
+  if (!await ate(async () => (await conta()).n === 2)) throw Error(JSON.stringify(await conta()));
+  r = await conta(); if (r.golpes !== 0 || r.trace !== '20' || r.extra !== '+0') throw Error(JSON.stringify(r));
+  if (await am.evaluate(() => canAttack(active) || document.querySelector('#extra').value !== '+9')) throw Error('sobrou ataque, ou o bônus do Mestre sumiu');
+  await am.evaluate(() => { document.querySelector('#extra').value = '0'; const v = units.find((x) => x.name === 'Boneco'); applyDamage(v, 999); finish16(); v.removed18 = true; savePresets(); draw(); });
+  return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
+});
 if (process.env.FOTO36) { await pl.screenshot({ path: process.env.FOTO36 }); }
 await pl?.close();
 for (const k of [...dados.keys()]) if (/\/livre(\/|$)/.test(k)) dados.delete(k);

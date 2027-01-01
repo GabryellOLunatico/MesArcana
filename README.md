@@ -367,6 +367,7 @@ O botão **✎ Editar** de um ataque, magia ou buff pronto cria outro, com "(meu
 O personagem da Arena é ligado à ficha do jogador. As abas **Classe**, **Raça**, **Talentos**, **Habilidades**, **Magias**, **Ataques**, **Buffs** e **Mochila** mostram o que está na ficha, sem escrever de novo.
 
 - As classes, raças, perícias, kits e contas ficam em `regras.js`, usado por `fichas.html` e por `arena.html`, para os números serem sempre os mesmos.
+- A Especialização fica em `sheet.expertise` (chaves das perícias e `thieves` para as Ferramentas de Ladrão). As perícias que cada classe pode escolher ficam em `PERICIAS`, em `regras.js`, e as armas que cada classe treina em `TREINO`, em `ataques.js`.
 - O jogador lê da própria ficha. **Escrever** ou **Mudar**, dentro da Arena, grava na ficha dele.
 - O Mestre lê a cópia que veio com o personagem (`ficha32`, só em `arenaV21/private`). Ela muda sozinha quando o jogador e o Mestre estão com a mesa aberta. Os outros jogadores não recebem os textos.
 - Da ficha também vêm nome, raça, classe, nível, atributos, CA, vida máxima, deslocamento e proficiências, que valem nos testes da Arena. A vida atual e o XP da Arena não são trocados.

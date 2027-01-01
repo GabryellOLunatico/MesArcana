@@ -277,6 +277,41 @@ await passo('Zumbis de mesa salva com tudo em 0 ganham os modificadores ao reabr
 });
 /* ── bestiário: página própria, ligada à arena e ao roteiro ── */
 const ficha = (f, nome) => f.evaluate((n) => { const u = units.find((x) => x.name === n && !x.removed18); return u && { mods: Object.values(u.attributes).join(), ataques: u.attacks.map((a) => `${a.name} ${a.fixedAttack} ${a.dice}d${a.sides}+${a.bonus} ${a.range}`), pv: u.max, ca: u.ca, vezes: u.multi21, img: !!u.img21, texto: u.tracos46 || '' }; }, nome);
+await passo('Ficha: Especialização, botões de rolagem, arma sem treino e as contas na Arena', async () => {
+  const f = await M.abrir('fichas.html'); await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');
+  await f.click('#btn-new'); await f.fill('#f-name', 'Sombra'); await f.selectOption('#f-class', 'Ladino');
+  const marcadas = () => f.evaluate(() => [...document.querySelectorAll('[data-skill]:checked')].map((e) => e.dataset.skill).sort().join());
+  if (await marcadas() !== 'acrobatics,investigation,perception,stealth') throw Error('perícias: ' + await marcadas());
+  const antes = await f.textContent('[data-roll=stealth]'); await f.click('[data-dobra=stealth]');
+  if (antes !== '+5' && antes !== '+6' || Number(await f.textContent('[data-roll=stealth]')) !== Number(antes) + 2) throw Error('dobro: ' + antes);
+  if (!(await f.textContent('#dobra-dica')).includes('dá 2, você escolheu 1')) throw Error(await f.textContent('#dobra-dica'));
+  if (await f.isVisible('[data-dobra=arcana]')) throw Error('×2 em perícia que não sabe');
+  const registro = () => f.textContent('#dice-card .md-registro');
+  for (const [b, t] of [['[data-savev=dex]', 'Salvaguarda de Destreza'], ['[data-mod=str]', 'Teste de Força'], ['#v-init', 'Iniciativa']]) { await f.evaluate((x) => document.querySelector(x).click(), b); if (!(await registro()).includes(t)) throw Error('não rolou ' + t); }
+  await f.selectOption('#f-class', 'Mago');
+  if (await marcadas() !== 'arcana,investigation') throw Error('mago: ' + await marcadas());
+  await f.selectOption('#f-class', 'Ladino'); await f.click('[data-dobra=stealth]');
+  await f.evaluate(() => document.querySelector('[data-pronto="Espada grande"]').click());
+  if (!(await f.textContent('#atks')).includes('Espada grande')) throw Error('arma não entrou');
+  let salva; if (!await ate(() => { salva = [...dados].find(([k, v]) => k.includes('/users/mestre/fichas/') && v.json?.includes('Espada grande')); return salva; })) return false;
+  const ficha = JSON.parse(salva[1].json); if (ficha.expertise.join() !== 'stealth' || ficha.attackList[0].prof !== false) throw Error(JSON.stringify([ficha.expertise, ficha.attackList]));
+  const n = await am.evaluate((s) => { const u = newUnit18('Sombra', 'herois', spawnCell18('herois')), r = MesaRegras.numeros(s); u.attributes.destreza = 3; u.level18 = 1; u.race = 'Humano'; u.trained18 = r.pericias.filter((p) => p.sabe).map((p) => p.nome); u.expertise18 = r.pericias.filter((p) => p.dobra).map((p) => p.nome); const a = skillMod18(u, 'Furtividade', 'destreza'); u.half18 = true; return [a, skillMod18(u, 'Arcanismo', 'inteligencia') - (u.attributes.inteligencia || 0), iniProf18(u)]; }, ficha);
+  if (n.join() !== '7,1,1') throw Error('arena: ' + n);
+  await f.close(); return true;
+});
+await passo('Ficha feita sem conta vai para a conta ao entrar, e a que nasce da última apagada fica salva', async () => {
+  const V = await pessoa('visita9', true, true); const f = await V.abrir('fichas.html'); f.on('dialog', (d) => d.accept());
+  const na = () => [...dados].filter(([k]) => k.includes('/users/visita9/fichas/')).map(([, v]) => JSON.parse(v.json).name).sort().join();
+  const { json } = [...dados].find(([k]) => k.includes('/users/mestre/fichas/'))[1]; const antiga = { ...JSON.parse(json), id: 'velha', name: 'Antiga' };
+  dados.set([...dados.keys()].find((k) => k.includes('/users/mestre/fichas/')).replace(/users\/mestre\/fichas\/.*/, 'users/visita9/fichas/velha'), { json: JSON.stringify(antiga), name: 'Antiga', updatedAt: 5 });
+  await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Visitante');
+  await f.fill('#f-name', 'Feita antes'); await f.click('#btn-login');
+  if (!await ate(() => na() === 'Antiga,Feita antes')) throw Error('na conta: ' + na());
+  if (!await ate(() => f.evaluate(() => !sessionStorage.getItem('mesarcana_fichas_guest')))) throw Error('a de visitante não foi esquecida');
+  await f.click('#btn-del'); if (!await ate(() => na() === 'Antiga')) throw Error('apagar: ' + na());
+  await f.click('#btn-del'); if (!await ate(() => na() === 'Novo Personagem')) throw Error('última: ' + na());
+  await V.ctx.close(); return true;
+});
 await passo('Mestre cria um monstro no bestiário e erro de preenchimento aponta o campo', async () => {
   const b = await M.abrir('bestiario.html');
   await b.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');

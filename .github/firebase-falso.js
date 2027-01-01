@@ -38,7 +38,14 @@ export const setDoc = (...a) => grava([op.set(...a)]), updateDoc = (...a) => gra
 export const addDoc = async (c, v) => { const r = doc(c, 'd' + Math.random().toString(36).slice(2)); await setDoc(r, v); return r; };
 const lote = () => { const ops = []; return { ops, set: (...a) => ops.push(op.set(...a)), update: (...a) => ops.push(op.update(...a)), delete: (r) => ops.push(op.delete(r)) }; };
 export const writeBatch = () => { const l = lote(); return { ...l, commit: () => grava(l.ops) }; };
-export const runTransaction = async (_d, f) => { const l = lote(), r = await f({ ...l, get: ler }); await grava(l.ops); return r; };
+// como no Firestore: se o que a transação leu mudou antes de ela gravar, nada é gravado e ela recomeça
+export const runTransaction = async (_d, f) => {
+  for (let vez = 1; ; vez++) {
+    const l = lote(), lidos = [], get = async (r) => { if (negado(r.path)) throw recusa(); const v = await nuvem('get', r.path); lidos.push(['confere', r.path, JSON.stringify(v)]); return umDoc(r, v); };
+    const r = await f({ ...l, get });
+    try { await grava([...lidos, ...l.ops]); return r; } catch (e) { if (vez === 5 || !String(e?.message).includes('mudou no meio')) throw e; }
+  }
+};
 const ouvintes = new Set();
 window.__mudou = (paths) => { for (const o of ouvintes) if (paths.some((p) => (o.r.col ? p.startsWith(o.r.path + '/') : p === o.r.path))) o.ver(); };
 export const onSnapshot = (r, ...a) => {

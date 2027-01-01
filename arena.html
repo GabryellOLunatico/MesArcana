@@ -577,14 +577,15 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=6"></script>
+<script src="dados.js?v=7"></script>
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="homebrew.js?v=1"></script>
+<script src="subclasses.js?v=1"></script>
 <script src="ataques.js?v=12"></script>
 <script src="racas.js?v=4"></script>
 <script src="ferramentas.js?v=3"></script>
-<script src="regras.js?v=11"></script>
+<script src="regras.js?v=12"></script>
 <script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>
 <script src="buffs.js?v=5"></script>
@@ -901,7 +902,7 @@ function classData30(u){
  const s=sheetData30(u);if(u.team!=='herois'||!s?.abilities||!s.className)return '';
  const n=MesaRegras.numeros(s),row=(a,b)=>b?'<p><b>'+a+':</b> '+esc(b)+'</p>':'';
  return '<div class="block text30"><h4>Da ficha</h4>'+row('Classe',n.classe)+row('Dado de vida',n.vida)+row('Vida extra',s.hpTemp>0?String(s.hpTemp):'')+row('Espaços de magia',n.magia)+row('Antecedente',s.background)+row('Alinhamento',s.alignment)+row('Jogador',s.playerName)+'</div>'
-  +MesaHomebrew.tracos(s).map(h=>'<div class="block text30"><h4>Homebrew: '+esc(h.nome)+'</h4>'+h.tem.map(([,a,b])=>'<p><b>'+esc(a)+':</b> '+esc(b)+'</p>').join('')+'</div>').join('')
+  +MesaSubclasses.tracos(s).concat(MesaHomebrew.tracos(s)).map(h=>'<div class="block text30"><h4>'+(h.key?'Subclasse: ':'Homebrew: ')+esc(h.nome)+'</h4>'+h.tem.map(([,a,b])=>'<p><b>'+esc(a)+':</b> '+esc(b)+'</p>').join('')+'</div>').join('')
   +'<div class="block"><h4>Salvaguardas</h4>'+lines30(n.salvaguardas)+'</div><div class="block"><h4>Perícias</h4>'+lines30(n.pericias)+'</div>'
   +(n.kits.length?'<div class="block"><h4>Kits e ferramentas</h4>'+lines30(n.kits)+'</div>':'')+'<p class="subtle">Em destaque: o que o personagem sabe fazer melhor.</p>'
 }
@@ -1278,7 +1279,7 @@ function rollAttack(){
  if(data.esp&&opcoes52(a,data)&&!escolhido52(a,data))return msg('Sem espaço para '+data.name+'. Toque em Não gastar para soltar mesmo assim.');
  const barrou=santuario51(i,j);if(barrou){resetAttackSelection();draw();return msg(barrou)}
  const marcou=+$('adv16').value,modos=modos51(i,j,data,{bom:marcou===1||marcou===2,ruim:marcou===-1||marcou===2});
- const trace=[],damageTrace=[],d20=rollAdv18(trace,modos.bom,modos.ruim,data.d20s),base=attackMod(a,data),cond=MesaCondicoes.acerto(a,!data.magia)+dados51(MesaCondicoes.dadosAtaque(a),trace),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),natural=d20===20,critical=natural||d20!==1&&total>=ca&&modos.critico;
+ const trace=[],damageTrace=[],d20=rollAdv18(trace,modos.bom,modos.ruim,data.d20s),base=attackMod(a,data),cond=MesaCondicoes.acerto(a,!data.magia)+dados51(MesaCondicoes.dadosAtaque(a),trace),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),natural=d20===20,critical=natural||d20!==1&&total>=ca&&(modos.critico||d20>=critico52(a,data));
  const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total+(modos.texto&&' · '+modos.texto);
  let outcome,summary,dmgTotal=null,counterTotal=null,kind,golpe=null;
  gastaAtaque47(a,data);gasta41(a);const danoCond=danoFixo51(a,data,distance(a,b)),doGolpe=damageAttack(a,data,b);atacou51(a);let sugou=null;
@@ -1696,6 +1697,8 @@ function search18(){
  for(const [j,v] of units.entries())if(v.team!==u.team&&v.hidden16&&lineSight(u,v)&&n>=(v.hideTotal18??10)){v.detect18??=[];if(!v.detect18.includes(i))v.detect18.push(i);found.push(v.name)}
  (master()?private18:addRoll)(i,'Percepção ativa',t,n,found.length?'Percebeu: '+found.join(', '):'Nenhum oculto encontrado.');draw();msg(found.length?'Percebeu: '+found.join(', '):'Nada encontrado. Percepção passiva '+passive18(u)+'.');
 }
+/* menor número do d20 que é crítico: a subclasse pode baixar, só com arma */
+const critico52=(u,a)=>u.team==='herois'&&!a.magia&&!u.livre36?MesaSubclasses.critico(sheetData30(u)):20;
 function direct18(i,j,a,opts={}){
  const u=units[i],v=units[j],t=[],cover=cover18(i,j);
  if(!u||!v||!alive(u)||MesaCondicoes.trava(u)||cover===99||distance(u,v)>alcance51(a))return null;
@@ -1703,7 +1706,7 @@ function direct18(i,j,a,opts={}){
  const barrou=santuario51(i,j);if(barrou){msg(barrou);return {hit:false,dmg:0,n:0,barrou}}
  const modos=modos51(i,j,a),n=rollAdv18(t,modos.bom,modos.ruim,a.d20s),total=n+attackBonus(u,a)+dados51(MesaCondicoes.dadosAtaque(u),t),ca=effectiveCA(v)+cover,doGolpe=damageAttack(u,a,v);gasta41(u);atacou51(u);let sugou=null;
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
- const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca),crit=hit&&(n===20||modos.critico);
+ const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca),crit=hit&&(modos.critico||n>=critico52(u,a));
  log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro')+(modos.texto&&' · '+modos.texto));
  let dmg=0;
  if(hit){const g=golpe50(i,j,doGolpe,crit);dmg=g.dmg;applyDamage(v,dmg,crit);registra50(j,g,log);sugou=suga41(i,j,a,dmg);log(i,'Dano',g.trace,dmg,'Alvo: '+v.name+notas50(g,v.name)+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
@@ -3854,7 +3857,7 @@ mais34(false);
 }
 </script>
 <script src="combate.js?v=7"></script>
-<script src="cura.js?v=5"></script>
+<script src="cura.js?v=6"></script>
 <script src="jogador.js?v=1"></script>
 <script src="guia.js?v=1"></script>
 </body>

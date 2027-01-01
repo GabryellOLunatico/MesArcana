@@ -229,13 +229,13 @@ SYSTEMS['dnd5e-2014'] = {
   // teste de atributo sem perícia: o Bardo soma metade da proficiência (Pau pra Toda Obra)
   abilityTotal(sheet, key) { return this.mod(sheet.abilities[key]) + meiaProf(sheet); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
-  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con) + (PV_RACA[sheet.race] || 0); },
+  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con) + (PV_RACA[sheet.race] || 0) + (subDe(sheet, sheet.className)?.pvNivel || 0); },
   // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
   levelHp(sheet) {
     const con = this.mod(sheet.abilities.con);
     return Math.max(1, classesOf(sheet).reduce((hp, c, i) => {
       const d = this.hitDieOf({ className: c.name });
-      return hp + (c.level - (i ? 0 : 1)) * (Math.max(1, Math.floor(d / 2) + 1 + con) + (PV_RACA[sheet.race] || 0));
+      return hp + (c.level - (i ? 0 : 1)) * (Math.max(1, Math.floor(d / 2) + 1 + con) + (PV_RACA[sheet.race] || 0) + (subDe(sheet, c.name)?.pvNivel || 0));
     }, this.startHp(sheet)));
   },
   // "3d10 + 2d6"; classes com o mesmo dado somam juntas
@@ -276,6 +276,7 @@ SYSTEMS['dnd5e-2014'] = {
     const contas = [[10 + m('dex'), '10 + DES']];
     if (arm && !raca.fixa) contas.push([arm[1] + (arm[2] === 0 ? 0 : Math.min(m('dex'), arm[2] ?? 99)), arm[0] + (arm[2] === 0 ? '' : ' + DES')]);
     if (sem) contas.push([10 + m('dex') + m(sem), '10 + DES + ' + nome(sem)]);
+    for (const c of classesOf(sheet)) { const b = subDe(sheet, c.name); if (b?.caBase) contas.push([b.caBase + m('dex'), `${b.caBase} + DES, de ${b.nome}`]); }
     if (raca.base) contas.push([raca.base + m(raca.mod), `${raca.base} + ${nome(raca.mod)}, da raça`]);
     if (raca.fixa) contas.push([raca.fixa, 'casco da raça']);
     const [total, de] = contas.reduce((a, b) => (b[0] > a[0] ? b : a));
@@ -303,9 +304,10 @@ const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
 
 /* ---------- multiclasse ----------
    sheet.className é a primeira classe e sheet.level é o nível TOTAL (é o que a Arena e o hub leem).
-   sheet.multi = { list, arcane }
+   sheet.multi = { list, arcane, sub }
      list:   as outras classes: [{ name, level }]; o nível da primeira é o que sobra do total
-     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano) */
+     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano)
+     sub:    a subclasse de cada classe, { Guerreiro: 'champion' } (subclasses.js); falta em ficha antiga */
 function cleanMulti(raw, S, className, total) {
   const list = [];
   let left = total - 1; // a primeira classe fica com pelo menos 1 nível
@@ -314,8 +316,11 @@ function cleanMulti(raw, S, className, total) {
     if (level < 1 || c.name === className || list.some(x => x.name === c.name) || !S.classes.some(x => x.name === c.name)) return;
     list.push({ name: c.name, level }); left -= level;
   });
-  return { list, arcane: S.classes.filter(c => c.sub && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)).map(c => c.name) };
+  const sub = window.MesaSubclasses?.limpar(raw?.sub) || {};
+  return { ...(Object.keys(sub).length && { sub }), list, arcane: S.classes.filter(c => c.sub && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)).map(c => c.name) };
 }
+/* a subclasse que já vale em uma classe da ficha, ou undefined */
+const subDe = (sheet, name) => (sheet.multi?.sub && window.MesaSubclasses?.em(sheet, name, classesOf(sheet).find(c => c.name === name)?.level || 0)) || undefined;
 const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0);
 const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
 /* nível em uma classe, que pode ser menor que o total; quem não tem a classe usa o total */

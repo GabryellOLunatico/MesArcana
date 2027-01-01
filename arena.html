@@ -543,7 +543,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 .faixa35[hidden],.carta35[hidden]{display:none}.faixa35>b{color:#ffe3a1;font-size:16px}.faixa35 button,.carta35 button{min-height:44px;padding:8px 12px;font-size:14px;border-radius:8px}
 .alvos35{display:flex;flex-wrap:wrap;gap:6px;max-height:152px;overflow:auto}.alvos35 button{border:1px solid #db7469;background:#4a2028;color:#ffe9e2}.alvos35 button.heroi35{border-color:#7fa8d8;background:#22334d;color:#e6f1ff}.alvos35 button[aria-pressed=false]{background:transparent;opacity:.6;text-decoration:line-through}
 .fim35{display:grid;grid-template-columns:1fr 2fr;gap:8px}.fim35 button{font-size:16px}
-#area35 polygon{fill:#ff7a2b;fill-opacity:.38;stroke:#ffcf7a;stroke-width:2}.marcando35 #board polygon,.marcando35 #tokens .token{cursor:crosshair}.marcando35 :is(#notice,.ribbon,#roll30){display:none}
+#campo54{opacity:.55}#campo54.edita54{opacity:1}#campo54 polygon{fill:none;stroke-width:2;stroke-dasharray:5 4;stroke:#7fd0ff}#campo54 .dif54{fill:#b9772e;fill-opacity:.4;stroke:#ffc27a}#campo54 .cob54:not(.dif54){fill:#3f8fc4;fill-opacity:.35}#campo54 text{fill:#fff;stroke:#1a1022;stroke-width:3;paint-order:stroke;font:700 12px sans-serif;text-anchor:middle}#area35 polygon{fill:#ff7a2b;fill-opacity:.38;stroke:#ffcf7a;stroke-width:2}.marcando35 #board polygon,.marcando35 #tokens .token{cursor:crosshair}.marcando35 :is(#notice,.ribbon,#roll30){display:none}
 .carta35{position:fixed;z-index:30;left:50%;top:calc(var(--bar) + 76px);transform:translateX(-50%);width:min(400px,calc(100vw - 20px));max-height:calc(100% - var(--bar) - 110px);overflow:auto;box-sizing:border-box;padding:14px;border:2px solid #d8ab60;border-radius:12px;background:#1b1424f7;box-shadow:0 8px 28px #000c;color:#f2dfb4;font-size:14px;text-align:center}
 .carta35 p{margin:0}.carta35 h4{margin:4px 0 10px;font-size:18px;color:#ffe3a1}.carta35 ul{list-style:none;margin:0 0 12px;padding:0;text-align:left}.carta35 li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:2px 10px;align-items:baseline;padding:7px 0;border-top:1px solid #4a3a2c}
 .carta35 li b{overflow:hidden;text-overflow:ellipsis}.carta35 li em{font-style:normal;font-weight:700}.carta35 .ok35 em{color:#a9e58d}.carta35 .mal35 em{color:#ff9d8f}.carta35 li strong{text-align:right;font-size:18px;color:#fff1c4}.carta35 li small{grid-column:1/-1;color:#ffb4a8}
@@ -833,7 +833,8 @@ function passos51(u){
 const podeLevantar51=i=>{const u=units[i];return phase==='combat'&&canAct(i)&&!MesaCondicoes.trava(u)&&passos51(u).levanta};
 function levanta51(u,custo){u.effects=u.effects.filter(e=>!MesaCondicoes.regraDe(e)?.chao);u.left=Math.max(0,u.left-custo)}
 function levantar51(i){if(!podeLevantar51(i))return msg('Para levantar, é preciso ter metade do movimento, na sua vez.');const u=units[i];levanta51(u,passos51(u).custo);draw();playSound('step');msg(u.name+' levantou.')}
-function paths(){
+/* semCampo: o caminho como o jogador vê, sem o terreno difícil que só o Mestre marcou */
+function paths(semCampo){
  const out=new Map();if(selected===null||actionMode!=='move'||attackMode||!canAct(selected))return out;
  const u=units[selected],start=key(u.q,u.r),casas=phase==='combat'?passos51(u).casas:Infinity,cheias=new Map(),custo=new Map([[start,0]]),veio=new Map(),filas=[[start]];
  units.forEach((t,j)=>{if(t!==u&&!t.removed18&&(alive(t)||t.team==='herois'&&!t.dead18)&&visibleUnit(j))cheias.set(key(t.q,t.r),t.team===u.team)});
@@ -841,13 +842,17 @@ function paths(){
  for(let d=0;d<filas.length;d++)for(const k of filas[d]||[]){if(custo.get(k)!==d)continue;const c=cells.get(k);
  for(const [dq,dr] of gridSquare?dirsSquare:dirs){const n=key(c.q+dq,c.r+dr),v=cells.get(n);
  if(!v||v.wall||cheias.get(n)===false||cutsCorner(c,dq,dr))continue;
- const soma=d+custo37(v,cheias.has(n));if(soma>casas||soma>=(custo.get(n)??Infinity))continue;custo.set(n,soma);veio.set(n,k);(filas[soma]||=[]).push(n)}}
+ const soma=d+custo37(v,cheias.has(n),semCampo===true);if(soma>casas||soma>=(custo.get(n)??Infinity))continue;custo.set(n,soma);veio.set(n,k);(filas[soma]||=[]).push(n)}}
  out.set(start,[]);
  for(const [n,total] of custo){if(n===start||cheias.has(n))continue;const rota=[];for(let k=n;k!==start;k=veio.get(k))rota.unshift(k);rota.custo=total;out.set(n,rota)}
  return out
 }
 /* quantas casas de movimento custa entrar nesta: o mapa importado traz o custo do material, e o espaço de um aliado é terreno difícil */
-const custo37=(c,aliado)=>Math.max(1,Math.round(c.mat&&mats21[c.mat]?.cost||1),aliado?2:1);
+const custo37=(c,aliado,semCampo)=>Math.max(1,Math.round(c.mat&&mats21[c.mat]?.cost||1),aliado||c.dif54&&!semCampo?2:1);
+/* Efeito de campo: terreno difícil (dif54) e cobertura (cob54: 2, 5 ou 99) que o Mestre marca casa por casa.
+   Vai só no estado do Mestre: a lista do que o jogador recebe, no index.html, não tem "campo". */
+const campo54=()=>Object.fromEntries([...cells].filter(([,c])=>c.dif54||c.cob54).map(([k,c])=>[k,[c.dif54?1:0,c.cob54||0]]));
+function poeCampo54(d){for(const[k,c]of cells){const v=Array.isArray(d?.[k])?d[k]:[];delete c.dif54;delete c.cob54;if(v[0]===1)c.dif54=true;if([2,5,99].includes(v[1]))c.cob54=v[1]}}
 /* [número da aba, nome, desenho]; o número é o que showTab recebe e a ordem aqui é a da tela */
 const tabs=[[0,'Classe','equipar'],[1,'Raça','raca'],[2,'Talentos','talentos'],[3,'Habilidades','habilidades'],[9,'Magias','magias'],[4,'Ataques','atacar'],[5,'Buffs','buffs'],[10,'Mochila','colecao'],[6,'Notas','cronicas'],[7,'Config.','painel']];
 const effectOptions=(kind)=>Object.entries(effectKinds).map(([k,v])=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+v+'</option>').join('');
@@ -1646,9 +1651,9 @@ function cover18(i,j){
  return Math.max(bonus,cobertura37(a,b));
 }
 /* cobertura do mapa importado: a do material das casas entre os dois e da casa do alvo. 2 meia, 5 três quartos, 99 total. */
-const valor37=c=>{const t=c?.mat&&!c.wall?String(mats21[c.mat]?.cover||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase():'';return !t?0:/total|full|complet|^99$/.test(t)?99:/3\/4|three|quart|tres|^5$|^0?\.75$/.test(t)?5:/half|meia|metade|1\/2|^2$|^0?\.5$/.test(t)?2:0};
+const valor37=c=>{if(c?.cob54&&!c.wall)return c.cob54;const t=c?.mat&&!c.wall?String(mats21[c.mat]?.cover||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase():'';return !t?0:/total|full|complet|^99$/.test(t)?99:/3\/4|three|quart|tres|^5$|^0?\.75$/.test(t)?5:/half|meia|metade|1\/2|^2$|^0?\.5$/.test(t)?2:0};
 function cobertura37(a,b){
- if(!Object.values(mats21).some(m=>m.cover))return 0;
+ if(!Object.values(mats21).some(m=>m.cover)&&![...cells.values()].some(c=>c.cob54))return 0;
  const de=space18(a),ate=space18(b);if(!de||!ate||de===ate)return 0;
  const dx=ate.x-de.x,dy=ate.y-de.y,n=Math.hypot(dx,dy),meia=(gridSquare?SQ:S*Math.sqrt(3))*.45;let bonus=valor37(ate)===99?5:valor37(ate);
  for(const c of cells.values()){if(c===de||c===ate)continue;const v=valor37(c);if(v<=bonus)continue;const x=c.x-de.x,y=c.y-de.y,reto=(x*dx+y*dy)/n;if(reto>0&&reto<n&&Math.abs(y*dx-x*dy)/n<=meia)bonus=v}
@@ -1741,12 +1746,13 @@ function reactionAsk18(i,j,a,c){
 function answerOpportunity18(yes){const p=opportunity18;opportunity18=null;$('dialog18').close();p?.resolve(yes)}
 move=async function(){
  if(!canAct(selected)||actionMode!=='move'||attackMode)return;
- const route=paths().get(target);if(!route?.length)return;
+ const route=paths().get(target)||(remote21!==null?paths(true).get(target):null);if(!route?.length)return;
  const i=selected,u=units[i],combat=phase==='combat',{levanta,gasto:passo,custo}=passos51(u);if(levanta||!combat)levanta51(u,combat?custo:0);busy=true;target=null;attackTarget=null;draw();
  let livre=space18(u);
  try{for(const [n,k] of route.entries()){
   const c=cells.get(k),fim=n===route.length-1,porAliado=!legalMove18(i,c);
   if(porAliado&&(fim||!passa49(i,c))){msg('Caminho bloqueado.');break}
+  if(combat&&passo*custo37(c,porAliado)>u.left){msg(u.name+' parou: terreno difícil.');break}
   if(combat&&!u.disengage18){
    for(const [j,v] of units.entries()){
     if(v.team===u.team||!alive(v)||!v.react18||v.removed18||unseen18(i,j)||MesaCondicoes.trava(v))continue;
@@ -2124,7 +2130,7 @@ const oldLoad18=loadPresets;
 function serialize18(u){const out={...u};for(const k of ['hidden16','detect18','hideTotal18','attack','skip18','blocked18','dodge18','disengage18','object18','prepared18','help18','surprised18','surpriseNext18','turnNote18','react18','bonusLeft18','attacksLeft','golpes47','removed18','preparedNext','effects'])delete out[k];return out}
 savePresets=function(){
  try{
- const data={units:units.map(serialize18),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),preferences:{soundEnabled,soundVolume,animationsEnabled,moveDelay}};
+ const data={campo:campo54(),units:units.map(serialize18),serial:serial18,ledger:ledger18,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')])),preferences:{soundEnabled,soundVolume,animationsEnabled,moveDelay}};
  localStorage.setItem(storage18,JSON.stringify(data));
  }catch(e){console.warn('MesArcana: armazenamento local indisponível.',e.name)}
 };
@@ -2138,7 +2144,7 @@ loadPresets=function(){
   if(good)units.splice(0,units.length,...d.units.map(u=>turno47({...u,attack:u.attacks[u.defaultAttack]??u.attacks[0],effects:u.effects||[],left:u.left??u.speed,attacksLeft:u.attacksLeft??0,react18:u.react18??0,bonusLeft18:u.bonusLeft18??0})));
  }
  serial18=d.serial??units.length;ledger18=Array.isArray(d.ledger)?d.ledger:[];
- if(Array.isArray(d.walls)){const walls=new Set(d.walls);for(const[k,c]of cells)c.wall=walls.has(k)}if(d.tex)for(const[k,t]of Object.entries(d.tex))if(cells.has(k)){const[a,b]=String(t).split('|');cells.get(k).tex=a;if(b)cells.get(k).anim=b}
+ if(Array.isArray(d.walls)){const walls=new Set(d.walls);for(const[k,c]of cells)c.wall=walls.has(k)}if(d.tex)for(const[k,t]of Object.entries(d.tex))if(cells.has(k)){const[a,b]=String(t).split('|');cells.get(k).tex=a;if(b)cells.get(k).anim=b}poeCampo54(d.campo);
  const p=d.preferences??{};soundEnabled=p.soundEnabled??true;soundVolume=p.soundVolume??35;animationsEnabled=p.animationsEnabled??true;moveDelay=p.moveDelay??360;
  }catch(e){console.warn('MesArcana: ficha local inválida.',e.name)}
 };
@@ -2488,7 +2494,7 @@ function setGrid21(kind){
  const now=[...cells.values()];
  /* mapa importado: mesma coluna e linha. Mapa padrão: casa mais próxima na tela */
  if(size)old.forEach((o,i)=>spot.set(o,now[i]));
- now.forEach((c,i)=>{const o=size?old[i]:nearest(old,c);c.wall=!!o.wall;for(const k of ['tex','anim','mat'])if(o[k])c[k]=o[k]});
+ now.forEach((c,i)=>{const o=size?old[i]:nearest(old,c);c.wall=!!o.wall;for(const k of ['tex','anim','mat','dif54','cob54'])if(o[k])c[k]=o[k]});
  {const o=spawn28&&oldAt.get(key(...spawn28)),c=o&&nearest(now.filter(c=>!c.wall),spot.get(o)||o);spawn28=c?[c.q,c.r]:null}
  const taken=new Set();
  for(const u of [...units].sort((a,b)=>!!a.removed18-!!b.removed18)){
@@ -2509,7 +2515,7 @@ function guessCols21(list){const n=list.length;let best=null;
  return best?best.c:Math.min(MAX21_COLS,Math.ceil(Math.sqrt(n*1.3)))}
 const shrinkTex21=src=>new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=MAT21_PX;const g=c.getContext('2d'),s=Math.max(MAT21_PX/i.width,MAT21_PX/i.height);
  g.drawImage(i,(MAT21_PX-i.width*s)/2,(MAT21_PX-i.height*s)/2,i.width*s,i.height*s);let u=c.toDataURL('image/webp',.85);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');res(u)}catch(e){res(null)}};i.onerror=()=>res(null);i.src=src});
-function saveMap21Local(){if(hostedNow21())return;try{localStorage.setItem('mesarcana.map21',JSON.stringify({board21,mats21,mat21:matMap21(),map25,pic25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k)}))}catch(e){msg('Não deu para guardar o mapa neste navegador (espaço cheio).')}}
+function saveMap21Local(){if(hostedNow21())return;try{localStorage.setItem('mesarcana.map21',JSON.stringify({board21,mats21,mat21:matMap21(),map25,pic25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),campo:campo54()}))}catch(e){msg('Não deu para guardar o mapa neste navegador (espaço cheio).')}}
 /* ===== IMAGEM COMO MAPA =====
    O estado da mesa leva só {id, all}. A figura (até 700 KB) fica num documento à parte,
    para não ser gravada de novo a cada jogada. Ela aparece quando os dois ids são iguais. */
@@ -2623,7 +2629,7 @@ async function saveMap25(){
   try{await sendPic25({id:d.id,src:d.src})}catch(e){if(draft25===d&&$('save25')){$('save25').disabled=false;msgDialog18('Não deu para salvar o mapa. Tente de novo.')}else msg('Não deu para salvar o mapa.');return}finally{clearTimeout(slow)}
   setPic25({id:d.id,src:d.src})}
  map25={id:d.id,all};if(draft25===d){draft25=null;if($('map25')&&$('dialog18').open)$('dialog18').close()}
- if(!keep){boardSig21='';matsSig21='';loadBoard21({cols:d.cols,rows:d.rows,grid:d.square?'square':'hex'},{},{});spawn28=null;for(const c of cells.values()){delete c.tex;delete c.anim;c.wall=false}}
+ if(!keep){boardSig21='';matsSig21='';loadBoard21({cols:d.cols,rows:d.rows,grid:d.square?'square':'hex'},{},{});spawn28=null;poeCampo54();for(const c of cells.values()){delete c.tex;delete c.anim;c.wall=false}}
  afterBoard21(all?'Mapa pronto. Os jogadores veem o mapa todo.':'Mapa pronto. Os jogadores veem só perto deles.')}
 
 function afterBoard21(text){relocate21();resetSelection();fitBoard21();draw();try{savePresets()}catch(e){}saveMap21Local();$('mapinfo21').textContent=text;msg(text)}
@@ -2644,7 +2650,7 @@ async function importMap21(file){
  const mats=cleanMats21(raw),missing=used.filter(n=>!mats[n]);
  const go=()=>{close18();dropMap25();boardSig21='';matsSig21='';const map={};const keys=[];for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)keys.push(rowCol21(col,row));
   list.forEach((n,i)=>{if(n&&mats[n]&&keys[i])map[keys[i]]=n});
-  loadBoard21({cols,rows,grid:gridSquare?'square':'hex'},mats,map);spawn28=null;for(const [k,c] of cells){delete c.tex;delete c.anim;c.wall=!!(c.mat&&mats21[c.mat]?.blocked)}
+  loadBoard21({cols,rows,grid:gridSquare?'square':'hex'},mats,map);spawn28=null;poeCampo54();for(const [k,c] of cells){delete c.tex;delete c.anim;c.wall=!!(c.mat&&mats21[c.mat]?.blocked)}
   afterBoard21('Mapa importado: '+cols+'×'+rows+' casas, '+Object.keys(mats).length+' materiais'+(missing.length?' (sem imagem: '+missing.join(', ')+')':'')+'.')};
  dialog18('Trocar o mapa?','<p style="margin:0 0 12px">Mapa de '+cols+' colunas × '+rows+' linhas ('+list.length+' casas). As barreiras e texturas atuais serão substituídas, e tokens que ficarem fora do mapa ou em barreira são reposicionados.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" onclick="close18()">Cancelar</button><button type="button" id="go21" style="font-weight:700">Trocar mapa</button></div>');
  $('go21').onclick=go;msg('Confira o tamanho do mapa e confirme.')}
@@ -2662,7 +2668,7 @@ $('mapfile21').addEventListener('change',e=>{const f=e.target.files[0];e.target.
   c.mat=n;delete c.tex;delete c.anim;c.wall=m.blocked;draw();try{savePresets()}catch(e){}saveMap21Local();return}
  const r=eh21.apply(this,arguments);if(c&&master()&&editorMode&&(tool18==='erase'||tool18==='texture')&&c.mat){delete c.mat;draw();saveMap21Local()}else if(c)saveMap21Local();return r}}
 /* arena fora do index: recupera o mapa importado salvo neste navegador */
-if(!hostedNow21()){try{const sv=JSON.parse(localStorage.getItem('mesarcana.map21')||'null');if(sv&&sv.board21){loadBoard21(sv.board21,sv.mats21,sv.mat21);map25=cleanMap25(sv.map25);setPic25(sv.pic25);const w=new Set(sv.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);spawn28=cleanSpawn28(sv.spawn28);relocate21();fitBoard21();draw();if(sv.board21.cols)$('mapinfo21').textContent='Mapa importado: '+sv.board21.cols+'×'+sv.board21.rows+' casas.'}}catch(e){}}
+if(!hostedNow21()){try{const sv=JSON.parse(localStorage.getItem('mesarcana.map21')||'null');if(sv&&sv.board21){loadBoard21(sv.board21,sv.mats21,sv.mat21);map25=cleanMap25(sv.map25);setPic25(sv.pic25);const w=new Set(sv.walls||[]);for(const[k,c]of cells)c.wall=w.has(k);poeCampo54(sv.campo);spawn28=cleanSpawn28(sv.spawn28);relocate21();fitBoard21();draw();if(sv.board21.cols)$('mapinfo21').textContent='Mapa importado: '+sv.board21.cols+'×'+sv.board21.rows+' casas.'}}catch(e){}}
 
 /* ===== remover token (somente mestre): inimigos, NPCs, aliados e jogadores ===== */
 function removeToken21(i){
@@ -2789,7 +2795,7 @@ syncRm21();
  loadPrefs33();window.HOSTED18=true;let role='Jogador',timer=null,applying=false,last='',rolls33=[],seenRoll33=null,ask33=null,end33=null,seenEnd33='',skinId33='padrao',remoteSkinId33='padrao',skins33={},sheets21=[],pickWanted21=false,joinWait21=false,joinT21=null,event21=null,fx21=[],seenFx21=null,q21=Promise.resolve(),pendT21=null,lastEv21=null,lastTurn21='',auto21=false,acts26=[],act26='',live26='',lock26=false;
  const shut26=()=>lock26||hubMode21==='sessao'&&act26!==live26; // trocando de ato, ou com um ato que ainda não é o da mesa: nada é publicado
  const post=m=>parent.postMessage(m,location.origin==='null'?'*':location.origin);
- const board26=()=>({board21,mats21,mat21:matMap21(),map25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
+ const board26=()=>({campo:campo54(),board21,mats21,mat21:matMap21(),map25,spawn28,walls:[...cells].filter(([,c])=>c.wall).map(([k])=>k),tex:Object.fromEntries([...cells].filter(([,c])=>c.tex).map(([k,c])=>[k,c.tex+(c.anim?'|'+c.anim:'')]))});
  /* Mestre fora. A jogada fica na nuvem até a arena do Mestre dizer que resolveu e salvou.
     done34: código da última jogada resolvida de cada jogador. Vai junto com o estado da mesa, então a mesma
     jogada nunca vale duas vezes, mesmo se o aparelho do Mestre fechar no meio. */
@@ -2849,7 +2855,7 @@ syncRm21();
  const sp=savePresets;savePresets=function(){clearTimeout(timer);timer=setTimeout(flush,400)};
  setInterval(()=>{flush();aviso39()},2500);
  const cleanActs26=l=>(Array.isArray(l)?l:[]).filter(a=>a&&/^[a-z0-9]{1,24}$/.test(a.id)).slice(0,200).map(a=>({id:a.id,name:safeName(a.name||''),pic:String(a.pic||'')}));
- const setBoard26=d=>{loadBoard21(d.board21||null,d.mats21||{},d.mat21||{});map25=cleanMap25(d.map25);spawn28=cleanSpawn28(d.spawn28);for(const c of cells.values()){delete c.tex;delete c.anim}
+ const setBoard26=d=>{loadBoard21(d.board21||null,d.mats21||{},d.mat21||{});map25=cleanMap25(d.map25);spawn28=cleanSpawn28(d.spawn28);for(const c of cells.values()){delete c.tex;delete c.anim}poeCampo54(d.campo);
   if(Array.isArray(d.walls)){const w=new Set(d.walls);for(const[k,c]of cells)c.wall=w.has(k)}
   for(const[k,v]of Object.entries(d.tex||{}))if(cells.has(k)){const[x,y]=String(v).split('|');cells.get(k).tex=x;if(y)cells.get(k).anim=y}};
  /* O estado da mesa vem de outro aparelho e vai para a tela. Os campos que são número, cor ou código de atributo só
@@ -3262,8 +3268,8 @@ syncRm21();
   try{
    if(a.type==='move'){
     selectMode('move',i);target=String(a.to||'');
-    if(!paths().get(target)?.length){resetSelection();return done21(uid,'Movimento recusado: essa casa está fora do alcance.',true)}
-    await move();resetSelection();done21(uid,units[i].name+' se moveu.');
+    if(!paths().get(target)?.length&&!paths(true).get(target)?.length){resetSelection();return done21(uid,'Movimento recusado: essa casa está fora do alcance.',true)}
+    const ate=target;await move();resetSelection();done21(uid,units[i].name+(alive(units[i])&&phase==='combat'&&key(units[i].q,units[i].r)!==ate?' parou antes: o movimento não deu para chegar lá.':' se moveu.'));
    }else if(a.type==='attack'){
     if(phase!=='combat')return done21(uid,'Ataques só durante o combate.',true);
     const j=units.findIndex(u=>u.id18===a.target&&!u.removed18);
@@ -3276,7 +3282,7 @@ syncRm21();
     if(!canAttack(i,units[i].attacks[c]))return done21(uid,'Ataque recusado: magia gasta uma ação inteira, e a deste turno já foi.',true);
     if(Object.hasOwn(modos41,a.sangue??''))units[i].modo41=a.sangue;
     selected=i;target=null;actionMode='attack';attackMode=true;skillIndex=null;attackChoice=c;attackTarget=j;
-    if(!inRange(i,j)){resetAttackSelection();return done21(uid,'Ataque recusado: alvo fora do alcance.',true)}
+    if(!inRange(i,j)){resetAttackSelection();return done21(uid,cover18(i,j)===99?'Não dá para acertar esse alvo daqui: ele tem cobertura total.':'Ataque recusado: alvo fora do alcance.',true)}
     if(!raio52(units[i],units[i].attacks[c])&&opcoes52(units[i],units[i].attacks[c])){esp52=a.espaco??null;if(a.espaco&&escolhido52(units[i],units[i].attacks[c])?.v!==String(a.espaco)){resetAttackSelection();return done21(uid,'Ataque recusado: esse espaço de magia acabou. Escolha outro.',true)}}
     const ex=$('extra'),old=ex.value,adv=$('adv16'),pediu=pedido47(a);
     if(!pediu){resetAttackSelection();return done21(uid,'Ataque recusado: confira o bônus extra. O limite é 50.',true)}
@@ -3853,9 +3859,10 @@ mais34(false);
  addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
-<script src="combate.js?v=7"></script>
+<script src="combate.js?v=8"></script>
 <script src="cura.js?v=5"></script>
-<script src="jogador.js?v=1"></script>
+<script src="campo.js?v=1"></script>
+<script src="jogador.js?v=2"></script>
 <script src="guia.js?v=1"></script>
 </body>
 </html>

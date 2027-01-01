@@ -1154,6 +1154,41 @@ await passo('Jogador age sozinho na mesa online: corre, ajuda, se esconde, prepa
   await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); [u.ficha32, u.attacks, u.attributes, u.hp, u.max, u.spell18, u.level18] = volta53; delete u.gastos45; delete u.dv60; u.effects = []; units.forEach((x) => { if (['Saco 7', 'Ajudado'].includes(x.name)) x.removed18 = true; }); phase = 'idle'; resetSelection(); savePresets(); draw(); });
   return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
 });
+
+await passo('Efeito de campo: só o Mestre vê, e vale para o jogador no movimento, no ataque e na área', async () => {
+  const c = await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), dir = (gridSquare ? dirsSquare : dirs)[0], anda = (x, n) => cells.get(key(x.q + dir[0] * n, x.r + dir[1] * n));
+    const ini = [...cells.values()].find((x) => [0, 1, 2, 3, 4].every((n) => { const y = anda(x, n); return y && !y.wall && !y.mat && !units.some((v) => v !== u && !v.removed18 && v.q === y.q && v.r === y.r); })), l = [0, 1, 2, 3, 4].map((n) => anda(ini, n));
+    window.antes54 = [u.q, u.r, u.hp, u.max, u.speed, [...cells.values()].filter((x) => x.wall)]; u.q = l[0].q; u.r = l[0].r; u.hp = u.max = 40; u.dead18 = false; u.effects = [];
+    const z = newUnit18('Saco 8', 'inimigos', l[4]); Object.assign(z, { hp: 900, max: 900, ca: 5, react18: 0 }); units.push(z);
+    // corredor: só dá para andar em linha reta
+    const volta = [...cells.values()].filter((x) => !l.includes(x) && !x.wall && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r)); volta.forEach((x) => { x.wall = true; }); window.volta54 = volta;
+    turnOrder = [i, units.indexOf(z)]; phase = 'idle'; editorMode = true; const ks = l.map((x) => key(x.q, x.r)), bota = (v, k) => { document.querySelector('[data-t=campo54]').click(); document.querySelector('#campo54-qual').value = v; editHex(k); };
+    bota('dif', ks[1]); bota('dif', ks[2]); bota('5', ks[3]); bota('5', ks[1]); bota('5', ks[1]); savePresets(); draw(); return { ks, desenhou: document.querySelectorAll('#campo54 polygon').length, dados: campo54() };
+  });
+  if (c.desenhou !== 3 || JSON.stringify(c.dados) !== JSON.stringify({ [c.ks[1]]: [1, 0], [c.ks[2]]: [1, 0], [c.ks[3]]: [0, 5] })) throw Error(JSON.stringify(c));
+  if (process.env.FOTO54) { await am.evaluate(() => { editorMode = false; toggleEditor(); document.querySelector('[data-t=campo54]').click(); }); await mestre.setViewportSize({ width: 390, height: 844 }); await mestre.waitForTimeout(700); await mestre.screenshot({ path: process.env.FOTO54 }); }
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); if (editorMode) toggleEditor(); editorMode = false; phase = 'combat'; init18(); active = units.indexOf(u); beginTurn(active); u.left = 3; u.attacksLeft = 1; savePresets(); draw(); });
+  if (!await ate(() => aj.evaluate(() => phase === 'combat' && !pending21 && units[active].owner18 === 'jogador' && units[active].left === 3 && units.some((x) => x.name === 'Saco 8')))) throw Error('o jogador não recebeu a mesa');
+  // nada do efeito chega ao aparelho do jogador
+  const publico = dados.get(`${base2}/arenaV21/public`).json, vazou = await aj.evaluate(() => [...cells.values()].filter((x) => x.dif54 || x.cob54).length + document.querySelectorAll('#campo54 polygon').length);
+  if (vazou || publico.includes('campo')) throw Error('o jogador recebeu as casas marcadas');
+  if (!dados.get(`${base2}/arenaV21/private`).json.includes('"campo":{"')) throw Error('o efeito não foi guardado');
+  // com 3 casas de movimento ele pede para andar 3; o terreno segura na primeira
+  if (await aj.evaluate((k) => { resetSelection(); selectMode('move', active); return paths().get(k)?.length; }, c.ks[3]) !== 3) throw Error('a tela do jogador entregou o terreno');
+  await aj.evaluate((k) => mesa45.envia({ type: 'move', unit: units[active].id18, to: k }), c.ks[3]);
+  const onde = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return key(u.q, u.r) + ' ' + u.left; });
+  if (!await ate(async () => await onde() === c.ks[1] + ' 1')) throw Error('andou errado: ' + await onde() + ' ' + JSON.stringify(c.ks));
+  const r = await am.evaluate((ks) => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), z = units.find((x) => x.name === 'Saco 8' && !x.removed18), j = units.indexOf(z), m = cells.get(ks[3]), o = { visao: lineSight(u, z) }, a = { forma: 'raio', tam: 6, at: ks[1], quem: '', fora: new Set() };
+    o.cob = cover18(i, j); o.area = coberto35(a, z); m.cob54 = 99; o.total = cover18(i, j); o.fora = naArea35(a).includes(j); o.visao2 = lineSight(u, z); delete m.cob54; o.dentro = naArea35(a).includes(j);
+    const s = snap54(); poeCampo54({}); o.limpo = Object.keys(campo54()).length; poeCampo54(s); o.voltou = Object.keys(campo54()).length;
+    poeCampo54({}); volta54.forEach((x) => { x.wall = false; }); z.removed18 = true; [u.q, u.r, u.hp, u.max, u.speed] = antes54; phase = 'idle'; resetSelection(); savePresets(); draw(); return o; function snap54() { return JSON.parse(JSON.stringify(campo54())); }
+  }, c.ks);
+  const certo = { visao: true, cob: 5, area: 5, total: 99, fora: false, visao2: true, dentro: true, limpo: 0, voltou: 2 };
+  if (JSON.stringify(r) !== JSON.stringify(certo)) throw Error(JSON.stringify(r));
+  return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
+});
 await passo('Convite direto: o visitante entra com o Google e já está na mesa', async () => {
   linkVelho = await convidar('direto');
   pc = await convidado.abrir(linkVelho);

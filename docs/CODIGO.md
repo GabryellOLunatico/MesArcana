@@ -42,6 +42,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
 | `ferramentas.js` | `MesaFerramentas` | | ✓ | ✓ | Kits e ferramentas |
+| `danos.js` | `MesaDanos` | | ✓ | ✓ | Tipos de dano, resistência, imunidade e vulnerabilidade. Também em `bestiario.html` |
 | `ataques.js` | `MesaAtaques` | | ✓ | ✓ | Armas, ataques prontos e leitura do texto antigo |
 | `monstros.js` | `MesaMonstros` | no roteiro | ✓ | | Criaturas do SRD e contas dos monstros. Também em `bestiario.html` |
 | `magias.js` | `MesaMagias` | na aba Livros | ✓ | ✓ | Magias |

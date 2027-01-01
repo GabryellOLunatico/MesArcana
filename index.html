@@ -4334,7 +4334,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         let monstrosJs = null;
         const carregarMonstros = () => (monstrosJs ||= new Promise((ok, no) => {
           const s = document.createElement('script');
-          s.src = 'monstros.js?v=1'; s.onload = () => ok(window.MesaMonstros); s.onerror = () => { monstrosJs = null; s.remove(); no(Error('monstros.js')); };
+          s.src = 'monstros.js?v=2'; s.onload = () => ok(window.MesaMonstros); s.onerror = () => { monstrosJs = null; s.remove(); no(Error('monstros.js')); };
           document.head.append(s);
         }));
         const meusMonstros = { uid: '', lista: [], pare: () => {} };

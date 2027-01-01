@@ -5,10 +5,10 @@ import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const window = {}, ctx = vm.createContext({ window, console, structuredClone });
-for (const f of ['racas', 'ferramentas', 'ataques', 'regras', 'magias', 'buffs', 'livre']) {
+for (const f of ['racas', 'ferramentas', 'danos', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
   vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
 }
-const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B } = window, S = R.sys({});
+const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo } = window, S = R.sys({});
 
 let falhas = 0;
 const confere = (nome, deu, esperado) => {
@@ -77,5 +77,23 @@ const f = ficha('Mago 1', { int: 16, str: 16 }), raio = { id: 'a', ...A.arma(f, 
 f.attackList = [raio, meu]; const antes = A.prontos(f); f.level = 5; A.acompanhar(f, antes);
 confere('Ataque pronto cresce com o nível e guarda a animação; o mudado fica', [f.attackList[0].dice, f.attackList[0].anim, f.attackList[1]], ['2d10', '.fogo', JSON.parse(JSON.stringify(meu))]);
 confere('Número igual ao atributo é avisado e não soma duas vezes', [A.conta(f, meu).repetido, A.conta(f, meu).bonus, A.conta(f, { ...meu, dice: '1d8', dmg: 3 }).bonus], [true, 3, 6]);
+
+
+/* ── tipos de dano e bestiário ── */
+const sofre = (n, tipo, def, origem) => D.aplicar([{ n, tipo }], def, origem).total;
+confere('Dano: metade para baixo, nada, dobro, e metade antes do dobro', [sofre(9, 'fogo', { rs: ['fogo'] }), sofre(9, 'fogo', { im: ['fogo'], vu: ['fogo'] }), sofre(9, 'fogo', { vu: ['fogo'] }), sofre(9, 'fogo', { rs: ['fogo'], vu: ['fogo'] }), sofre(9, 'frio', { rs: ['fogo'] })], [4, 0, 18, 8, 9]);
+confere('Dano: lobisomem só sofre com prata, magia ou fogo', [['cortante'], ['cortante', { mat: 'prata' }], ['cortante', { mat: 'magica' }], ['cortante', { mat: 'adamante' }], ['perfurante', { magia: true }], ['fogo']].map(([t, o]) => sofre(8, t, { im: ['comum-prata'] }, o)), [0, 8, 8, 0, 8, 8]);
+confere('Dano: cada parte do golpe tem o seu tipo', D.aplicar([{ n: 9, tipo: 'cortante' }, { n: 5, tipo: 'fogo' }], { rs: ['comum'], im: ['fogo'] }), { total: 4, bruto: 14, notas: ['resiste a cortante de arma sem magia (metade)', 'imune a fogo'] });
+confere('Dano extra em texto', [D.extras('2d8 veneno, CON 11, metade'), D.extras('1d6 de fogo + 1d4 frio'), D.extras('derruba o alvo')], [[{ dice: 2, sides: 8, tipo: 'veneno', teste: 'constituicao', cd: 11, metade: true }], [{ dice: 1, sides: 6, tipo: 'fogo' }, { dice: 1, sides: 4, tipo: 'frio' }], []]);
+confere('Raça: resistência lida dos traços', ['Tiefling', 'Anão', 'Aasimar', 'Humano', 'Draconato', 'Plasmoide'].map((r) => D.daRaca(r)), [['fogo'], ['veneno'], ['necrótico', 'radiante'], [], [], ['veneno', 'ácido']]);
+confere('Ataque da ficha: tipo pelo nome, pelos dados ou o escolhido', [A.tipoDe({ name: 'Espada longa +1' }), A.tipoDe({ name: 'Lâmina rara', dice: '1d8+3 frio' }), A.tipoDe({ name: 'Adaga', tipo: 'veneno' }), A.tipoDe({ name: 'Coisa' })], ['cortante', 'frio', 'veneno', '']);
+confere('Ataque da ficha: material', [{ name: 'Adaga' }, { name: 'Adaga +1' }, { name: 'Adaga de prata' }, { name: 'Adaga', hit: 2, dmg: 2 }, { name: 'Arco longo', hit: 2, dmg: 0 }, { name: 'Adaga +1', mat: 'comum' }].map((a) => A.materialDe(ficha('Monge 6'), a)), ['comum', 'magica', 'prata', 'magica', 'comum', 'comum']);
+confere('Toda arma e magia da lista tem tipo, menos Orbe cromático', Object.values(A.armas).flat().map(([n]) => n).filter((n) => !A.tipoDe({ name: n })), ['Orbe cromático']);
+confere('Arena: tipo e dados extras da ficha', A.paraArena({ ...ficha('Guerreiro 1', { str: 16 }), attackList: [{ id: 'a', name: 'Espada longa +1', ability: 'str', dice: '1d8 + 1d6 fogo', addMod: true, range: 1.5 }] }).map(({ tipo, mat, extraDice }) => ({ tipo, mat, extraDice })), [{ tipo: 'cortante', mat: 'magica', extraDice: [{ dice: 1, sides: 6, tipo: 'fogo' }] }]);
+const bicho = (n) => Mo.SRD.find((m) => m.n === n);
+confere('Bestiário: números corrigidos pelo livro', [bicho('Azer').ca, bicho('Basilisk').ca, bicho('Lizardfolk').ca, bicho('Cult Fanatic').pv, bicho('Kraken').a[0][1], bicho('Gynosphinx').a[0][1], bicho('Dretch').xp], [17, 15, 15, 33, 17, 8, 50]);
+confere('Bestiário: toda defesa é conhecida, todo dano extra é lido e toda perícia existe', Mo.SRD.filter((m) => ['rs', 'im', 'vu'].some((k) => m[k] && D.limpar(m[k]).length !== m[k].length) || m.a.some((a) => a[8] && !D.extras(a[8])[0]?.tipo) || (m.pe || []).some(([n]) => !(n in Mo.PERICIAS))).map((m) => m.n), []);
+confere('Bestiário: monstro copiado guarda tudo', (({ sv, pe, rs, im, vu, mg, a }) => ({ sv, pe, rs, im, vu, mg, a }))(Mo.conferir(JSON.parse(JSON.stringify({ ...bicho('Balor'), id: 'x' })))), (({ sv, pe, rs, im, vu, mg, a }) => JSON.parse(JSON.stringify({ sv, pe, rs, im, vu, mg, a })))(bicho('Balor')));
+confere('Bestiário: perícias escritas à mão', [Mo.lerPericias('furtividade +6; Percepcao 4'), Mo.lerPericias('voar +3'), Mo.lerPericias('')], [[['Furtividade', 6], ['Percepção', 4]], null, []]);
 
 if (falhas) { console.log(`${falhas} conta(s) errada(s).`); process.exit(1); }

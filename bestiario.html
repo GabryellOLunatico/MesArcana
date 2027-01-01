@@ -102,8 +102,11 @@ form label>:is(input,select,textarea){display:block;margin-top:4px;font-size:16p
 .atq{display:grid;gap:10px 12px;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;padding:14px 0;border-bottom:1px solid var(--line)}
 .atq label{grid-column:span 2}
 .atq .nome{grid-column:span 4}
-.atq .marca{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
-.atq .marca input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
+.defesas{margin:20px 0 0;display:grid;gap:10px}.defesas dt{font-size:14px;color:var(--tx2)}.defesas dd{margin:2px 0 0;line-height:1.5}
+.mais{margin:24px 0 0;padding:0 0 14px;border:solid var(--line);border-width:1px 0}.mais summary{cursor:pointer;padding:14px 0;font-weight:700}.mais .campos{margin-bottom:12px}
+.marcas{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:12px}
+:is(.atq,.mais) .marca{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+:is(.atq,.mais) .marca input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
 .atq button{grid-column:span 2;min-height:44px}
 @media(max-width:520px){.atq label,.atq button{grid-column:span 3}.atq .nome{grid-column:1/-1}.identidade{grid-template-columns:1fr}.fichas-orn .ficha.card{padding:18px 16px}}
 #erro{margin:16px 0 0;color:var(--bad)}
@@ -151,7 +154,8 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 </main>
 <div id="toast" role="status" hidden></div>
 
-<script src="monstros.js?v=1"></script>
+<script src="danos.js?v=1"></script>
+<script src="monstros.js?v=2"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -167,7 +171,7 @@ const FIREBASE_CONFIG = {
   appId: '1:374152376059:web:e266c0f997d650516a0a5e'
 };
 const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-const M = window.MesaMonstros;
+const M = window.MesaMonstros, D = window.MesaDanos;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sinal = (n) => (n >= 0 ? '+' : '') + n;
@@ -211,10 +215,17 @@ function escolherDono(v) { soMeus = v; document.querySelectorAll('[data-dono]').
 document.querySelectorAll('[data-dono]').forEach((b) => b.addEventListener('click', () => escolherDono(b.dataset.dono === 'meus')));
 
 /* ===== ficha ===== */
-const ataqueTexto = (a) => {
+const ataqueTexto = (a, m) => {
   const alcance = a[2] > 5 || a[7] ? `, ${a[7] ? 'à distância, ' : ''}alcance ${M.metros(a[2])}` : '';
-  return `${sinal(a[1])} para acertar${alcance}. Dano ${M.dano(a)}${a[6] ? ' ' + a[6] : ''}${a[8] ? ' mais ' + a[8] : ''}.`;
+  const extras = D.extras(a[8]).map((d) => `${d.dice}d${d.sides}${d.fixo ? '+' + d.fixo : ''}${d.tipo ? ' ' + d.tipo : ''}${d.cd ? `, com teste de ${NOMES_AB[M.ATRIBUTOS.indexOf(d.teste)]} CD ${d.cd} (quem passa ${d.metade ? 'sofre metade' : 'não sofre este dano'})` : ''}`);
+  return `${sinal(a[1])} para acertar${alcance}. Dano ${M.dano(a)}${a[6] ? ' ' + a[6] : ''}${a[8] ? ' mais ' + (extras.join(' e ') || a[8]) : ''}.${m?.mg || a[9] ? ' Conta como mágico.' : ''}`;
 };
+/* resistências a teste, perícias e tipos de dano; some o que a criatura não tem */
+function defesasHtml(m) {
+  const l = [['Testes de resistência', (m.sv || []).map((j) => `${NOMES_AB[j]} ${sinal(M.salvaguarda(m, j))}`).join(', ')], ['Perícias', M.pericias(m)],
+    ['Sofre metade do dano', D.texto(m.rs)], ['Não sofre dano', D.texto(m.im)], ['Sofre o dobro do dano', D.texto(m.vu)]].filter(([, t]) => t);
+  return l.length ? `<dl class="defesas">${l.map(([n, t]) => `<div><dt>${n}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : '';
+}
 function fichaHtml(m) {
   const mods = m.ab.map(M.mod), img = m.img || m.tk;
   return `<button type="button" id="voltar" data-faz="lista">← Lista de monstros</button>
@@ -227,9 +238,10 @@ function fichaHtml(m) {
     <div class="largo"><dt>Deslocamento</dt><dd>${M.deslocamento(m) || 'Não anda'}</dd></div>
   </dl>
   <div class="abs">${SIGLAS.map((s, j) => `<div title="${NOMES_AB[j]}"><span>${s}</span><b>${sinal(mods[j])}</b><small>${m.ab[j]}</small></div>`).join('')}</div>
+  ${defesasHtml(m)}
   <h3>Ataques</h3>
   ${m.mu > 1 ? `<p class="dica">Faz ${m.mu} ataques por turno.</p>` : ''}
-  ${m.a.length ? `<ul class="ataques">${m.a.map((a) => `<li><b>${esc(a[0])}</b><p>${esc(ataqueTexto(a))}</p></li>`).join('')}</ul>` : '<p class="dica">Sem ataque próprio. Na arena entra com um ataque básico.</p>'}
+  ${m.a.length ? `<ul class="ataques">${m.a.map((a) => `<li><b>${esc(a[0])}</b><p>${esc(ataqueTexto(a, m))}</p></li>`).join('')}</ul>` : '<p class="dica">Sem ataque próprio. Na arena entra com um ataque básico.</p>'}
   ${m.tx ? `<h3>Habilidades</h3><p class="texto">${esc(m.tx)}</p>` : ''}
   ${m.ds ? `<h3>Descrição</h3><p class="texto">${esc(m.ds)}</p>` : ''}
   <div class="row acoes">${m.id ? '<button type="button" class="pri" data-faz="editar">Editar</button><button type="button" data-faz="copiar">Duplicar</button><button type="button" class="dng" data-faz="excluir">Excluir</button>'
@@ -293,9 +305,17 @@ function formulario(m, e) {
     <h3>Atributos</h3>
     <p class="dica">Escreva o valor, de 1 a 30. O modificador sai sozinho e vai para a arena.</p>
     <div class="abs">${SIGLAS.map((s, j) => `<label title="${NOMES_AB[j]}"><span>${s}</span><b data-mod="${j}">${sinal(M.mod(m.ab[j]))}</b><input name="ab${j}" type="number" min="1" max="30" value="${m.ab[j]}" aria-label="${NOMES_AB[j]}"></label>`).join('')}</div>
+    <details class="mais"${m.sv || m.pe || m.rs || m.im || m.vu ? ' open' : ''}><summary>Perícias e defesas</summary>
+      <p class="dica">Em quais testes de resistência ele soma a proficiência:</p>
+      <div class="marcas">${NOMES_AB.map((n, j) => `<label class="marca"><input type="checkbox" name="sv${j}"${m.sv?.includes(j) ? ' checked' : ''}>${n}</label>`).join('')}</div>
+      <label>Perícias, com o total<input name="pe" maxlength="300" value="${esc(M.pericias(m))}" placeholder="Ex.: Furtividade +6, Percepção +4"></label>
+      <p class="dica" style="margin-top:14px">Quanto ele sofre de cada tipo de dano:</p>
+      <div class="campos" id="defesas">${D.campos(m)}</div>
+      <label class="marca"><input type="checkbox" name="mg"${m.mg ? ' checked' : ''}>Os ataques dele são mágicos</label>
+    </details>
     <h3>Ataques</h3>
     <div id="atqs">${m.a.map(ataqueCampos).join('')}</div>
-    <p class="dica" style="margin:12px 0 0">O dano extra entra na arena pela média: 1d6 soma 3.</p>
+    <p class="dica" style="margin:12px 0 0">O dano extra é rolado na arena: <b>1d6 fogo</b>. Se o alvo faz um teste, escreva <b>2d8 veneno, CON 11, metade</b>. Sem a palavra metade, quem passa não sofre nada.</p>
     <button type="button" data-faz="mais-atq" style="margin-top:12px">+ Ataque</button>
     <h3>Habilidades</h3>
     <label>O que ele faz de especial. Só você vê, na arena.<textarea name="tx" maxlength="4000" placeholder="Ex.: Fortitude de morto-vivo: se a vida chegar a 0, testa CON (CD 5 + dano) e fica com 1.">${esc(m.tx)}</textarea></label>
@@ -313,10 +333,10 @@ function ataqueCampos(a) {
     <label>Acerto<input data-a="acerto" type="number" min="-50" max="50" value="${a[1]}"></label>
     <label>Dano<input data-a="dano" maxlength="12" value="${esc(M.dano(a))}" placeholder="Ex.: 2d6+3"></label>
     <label>Tipo de dano<select data-a="tipo"><option value="">Nenhum</option>${op(M.DANOS, a[6])}</select></label>
-    <label>Dano extra<input data-a="extra" maxlength="30" value="${esc(a[8])}" placeholder="Ex.: 1d6 veneno"></label>
+    <label>Dano extra<input data-a="extra" maxlength="60" value="${esc(a[8])}" placeholder="Ex.: 1d6 veneno"></label>
     <label>Alcance (metros)<input data-a="alcance" type="number" min="1.5" max="99" step="1.5" value="${pesM(a[2])}"></label>
     <label class="marca"><input data-a="longe" type="checkbox"${a[7] ? ' checked' : ''}>À distância</label>
-    <button type="button" data-faz="menos-atq">Remover ataque</button></div>`;
+    ${a[9] ? '<input data-a="magico" type="hidden" value="1">' : ''}<button type="button" data-faz="menos-atq">Remover ataque</button></div>`;
 }
 function pintarFoto() {
   $('foto').classList.toggle('tem', !!edicao.img); $('foto').style.backgroundImage = edicao.img ? `url(${edicao.img})` : '';
@@ -333,6 +353,12 @@ function preencher(m) {
   for (const k of Object.keys(M.ANDAR)) f['v-' + k].value = vel[k] ? pesM(vel[k]) : '';
   m.ab.forEach((v, j) => { f['ab' + j].value = v; document.querySelector(`[data-mod="${j}"]`).textContent = sinal(M.mod(v)); });
   $('atqs').innerHTML = m.a.map(ataqueCampos).join('');
+}
+// as defesas vêm só com a ficha pronta; trocar o ND não mexe nelas
+function preencherDefesas(m) {
+  const f = $('form');
+  for (let j = 0; j < 6; j++) f['sv' + j].checked = !!m.sv?.includes(j);
+  f.pe.value = M.pericias(m); f.mg.checked = !!m.mg; $('defesas').innerHTML = D.campos(m); f.querySelector('.mais').open = true;
 }
 function trocarNivel(nd, forcar) {
   $('form').nd.value = nd; edicao.mudou = true;
@@ -361,13 +387,15 @@ function ler() {
   const anda = n(f.andar, 'Anda', 0, 150); if (anda === null) return null; r.sp.push(mPes(anda));
   for (const [k, nome] of Object.entries(M.ANDAR)) { const el = f['v-' + k]; if (!el.value.trim() || +el.value === 0) continue; const v = n(el, nome[0].toUpperCase() + nome.slice(1), 0, 150); if (v === null) return null; if (mPes(v)) r.sp.push([k, mPes(v)]); }
   for (let j = 0; j < 6; j++) { const v = n(f['ab' + j], NOMES_AB[j], 1, 30); if (v === null) return null; r.ab.push(v); }
+  if ((r.pe = M.lerPericias(f.pe.value)) === null) { f.querySelector('.mais').open = true; return erro('Perícias: escreva como Furtividade +6, Percepção +4.', f.pe); }
+  r.sv = [0, 1, 2, 3, 4, 5].filter((j) => f['sv' + j].checked); r.mg = f.mg.checked ? 1 : 0; Object.assign(r, D.lerCampos($('defesas')));
   for (const linha of $('atqs').children) {
     const c = (k) => linha.querySelector(`[data-a="${k}"]`);
     if (!c('nome').value.trim()) return erro('Dê um nome ao ataque.', c('nome'));
     const acerto = n(c('acerto'), 'Acerto', -50, 50); if (acerto === null) return null;
     const d = M.lerDano(c('dano').value); if (!d) return erro('Dano: escreva como 2d6+3, 1d8 ou 5.', c('dano'));
     const alcance = n(c('alcance'), 'Alcance', 1.5, 99); if (alcance === null) return null;
-    r.a.push([c('nome').value.trim(), acerto, mPes(alcance), ...d, c('tipo').value, c('longe').checked ? 1 : 0, c('extra').value.trim()]);
+    r.a.push([c('nome').value.trim(), acerto, mPes(alcance), ...d, c('tipo').value, c('longe').checked ? 1 : 0, c('extra').value.trim(), ...(c('magico') ? [1] : [])]);
   }
   erro('');
   return M.conferir(r, edicao.id);
@@ -426,7 +454,7 @@ document.addEventListener('click', (ev) => {
     'mais-atq': () => { if ($('atqs').children.length >= 12) return avisar('O limite é de 12 ataques.'); $('atqs').insertAdjacentHTML('beforeend', ataqueCampos(['', M.ND[$('form').nd.value][3], 5, 1, 6, 0, 'cortante', 0, ''])); edicao.mudou = edicao.tocado = true; pintarNivel(); $('atqs').lastElementChild.querySelector('input').focus(); },
     'menos-atq': () => { b.closest('.atq').remove(); edicao.mudou = edicao.tocado = true; pintarNivel(); },
     numeros: () => trocarNivel($('form').nd.value, true),
-    usar: () => { const s = edicao.sugestao; if (!s) return; preencher(s); $('form').tipo.value = M.tipo(s); $('form').tamanho.value = M.tamanho(s); if (s.tx) $('form').tx.value = s.tx; edicao.mudou = edicao.tocado = true; $('sugere').hidden = true; pintarNivel(); }
+    usar: () => { const s = edicao.sugestao; if (!s) return; preencher(s); preencherDefesas(s); $('form').tipo.value = M.tipo(s); $('form').tamanho.value = M.tamanho(s); if (s.tx) $('form').tx.value = s.tx; edicao.mudou = edicao.tocado = true; $('sugere').hidden = true; pintarNivel(); }
   })[b.dataset.faz]?.();
 });
 $('criar').addEventListener('click', () => criar());

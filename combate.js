@@ -48,9 +48,10 @@ function abrirArea35(quem) {
     + '<details id="a35-mais"><summary>Ajustar os números</summary><label>Nome<input id="a35-nome" maxlength="60"></label><div class="par35">'
     + '<label>Forma<select id="a35-forma">' + Object.entries(FORMAS35).map(([k, n]) => opt18(k, n)).join('') + '</select></label><label>Tamanho (m)<input id="a35-tam" type="number" inputmode="decimal" min="1.5" max="60" step="1.5"></label>'
     + '<label>Teste<select id="a35-teste">' + Object.entries(attributeNames).map(([k, n]) => opt18(k, n)).join('') + '</select></label><label>Dificuldade<input id="a35-cd" type="number" inputmode="numeric" min="1" max="40"></label></div>'
-    + '<label>Dano (vazio = sem dano)<input id="a35-dano" maxlength="60" autocomplete="off"></label><label class="marca35"><input type="checkbox" id="a35-metade"> Quem passa sofre metade</label>'
+    + '<label>Dano (vazio = sem dano)<input id="a35-dano" maxlength="60" autocomplete="off"></label><label>Tipo do dano<select id="a35-tipo"></select></label><label class="marca35"><input type="checkbox" id="a35-metade"> Quem passa sofre metade</label>'
     + '<div class="par35"><label>Quem falha fica (opcional)<input id="a35-cond" maxlength="60" placeholder="Ex.: Amedrontado"></label><label>Por quantos turnos<input id="a35-dur" type="number" inputmode="numeric" min="1" max="20" value="10"></label></div></details>'
     + '<button type="button" class="ir35" id="a35-ir">Marcar no mapa</button></div>');
+  $('a35-tipo').innerHTML = opt18('', 'Sem tipo') + MesaDanos.TIPOS.map((t) => opt18(t, t[0].toUpperCase() + t.slice(1))).join('');
   $('a35-quem').value = units[i] && alive(units[i]) ? units[i].id18 : '';
   $('a35-quem').onchange = magiasDe35; $('a35-magia').onchange = () => encher35(true); $('a35-circ').onchange = () => encher35(false);
   $('a35-mais').oninput = resumo35; $('a35-ir').onclick = marcarArea35;
@@ -69,18 +70,24 @@ function encher35(nova) {
   const u = units[porId35($('a35-quem').value)], o = opcoes35[$('a35-magia').value], cd = u ? spellDC18(u) : 13;
   if (!o) {
     $('a35-circ-linha').hidden = true; $('a35-mais').open = true; $('a35-nome').value = ''; $('a35-forma').value = 'raio'; $('a35-tam').value = 3; $('a35-teste').value = 'destreza';
-    $('a35-cd').value = cd; $('a35-dano').value = '2d6'; $('a35-metade').checked = true; $('a35-cond').value = ''; return resumo35();
+    $('a35-cd').value = cd; $('a35-dano').value = '2d6'; tiposArea35(''); $('a35-metade').checked = true; $('a35-cond').value = ''; return resumo35();
   }
   const { m, s } = o, a = lerArea35(m), c = s && MesaMagias.conta(s, m), sobe = m.circulo && /^\+\d+d\d+( 2)?$/.test(m.maior);
   $('a35-circ-linha').hidden = !sobe;
   if (nova) $('a35-circ').innerHTML = Array.from({ length: 10 - m.circulo }, (_, n) => opt18(m.circulo + n, (m.circulo + n) + 'º círculo')).join('');
-  const d = lerDano35(c ? c.dano : m.dano);
+  const d = lerDano35(c ? c.dano : m.dano); tiposArea35(lerDano35(m.dano).tipo);
   $('a35-nome').value = m.nome; $('a35-forma').value = a.forma; $('a35-tam').value = a.tam; $('a35-teste').value = attrKeys30[m.teste]; $('a35-cd').value = c ? c.cd : cd;
   $('a35-dano').value = sobe ? subir35(d.conta, m.maior, $('a35-circ').value - m.circulo) : d.conta; $('a35-metade').checked = true; $('a35-cond').value = d.conta ? '' : m.nome;
   resumo35();
 }
+/* magia com dois danos ("fogo e radiante") ganha uma opção própria; "fogo ou frio" já vem no primeiro */
+function tiposArea35(texto) {
+  const s = $('a35-tipo'), l = MesaDanos.tipos(texto); s.querySelector('[data-dois]')?.remove();
+  if (l.length > 1 && !/ ou /.test(texto)) s.insertAdjacentHTML('afterbegin', '<option data-dois value="' + esc(l.join(' e ')) + '">' + esc(l.join(' e ')) + '</option>');
+  s.value = l.length > 1 && !/ ou /.test(texto) ? l.join(' e ') : l[0] || '';
+}
 function resumo35() {
-  const o = opcoes35[$('a35-magia').value], tipo = o ? lerDano35(o.m.dano).tipo : '', dano = $('a35-dano').value.trim();
+  const tipo = $('a35-tipo').value, dano = $('a35-dano').value.trim();
   $('a35-resumo').textContent = FORMAS35[$('a35-forma').value].replace(' (círculo)', '') + ' de ' + meter(+$('a35-tam').value || 0) + ' · ' + attributeNames[$('a35-teste').value] + ' ' + $('a35-cd').value + ' · '
     + (dano ? dano + (tipo ? ' de ' + tipo : '') + ($('a35-metade').checked ? ', metade se passar' : ', nada se passar') : 'sem dano');
 }
@@ -96,7 +103,7 @@ function marcarArea35() {
   const o = opcoes35[$('a35-magia').value], quem = $('a35-quem').value, forma = $('a35-forma').value, lida = o && lerArea35(o.m);
   if (!quem && forma !== 'raio') return erro('a35-forma', 'Cone, linha e cubo saem de alguém. Escolha quem usa.');
   const deSi = !!quem && forma === 'raio' && !!lida?.deSi;
-  area35 = { quem, nome, forma, tam, teste: $('a35-teste').value, cd, dano, tipo: o ? lerDano35(o.m.dano).tipo : '', metade: $('a35-metade').checked, cond, dur, alcance: forma === 'raio' && quem ? lida?.alcance || 0 : 0,
+  area35 = { quem, nome, forma, tam, teste: $('a35-teste').value, cd, dano, tipo: $('a35-tipo').value, daMagia: !!o, metade: $('a35-metade').checked, cond, dur, alcance: forma === 'raio' && quem ? lida?.alcance || 0 : 0,
     deSi, at: deSi ? key(units[porId35(quem)].q, units[porId35(quem)].r) : null, fora: new Set() };
   close18(); resetSelection();
   paineis35 = panels18.filter((id) => !$(id).classList.contains('hidden')); paineis35.forEach((id) => $(id).classList.add('hidden')); syncDock();
@@ -163,17 +170,20 @@ function resistir35(u, a) {
 function rolarArea35() {
   const a = area35; if (!a || !master() || busy) return;
   const ks = casasArea35(a), alvos = naArea35(a, ks).filter((i) => !a.fora.has(units[i].id18)); if (!alvos.length) return;
-  const i = porId35(a.quem), dt = [], cheio = a.dano ? Math.max(0, rollModifier(modifierTerms(a.dano), dt)) : 0, quem = i < 0 ? 'Ambiente' : units[i].name;
+  const i = porId35(a.quem), dt = [], termos = a.dano ? modifierTerms(a.dano) : [], dosTipos = a.tipo.split(' e '),
+    // com dois tipos, cada parte do dano tem o seu; a parte do círculo maior é do primeiro
+    partes = termos.map((t, k) => ({ tipo: dosTipos[k] || dosTipos[0], n: rollModifier([t], dt) })), cheio = Math.max(0, partes.reduce((n, p) => n + p.n, 0)), quem = i < 0 ? 'Ambiente' : units[i].name;
   area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock();
   if (i >= 0) { if (phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); }
   const titulo = 'Teste de ' + attributeNames[a.teste] + ' · ' + a.nome, res = [];
   nuvem35()?.juntos(true);
   for (const j of alvos) {
-    const u = units[j], r = resistir35(u, a), antes = u.hp, dano = r.passou ? (a.metade ? Math.floor(cheio / 2) : 0) : cheio;
+    const u = units[j], r = resistir35(u, a), antes = u.hp,
+      sofre = r.passou ? (a.metade ? Math.floor(cheio / 2) : 0) : cheio, { total: dano, notas } = MesaDanos.aplicar(MesaDanos.divide(partes, sofre), defesa50(u), a.daMagia ? { magia: true, mat: 'magica' } : {});
     if (dano) applyDamage(u, dano);
     const cond = !r.passou && a.cond && alive(u); if (cond) addEffect(j, a.cond, { kind: 'condition', value: 0, duration: a.dur });
     res.push({ n: u.name, h: u.team === 'herois' ? 1 : 0, s: u.hidden16, t: r.t.map((d) => d.n), total: r.total, ok: r.passou, d: a.dano ? dano : null, c: cond ? a.cond : '', k: antes > 0 && u.hp <= 0 });
-    const linha = { i: j, title: titulo, trace: r.t, total: r.total, detail: 'CD ' + a.cd + ' · ' + (r.passou ? 'Passou' : 'Falhou') + (a.dano ? ' · ' + dano + ' de dano' : ''), round, ...(u.hidden16 && { secret18: true }) };
+    const linha = { i: j, title: titulo, trace: r.t, total: r.total, detail: 'CD ' + a.cd + ' · ' + (r.passou ? 'Passou' : 'Falhou') + (a.dano ? ' · ' + dano + ' de dano' + (notas.length ? ' · ' + notas.join(', ') : '') : ''), round, ...(u.hidden16 && { secret18: true }) };
     rollLog.unshift(linha); rollCount += r.t.length;
     if (dano) feedback('hit', i < 0 ? j : i, j, dano, { name: a.nome + ' ' + a.tipo, animation: 'ranged', range: 30 });
     else if (cond) feedback('buff', i < 0 ? j : i, j, null, { estilo: 'maldicao' });

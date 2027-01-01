@@ -963,6 +963,55 @@ const convidar = async (modo) => {
 const status = (uid) => dados.get(`${base2}/pedidos/${uid}`)?.status;
 const convidado = await pessoa('convidado', true, true), atrasado = await pessoa('atrasado'), comum = await pessoa('comum');
 let linkVelho, pc;
+await passo('Magia gasta espaço: raios, ataque com círculo maior, área, avulsa, Arcano Místico e descanso', async () => {
+  const fichaDe = (className, level, spells, mais = {}) => ({ id: 'mg', name: 'Magda', race: 'Humano', className, level, hpMax: 60, ac: 14, speed: '9m', abilities: { str: 10, dex: 10, con: 10, int: 18, wis: 10, cha: 18 }, attackList: [], spellList: spells.map((key) => ({ id: key, key })), ...mais });
+  const mago = fichaDe('Mago', 5, ['scorching-ray', 'fireball', 'sleep', 'hold-person', 'ray-of-frost']), bruxo = fichaDe('Bruxo', 11, ['eldritch-blast', 'circle-of-death']), paladino = fichaDe('Paladino', 1, ['cure-wounds']);
+  const r = await am.evaluate(async ({ mago, bruxo, paladino }) => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), o = {}, sorte = Math.random;
+    const ficha0 = u.ficha32, ataques0 = u.attacks, arruma = (f) => { u.ficha32 = f; u.attacks = MesaAtaques.paraArena(MesaRegras.completar(f)); u.level18 = f.level; u.attributes = { ...u.attributes, inteligencia: 4, carisma: 4 }; u.spell18 = f.className === 'Mago' ? 'inteligencia' : 'carisma'; delete u.gastos45; delete u.raios52; delete u.ativa52; u.effects = []; u.hp = u.max = 60; u.dead18 = u.removed18 = false; };
+    const livre = (d) => [...cells.values()].find((x) => !x.wall && distance(x, u) === d && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    editorMode = false; u.owner18 = null; arruma(mago); const z = newUnit18('Saco', 'inimigos', livre(3)); Object.assign(z, { hp: 900, max: 900, ca: 5 }); units.push(z);
+    turnOrder = [i, units.indexOf(z)]; phase = 'combat'; init18(); active = i; beginTurn(i); const j = units.indexOf(z);
+    const bate = (nome, v) => { startAttack(null, u.attacks.findIndex((a) => a.name === nome)); if (v) escolhe52(v); attackTarget = j; rollAttack(); };
+    Math.random = () => 0.5;
+    const ra = u.attacks.find((a) => a.name === 'Raio ardente').name;
+    bate(ra, '3'); o.raio1 = [u.gastos45, u.raios52.n, u.attacksLeft]; o.fim = readyEnd(); bate(ra); bate(ra); bate(ra); o.raio4 = [u.gastos45, u.raios52 || null, canAttack(i)];
+    // sem espaço: o jogador não solta; o truque continua livre
+    u.gastos45 = { 1: 4, 2: 3, 3: 2 }; u.attacksLeft = 1; remote21 = i; o.sem = [canAttack(i, u.attacks.find((a) => a.name === ra)), canAttack(i, u.attacks.find((a) => a.name === 'Raio de gelo'))]; remote21 = null;
+    // área: Bola de fogo com espaço de 3º; Sono pega quem tem menos vida
+    delete u.gastos45; u.attacksLeft = 1; abrirArea35(i); const sel = document.querySelector('#a35-magia'), muda = (e, v) => { e.value = v; e.onchange(); }, da = (k) => String(opcoes35.findIndex((x) => x.s && x.m.key === k));
+    muda(sel, da('fireball')); o.bola = [document.querySelector('#a35-dano').value, document.querySelector('#a35-circ').value]; document.querySelector('#a35-ir').click(); mirar35(key(z.q, z.r)); rolarArea35(); o.bolaGasta = u.gastos45;
+    u.attacksLeft = 1; z.hp = 5; abrirArea35(i); muda(document.querySelector('#a35-magia'), da('sleep')); muda(document.querySelector('#a35-circ'), '2'); o.sono = document.querySelector('#a35-dano').value; document.querySelector('#a35-ir').click(); mirar35(key(z.q, z.r)); rolarArea35(); o.dorme = [MesaCondicoes.chaves(z), z.hp, u.gastos45]; z.hp = 900; z.effects = [];
+    // avulsa: preenche com a ficha, gasta e deixa paralisado
+    Math.random = () => 0; u.attacksLeft = 1; spell18(i); const f = document.querySelector('#spell-ficha52'); f.value = 'hold-person'; enche52(); document.querySelector('#spell-target18').value = j; o.avulsa = [document.querySelector('#spell-type18').value, +document.querySelector('#spell-cd47').value]; cast18(i); o.preso = [MesaCondicoes.chaves(z), u.gastos45, z.hp]; z.effects = [];
+    // formas novas no mapa
+    const area = (forma, tam) => casasArea35({ forma, tam, at: key(z.q, z.r), quem: '', giro: 0 }).length; o.formas = [area('quadrado', 3), area('muro', 9) > 2];
+    Math.random = () => 0.5; arruma(bruxo); u.attacksLeft = 1; bate('Rajada mística'); o.rajada = [u.raios52.n, u.gastos45 || null]; o.arcano = [espacos45(u, { id: 'x', circulo: 6 }).map((e) => e.v), espacos45(u, { id: 'x', circulo: 5 }).map((e) => e.v)];
+    mexe52(i, 'a6', 1); mexe52(i, 'p', 1); descansa45([u], 'short'); o.curto = u.gastos45; descansa45([u], 'long'); o.longo = u.gastos45 || null;
+    arruma(paladino); const um = espacos45(u, { id: 'cure-wounds', circulo: 1 }); gasta52(u, um[0]); o.pal = [um.length, espacos45(u, { id: 'cure-wounds', circulo: 1 })[0].tem];
+    Math.random = sorte; u.owner18 = 'jogador'; u.ficha32 = ficha0; u.attacks = ataques0; z.removed18 = true; delete u.gastos45; phase = 'idle'; resetSelection(); savePresets(); draw(); return o;
+  }, { mago, bruxo, paladino });
+  const quer = { raio1: [{ 3: 1 }, 3, 0], fim: false, raio4: [{ 3: 1 }, null, false], sem: [false, true], bola: ['8d6', '3'], bolaGasta: { 3: 1 }, sono: '5d8+2d8', dorme: [['inconsciente'], 5, { 2: 1, 3: 1 }], avulsa: ['sabedoria', 15], preso: [['paralisado'], { 2: 2, 3: 1 }, 900], formas: [4, true], rajada: [2, null], arcano: [['a6'], ['p']], curto: { a6: 1 }, longo: null, pal: [1, 0] };
+  for (const k of Object.keys(quer)) if (JSON.stringify(r[k]) !== JSON.stringify(quer[k])) throw Error(k + ': ' + JSON.stringify(r[k]) + ', era ' + JSON.stringify(quer[k]));
+  // na mesa online: o jogador pede com o espaço que escolheu, e o Mestre confere
+  await am.evaluate((f) => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), c = [...cells.values()].find((x) => !x.wall && distance(x, u) === 3 && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    window.volta52 = [u.ficha32, u.attacks, u.attributes]; u.ficha32 = f; u.attacks = MesaAtaques.paraArena(MesaRegras.completar(f)); u.hp = u.max; const z = newUnit18('Saco 2', 'inimigos', c); Object.assign(z, { hp: 900, max: 900 }); units.push(z);
+    turnOrder = [i, units.indexOf(z)]; phase = 'combat'; init18(); active = i; beginTurn(i); savePresets(); draw();
+  }, mago);
+  const pede = async (n, a) => { const q = await am.evaluate(() => ({ unit: units.find((x) => x.owner18 === 'jogador' && !x.removed18).id18, target: units.find((x) => x.name === 'Saco 2' && !x.removed18).id18 }));
+    await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'mago52' + n, ...q, ...a }), seq: Date.now(), at: HORA }]]])); };
+  const gastos = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return JSON.stringify([u.gastos45 || {}, u.raios52?.n || 0, u.attacksLeft]); });
+  const raio = { type: 'attack', name: 'Raio ardente', choice: 0 };
+  for (const [n, a, fica] of [[1, { ...raio, espaco: '3' }, '[{"3":1},3,0]'], [2, raio, '[{"3":1},2,0]'], [3, { type: 'espaco', v: '1' }, '[{"1":1,"3":1},2,0]']]) {
+    await pede(n, a); if (!await ate(async () => await gastos() === fica)) throw Error('online ' + n + ': ' + await gastos() + ' ' + await am.evaluate(() => document.querySelector('#notice').textContent));
+  }
+  if (!await ate(() => aj.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return u.raios52?.n === 2 && u.gastos45?.['3'] === 1; }))) throw Error('o jogador não viu os raios que faltam');
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); delete u.raios52; u.attacksLeft = 1; u.gastos45 = { 1: 1, 3: 2 }; });
+  await pede(4, { ...raio, espaco: '3' }); await mestre.waitForTimeout(1500);
+  if (await gastos() !== '[{"1":1,"3":2},0,1]') throw Error('soltou sem espaço: ' + await gastos());
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); [u.ficha32, u.attacks, u.attributes] = volta52; delete u.gastos45; units.forEach((x) => { if (x.name === 'Saco 2') x.removed18 = true; }); phase = 'idle'; resetSelection(); savePresets(); draw(); });
+});
 await passo('Convite direto: o visitante entra com o Google e já está na mesa', async () => {
   linkVelho = await convidar('direto');
   pc = await convidado.abrir(linkVelho);

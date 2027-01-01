@@ -260,6 +260,7 @@ SYSTEMS['dnd5e-2014'] = {
     const w = all.find(c => c.def.pacto)?.level || 0;
     return {
       slots: this.slotTable[lv - 1] || [],
+      arcano: [6, 7, 8, 9].filter((c) => w >= c * 2 - 1), // Arcano Místico do Bruxo: uma magia de cada círculo, uma vez por descanso longo
       pact: w ? { n: w >= 17 ? 4 : w >= 11 ? 3 : w >= 2 ? 2 : 1, circle: Math.min(5, Math.ceil(w / 2)) } : null
     };
   },
@@ -465,7 +466,7 @@ function resumo(s) {
   return r;
 }
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
-const LEITURA = 8;
+const LEITURA = 9;
 function assinatura(sheet) {
   const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -482,11 +483,11 @@ function completar(raw) {
 const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha' }; // atributo das magias de cada classe
 /* os números da ficha, prontos para a Arena mostrar e usar nos testes */
 function numeros(raw) {
-  const s = completar(raw), S = sys(s), { slots, pact } = S.spellSlots(s);
+  const s = completar(raw), S = sys(s), { slots, pact, arcano } = S.spellSlots(s);
   return {
     classe: classesOf(s).map(c => `${c.name} ${c.level}`).join(' / '),
     vida: S.hitDiceText(s),
-    magia: [...slots.map((n, i) => `${n} de ${i + 1}º círculo`), ...(pact ? [`${pact.n} de Bruxo, de ${pact.circle}º círculo`] : [])].join(', '),
+    magia: [...slots.map((n, i) => `${n} de ${i + 1}º círculo`), ...(pact ? [`${pact.n} de Bruxo, de ${pact.circle}º círculo`] : []), ...(arcano.length ? [`Arcano Místico de ${arcano.map(c => c + 'º').join(', ')} círculo`] : [])].join(', '),
     conjura: slots.length || pact ? CONJURA[classesOf(s).find(c => S.classes.some(x => x.name === c.name && (x.pacto || x.magia && (!x.sub || s.multi.arcane.includes(c.name)))))?.name] || '' : '',
     salvaguardas: S.abilities.map(a => ({ key: a.key, nome: a.full, total: S.saveTotal(s, a.key), sabe: s.saveProfs.includes(a.key) })),
     meia: meiaProf(s) > 0,

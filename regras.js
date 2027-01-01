@@ -355,7 +355,7 @@ function ajudaPericias(sheet) {
   const S = sys(sheet), nome = (k) => S.skills.find(x => x.key === k).label, [n, , lista] = PERICIAS[sheet.className] || [0, [], []], raca = periciasDaRaca(sheet.race);
   const escolhe = (window.MesaRacas?.[sheet.race] || []).flatMap(([, t]) => String(t).match(/Marque \d perícias?[^.]*\./g) || []).map(t => t.replace(/^Marque/, 'marque').replace(/\.$/, ''));
   const outras = sheet.multi.list.flatMap(c => ({ Bardo: ['Bardo como segunda classe: mais 1, qualquer uma.'], Ladino: ['Ladino como segunda classe: mais 1 da lista dele.'], 'Guardiao (Ranger)': ['Ranger como segunda classe: mais 1 da lista dele.'] })[c.name] || []);
-  return [...(n ? [`${sheet.className}: escolha ${n}${lista ? ' entre ' + lista.map(nome).join(', ') : ', qualquer uma'}.`] : []), ...outras,
+  return [...(n ? [`${nomeClasse(sheet.className)}: escolha ${n}${lista ? ' entre ' + lista.map(nome).join(', ') : ', qualquer uma'}.`] : []), ...outras,
     ...(raca.length ? [`${sheet.race}: já dá ${raca.map(nome).join(' e ')}.`] : []), ...escolhe.map(t => `${sheet.race}: ${t}.`), 'O antecedente costuma dar mais 2.'];
 }
 /* quantos ataques cabem em uma ação de Atacar. O Ataque Extra não soma entre classes: vale o maior */
@@ -364,7 +364,9 @@ const ataquesPorAcao = (raw) => {
   if (!raw || raw.system === 'livre' || raw.livre) return 1;
   return 1 + Math.max(0, ...classesOf(completar(raw)).map(c => (ATAQUE_EXTRA[c.name] || []).filter(n => c.level >= n).length));
 };
-const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
+/* o nome que aparece na tela. 'Guardiao (Ranger)' sem acento é a chave gravada nas fichas desde o começo; trocar a chave quebraria as antigas */
+const nomeClasse = (n) => String(n ?? '').replace('Guardiao (Ranger)', 'Guardião (Ranger)');
+const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${nomeClasse(c.name)} ${c.level}`).join(' / ') : nomeClasse(sheet.className));
 
 const raceOf = (sheet) => sys(sheet).races.find(r => r.name === sheet.race) || null;
 
@@ -507,7 +509,7 @@ function numeros(raw) {
 /* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */
 const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
 
-window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, ataquesPorAcao, classLabel, raceOf, INICIATIVA_RACA,
+window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, ataquesPorAcao, nomeClasse, classLabel, raceOf, INICIATIVA_RACA,
   classeNivel, dobra, especializacoes, periciasDaRaca, periciasIniciais, trocarPericias, ajudaPericias,
   TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
 })();

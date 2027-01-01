@@ -370,10 +370,11 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     if (r.natural !== 1 && grupos.length) {
       const trace = [], vezes = r.critico ? 2 : 1;
       let soma = bonus;
-      for (const { dice, sides } of grupos) for (let k = 0; k < dice * vezes; k++) soma += lancar(sides, trace);
+      for (const { dice, sides } of grupos) if (sides === 1) soma += dice; // dano sem dado não dobra no crítico
+      else for (let k = 0; k < dice * vezes; k++) soma += lancar(sides, trace);
       const total = Math.max(0, soma);
       r.dano = registrar(criar({ quem, titulo: titulo + ' · dano', trace, total,
-        detalhe: grupos.map((g) => g.dice * vezes + 'D' + g.sides).join(' + ') + (bonus ? ' ' + sinal(bonus) : '') + ' = ' + total }));
+        detalhe: grupos.map((g) => (g.sides === 1 ? g.dice : g.dice * vezes + 'D' + g.sides)).join(' + ') + (bonus ? ' ' + sinal(bonus) : '') + ' = ' + total }));
     }
     return r;
   }

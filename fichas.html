@@ -186,7 +186,7 @@ img,svg{-webkit-user-drag:none}
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="ornamentos.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=7"></script>
+<script src="dados.js?v=8"></script>
 </head>
 <body class="fichas-orn">
 <header>
@@ -380,8 +380,8 @@ img,svg{-webkit-user-drag:none}
 <script src="ferramentas.js?v=3"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=12"></script>
-<script src="regras.js?v=12"></script>
+<script src="ataques.js?v=13"></script>
+<script src="regras.js?v=13"></script>
 <script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>
 <script src="buffs.js?v=5"></script>
@@ -406,7 +406,7 @@ const FIREBASE_CONFIG = {
 const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 const GUEST_KEY = 'mesarcana_fichas_guest';
 /* sistemas, classes, raças, kits e contas: em regras.js, que a Arena também usa */
-const { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, classLabel, raceOf,
+const { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nomeClasse, classLabel, raceOf,
   TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf } = window.MesaRegras, R = window.MesaRegras;
 
 /* ============================================================
@@ -1091,17 +1091,17 @@ function renderMulti(sheet) {
   const free = S.classes.filter(c => !all.some(x => x.name === c.name)), box = $('multi-card');
   // o livro e os homebrews oficiais ficam em campos separados; a primeira classe vem de um ou do outro
   const livres = S.classes.filter(c => !extra.some(x => x.name === c.name)), hb = !!S.classes.find(c => c.name === sheet.className)?.homebrew;
-  fillSelect($('f-class'), [...(hb ? [['', 'Homebrew']] : []), ...livres.filter(c => !c.homebrew).map(c => [c.name, c.name])], hb ? '' : sheet.className);
+  fillSelect($('f-class'), [...(hb ? [['', 'Homebrew']] : []), ...livres.filter(c => !c.homebrew).map(c => [c.name, nomeClasse(c.name)])], hb ? '' : sheet.className);
   fillSelect($('f-homebrew'), [['', 'Nenhum'], ...livres.filter(c => c.homebrew).map(c => [c.name, c.name, 'Homebrews oficiais'])], hb ? sheet.className : '');
   renderHomebrew(sheet); renderSub(sheet);
   $('f-level').min = S.levelMin; $('f-level').max = S.levelMax - extraLevels(sheet);
   setVal($('f-level'), all[0].level);
-  $('f-level-label').textContent = multi ? 'Nível de ' + sheet.className : 'Nível';
+  $('f-level-label').textContent = multi ? 'Nível de ' + nomeClasse(sheet.className) : 'Nível';
   // no nível 20 não cabe classe nova, a não ser tirando nível da primeira
   const add = $('multi-add');
   $('multi-hint').hidden = multi;
   add.hidden = !free.length || (sheet.level >= S.levelMax && all[0].level < 2);
-  const opts = free.map(c => [c.name, S.missingFor(sheet, c.name), c.homebrew]), rotulo = ([n, , h]) => n + (h ? ' · homebrew' : '');
+  const opts = free.map(c => [c.name, S.missingFor(sheet, c.name), c.homebrew]), rotulo = ([n, , h]) => nomeClasse(n) + (h ? ' · homebrew' : '');
   fillSelect(add, [['', '+ Outra classe'], ...opts.filter(o => !o[1]).map(o => [o[0], rotulo(o), 'Pode escolher']),
     ...opts.filter(o => o[1]).map(o => [o[0], `${rotulo(o)} (precisa de ${o[1]})`, 'Falta atributo'])], '');
   const { slots, pact, arcano } = S.spellSlots(sheet);
@@ -1115,9 +1115,9 @@ function renderMulti(sheet) {
   if (sig !== multiBuilt) {
     multiBuilt = sig;
     box.innerHTML = extra.map((c, i) => `<div class="mclasse"><div class="row">
-        <select data-mclass="${i}" aria-label="${i + 2}ª classe">${S.classes.filter(x => x.name === c.name || free.includes(x)).map(x => `<option ${x.name === c.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <label>Nível <input type="number" min="1" data-mlevel="${i}" aria-label="Nível de ${esc(c.name)}"></label>
-        <button data-mdel="${i}" aria-label="Tirar ${esc(c.name)}">Tirar</button></div>
+        <select data-mclass="${i}" aria-label="${i + 2}ª classe">${S.classes.filter(x => x.name === c.name || free.includes(x)).map(x => `<option value="${esc(x.name)}" ${x.name === c.name ? 'selected' : ''}>${esc(nomeClasse(x.name))}</option>`).join('')}</select>
+        <label>Nível <input type="number" min="1" data-mlevel="${i}" aria-label="Nível de ${esc(nomeClasse(c.name))}"></label>
+        <button data-mdel="${i}" aria-label="Tirar ${esc(nomeClasse(c.name))}">Tirar</button></div>
         <p>${S.classes.find(x => x.name === c.name).ganha ? 'Você ganha: ' + esc(S.classes.find(x => x.name === c.name).ganha) + '.' : 'Não dá armas nem armaduras novas.'}</p></div>`).join('')
       + '<div id="multi-info"></div>';
   }

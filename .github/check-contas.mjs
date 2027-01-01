@@ -123,7 +123,16 @@ confere('Dano extra em texto', [D.extras('2d8 veneno, CON 11, metade'), D.extras
 confere('Raça: resistência lida dos traços', ['Tiefling', 'Anão', 'Aasimar', 'Humano', 'Draconato', 'Plasmoide'].map((r) => D.daRaca(r)), [['fogo'], ['veneno'], ['necrótico', 'radiante'], [], [], ['veneno', 'ácido']]);
 confere('Ataque da ficha: tipo pelo nome, pelos dados ou o escolhido', [A.tipoDe({ name: 'Espada longa +1' }), A.tipoDe({ name: 'Lâmina rara', dice: '1d8+3 frio' }), A.tipoDe({ name: 'Adaga', tipo: 'veneno' }), A.tipoDe({ name: 'Coisa' })], ['cortante', 'frio', 'veneno', '']);
 confere('Ataque da ficha: material', [{ name: 'Adaga' }, { name: 'Adaga +1' }, { name: 'Adaga de prata' }, { name: 'Adaga', hit: 2, dmg: 2 }, { name: 'Arco longo', hit: 2, dmg: 0 }, { name: 'Adaga +1', mat: 'comum' }].map((a) => A.materialDe(ficha('Monge 6'), a)), ['comum', 'magica', 'prata', 'magica', 'comum', 'comum']);
-confere('Toda arma e magia da lista tem tipo, menos Orbe cromático', Object.values(A.armas).flat().map(([n]) => n).filter((n) => !A.tipoDe({ name: n })), ['Orbe cromático']);
+confere('Toda arma e magia da lista tem tipo, menos a Rede, que não dá dano, e Orbe cromático', Object.values(A.armas).flat().map(([n]) => n).filter((n) => !A.tipoDe({ name: n })), ['Rede', 'Orbe cromático']);
+{
+  const g = ficha('Guerreiro 1', { str: 14, dex: 16 }), nova = (n) => A.arma(g, n), lista = ['Martelo de guerra (2 mãos)', 'Lança (2 mãos)', 'Tridente (2 mãos)', 'Zarabatana', 'Rede'].map((n, i) => ({ id: 'n' + i, ...nova(n) }));
+  confere('Armas novas: conta da ficha', lista.map((a) => { const c = A.conta(g, a); return [c.acerto, c.dano]; }), [[4, '1d10 + 2'], [4, '1d8 + 2'], [4, '1d8 + 2'], [5, '4'], [5, '0']]);
+  confere('Armas novas: conta da Arena', A.paraArena({ ...g, attackList: lista }).map((a) => [a.dice, a.sides, a.bonus, a.damageAttribute, a.tipo || '', a.onHit?.name || '', A.longo(a)]), [[1, 10, 0, 'forca', 'concussão', '', 0], [1, 8, 0, 'forca', 'perfurante', '', 0], [1, 8, 0, 'forca', 'perfurante', '', 0], [1, 1, 0, 'destreza', 'perfurante', '', 30], [1, 1, -1, '', '', 'Impedido pela rede', 4.5]]);
+  confere('Rede prende: a condição é reconhecida', window.MesaCondicoes.regraDe({ kind: 'condition', name: 'Impedido pela rede' })?.parado, true);
+  confere('Mago não sabe usar Rede nem Zarabatana', ['Rede', 'Zarabatana', 'Dardo'].map((n) => A.sabeUsar(ficha('Mago 1'), n)), [false, false, true]);
+  confere('Rede de dormir no inventário não vira ataque', A.sugestoes({ ...g, attackList: [], inventory: 'rede de dormir\ncorda' }, 'inventory'), []);
+  confere('Guardião aparece com acento e a chave antiga continua', [R.nomeClasse('Guardiao (Ranger)'), R.classLabel(ficha('Guardiao (Ranger) 3')), R.nomeClasse('Mago')], ['Guardião (Ranger)', 'Guardião (Ranger)', 'Mago']);
+}
 confere('Arena: tipo e dados extras da ficha', A.paraArena({ ...ficha('Guerreiro 1', { str: 16 }), attackList: [{ id: 'a', name: 'Espada longa +1', ability: 'str', dice: '1d8 + 1d6 fogo', addMod: true, range: 1.5 }] }).map(({ tipo, mat, extraDice }) => ({ tipo, mat, extraDice })), [{ tipo: 'cortante', mat: 'magica', extraDice: [{ dice: 1, sides: 6, tipo: 'fogo' }] }]);
 const bicho = (n) => Mo.SRD.find((m) => m.n === n);
 confere('Bestiário: números corrigidos pelo livro', [bicho('Azer').ca, bicho('Basilisk').ca, bicho('Lizardfolk').ca, bicho('Cult Fanatic').pv, bicho('Kraken').a[0][1], bicho('Gynosphinx').a[0][1], bicho('Dretch').xp], [17, 15, 15, 33, 17, 8, 50]);

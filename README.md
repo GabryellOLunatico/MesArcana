@@ -9,7 +9,7 @@ Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabal
 O site fica em **https://mesarcana.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `monstros.js`, `danos.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -355,8 +355,9 @@ A aba **Magias** da ficha funciona como a de ataques: a pessoa escolhe magias pr
 A aba **Buffs** da ficha segue o mesmo jeito: buffs prontos da classe, **Criar o meu buff** e um guia curto. Os prontos ficam em `buffs.js`, que também precisa ir na raiz do `main`.
 
 - Na ficha, ficam em `buffList`. O texto livre de antes (`buffs`) continua guardado, como anotações.
-- Cada buff muda uma coisa só: acerto, CA ou dano, por até 20 turnos. O que a Arena não soma entra como aviso. Onde o livro usa dado, vale um número perto da média.
-- Na Arena, o jogador usa os buffs dele na aba Buffs, na vez dele. Gasta 1 ação, e quem aplica é a tela do Mestre, como nos ataques.
+- O buff pronto segue a regra do livro, com dado, vantagem e o que mais ele muda. As regras ficam em `condicoes.js`, com a mesma chave de `buffs.js`. O buff que o jogador cria muda uma coisa só: acerto, CA ou dano, por até 20 turnos.
+- As condições do livro (Caído, Envenenado, Paralisado e as outras) também ficam em `condicoes.js` e valem no ataque, na resistência, no movimento e nas ações. Na Arena, o Mestre põe uma em **Ficha**, aba **Buffs**, e um aviso com o nome da condição também vale.
+- Na Arena, o jogador usa os buffs dele na aba Buffs, na vez dele. Cada um gasta ação, ação bônus, reação ou nada, e a reação vale fora da vez. Quem aplica é a tela do Mestre, como nos ataques.
 
 ## Editar o que já vem pronto
 

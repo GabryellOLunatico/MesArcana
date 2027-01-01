@@ -137,6 +137,17 @@
     return raca.some((x) => simples(x) === simples(n));
   }
 
+  /* De perto, de arremesso (a arma de perto que também se joga) ou de longe; '' = não é arma nem magia da lista */
+  const DE_LONGE = new Set(ARMAS['Armas de longe'].map(([n]) => n)), DE_PERTO = new Set([...ARMAS['Armas de perto'], ...ARMAS['Sem arma']].map(([n]) => n)), MAGIA_DE_PERTO = ['Arma espiritual', 'Chicote de espinhos'];
+  function jeito(nome) {
+    const a = reconhecer(nome); if (!a) return '';
+    if (DE_LONGE.has(a[0])) return 'longe';
+    return DE_PERTO.has(a[0]) ? (a[2] > 3 ? 'arremesso' : 'perto') : MAGIA_DE_PERTO.includes(a[0]) || a[2] <= 1.5 ? 'perto' : 'longe';
+  }
+  /* até onde a arma vai com desvantagem, em metros */
+  const LONGO = { Adaga: 18, Azagaia: 36, Lança: 18, Machadinha: 18, 'Martelo leve': 18, Tridente: 18, 'Arco curto': 96, 'Arco longo': 180, 'Besta de mão': 36, 'Besta leve': 96, 'Besta pesada': 120, Dardo: 18, Funda: 36 };
+  function longo(a) { const x = !a.magia && reconhecer(a.name); return x && a.range > 3 && LONGO[x[0]] || 0; }
+
   function daArma(sheet, [name, dice, range, tipo]) {
     const magia = 'mnt'.includes(tipo), nivel = tipo === 'g' ? window.MesaRegras.nivelDe(sheet, 'Monge') : Number(sheet.level) || 1;
     const ability = magia ? window.MesaMagias.atributoDe(sheet, name) : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : tipo === 'c' ? 'con' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
@@ -276,5 +287,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, sabeUsar, reconhecer, tipoDe, materialDe, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, sabeUsar, reconhecer, jeito, longo, tipoDe, materialDe, paraArena, juntar, comSinal };
 })();

@@ -162,10 +162,12 @@ function mirar35(k) {
 /* teste de resistência de um alvo; quem está caído falha em Força e Destreza */
 function resistir35(u, a) {
   const t = [], corpo = a.teste === 'forca' || a.teste === 'destreza';
-  if (!alive(u) && corpo) return { t, total: null, passou: false };
-  const n = rollAdv18(t, a.teste === 'destreza' && u.dodge18, u.equipOK18 === false && corpo, u.livre36?.r[MesaLivre.RESISTE[a.teste]].d);
-  const total = n + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
-  return { t, total, passou: total >= a.cd };
+  const c = MesaCondicoes.salva(u, a.teste), esquiva = a.teste === 'destreza' && u.dodge18 && !MesaCondicoes.trava(u) && !MesaCondicoes.parado(u);
+  if (!alive(u) && corpo || c.falha) return { t, total: null, passou: false, nota: c.falha ? ' · ' + c.falha + ': falha sozinho' : '' };
+  const n = rollAdv18(t, esquiva || c.bom.length, u.equipOK18 === false && corpo || c.ruim.length, u.livre36?.r[MesaLivre.RESISTE[a.teste]].d);
+  const mais = c.soma + dados51(c.dados, t), motivo = MesaCondicoes.motivo([...(esquiva ? ['esquivando'] : []), ...c.bom], c.ruim); MesaCondicoes.tira(u, 'inspira');
+  const total = n + mais + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
+  return { t, total, passou: total >= a.cd, nota: motivo && ' · ' + motivo };
 }
 function rolarArea35() {
   const a = area35; if (!a || !master() || busy) return;
@@ -174,7 +176,7 @@ function rolarArea35() {
     // com dois tipos, cada parte do dano tem o seu; a parte do círculo maior é do primeiro
     partes = termos.map((t, k) => ({ tipo: dosTipos[k] || dosTipos[0], n: rollModifier([t], dt) })), cheio = Math.max(0, partes.reduce((n, p) => n + p.n, 0)), quem = i < 0 ? 'Ambiente' : units[i].name;
   area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock();
-  if (i >= 0) { if (phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); }
+  if (i >= 0) { if (phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); MesaCondicoes.tira(units[i], 'atacou'); }
   const titulo = 'Teste de ' + attributeNames[a.teste] + ' · ' + a.nome, res = [];
   nuvem35()?.juntos(true);
   for (const j of alvos) {
@@ -182,8 +184,8 @@ function rolarArea35() {
       sofre = r.passou ? (a.metade ? Math.floor(cheio / 2) : 0) : cheio, { total: dano, notas } = MesaDanos.aplicar(MesaDanos.divide(partes, sofre), defesa50(u), a.daMagia ? { magia: true, mat: 'magica' } : {});
     if (dano) applyDamage(u, dano);
     const cond = !r.passou && a.cond && alive(u); if (cond) addEffect(j, a.cond, { kind: 'condition', value: 0, duration: a.dur });
-    res.push({ n: u.name, h: u.team === 'herois' ? 1 : 0, s: u.hidden16, t: r.t.map((d) => d.n), total: r.total, ok: r.passou, d: a.dano ? dano : null, c: cond ? a.cond : '', k: antes > 0 && u.hp <= 0 });
-    const linha = { i: j, title: titulo, trace: r.t, total: r.total, detail: 'CD ' + a.cd + ' · ' + (r.passou ? 'Passou' : 'Falhou') + (a.dano ? ' · ' + dano + ' de dano' + (notas.length ? ' · ' + notas.join(', ') : '') : ''), round, ...(u.hidden16 && { secret18: true }) };
+    res.push({ n: u.name, h: u.team === 'herois' ? 1 : 0, s: u.hidden16, t: r.t.filter((d) => d.s === 20).map((d) => d.n), total: r.total, ok: r.passou, d: a.dano ? dano : null, c: cond ? a.cond : '', k: antes > 0 && u.hp <= 0 });
+    const linha = { i: j, title: titulo, trace: r.t, total: r.total, detail: 'CD ' + a.cd + ' · ' + (r.passou ? 'Passou' : 'Falhou') + r.nota + (a.dano ? ' · ' + dano + ' de dano' + (notas.length ? ' · ' + notas.join(', ') : '') : ''), round, ...(u.hidden16 && { secret18: true }) };
     rollLog.unshift(linha); rollCount += r.t.length;
     if (dano) feedback('hit', i < 0 ? j : i, j, dano, { name: a.nome + ' ' + a.tipo, animation: 'ranged', range: 30 });
     else if (cond) feedback('buff', i < 0 ? j : i, j, null, { estilo: 'maldicao' });

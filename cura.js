@@ -54,6 +54,7 @@ function curar45(i, { magia, espaco, alvos }) {
   if (!take18(i, m.bonus ? 'bonus' : 'action')) return { erro: 'Sem ação para isso neste turno.' };
   if (e) u.gastos45 = { ...u.gastos45, [e.v]: (Number(u.gastos45?.[e.v]) || 0) + 1 };
   if (u.hidden16) reveal18(i);
+  MesaCondicoes.tira(u, 'conjurou');
   const dados = [], total = Math.max(1, rollModifier(termos, dados)), nomes = js.map((j) => units[j].name).join(', ');
   addRoll(i, 'Cura: ' + m.nome, dados, total, 'Para ' + nomes);
   let resta = total; const voltou = [];

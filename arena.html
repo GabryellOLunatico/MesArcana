@@ -578,12 +578,13 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="dados.js?v=6"></script>
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=9"></script>
+<script src="ataques.js?v=10"></script>
 <script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=7"></script>
+<script src="regras.js?v=8"></script>
 <script src="magias.js?v=4"></script>
-<script src="buffs.js?v=2"></script>
+<script src="condicoes.js?v=1"></script>
+<script src="buffs.js?v=3"></script>
 <script src="livre.js?v=1"></script>
 </head>
 <body class="arena-orn">
@@ -729,15 +730,23 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const safeName=s=>String(s).trim().slice(0,60);
 const effectKinds={attack:'Acerto',ca:'Classe de armadura',damage:'Dano',condition:'Somente condição',ca_half:'CA pela metade'};
 const attributeNames={forca:'Força',destreza:'Destreza',constituicao:'Constituição',inteligencia:'Inteligência',sabedoria:'Sabedoria',carisma:'Carisma'};
-const effectTotal=(u,kind)=>u.effects.filter(e=>e.kind===kind).reduce((n,e)=>n+e.value,0);
-const effectiveCA=u=>{const ca=u.ca+effectTotal(u,'ca');return u.effects.some(e=>e.kind==='ca_half')?Math.floor(ca/2):ca};
-const effectLabel=e=>e.kind==='ca_half'?'CA −50%':effectKinds[e.kind]+(e.kind==='condition'?'':' '+signed(e.value));
+/* condicoes.js sabe o que cada condição e cada buff muda; aqui ficam os dados e as jogadas */
+const effectiveCA=u=>MesaCondicoes.ca(u);
+const dura51=e=>e.fica?'até tirar':e.remaining+(e.remaining===1?' turno':' turnos');
+const effectLabel=e=>e.kind==='condition'&&MesaCondicoes.regraDe(e)?.diz||MesaBuffs.diz(e)||(e.kind==='ca_half'?'CA −50%':effectKinds[e.kind]+(e.kind==='condition'?'':' '+signed(e.value)));
 const attackMod=(u,a=currentAttack(u))=> a.fixedAttack??((u.attributes[a.attribute]??0)+(a.proficient!==false?prof18(u):0)+(a.hitBonus||0));
 const attackAttr=(u,a=currentAttack(u))=>a.d20s!==undefined?'ficha':attributeNames[a.attribute]??a.attribute;
 /* ficha livre: quantos d20 o ataque rola, quando não é um só */
 const d20Text=a=>(a.d20s??1)===1?'':' · '+MesaLivre.dadosTexto(a.d20s);
-const attackBonus=(u,a=currentAttack(u))=>attackMod(u,a)+effectTotal(u,'attack');
-const damageAttack=(u,a=currentAttack(u))=>({...a,bonus:a.bonus+(a.damageAttribute?(u.attributes[a.damageAttribute]??0):0)+effectTotal(u,'damage')});
+const attackBonus=(u,a=currentAttack(u))=>attackMod(u,a)+MesaCondicoes.acerto(u,!a.magia);
+/* corpo: ataque corpo a corpo; forca: usa Força. Arma arremessada com o alvo longe é ataque à distância. */
+const golpe51=(a,dist=1.5)=>({perto:dist<=1.5,corpo:!longe51(a,dist),forca:a.attribute==='forca',arma:!a.magia});
+const danoFixo51=(u,a,dist)=>MesaCondicoes.dano(u,golpe51(a,dist));
+const damageAttack=(u,a=currentAttack(u),b=null)=>{const mais=MesaCondicoes.extras(u,b,!a.magia);
+ return {...a,bonus:a.bonus+(a.damageAttribute?(u.attributes[a.damageAttribute]??0):0)+danoFixo51(u,a,b?distance(u,b):1.5),...(mais.length&&{extraDice:[...mais,...extraDice(a)]})}};
+/* É ataque à distância? E até onde vai, com o alcance longo da arma (depois do alcance normal, com desvantagem). */
+const longe51=(a,dist)=>{const t=MesaAtaques.jeito(a.name);return t==='arremesso'?dist>Math.min(3,a.range):t?t==='longe':a.animation==='ranged'||a.animation!=='melee'&&a.range>3};
+const alcance51=a=>Math.max(a.range,MesaAtaques.longo(a)),textoAlcance51=a=>meter(a.range)+(alcance51(a)>a.range?' (até '+meter(alcance51(a))+' com desvantagem)':'');
 /* dados de dano de um ataque: o principal (dice/sides) e os extras, como 1d6 + 1d8 */
 const validDie=d=>!!d&&Number.isInteger(d.dice)&&d.dice>=1&&d.dice<=20&&Number.isInteger(d.sides)&&d.sides>=2&&d.sides<=1000;
 const extraDice=a=>Array.isArray(a.extraDice)?a.extraDice.filter(validDie).slice(0,5).map(({dice,sides,tipo,cd,teste,metade})=>({dice,sides,...(tipo&&{tipo:MesaDanos.tipo(tipo)}),...(cd>0&&Object.hasOwn(attributeNames,teste)&&{cd,teste,metade:!!metade})})):[];
@@ -753,7 +762,7 @@ const damageLabel=a=>{const l=damageDice(a).filter(d=>d.sides>1&&!d.cd),fixo=a.b
 const maxDamage=a=>Math.max(0,damageDice(a).reduce((n,d)=>n+d.dice*d.sides,0)+a.bonus);
 const distance=(a,b)=>(gridSquare?Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r)):Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r)))*METERS_PER_HEX;
 function validEnemy(i,j){return i!==null&&j!==null&&i!==j&&units[i]&&units[j]&&alive(units[j])&&units[i].team!==units[j].team}
-function inRange(i,j){return validEnemy(i,j)&&lineSight(units[i],units[j])&&distance(units[i],units[j])<=currentAttack(units[i]).range}
+function inRange(i,j){return validEnemy(i,j)&&lineSight(units[i],units[j])&&distance(units[i],units[j])<=alcance51(currentAttack(units[i]))}
 const attributeSheet=u=>Object.entries(u.attributes).map(([k,v])=>(attributeNames[k]??k)+' '+signed(v)).join(' · ');
 function die(s,trace){let n=1+Math.floor(Math.random()*s);if(trace)trace.push({s,n});return n}
 function modifierTerms(raw){
@@ -772,7 +781,7 @@ function rollDice50(d,trace,critical=false){if(d.sides===1)return d.dice;let n=0
 /* ===== TIPOS DE DANO =====
    danos.js sabe as regras; aqui fica de onde vem cada coisa. def50 = { rs, im, vu } é do bestiário ou do que o Mestre marcou;
    a resistência da raça do herói sai da própria raça. Os jogadores não recebem def50 (v21Writes, em index.html). */
-function defesa50(u){const d=u.def50||{};return {rs:[...MesaDanos.limpar(d.rs),...(u.team==='herois'&&!u.livre36?MesaDanos.daRaca(u.race):[])],im:d.im,vu:d.vu}}
+function defesa50(u){const d=u.def50||{},fx=MesaCondicoes.defesas(u);return {rs:[...fx.rs,...MesaDanos.limpar(d.rs),...(u.team==='herois'&&!u.livre36?MesaDanos.daRaca(u.race):[])],im:[...MesaDanos.limpar(d.im),...fx.im],vu:d.vu}}
 // sem tipo guardado, vale o escrito no fim do nome ("Mordida · perfurante") ou o da arma com aquele nome
 function tipo50(a){return MesaDanos.tipo(a.tipo)||MesaDanos.tipo((/·([^·]+)$/.exec(a.name)||[])[1])||MesaAtaques.tipoDe({name:a.name})}
 /* Rola o dano de um ataque que acertou e aplica as defesas do alvo. a já vem de damageAttack.
@@ -812,10 +821,19 @@ function renderHistory(){
 }
 /* tabuleiro oval de ~300 casas; as 125 casas do mapa antigo ficam no centro, com os mesmos endereços (q,r) */
 boot21?.cols?buildGridCells21(boot21.cols,boot21.rows):buildDefaultCells21();
+/* Quem está caído levanta quando anda: gasta metade do deslocamento. Sem o bastante para levantar, rasteja, e cada casa vale duas. */
+function passos51(u){
+ const caido=u.effects.some(e=>MesaCondicoes.regraDe(e)?.chao),meia=Math.floor(MesaCondicoes.velocidade(u)/2),resta=Math.max(0,u.left);
+ if(!caido)return {casas:resta,levanta:false,gasto:1,custo:0};
+ return resta>=Math.max(1,meia)?{casas:resta-meia,levanta:true,gasto:1,custo:meia}:{casas:Math.floor(resta/2),levanta:false,gasto:2,custo:0};
+}
+const podeLevantar51=i=>{const u=units[i];return phase==='combat'&&canAct(i)&&!MesaCondicoes.trava(u)&&passos51(u).levanta};
+function levanta51(u,custo){u.effects=u.effects.filter(e=>!MesaCondicoes.regraDe(e)?.chao);u.left=Math.max(0,u.left-custo)}
+function levantar51(i){if(!podeLevantar51(i))return msg('Para levantar, é preciso ter metade do movimento, na sua vez.');const u=units[i];levanta51(u,passos51(u).custo);draw();playSound('step');msg(u.name+' levantou.')}
 function paths(){
  const out=new Map();if(selected===null||actionMode!=='move'||attackMode||!canAct(selected))return out;
- const u=units[selected],start=key(u.q,u.r),queue=[start];out.set(start,[]);
- for(let i=0;i<queue.length;i++){const k=queue[i],c=cells.get(k),p=out.get(k);if(phase==='combat'&&(u.left<=0||p.length>=u.left))continue;
+ const u=units[selected],start=key(u.q,u.r),queue=[start],casas=passos51(u).casas;out.set(start,[]);
+ for(let i=0;i<queue.length;i++){const k=queue[i],c=cells.get(k),p=out.get(k);if(phase==='combat'&&p.length>=casas)continue;
  for(const [dq,dr] of gridSquare?dirsSquare:dirs){const n=key(c.q+dq,c.r+dr),v=cells.get(n);
  if(!v||v.wall||out.has(n)||cutsCorner(c,dq,dr)||units.some((t,j)=>!t.removed18&&(alive(t)||t.team==='herois'&&!t.dead18)&&key(t.q,t.r)===n&&visibleUnit(j)))continue;
  out.set(n,[...p,n]);queue.push(n)}}
@@ -904,7 +922,7 @@ const ofPlayer30=u=>u?.team==='herois'&&!!u.owner18,canEdit30=u=>master()&&!ofPl
 /* o ataque que o Mestre criou no personagem antes desta regra ele ainda pode tirar */
 const canDrop30=(u,a)=>canEdit30(u)||master()&&!!u?.ficha32&&!!a&&!a.ficha&&u.attacks.length>1;
 function attackSheet(u,i){
- const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+meter(a.range)+' · Acerto '+signed(attackBonus(u,a))+d20Text(a)+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i,a)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
+ const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+textoAlcance51(a)+' · Acerto '+signed(attackBonus(u,a))+MesaCondicoes.textoDados(MesaCondicoes.dadosAtaque(u))+d20Text(a)+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i,a)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
  return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(canEdit30(u)?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':master()?'<p class="subtle">Só quem joga com '+esc(u.name)+' muda os ataques, na ficha.</p>':'')+'</div>'
 }
 function attackEditor(u,i,j){
@@ -963,37 +981,80 @@ function saveSkill(i,j){
 const buffTargets={self:'Próprio personagem',ally:'Aliados (inclui você)',enemy:'Inimigos',any:'Qualquer participante'};
 function buffCandidates(i,p){return units.map((u,j)=>({u,j})).filter(({u,j})=>alive(u)&&visibleUnit(j)&&distance(units[i],u)<=(p.range??1.5)&&lineSight(units[i],u)&&(p.target==='self'?i===j:p.target==='ally'?units[i].team===u.team:p.target==='enemy'?units[i].team!==u.team:true))}
 function effectSheet(u,i){
- const list=u.effects.length?u.effects.map(e=>'<div class="effect-row"><span><b>'+esc(e.name)+'</b><br><small class="'+(e.value<0?'effect-negative':'effect-positive')+'">'+esc(effectLabel(e))+' · '+e.remaining+' turno(s)</small></span><button '+(!(master()||!window.HOSTED18&&canAct(i))?'disabled':'')+' onclick="removeEffect('+i+','+e.id+')" aria-label="Remover condição">×</button></div>').join(''):'<p class="subtle">Nenhuma condição ativa.</p>';
+ const list=u.effects.length?u.effects.map(e=>'<div class="effect-row"><span><b>'+esc(e.name)+'</b><br><small class="'+(e.value<0?'effect-negative':'effect-positive')+'">'+esc(effectLabel(e))+' · '+dura51(e)+'</small></span>'+(MesaCondicoes.regraDe(e)?.chao&&podeLevantar51(i)?'<button onclick="levantar51('+i+')">Levantar</button>':'')+'<button '+(!(master()||!window.HOSTED18&&canAct(i))?'disabled':'')+' onclick="removeEffect('+i+','+e.id+')" aria-label="Remover condição">×</button></div>').join(''):'<p class="subtle">Nenhuma condição ativa.</p>';
  /* a explicação de cada buff só aparece para o dono e o Mestre */
  const own=u.team==='herois'&&(master()||isOwner30(u))?MesaBuffs.paraArena(sheetData30(u)):[],noteOf=p=>own.find(b=>b.name===p.name)?.note||'';
  const presets=u.buffs.length?u.buffs.map((p,j)=>{
- const targets=buffCandidates(i,p);return '<div class="preset-card"><strong>'+esc(p.name)+'</strong><p class="subtle">'+effectLabel(p)+' · '+p.duration+' turno(s) · '+buffTargets[p.target]+'</p>'+(noteOf(p)?'<p>'+esc(noteOf(p))+'</p>':'')+'<div class="field"><label for="buff-target-'+j+'">Alvo</label><select id="buff-target-'+j+'">'+targets.map(({u,j:k})=>'<option value="'+k+'">'+esc(u.name)+'</option>').join('')+'</select></div><div class="preset-row"><button '+(!temAcao47(i)||!targets.length?'disabled':'')+' onclick="useBuff('+i+','+j+')">Aplicar</button>'+(master()?'<button onclick="editBuff('+i+','+j+')">Editar</button>':'')+'</div></div>'
+ const targets=buffCandidates(i,p);return '<div class="preset-card"><strong>'+esc(p.name)+'</strong><p class="subtle">'+effectLabel(p)+' · '+p.duration+' turno(s) · '+buffTargets[p.target]+' · Gasta: '+MesaBuffs.CUSTOS[p.custo||'action'].toLowerCase()+'</p>'+(noteOf(p)?'<p>'+esc(noteOf(p))+'</p>':'')+'<div class="field"><label for="buff-target-'+j+'">Alvo</label><select id="buff-target-'+j+'">'+targets.map(({u,j:k})=>'<option value="'+k+'">'+esc(u.name)+'</option>').join('')+'</select></div><div class="preset-row"><button '+(!podeBuff51(i,p)||!targets.length?'disabled':'')+' onclick="useBuff('+i+','+j+')">Aplicar</button>'+(master()?'<button onclick="editBuff('+i+','+j+')">Editar</button>':'')+'</div></div>'
  }).join(''):'<p class="subtle">'+(isOwner30(u)?'Você ainda não tem buff. Escolha os seus na página Fichas, na aba Buffs.':'Nenhum buff cadastrado na ficha.')+'</p>';
- return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+'</div><h4>Buffs prontos</h4>'+(u.buffs.length&&canControl(i)?'<p class="subtle">'+(phase==='combat'?'Usar um buff gasta 1 ação.':'Espere o combate começar para usar.')+'</p>':'')+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
+ return '<div class="stack"><div class="block"><h4>Condições de '+esc(u.name)+'</h4>'+list+(master()?condicao51(i):'')+'</div><h4>Buffs prontos</h4>'+(u.buffs.length&&canControl(i)?'<p class="subtle">'+(phase==='combat'?'Cada buff diz o que gasta.':'Espere o combate começar para usar.')+'</p>':'')+presets+(master()?'<div class="block stack" id="buff-editor">'+buffEditor(u,i,-1)+'</div>':'')+'</div>'
+}
+/* o Mestre põe uma condição do livro em qualquer um */
+function condicao51(i){
+ return '<div class="stack" id="poe51"><div class="pair"><div class="field"><label for="cond51">Pôr condição</label><select id="cond51" onchange="$(\'diz51\').textContent=this.selectedOptions[0].dataset.diz">'+MesaCondicoes.lista.map(c=>'<option value="'+c.key+'" data-diz="'+esc(c.diz)+'">'+esc(c.nome)+'</option>').join('')+'</select></div><div class="field"><label for="dura51">Turnos</label><input id="dura51" placeholder="Até tirar" type="number" inputmode="numeric" min="1" max="20" step="1"></div></div><p class="subtle" id="diz51">'+esc(MesaCondicoes.lista[0].diz)+'</p><button onclick="poeCondicao51('+i+')">Pôr em '+esc(units[i].name)+'</button><p class="subtle">Para outro personagem, toque nele no mapa.</p></div>'
+}
+function poeCondicao51(i,key=$('cond51').value,turnos=$('dura51').value.trim()){
+ const u=units[i],c=MesaCondicoes.lista.find(x=>x.key===key),n=Number(turnos);if(!master()||busy||!u||!c)return;
+ if(turnos&&!int18(n,1,20))return msg('Use de 1 a 20 turnos, ou deixe vazio.');
+ const ja=u.effects.find(e=>MesaCondicoes.chaveDe(e)===key&&e.kind==='condition');
+ if(ja){ja.remaining=n||20;ja.fica=!n}else addEffect(i,c.nome,{kind:'condition',value:0,duration:n||20,fica:!n});
+ draw();playSound('buff');msg(u.name+': '+c.nome+(n?', por '+dura51({remaining:n}):'')+'.')
 }
 function buffEditor(u,i,j){
  const p=j<0?{name:'',kind:'attack',value:0,duration:1,target:'self'}:u.buffs[j];
- return '<h4>'+(j<0?'Cadastrar buff da ficha':'Editar '+esc(p.name))+'</h4><input type="hidden" id="buff-edit-index" value="'+j+'"><div class="field"><label for="effect-name">Nome</label><input id="effect-name" maxlength="60" value="'+esc(p.name)+'" placeholder="Ex.: Inspiração"></div><div class="field"><label for="effect-kind">Tipo de efeito</label><select id="effect-kind">'+effectOptions(p.kind)+'</select></div><div class="pair"><div class="field"><label for="effect-value">Modificador</label><input id="effect-value" type="number" min="-50" max="50" step="1" value="'+p.value+'"></div><div class="field"><label for="effect-duration">Turnos</label><input id="effect-duration" type="number" min="1" max="20" step="1" value="'+p.duration+'"></div></div><div class="field"><label for="buff-recipient">Alvos permitidos</label><select id="buff-recipient">'+Object.entries(buffTargets).map(([k,v])=>'<option value="'+k+'"'+(p.target===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div><label>Alcance (m)</label><input id="buff-range" type="number" min="0" value="'+(p.range??1.5)+'"><button onclick="saveBuff('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editBuff('+i+',-1)">Novo</button><button onclick="deleteBuff('+i+','+j+')">Remover</button></div>':'')
+ return '<h4>'+(j<0?'Cadastrar buff da ficha':'Editar '+esc(p.name))+'</h4><input type="hidden" id="buff-edit-index" value="'+j+'"><div class="field"><label for="effect-name">Nome</label><input id="effect-name" maxlength="60" value="'+esc(p.name)+'" placeholder="Ex.: Inspiração"></div><div class="field"><label for="effect-kind">Tipo de efeito</label><select id="effect-kind">'+effectOptions(p.kind)+'</select></div><div class="pair"><div class="field"><label for="effect-value">Modificador</label><input id="effect-value" type="number" min="-50" max="50" step="1" value="'+p.value+'"></div><div class="field"><label for="effect-duration">Turnos</label><input id="effect-duration" type="number" min="1" max="20" step="1" value="'+p.duration+'"></div></div><div class="field"><label for="buff-recipient">Alvos permitidos</label><select id="buff-recipient">'+Object.entries(buffTargets).map(([k,v])=>'<option value="'+k+'"'+(p.target===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div><label>Alcance (m)</label><input id="buff-range" type="number" min="0" value="'+(p.range??1.5)+'"><div class="field"><label for="buff-custo51">O que gasta</label><select id="buff-custo51">'+Object.entries(MesaBuffs.CUSTOS).map(([k,v])=>'<option value="'+k+'"'+((p.custo||'action')===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div><button onclick="saveBuff('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editBuff('+i+',-1)">Novo</button><button onclick="deleteBuff('+i+','+j+')">Remover</button></div>':'')
 }
 function editBuff(i,j){if(!master()||busy||!units[i]||j<-1||j>=units[i].buffs.length)return;$('buff-editor').innerHTML=buffEditor(units[i],i,j)}
 function saveBuff(i){
  if(!master()||busy||!units[i])return;const u=units[i],j=Number($('buff-edit-index').value),name=safeName($('effect-name').value),targetType=$('buff-recipient').value;
  if(!name||!Object.hasOwn(buffTargets,targetType)||!Number.isInteger(j)||j<-1||j>=u.buffs.length){msg('Informe nome e alvo do buff.');return}
- try{const e=validateEffect($('effect-kind').value,Number($('effect-value').value),Number($('effect-duration').value));const p={...e,name,target:targetType,range:Math.max(0,Number($('buff-range').value)||0)};if(j===-1)u.buffs.push(p);else u.buffs[j]=p;savePresets();draw();msg(name+' salvo na ficha de '+u.name+'.')}catch(e){msg(e.message)}
+ try{const e=validateEffect($('effect-kind').value,Number($('effect-value').value),Number($('effect-duration').value));const p={...e,name,target:targetType,range:Math.max(0,Number($('buff-range').value)||0),...extrasBuff51({custo:$('buff-custo51').value,regra:u.buffs[j]?.kind===e.kind&&u.buffs[j].value===e.value?u.buffs[j].regra:''})};if(j===-1)u.buffs.push(p);else u.buffs[j]=p;savePresets();draw();msg(name+' salvo na ficha de '+u.name+'.')}catch(e){msg(e.message)}
 }
 function deleteBuff(i,j){if(!master()||busy||!units[i]?.buffs[j])return;units[i].buffs.splice(j,1);savePresets();draw();msg('Buff removido da ficha.')}
+const extrasBuff51=b=>({...(Object.hasOwn(MesaBuffs.CUSTOS,b.custo||'')&&{custo:b.custo}),...(Object.hasOwn(MesaCondicoes.REGRAS,b.regra||'')&&{regra:b.regra})});
+/* reação vale fora da vez; o resto, só na vez */
+function podeBuff51(i,p){
+ const u=units[i],c=p?.custo||'action';if(!p||!u||phase!=='combat'||busy||editorMode||combatOver()||!alive(u)||!canControl(i)||MesaCondicoes.trava(u))return false;
+ return c==='reaction'?u.react18>0:c==='action'?temAcao47(i):canAct(i)&&(c==='free'||u.bonusLeft18>0);
+}
 function useBuff(i,j,target=Number($('buff-target-'+j)?.value)){
- if(!temAcao47(i)||!units[i]?.buffs[j])return;const p=units[i].buffs[j];
+ if(!podeBuff51(i,units[i]?.buffs[j]))return;const p=units[i].buffs[j],c=p.custo||'action',gasta=()=>{if(c==='action')units[i].attacksLeft--;else if(c==='bonus')units[i].bonusLeft18--;else if(c==='reaction')units[i].react18=0};
  if(!buffCandidates(i,p).some(x=>x.j===target)){msg('Alvo indisponível para esse buff.');return}
- const existing=units[target].effects.find(e=>e.name===p.name&&e.kind===p.kind&&e.source===i);
- if(existing){existing.value=p.value;existing.remaining=p.duration}else{const e=addEffect(target,p.name,p);e.source=i}
- units[i].attacksLeft--;draw();playSound('buff');feedback('buff',i,target,null,p);msg(p.name+' aplicado a '+units[target].name+'.')
+ const regra=MesaCondicoes.regraDe(p),b=units[target],cd=spellDC18(units[i]);gasta();let veio='';
+ if(regra?.teste&&b.team!==units[i].team){
+  const r=resistir35(b,{teste:regra.teste,cd});(b.hidden16?private18:addRoll)(target,'Teste de '+attributeNames[regra.teste]+' · '+p.name,r.t,r.total,'CD '+cd+' · '+(r.passou?'Passou':'Falhou')+r.nota);
+  if(r.passou){draw();playSound('miss');veio=b.name+' passou no teste e '+p.name+' não pegou.';msg(veio);return veio}
+  veio=b.name+' falhou no teste. ';
+ }
+ units[i].id18||='u'+(++serial18);const de=units[i].id18;
+ // a mesma magia não soma duas vezes, nem vinda de outra pessoa; só as marcas são de quem pôs
+ const existing=b.effects.find(e=>p.regra?e.regra===p.regra&&(!regra?.marca||e.de===de):e.name===p.name&&e.kind===p.kind&&e.source===i);
+ if(regra?.marca)for(const u of units)if(u!==b)u.effects=u.effects.filter(e=>!(e.regra===p.regra&&e.de===de));
+ if(existing)Object.assign(existing,{value:p.value,remaining:p.duration,source:i,de,cd});else Object.assign(addEffect(target,p.name,p),{source:i,de,cd});
+ draw();playSound('buff');feedback('buff',i,target,null,p);veio+=p.name+' aplicado a '+units[target].name+'.';msg(veio);return veio
 }
 
-function addEffect(i,name,e){const u=units[i];if(e.kind==='ca_half'){const old=u.effects.find(x=>x.kind==='ca_half');if(old){old.remaining=Math.max(old.remaining,e.duration);return old}}const effect={id:++effectSeq,name,kind:e.kind,value:e.value,remaining:e.duration};u.effects.push(effect);return effect}
+function addEffect(i,name,e){const u=units[i];if(e.kind==='ca_half'){const old=u.effects.find(x=>x.kind==='ca_half');if(old){old.remaining=Math.max(old.remaining,e.duration);return old}}const effect={id:++effectSeq,name,kind:e.kind,value:e.value,remaining:e.duration,...(e.regra&&{regra:e.regra}),...(e.fica&&{fica:true})};muda51(i,()=>u.effects.push(effect));return effect}
+/* Uma condição que chega ou sai no meio da vez já muda o que a pessoa ainda pode fazer */
+function muda51(i,f){
+ const u=units[i],antes=MesaCondicoes.velocidade(u);f();
+ if(phase!=='combat')return;
+ const agora=MesaCondicoes.velocidade(u),r=u.effects.at(-1)&&MesaCondicoes.regraDe(u.effects.at(-1));
+ if(i===active&&alive(u)&&!u.skip18&&antes!==agora)u.left=Math.max(0,Math.min(agora,u.left+agora-antes));
+ if(MesaCondicoes.trava(u)){u.attacksLeft=u.golpes47=u.bonusLeft18=u.react18=0;u.prepared18=null}
+ else if(MesaCondicoes.tem(u,'semReacao')){u.react18=0;u.golpes47=0}
+ else if(r?.golpe&&i===active&&alive(u))u.golpes47+=r.golpe;
+}
 
-function removeEffect(i,id){if(busy||window.HOSTED18&&!master()||!(master()||canAct(i))||!units[i])return;units[i].effects=units[i].effects.filter(e=>e.id!==id);draw();msg('Condição removida.')}
-function endEffects(i){for(const e of units[i].effects)e.remaining--;units[i].effects=units[i].effects.filter(e=>e.remaining>0)}
+function removeEffect(i,id){if(busy||window.HOSTED18&&!master()||!(master()||canAct(i))||!units[i])return;muda51(i,()=>{units[i].effects=units[i].effects.filter(e=>e.id!==id)});draw();msg('Condição removida.')}
+function endEffects(i){
+ const u=units[i],presa=MesaCondicoes.trava(u);
+ for(const e of [...u.effects]){
+  const r=MesaCondicoes.regraDe(e);if(r?.repete&&e.cd&&alive(u)){const t=resistir35(u,{teste:r.teste,cd:e.cd});(u.hidden16?private18:addRoll)(i,'Teste de '+attributeNames[r.teste]+' · '+e.name,t.t,t.total,'CD '+e.cd+' · '+(t.passou?'Passou: acabou':'Falhou'));if(t.passou)e.remaining=0}
+  if(!e.fica)e.remaining--}
+ u.effects=u.effects.filter(e=>e.remaining>0);
+ if(presa&&alive(u)&&!MesaCondicoes.trava(u))u.react18=1;
+}
 function preparationSheetOld(u,i){
  return '<div class="stack"><div class="block"><h4>Preparação de '+esc(u.name)+'</h4><p>'+ (u.preparedNext?'Preparação reservada: +1 ataque no próximo turno.':'Nenhuma preparação reservada.')+'</p><p class="subtle">Ataques neste turno: '+u.attacksLeft+'. Preparar consome um ataque disponível agora e reserva um ataque adicional para o seu próximo turno. Não altera a ordem da mesa.</p><button class="wide" '+(!canAttack(i)||u.preparedNext?'disabled':'')+' onclick="prepareAttack('+i+')">Preparar próximo turno</button></div></div>'
 }
@@ -1028,7 +1089,7 @@ function renderInitiative(){
 }
 function rollParticipantInitiative(i){
  if(phase!=='initiative'||!canControl(i)||!alive(units[i])||initiativeResults[i]!==undefined)return;
- const trace=[],base=rollAdv18(trace,false,false,units[i].livre36?.ini.d),mod=iniMod36(units[i]),n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+(units[i].livre36?'':iniDe18(units[i]))+' = '+n);playSound('roll');
+ const trace=[],tt=MesaCondicoes.teste(units[i],'destreza'),base=rollAdv18(trace,tt.bom.length,tt.ruim.length,units[i].livre36?.ini.d),mod=iniMod36(units[i]),n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+(units[i].livre36?'':iniDe18(units[i]))+' = '+n);playSound('roll');
  const living=units.map((u,j)=>j).filter(j=>alive(units[j])&&!units[j].hidden16&&!units[j].removed18);
  if(living.every(j=>initiativeResults[j]!==undefined)){
   turnOrder=[...living.sort((a,b)=>initiativeResults[b]-initiativeResults[a]||iniMod36(units[b])-iniMod36(units[a])||a-b),...[]];
@@ -1051,7 +1112,7 @@ function renderContext(){
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
  $('tabs').querySelectorAll('button').forEach(b=>{const on=+b.dataset.tab===tab;b.classList.toggle('tab-active',on);b.setAttribute('aria-pressed',on)});
 }
-function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMode('buff');tab=i;$('char').classList.remove('hidden');if(innerWidth<=650)$('dice').classList.add('hidden');renderContext();syncDock();if(changed)draw();showContext30()}
+function showTab(i){const changed=i===5&&actionMode!=='buff';if(changed)selectMode('buff',master()?viewing():player18);tab=i;$('char').classList.remove('hidden');if(innerWidth<=650)$('dice').classList.add('hidden');renderContext();syncDock();if(changed)draw();showContext30()}
 /* o texto da aba tem de aparecer sem precisar rolar a ficha */
 function showContext30(){const c=$('char');if($('context').getBoundingClientRect?.().bottom>c.getBoundingClientRect?.().bottom)c.scrollTop=$('tabs').offsetTop-4}
 function resetSelection(){selected=null;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode='idle'}
@@ -1077,7 +1138,7 @@ function updateAttackDice(){
  $('buff-command').disabled=busy;
  if(attackMode&&a){
  const data=currentAttack(a),label=skillIndex===null?data.name:a.skills[skillIndex].name;
- $('attack-dice-info').textContent=label+' · '+(b?a.name+' → '+b.name+' · '+meter(distance(a,b))+' · CA '+effectiveCA(b)+(master()||b.team!=='inimigos'?' · PV '+b.hp+'/'+b.max:''):a.name+' · Alcance '+meter(data.range)+' · Selecione um inimigo destacado.')+' · Acerto: D20 '+signed(attackBonus(a,data))+d20Text(data)+' ('+attackAttr(a,data)+', condições inclusas) + extra. 1 natural erra; 20 natural dobra os dados de dano; demais totais ≥ CA acertam. Ataques restantes: '+ataquesRestantes47(a)+'.';
+ $('attack-dice-info').textContent=label+' · '+(b?a.name+' → '+b.name+' · '+meter(distance(a,b))+' · CA '+effectiveCA(b)+(master()||b.team!=='inimigos'?' · PV '+b.hp+'/'+b.max:''):a.name+' · Alcance '+textoAlcance51(data)+' · Selecione um inimigo destacado.')+motivo51(selected,attackTarget,data)+' · Acerto: D20 '+signed(attackBonus(a,data))+MesaCondicoes.textoDados(MesaCondicoes.dadosAtaque(a))+d20Text(data)+' ('+attackAttr(a,data)+', condições inclusas) + extra. 1 natural erra; 20 natural dobra os dados de dano; demais totais ≥ CA acertam. Ataques restantes: '+ataquesRestantes47(a)+'.';
  }
 }
 
@@ -1112,7 +1173,7 @@ const atr36=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
 function draw(){
  const p=paths(),route=p.get(target)||[],u=units[viewing()],attacker=selected===null?null:units[selected];
  const cls=[],casas=[...cells].map(([k,c])=>{
- const isRange=attackMode&&attacker&&distance(attacker,c)>0&&distance(attacker,c)<=currentAttack(attacker).range;
+ const isRange=attackMode&&attacker&&distance(attacker,c)>0&&distance(attacker,c)<=alcance51(currentAttack(attacker));
  const isTarget=attackTarget!==null&&key(units[attackTarget].q,units[attackTarget].r)===k;
  const mark=c.wall?'wall':isTarget?'attack-target':isRange?'attack-reach':route.includes(k)?'route':phase==='combat'&&p.has(k)?'reach':''; // fora do combate dá para ir a qualquer casa: não marca nenhuma
  const m=c.mat&&mats21[c.mat];cls.push(mark+(c.tex?' t-'+c.tex:'')+(m?' m21':''));
@@ -1129,7 +1190,7 @@ function draw(){
  marcas40(vistos);const ordem=ordem40();
  $('turn').textContent=phase==='idle'?'Fora de combate':phase==='initiative'?'Rolando iniciativa':combatOver()?'Combate encerrado':'Rodada '+round+' · '+nome40(active);
  $('stats').innerHTML='<div class="charline"><span class="portrait"'+(img21(u.img21)?' style="background:center/cover url('+u.img21+')"':'')+'>'+(img21(u.img21)?'':esc(u.name[0]))+'</span><div><b class="charname">'+esc(u.name)+'</b><span class="charclass">'+esc(u.className)+'</span></div></div><div class="statline"><span class="stat"><em>PV</em><b>'+u.hp+'/'+u.max+'</b></span><span class="stat"><em>CA</em><b>'+effectiveCA(u)+'</b></span><span class="stat"><b>'+u.left*METERS_PER_HEX+'/'+u.speed*METERS_PER_HEX+'</b><em>m</em></span></div>';
- $('moveinfo').textContent=attackMode?'Alcance: '+meter(currentAttack(u).range)+(attackTarget!==null?' · Alvo: '+units[attackTarget].name:''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(target?' · trajeto '+meter(route.length*METERS_PER_HEX):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
+ $('moveinfo').textContent=attackMode?'Alcance: '+textoAlcance51(currentAttack(u))+(attackTarget!==null?' · Alvo: '+units[attackTarget].name+motivo51(viewing(),attackTarget,currentAttack(u)):''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(phase==='combat'&&passos51(u).levanta?' · levantar gasta '+meter(passos51(u).custo*METERS_PER_HEX):'')+(target?' · trajeto '+meter(route.length*METERS_PER_HEX):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
  $('confirm').disabled=!canAct(selected)||actionMode!=='move'||!route.length||attackMode;
  $('action-budget').textContent=phase==='combat'?'Ataques restantes: '+u.attacksLeft+(u.preparedNext?' · +1 no próximo turno':''):'Aguardando início do combate';
  if(editorMode)$('moveinfo').textContent='Editor de barreiras ativo.';
@@ -1149,7 +1210,7 @@ function pick(i,fromParty=false){
  if(busy||!units[i]||!visibleUnit(i))return;
  if(editorMode){if(!fromParty)editHex(key(units[i].q,units[i].r));else{selected=i;draw()}return}
  if(actionMode==='buff'||actionMode==='prepare'){
-  if(fromParty&&master()){selected=i;draw();msg('Ficha de '+units[i].name+'.');return}
+  if(master()&&(fromParty||actionMode==='buff')){selected=i;draw();msg('Ficha de '+units[i].name+'.');return}
   msg(actionMode==='buff'?'Escolha o buff e o alvo na ficha.':'Confirme a preparação na ficha.');return
  }
  if(i!==active&&canAttack(active)&&validEnemy(active,i)&&(!master()||attackMode||!fromParty)){
@@ -1173,7 +1234,7 @@ function choose(k){
  attackTarget=null;target=k;draw();msg(phase==='combat'&&master()?'Confirme: '+nome40(selected)+' vai para a casa dourada.':'Confirme o destino dourado.')
 }
 
-const attackHits=(i,a,cob=new Map())=>units.map((_,k)=>k).filter(k=>{if(!validEnemy(i,k)||distance(units[i],units[k])>a.range)return false;if(!cob.has(k))cob.set(k,cover18(i,k));return cob.get(k)!==99});
+const attackHits=(i,a,cob=new Map())=>units.map((_,k)=>k).filter(k=>{if(!validEnemy(i,k)||distance(units[i],units[k])>alcance51(a))return false;if(!cob.has(k))cob.set(k,cover18(i,k));return cob.get(k)!==99});
 /* botão Atacar: usa o ataque padrão; se ele não alcança ninguém, o primeiro que alcança */
 function reachingAttack(i){const u=units[i],d=u.defaultAttack,serve=a=>canAttack(i,a)&&attackHits(i,a).length;if(serve(u.attacks[d]??u.attack))return d;const j=u.attacks.findIndex(serve);return j<0?d:j}
 function startAttack(skill=null,preset=null){
@@ -1202,13 +1263,15 @@ function rollAttack(){
  const i=selected,j=attackTarget,a=units[i],b=units[j],data=currentAttack(a),skill=skillIndex===null?null:a.skills[skillIndex];
  if(skill&&!skill.effect){msg('Configure a habilidade.');return}
  let terms;try{terms=modifierTerms($('extra').value)}catch(e){msg(e.message);return}
- const trace=[],damageTrace=[],d20=rollAdv18(trace,...attackModes18(i,j),data.d20s),base=attackMod(a,data),cond=effectTotal(a,'attack'),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),critical=d20===20;
- const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total;
+ const barrou=santuario51(i,j);if(barrou){resetAttackSelection();draw();return msg(barrou)}
+ const marcou=+$('adv16').value,modos=modos51(i,j,data,{bom:marcou===1||marcou===2,ruim:marcou===-1||marcou===2});
+ const trace=[],damageTrace=[],d20=rollAdv18(trace,modos.bom,modos.ruim,data.d20s),base=attackMod(a,data),cond=MesaCondicoes.acerto(a,!data.magia)+dados51(MesaCondicoes.dadosAtaque(a),trace),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),natural=d20===20,critical=natural||d20!==1&&total>=ca&&modos.critico;
+ const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total+(modos.texto&&' · '+modos.texto);
  let outcome,summary,dmgTotal=null,counterTotal=null,kind,golpe=null;
- gastaAtaque47(a,data);a.help18=false;gasta41(a);let sugou=null;
+ gastaAtaque47(a,data);gasta41(a);const danoCond=danoFixo51(a,data,distance(a,b)),doGolpe=damageAttack(a,data,b);atacou51(a);let sugou=null;
  if(d20===1){summary='Falha crítica';kind='miss';outcome='1 natural: ataque errou.'}
  else if(critical||total>=ca){
-  golpe=golpe50(i,j,damageAttack(a,data),critical);damageTrace.push(...golpe.trace);const dmg=golpe.dmg;applyDamage(b,dmg,critical);dmgTotal=dmg;summary=critical?'Acerto crítico ×2':'Acerto';kind=critical?'critical':'hit';outcome=summary+'! '+a.name+' causa '+dmg+' de dano'+(golpe.notas.length?' ('+golpe.notas.join(', ')+')':'')+'. '+b.name+': '+b.hp+'/'+b.max+' PV.';
+  golpe=golpe50(i,j,doGolpe,critical);damageTrace.push(...golpe.trace);const dmg=golpe.dmg;applyDamage(b,dmg,critical);dmgTotal=dmg;summary=critical?'Acerto crítico ×2':'Acerto';kind=critical?'critical':'hit';outcome=summary+'! '+a.name+' causa '+dmg+' de dano'+(golpe.notas.length?' ('+golpe.notas.join(', ')+')':'')+'. '+b.name+': '+b.hp+'/'+b.max+' PV.';
   sugou=suga41(i,j,data,dmg);if(sugou)outcome+=' '+texto41(sugou);
   const linked=skill?{...skill.effect,name:skill.name}:data.onHit;
   if(linked&&alive(b)){addEffect(j,linked.name,linked);outcome+=' '+linked.name+': '+effectLabel(linked)+' por '+linked.duration+' turnos do alvo.'}
@@ -1217,11 +1280,11 @@ function rollAttack(){
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,skill?.name??data.name,trace,total,calculation+' · CA '+ca+' · '+summary+(counterTotal!==null?' · '+counterTotal+' de dano sofrido':''));
  if(dmgTotal!==null){
  registra50(j,golpe,a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos'?private18:addRoll);
- const sum=damageTrace.map(d=>'D'+d.s+': '+d.n).join(' + '),attrDmg=data.damageAttribute?(a.attributes[data.damageAttribute]??0):0,conditionDmg=effectTotal(a,'damage');
+ const sum=damageTrace.map(d=>'D'+d.s+': '+d.n).join(' + '),attrDmg=data.damageAttribute?(a.attributes[data.damageAttribute]??0):0,conditionDmg=danoCond;
  const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+(data.damageAttribute?signed(attrDmg)+' ('+attributeNames[data.damageAttribute]+') ':'')+signed(conditionDmg)+' (condições))'+' = '+golpe.bruto;
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name+notas50(golpe,b.name)+(golpe.bruto!==dmgTotal?' · sofreu '+dmgTotal:''))
  }
- lastRoll30={i,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace,sangue:sugou};showRoll30(lastRoll30);
+ lastRoll30={i,porque:modos.texto,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace,sangue:sugou};showRoll30(lastRoll30);
  $('attack-result').textContent=calculation+' · CA: '+ca+'\n'+outcome+'\nAtaques restantes: '+ataquesRestantes47(a);
  const hidden=a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos';if(!(skill?.keepHidden18??data.keepHidden16))reveal18(i);resetAttackSelection();if(remote21===null)zeraExtra47();draw();if(!hidden){playSound(kind==='critical'?'hit':kind);feedback(kind,i,j,dmgTotal??counterTotal,skill?{...data,name:skill.name+' · '+data.name}:data)}msg(outcome);finish16()
 }
@@ -1377,7 +1440,7 @@ function loadPresets(){
   const attacks=Array.isArray(d.attacks)?d.attacks.filter(a=>a&&typeof a.name==='string'&&safeName(a.name)&&Object.hasOwn(attributeNames,a.attribute)&&Number.isFinite(a.range)&&a.range>=.1&&a.range<=100&&Number.isInteger(a.dice)&&a.dice>=1&&a.dice<=20&&Number.isInteger(a.sides)&&a.sides>=1&&a.sides<=1000&&Number.isInteger(a.bonus)&&Math.abs(a.bonus)<=50).slice(0,60):[];
   if(attacks.length){u.attacks=attacks.map(a=>({...a,extraDice:extraDice(a),name:safeName(a.name),damageAttribute:Object.hasOwn(attributeNames,a.damageAttribute)?a.damageAttribute:'',animation:['auto','melee','ranged'].includes(a.animation)?a.animation:'auto',onHit:validSavedEffect(a.onHit)}));u.defaultAttack=Number.isInteger(d.defaultAttack)&&u.attacks[d.defaultAttack]?d.defaultAttack:0;if(u.name==='Zacar'&&!old){const j=u.attacks.findIndex(a=>a.name==='Martelada');if(j>=0)u.attacks[j]=martelada();else u.attacks.unshift(martelada());u.defaultAttack=u.attacks.findIndex(a=>a.name==='Martelada')}u.attack=u.attacks[u.defaultAttack]}
   if(d.classInfo&&typeof d.classInfo==='object'){for(const k of ['description','features','proficiencies'])if(typeof d.classInfo[k]==='string')u.classInfo[k]=d.classInfo[k].slice(0,1500)}if(typeof d.className==='string'&&d.className.trim())u.className=d.className.slice(0,80);
-  if(Array.isArray(d.buffs))u.buffs=d.buffs.slice(0,60).flatMap(b=>{try{if(!b||typeof b.name!=='string'||!safeName(b.name)||!Object.hasOwn(buffTargets,b.target))return[];const e=validateEffect(b.kind,b.value,b.duration);return[{...e,name:safeName(b.name),target:b.target,range:b.range??1.5}]}catch(e){return[]}});
+  if(Array.isArray(d.buffs))u.buffs=d.buffs.slice(0,60).flatMap(b=>{try{if(!b||typeof b.name!=='string'||!safeName(b.name)||!Object.hasOwn(buffTargets,b.target))return[];const e=validateEffect(b.kind,b.value,b.duration);return[{...e,name:safeName(b.name),target:b.target,range:b.range??1.5,...extrasBuff51(b)}]}catch(e){return[]}});
   if(Array.isArray(d.skills))for(const sk of u.skills){const k=d.skills.find(x=>x.name===sk.name);if(k?.effect){try{const e=validateEffect(k.effect.kind,k.effect.value,k.effect.duration);if(e.value<=0)sk.effect=e}catch(e){}}}
  }
  if(Array.isArray(stored.walls)){const wallKeys=new Set(stored.walls);for(const [k,c] of cells)c.wall=wallKeys.has(k)&&!units.some(u=>key(u.q,u.r)===k)}
@@ -1466,11 +1529,12 @@ function tickDeath18(i,n=die(20)){
  return u.deathOK18+' sucesso(s), '+u.deathFail18+' falha(s).';
 }
 beginTurn=function(i){
- const u=units[i];u.skip18=!!u.surprised18;u.surprised18=false;u.disengage18=false;u.dodge18=false;u.object18=false;u.prepared18=null;
+ const u=units[i];MesaCondicoes.tira(u,'ateVez');const preso=MesaCondicoes.trava(u);u.skip18=!!u.surprised18;u.surprised18=false;u.disengage18=false;u.dodge18=false;u.object18=false;u.prepared18=null;
  u.blocked18=!alive(u);let detail='';
  if(!alive(u)&&playerStanding18(u)&&!u.stable18){const t=[],n=die(20,t);detail=tickDeath18(i,n);addRoll(i,'Teste contra a morte',t,n,detail);u.blocked18=!alive(u)}
- u.left=u.skip18||u.blocked18?0:u.speed;u.attacksLeft=u.skip18||u.blocked18?0:1;u.golpes47=0;u.bonusLeft18=hasBonus18(u)&&u.attacksLeft?1:0;
- u.react18=u.skip18||u.blocked18?0:1;u.preparedNext=false;u.savedMove=u.savedAction=0;u.turnNote18=detail;
+ if(alive(u)&&preso)detail=MesaCondicoes.ativas(u).filter(x=>x.r.trava).map(x=>x.nome).join(', ')+': não pode agir neste turno.';
+ u.left=u.skip18||u.blocked18?0:MesaCondicoes.velocidade(u);u.attacksLeft=u.skip18||u.blocked18||preso?0:1;u.golpes47=u.attacksLeft&&!MesaCondicoes.tem(u,'umGolpe')&&MesaCondicoes.tem(u,'golpe')?1:0;u.bonusLeft18=hasBonus18(u)&&u.attacksLeft?1:0;
+ u.react18=u.skip18||u.blocked18||preso||MesaCondicoes.tem(u,'semReacao')?0:1;u.preparedNext=false;u.savedMove=u.savedAction=0;u.turnNote18=detail;
 };
 const baseDamage18=applyDamage;
 applyDamage=function(u,n,crit=false){
@@ -1493,10 +1557,35 @@ next=function(){
  for(let k=0;k<turnOrder.length;k++){p=(p+1)%turnOrder.length;if(p===0)round++;if(!eligible18(turnOrder[p]))continue;active=turnOrder[p];beginTurn(active);resetSelection();draw();playSound('turn');msg(nome40(active)+' · '+(units[active].turnNote18|| (units[active].skip18?'surpreso: sem ações neste turno.':'novo turno.')));return}
  finish16();
 };
-function attackModes18(i,j){
- const a=units[i],b=units[j],m=+$('adv16').value;
- return [(m===1||m===2)||a.help18||fraco41(a,currentAttack(a))||unseen18(i,j)||b.blocked18&&distance(a,b)<=1.5,(m===-1||m===2)||b.dodge18&&alive(b)&&!unseen18(i,j)||unseen18(j,i)||a.equipOK18===false&&['forca','destreza'].includes(currentAttack(a).attribute)];
+/* Tudo que dá vantagem ou desvantagem neste ataque, com o motivo. marcado: o que a pessoa escolheu no seletor.
+   Vantagem e desvantagem juntas se anulam (rollAdv18). critico: acertar já é crítico. */
+function modos51(i,j,a,marcado={}){
+ const u=units[i],b=units[j],dist=distance(u,b),g=golpe51(a,dist),c=MesaCondicoes.ataque(u,b,g,phase!=='combat'||i===active),bom=c.bom,ruim=c.ruim,some=unseen18(i,j);
+ if(marcado.bom)bom.push('marcada');if(marcado.ruim)ruim.push('marcada');
+ if(u.help18)bom.push('ajuda');if(fraco41(u,a))bom.push('mordida com pouca vida');if(some)bom.push('ataca escondido');
+ if(b.dodge18&&alive(b)&&!some&&!MesaCondicoes.trava(b)&&!MesaCondicoes.parado(b))ruim.push('alvo esquivando');
+ if(unseen18(j,i))ruim.push('alvo escondido');
+ if(u.equipOK18===false&&['forca','destreza'].includes(a.attribute))ruim.push('armadura sem treino');
+ if(!g.corpo){
+  if(dist>a.range)ruim.push('alcance longo');
+  if(units.some((v,k)=>k!==i&&v.team!==u.team&&alive(v)&&!v.hidden16&&distance(u,v)<=1.5&&!MesaCondicoes.trava(v)&&MesaCondicoes.chaves(v).every(k=>k!=='cego')))ruim.push('inimigo colado');
+ }
+ return {bom:bom.length>0,ruim:ruim.length>0,critico:c.critico,texto:MesaCondicoes.motivo(bom,ruim)};
 }
+/* prévia na tela, antes de rolar */
+function motivo51(i,j,a){if(i==null||j==null||!units[i]||!units[j]||!a)return '';const m=+$('adv16').value,t=modos51(i,j,a,{bom:m===1||m===2,ruim:m===-1||m===2}).texto;return t&&' · '+t[0].toUpperCase()+t.slice(1)}
+const dados51=(l,trace)=>l.reduce((n,s)=>n+Math.sign(s)*die(Math.abs(s),trace),0);
+/* depois de atacar: a ajuda e a inspiração foram usadas, e invisibilidade e santuário acabam */
+function atacou51(u){u.help18=false;MesaCondicoes.tira(u,'gasta');MesaCondicoes.tira(u,'atacou')}
+/* Santuário no alvo: quem ataca faz um teste de Sabedoria. Devolve o aviso quando não consegue atacar. */
+function santuario51(i,j){
+ const a=units[i],b=units[j],e=MesaCondicoes.ativas(b).find(x=>x.r.santuario)?.e;if(!e)return '';
+ const vez=round+':'+active,de=a.id18||='u'+(++serial18);if(e.barrados?.[de]===vez)return 'O Santuário protege '+b.name+'. Escolha outro alvo nesta vez.';
+ const cd=e.cd||13,r=resistir35(a,{teste:'sabedoria',cd});(a.hidden16?private18:addRoll)(i,'Teste de Sabedoria · '+e.name,r.t,r.total,'CD '+cd+' · '+(r.passou?'Passou':'Falhou')+r.nota);
+ if(r.passou)return '';e.barrados={...e.barrados,[de]:vez};return a.name+' não conseguiu atacar '+b.name+', por causa do Santuário. Escolha outro alvo.';
+}
+/* teste de atributo do próprio personagem (esconder, procurar) */
+function testa51(u,attr,t){const c=MesaCondicoes.teste(u,attr),n=rollAdv18(t,c.bom.length||u.help18,c.ruim.length)+dados51(c.dados,t);u.help18=false;MesaCondicoes.tira(u,'gasta');return n}
 /* ===== SUGAR SANGUE (Dhampir) =====
    Vale para o ataque com "sangue" (ataques.js marca as mordidas da ficha). Quem joga escolhe antes de morder: curar o dano
    causado ou somá-lo no próximo ataque ou teste. Usos = proficiência; voltam no descanso longo. Morto-vivo e constructo não têm sangue. */
@@ -1541,13 +1630,13 @@ function cover18(i,j){
 validEnemy=function(i,j){
  const a=units[i],b=units[j];return i!==j&&!!a&&!!b&&!a.removed18&&!b.removed18&&(alive(b)||playerStanding18(b))&&a.team!==b.team&&visibleUnit(j)
 };
-inRange=function(i,j){return validEnemy(i,j)&&cover18(i,j)!==99&&distance(units[i],units[j])<=currentAttack(units[i]).range};
+inRange=function(i,j){return validEnemy(i,j)&&cover18(i,j)!==99&&distance(units[i],units[j])<=alcance51(currentAttack(units[i]))};
 visibleUnit=function(i){
  const u=units[i];if(!u||u.removed18)return false;
  if(master()||u.team==='herois')return true;
  return (!u.hidden16||(u.detect18??[]).includes(player18))&&lineSight(units[player18],u);
 };
-const hasBonus18=u=>!!window.bonus45?.(u)||[...(u.skills||[]),...(u.attacks||[])].some(x=>x&&(x.bonus18||x.cost==='bonus'));
+const hasBonus18=u=>!!window.bonus45?.(u)||(u.buffs||[]).some(b=>b.custo==='bonus')||[...(u.skills||[]),...(u.attacks||[])].some(x=>x&&(x.bonus18||x.cost==='bonus'));
 function take18(i,cost='action'){
  const u=units[i];if(!u||!alive(u))return false;
  if(phase==='idle')return true;
@@ -1571,28 +1660,29 @@ function hideRoll18(i){
  const spotted=units.some((v,j)=>v.team!==u.team&&alive(v)&&!v.removed18&&lineSight(v,u)&&distance(v,u)<=9);
  if(spotted&&u.cover18<2&&!master())return msg('Você está à vista. Procure cobertura ou peça ao mestre para definir a visibilidade.');
  if(!take18(i))return msg('Esconder-se exige ação disponível.');
- const t=[],n=die(20,t)+skillMod18(u,'Furtividade','destreza');u.hidden16=true;u.hideTotal18=n;u.detect18=[];
+ const t=[],n=testa51(u,'destreza',t)+skillMod18(u,'Furtividade','destreza');u.hidden16=true;u.hideTotal18=n;u.detect18=[];
  const secret=master()&&u.team==='inimigos';(secret?private18:addRoll)(i,'Furtividade',t,n,'Teste de Furtividade');draw();msg(secret?'Furtividade secreta registrada.':u.name+' tentou se esconder.');
 }
 hide16=function(){const i=viewing(),u=units[i];if(!canControl(i)||busy)return;if(u.hidden16){reveal18(i);draw();msg(u.name+' foi revelado.')}else hideRoll18(i)};
 function search18(){
  const i=viewing(),u=units[i];if(!canControl(i)||!take18(i))return msg('Procurar exige ação disponível.');
- const t=[],n=die(20,t)+skillMod18(u,'Percepção','sabedoria');const found=[];
+ const t=[],n=testa51(u,'sabedoria',t)+skillMod18(u,'Percepção','sabedoria');const found=[];
  for(const [j,v] of units.entries())if(v.team!==u.team&&v.hidden16&&lineSight(u,v)&&n>=(v.hideTotal18??10)){v.detect18??=[];if(!v.detect18.includes(i))v.detect18.push(i);found.push(v.name)}
  (master()?private18:addRoll)(i,'Percepção ativa',t,n,found.length?'Percebeu: '+found.join(', '):'Nenhum oculto encontrado.');draw();msg(found.length?'Percebeu: '+found.join(', '):'Nada encontrado. Percepção passiva '+passive18(u)+'.');
 }
 function direct18(i,j,a,opts={}){
  const u=units[i],v=units[j],t=[],cover=cover18(i,j);
- if(!u||!v||!alive(u)||cover===99||distance(u,v)>a.range)return null;
- const n=rollAdv18(t,!!opts.adv||fraco41(u,a),!!opts.dis||v.dodge18,a.d20s),total=n+attackBonus(u,a),ca=effectiveCA(v)+cover;gasta41(u);let sugou=null;
+ if(!u||!v||!alive(u)||MesaCondicoes.trava(u)||cover===99||distance(u,v)>alcance51(a))return null;
+ const barrou=santuario51(i,j);if(barrou){msg(barrou);return {hit:false,dmg:0,n:0,barrou}}
+ const modos=modos51(i,j,a),n=rollAdv18(t,modos.bom,modos.ruim,a.d20s),total=n+attackBonus(u,a)+dados51(MesaCondicoes.dadosAtaque(u),t),ca=effectiveCA(v)+cover,doGolpe=damageAttack(u,a,v);gasta41(u);atacou51(u);let sugou=null;
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
- const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca);
- log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro'));
+ const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca),crit=hit&&(n===20||modos.critico);
+ log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro')+(modos.texto&&' · '+modos.texto));
  let dmg=0;
- if(hit){const g=golpe50(i,j,damageAttack(u,a),n===20);dmg=g.dmg;applyDamage(v,dmg,n===20);registra50(j,g,log);sugou=suga41(i,j,a,dmg);log(i,'Dano',g.trace,dmg,'Alvo: '+v.name+notas50(g,v.name)+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
+ if(hit){const g=golpe50(i,j,doGolpe,crit);dmg=g.dmg;applyDamage(v,dmg,crit);registra50(j,g,log);sugou=suga41(i,j,a,dmg);log(i,'Dano',g.trace,dmg,'Alvo: '+v.name+notas50(g,v.name)+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
  if(!(opts.keep??a.keepHidden16))reveal18(i);
- showRoll30({i,who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':n===20?'critical':hit?'hit':'miss',dmg:hit?dmg:null,sangue:sugou});
- if(!secret){playSound(hit?'hit':'miss');feedback(hit?n===20?'critical':'hit':'miss',i,j,dmg,a)}
+ showRoll30({i,who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':crit?'critical':hit?'hit':'miss',dmg:hit?dmg:null,sangue:sugou});
+ if(!secret){playSound(hit?'hit':'miss');feedback(hit?crit?'critical':'hit':'miss',i,j,dmg,a)}
  return {hit,dmg,n};
 }
 function dialog18(title,html){$('title18').textContent=title;$('form18').innerHTML=html;if(!$('dialog18').open)$('dialog18').showModal()}
@@ -1601,16 +1691,16 @@ $('dialog18').addEventListener('cancel',e=>{e.preventDefault();close18()});
 const opt18=(v,n)=>'<option value="'+esc(v)+'">'+esc(n)+'</option>';
 const unitOpt18=(xs)=>xs.map(i=>opt18(i,units[i].name)).join('');
 ambush16=function(){
- const i=viewing(),u=units[i];if(phase!=='combat'||busy||!canControl(i)||!u.hidden16||!alive(u))return msg('Escolha um personagem oculto para emboscar durante o combate.');
- const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&u.attacks.some(a=>distance(u,units[j])<=a.range));
+ const i=viewing(),u=units[i];if(u&&MesaCondicoes.trava(u))return msg(u.name+' não pode agir agora.');if(phase!=='combat'||busy||!canControl(i)||!u.hidden16||!alive(u))return msg('Escolha um personagem oculto para emboscar durante o combate.');
+ const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&u.attacks.some(a=>distance(u,units[j])<=alcance51(a)));
  if(!targets.length)return msg('Nenhum alvo acessível pelos ataques da ficha.');
  dialog18('Emboscada · '+u.name,'<label>Alvo<select id="amb-target18">'+unitOpt18(targets)+'</select></label><label>Ataque ou habilidade<select id="amb-attack18">'+u.attacks.map((a,j)=>opt18('a'+j,a.name)).join('')+u.skills.map((a,j)=>a.effect?opt18('s'+j,a.name):'').join('')+'</select></label><button onclick="applyAmb18('+i+')">Resolver emboscada</button>');
 };
 function applyAmb18(i){
  const u=units[i],j=+$('amb-target18').value,v=$('amb-attack18').value,sk=v[0]==='s'?u.skills[+v.slice(1)]:null,a=sk?{...u.attack,onHit:{...sk.effect,name:sk.name}}:u.attacks[+v.slice(1)];
- if(!u.hidden16||!canControl(i)||!validEnemy(i,j)||!a||cover18(i,j)===99||distance(u,units[j])>a.range)return msgDialog18('Este ataque não alcança o alvo.');
+ if(!u.hidden16||!canControl(i)||!validEnemy(i,j)||!a||cover18(i,j)===99||distance(u,units[j])>alcance51(a))return msgDialog18('Este ataque não alcança o alvo.');
  $('dialog18').close();const result=direct18(i,j,a,{label:'Emboscada · '+(sk?.name??a.name),adv:unseen18(i,j),keep:sk?.keepHidden18??a.keepHidden16});
- draw();msg('Emboscada '+(result.hit?'acertou':'errou')+'; turno anterior preservado.');finish16();
+ draw();msg(result.barrou||'Emboscada '+(result.hit?'acertou':'errou')+'; turno anterior preservado.');finish16();
 }
 function msgDialog18(text){let n=$('dialog-message18');if(!n){n=document.createElement('p');n.id='dialog-message18';n.setAttribute('role','status');$('form18').append(n)}n.textContent=text}
 const baseDraw18=draw,baseContext18=renderContext,basePick18=pick;
@@ -1624,19 +1714,19 @@ function answerOpportunity18(yes){const p=opportunity18;opportunity18=null;$('di
 move=async function(){
  if(!canAct(selected)||actionMode!=='move'||attackMode)return;
  const route=paths().get(target);if(!route?.length)return;
- const i=selected,u=units[i],combat=phase==='combat';busy=true;target=null;attackTarget=null;draw();
+ const i=selected,u=units[i],combat=phase==='combat',{levanta,gasto:passo,custo}=passos51(u);if(levanta||!combat)levanta51(u,combat?custo:0);busy=true;target=null;attackTarget=null;draw();
  try{for(const k of route){
   const c=cells.get(k);
   if(!legalMove18(i,c)){msg('Caminho bloqueado.');break}
   if(combat&&!u.disengage18){
    for(const [j,v] of units.entries()){
-    if(v.team===u.team||!alive(v)||!v.react18||v.removed18||unseen18(i,j))continue;
+    if(v.team===u.team||!alive(v)||!v.react18||v.removed18||unseen18(i,j)||MesaCondicoes.trava(v))continue;
     const a=v.attacks.find(a=>a.range<=3&&a.animation!=='ranged'&&distance(u,v)<=a.range&&distance(c,v)>a.range);
     if(a&&cover18(j,i)!==99&&await reactionAsk18(i,j,a,c)){v.react18=0;direct18(j,i,a,{label:'Ataque de oportunidade'});if(!alive(u))break}
    }
   }
   if(!alive(u))break;
-  await animateToken(i,space18(u),c,moveDelay);u.q=c.q;u.r=c.r;if(combat)u.left--;playSound('step');draw();
+  await animateToken(i,space18(u),c,moveDelay);u.q=c.q;u.r=c.r;if(combat)u.left-=passo;playSound('step');draw();
  }
  }finally{busy=false;draw();finish16()}
 };
@@ -1650,7 +1740,7 @@ function action18(k){
  if(!canControl(i)||!alive(u))return msg('Escolha um personagem que você controla.');
  if(k==='spell')return spell18(i);
  if(k==='extra'){
-  if(!canAct(i)||!u.extraCharges18)return msg('Nenhuma ação adicional concedida na ficha.');
+  if(!canAct(i)||!u.extraCharges18||MesaCondicoes.trava(u))return msg('Nenhuma ação adicional concedida na ficha.');
   u.extraCharges18--;u.attacksLeft++;savePresets();draw();return msg('Ação adicional disponível.');
  }
  if(k==='help'){
@@ -1662,12 +1752,12 @@ function action18(k){
   return dialog18(k==='object'?'Interagir com objeto':'Usar objeto','<label>Objeto ou efeito narrado pelo mestre<input id="obj18" maxlength="100"></label><button onclick="object18('+i+','+(k==='object')+')">Confirmar</button>');
  }
  if(phase!=='combat'||!take18(i))return msg('Essa ação exige seu turno e uma ação disponível.');
- if(k==='dash')u.left+=u.speed;
+ if(k==='dash')u.left+=MesaCondicoes.velocidade(u);
  if(k==='dodge')u.dodge18=true;
  if(k==='disengage')u.disengage18=true;
  draw();msg(u.name+' · '+commandsList18.find(x=>x[0]===k)[1]+'.');
 }
-function help18(i){const j=+$('help18').value;if(!take18(i))return msgDialog18('Sem ação disponível.');units[j].help18=true;close18();draw();msg(units[j].name+' tem vantagem no próximo ataque.')}
+function help18(i){const j=+$('help18').value;if(!take18(i))return msgDialog18('Sem ação disponível.');if(!units[j].effects.some(e=>e.regra==='ajudar'))addEffect(j,'Ajuda',{kind:'condition',value:0,duration:1,regra:'ajudar'});close18();draw();msg(units[j].name+' tem vantagem no próximo ataque ou teste.')}
 function object18(i,free){const name=safeName($('obj18').value);if(!name)return msgDialog18('Informe o objeto.');if(!take18(i,free?'object':'action'))return msgDialog18('Sem ação disponível.');close18();draw();msg(units[i].name+' interagiu com '+name+'.');}
 prepareAttack=function(i){
  if(phase!=='combat'||!canAct(i)||!units[i].attacksLeft)return msg('Preparar exige uma ação no seu turno.');
@@ -1677,7 +1767,7 @@ preparationSheet=function(u,i){return '<h4>Preparar</h4><p>Gaste uma ação agor
 function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);if(!t||!take18(i))return msgDialog18(t?'Você não tem mais ação.':'Escreva quando vai atacar.');units[i].prepared18={t,a};close18();selectMode(units[i].left>0?'move':'idle',i);draw();msg('Ataque preparado. Agora ande ou encerre o turno.');}
 function fireReady18(i){
  const u=units[i],a=u.attacks[u.prepared18?.a];if(!canControl(i)||!a||!u.react18||!alive(u))return msg('Nenhuma reação preparada.');
- const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&distance(u,units[j])<=a.range);
+ const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&distance(u,units[j])<=alcance51(a));
  if(!targets.length)return msg('Nenhum alvo alcançável agora.');
  dialog18('Reação preparada','<p>'+esc(u.prepared18.t)+'</p><label>Alvo<select id="ready-target18">'+unitOpt18(targets)+'</select></label><button onclick="resolveReady18('+i+')">Resolver reação</button>');
 }
@@ -1699,16 +1789,19 @@ function cast18(i){
  let terms;try{terms=modifierTerms(raw)}catch(e){return msgDialog18(e.message)}
  if(!name||!validEnemy(i,j)||cv===99||distance(u,b)>range||!int18(range,1,200))return msgDialog18('Confira nome, alvo e alcance.');
  if(!int18(cdMagia,1,50)||!ataque&&!Object.hasOwn(attributeNames,type))return msgDialog18('Confira a resolução e a CD.');
+ if(MesaCondicoes.tem(u,'furia'))return msgDialog18('Em fúria não dá para conjurar.');
  if(!take18(i,cost))return msgDialog18('Recurso indisponível.');
- close18();const t=[],d=[];let n=0,total,hit,cd;
+ close18();const barrou=santuario51(i,j);if(barrou){draw();return msg(barrou)}
+ const t=[],d=[],mais=[];let n=0,total,hit,cd,crit=false;
  if(ataque){
-  n=rollAdv18(t,unseen18(i,j)||u.help18,b.dodge18||unseen18(j,i));total=n+(u.livre36?u.attributes[conjura47(u)]??0:cdMagia-8)+effectTotal(u,'attack');gasta41(u);
-  cd=effectiveCA(b)+cv;hit=n!==1&&(n===20||total>=cd);
+  const m=modos51(i,j,{name:'',range,attribute:'',magia:true,animation:range>3?'ranged':'melee'});mais.push(...MesaCondicoes.extras(u,b,false));
+  n=rollAdv18(t,m.bom,m.ruim);total=n+(u.livre36?u.attributes[conjura47(u)]??0:cdMagia-8)+MesaCondicoes.acerto(u,false)+dados51(MesaCondicoes.dadosAtaque(u),t);gasta41(u);
+  cd=effectiveCA(b)+cv;hit=n!==1&&(n===20||total>=cd);crit=hit&&(n===20||m.critico);
  }else{const r=resistir35({...b,cover18:cv},{teste:type,cd:cdMagia});t.push(...r.t);total=r.total;cd=cdMagia;hit=!r.passou}
- let dmg=hit||!ataque&&metade?rollModifier(terms,d):0;if(ataque&&n===20)for(const t of terms.filter(x=>x.b!==undefined))dmg+=rollModifier([t],d);
+ let dmg=hit||!ataque&&metade?rollModifier(terms,d):0;if(crit)for(const t of terms.filter(x=>x.b!==undefined))dmg+=rollModifier([t],d);
  if(!ataque&&!hit)dmg=Math.floor(dmg/2);
  addRoll(ataque?i:j,ataque?name:name+' · '+attributeNames[type],t,total,(ataque?'CA ':'CD ')+cd+' · '+(hit?ataque?'Acerto':'Falhou':ataque?'Errou':'Passou'));
- const g=MesaDanos.aplicar([{n:dmg,tipo:$('spell-tipo50')?.value||''}],defesa50(b),{magia:true,mat:'magica',heroi:u.team==='herois'});dmg=g.total;if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name+notas50(g,b.name));applyDamage(b,dmg,ataque&&n===20);reveal18(i);if(ataque)u.help18=false;
+ const g=MesaDanos.aplicar([{n:dmg,tipo:$('spell-tipo50')?.value||''},...(hit?mais:[]).map(x=>({n:rollDice50(x,d,crit),tipo:x.tipo}))],defesa50(b),{magia:true,mat:'magica',heroi:u.team==='herois'});dmg=g.total;if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name+notas50(g,b.name));applyDamage(b,dmg,crit);reveal18(i);if(ataque)atacou51(u);else MesaCondicoes.tira(u,'atacou');
  draw();playSound(hit?'hit':'miss');feedback(hit?'hit':'miss',i,j,dmg,{name,range,animation:'ranged'});msg(name+(ataque?'':hit?' · '+b.name+' falhou no teste':' · '+b.name+' passou no teste')+' · '+dmg+' de dano.');finish16();
 }
 const bestiary18=[
@@ -1958,8 +2051,9 @@ function openTest18(){
 }
 function resolveTest33(r,{mod,prof,adv,dis,extra}){
  const u=units[r.i],sangue=r.label.startsWith('Resistência de ')?0:bonus41(u); // o sangue sugado soma em teste, não em resistência
- const t=[],n=rollAdv18(t,!!adv,!!dis,r.d36)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);
- r.result=n;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.');savePresets();draw();return n;
+ const resiste=r.label.startsWith('Resistência de '),c=resiste?MesaCondicoes.salva(u,r.attr):MesaCondicoes.teste(u,r.attr),porque=[c.falha&&c.falha+': falha sozinho',MesaCondicoes.motivo(c.bom,c.ruim)].filter(Boolean).join(' · ');
+ const t=[],n=rollAdv18(t,!!adv||c.bom.length||!resiste&&u.help18,!!dis||c.ruim.length,r.d36)+(c.soma||0)+dados51(c.dados,t)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);if(!resiste){u.help18=false;MesaCondicoes.tira(u,'gasta')}else MesaCondicoes.tira(u,'inspira');
+ r.result=n;r.porque=porque;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.'+(porque&&' '+porque[0].toUpperCase()+porque.slice(1)+'.'));savePresets();draw();return n;
 }
 /* devolve o que foi preenchido, já conferido, ou o texto do erro */
 function readTest33(v){
@@ -1977,7 +2071,7 @@ function rollTest18(){
 }
 function reviewTests18(){
  if(!master())return;
- dialog18('Testes solicitados',requests18.map((r,j)=>'<p>'+esc(units[r.i].name+' · '+r.label)+' · '+(r.result===null?'Aguardando rolagem':r.result)+' '+(r.result===null?'':r.verdict??'<button onclick="verdict18('+j+',true)">Sucesso</button><button onclick="verdict18('+j+',false)">Falha</button>')+'</p>').join('')||'<p>Nenhum teste solicitado.</p>');
+ dialog18('Testes solicitados',requests18.map((r,j)=>'<p>'+esc(units[r.i].name+' · '+r.label)+' · '+(r.result===null?'Aguardando rolagem':r.result+(r.porque?' ('+esc(r.porque)+')':''))+' '+(r.result===null?'':r.verdict??'<button onclick="verdict18('+j+',true)">Sucesso</button><button onclick="verdict18('+j+',false)">Falha</button>')+'</p>').join('')||'<p>Nenhum teste solicitado.</p>');
 }
 function verdict18(i,pass){if(!master()||!requests18[i]||requests18[i].result===null)return;requests18[i].verdict=pass?'Sucesso':'Falha';savePresets();reviewTests18();msg('O mestre determinou: '+requests18[i].verdict+'.')}
 const oldLoad18=loadPresets;
@@ -3092,7 +3186,7 @@ syncRm21();
  const run21=async(uid,a,tarde)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
   // jogada que esperou o Mestre voltar: só vale se a mesa ainda está no mesmo momento
-  if(tarde&&['move','attack','buff','cura','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
+  if(tarde&&['move','attack','buff','cura','levantar','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
   if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
@@ -3115,7 +3209,7 @@ syncRm21();
    return done21(uid,'Iniciativa de '+units[i].name+': '+initiativeResults[i]+'.'+(phase==='combat'?' Combate iniciado. Primeiro turno: '+(units[active].hidden16?'inimigo':units[active].name)+'.':''));
   }
   if(phase==='initiative')return done21(uid,'Aguarde o fim da iniciativa.',true);
-  if(phase==='combat'&&active!==i)return done21(uid,'Ainda não é a sua vez.',true);
+  if(phase==='combat'&&active!==i&&!(a.type==='buff'&&units[i].buffs.find(b=>b.name===a.name)?.custo==='reaction'))return done21(uid,'Ainda não é a sua vez.',true);
   remote21=i;
   try{
    if(a.type==='move'){
@@ -3138,15 +3232,18 @@ syncRm21();
     if(!pediu){resetAttackSelection();return done21(uid,'Ataque recusado: confira o bônus extra. O limite é 50.',true)}
     ex.value=pediu.extra;adv.value=pediu.adv;lastRoll30=null; // vale o que o jogador marcou, e não o que está na tela do Mestre
     try{rollAttack()}finally{ex.value=old;adv.value='0'}
-    const r=lastRoll30;if(!r)return done21(uid,'O ataque não saiu. Tente de novo.',true);
+    const r=lastRoll30;if(!r)return done21(uid,$('notice').textContent.includes('Santuário')?$('notice').textContent:'O ataque não saiu. Tente de novo.',true);
     // os jogadores veem os números de quem atacou; a CA e a vida do alvo ficam com o Mestre
-    done21(uid,r.who+' atacou '+r.target+' com '+r.name+pediu.texto+'. Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'+(r.sangue?' '+texto41(r.sangue):'')));
+    done21(uid,r.who+' atacou '+r.target+' com '+r.name+pediu.texto+'. '+(r.porque?r.porque[0].toUpperCase()+r.porque.slice(1)+'. ':'')+'Para acertar: '+r.total+'. '+(r.dmg===null?'Errou.':(r.kind==='critical'?'Acerto crítico! ':'Acertou! ')+'Dano: '+r.dmg+'.'+(r.sangue?' '+texto41(r.sangue):'')));
    }else if(a.type==='buff'){
     if(phase!=='combat')return done21(uid,'Buffs só durante o combate.',true);
     const j=units.findIndex(u=>u.id18===a.target&&!u.removed18&&!u.hidden16),b=units[i].buffs.findIndex(x=>x.name===a.name);
     if(b<0)return done21(uid,'Seus buffs mudaram. Escolha de novo.',true);
-    if(j<0||!temAcao47(i)||!buffCandidates(i,units[i].buffs[b]).some(x=>x.j===j))return done21(uid,'Buff recusado: alvo fora do alcance ou sem ação sobrando.',true);
-    useBuff(i,b,j);done21(uid,units[i].name+' usou '+a.name+' em '+units[j].name+'.');
+    if(j<0||!podeBuff51(i,units[i].buffs[b])||!buffCandidates(i,units[i].buffs[b]).some(x=>x.j===j))return done21(uid,'Buff recusado: alvo fora do alcance, ou você já gastou o que ele pede.',true);
+    const deu=useBuff(i,b,j);done21(uid,units[i].name+' usou '+a.name+' em '+units[j].name+'.'+(/passou no teste/.test(deu||'')?' '+deu:''));
+   }else if(a.type==='levantar'){
+    if(!podeLevantar51(i))return done21(uid,'Não dá para levantar agora: falta movimento.',true);
+    levantar51(i);done21(uid,units[i].name+' levantou.');
    }else if(a.type==='cura'){
     const r=curar45(i,a);done21(uid,r.erro?'Cura recusada: '+r.erro:r.texto,!!r.erro);if(r.texto)msg(r.texto);
    }else if(a.type==='end'){
@@ -3246,7 +3343,7 @@ syncRm21();
  const news33=(me,quiet)=>{
   const u=units[me],done=requests18.filter(r=>r.i===me&&r.verdict),fx=new Set(u?u.effects.map(e=>e.id):[]);let said=false;
   if(told33)for(const r of done)if(!told33.has(r.id)){msg('Teste de '+r.label+': '+r.verdict+'.');said=true}
-  if(had33&&!quiet){const e=u?.effects.find(e=>!had33.has(e.id));if(e){msg('Você recebeu '+e.name+': '+effectLabel(e)+', por '+e.remaining+' turno(s).');said=true}}
+  if(had33&&!quiet){const e=u?.effects.find(e=>!had33.has(e.id));if(e){msg('Você recebeu '+e.name+': '+effectLabel(e).replace(/\.$/,'')+', '+(e.fica?'até o Mestre tirar':'por '+dura51(e))+'.');said=true}}
   told33=new Set(done.map(r=>r.id));had33=fx;return said};
  /* Animação dos ataques para a mesa toda: o Mestre resolve os ataques e manda os últimos junto com o estado;
     cada jogador toca os que ainda não viu. Quem acabou de abrir a arena não revê os antigos. */
@@ -3367,9 +3464,11 @@ syncRm21();
  const baseBuff21=useBuff;
  useBuff=function(i,j){
   if(role==='Mestre')return baseBuff21.apply(this,arguments);
-  const p=units[i]?.buffs[j],t=units[Number($('buff-target-'+j)?.value)];if(!p||!t||!temAcao47(i))return;
-  ask21('Usar buff',units[i].name+' usa '+p.name+(t===units[i]?'':' em '+t.name)+'. Isso gasta 1 ação.',()=>send21({type:'buff',unit:units[i].id18,target:t.id18,name:p.name}));
+  const p=units[i]?.buffs[j],t=units[Number($('buff-target-'+j)?.value)];if(!p||!t||!podeBuff51(i,p))return;
+  ask21('Usar buff',units[i].name+' usa '+p.name+(t===units[i]?'':' em '+t.name)+'. '+({bonus:'Isso gasta a ação bônus.',reaction:'Isso gasta a reação.',free:'Isso não gasta ação.'}[p.custo]||'Isso gasta 1 ação.'),()=>send21({type:'buff',unit:units[i].id18,target:t.id18,name:p.name}));
  };
+ const baseLevanta51=levantar51;
+ levantar51=function(i){if(role==='Mestre')return baseLevanta51(i);if(podeLevantar51(i))send21({type:'levantar',unit:units[i].id18})};
  next=function(){
   if(role==='Mestre')return baseNext21.apply(this,arguments);
   if(phase!=='combat'||busy||!canControl(active))return;
@@ -3524,7 +3623,7 @@ function attacks23(){
  const h='<h4>'+(free?'Ataques que você pode fazer'+(ataquesRestantes47(u)>1?' · '+ataquesRestantes47(u)+' neste turno':''):'Ataques de '+esc(u.name))+'</h4>'+sangue+'<div class="list23">'+u.attacks.map((a,j)=>{
   const pode=free&&canAttack(i,a),hits=attackHits(i,a,cob36),now=free&&attackMode&&skillIndex===null&&attackChoice===j;
   const state=!free?why:!pode?'Magia gasta uma ação inteira':hits.length?'Alcança '+hits.slice(0,2).map(k=>units[k].name).join(', ')+(hits.length>2?' e mais '+(hits.length-2):''):'Nenhum inimigo ao alcance';
-  return '<button type="button" class="'+(pode&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(pode&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+d20Text(a)+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
+  return '<button type="button" class="'+(pode&&hits.length?'ready23':'')+(now?' now23':'')+'" aria-pressed="'+now+'" '+(pode&&hits.length?'':'disabled ')+'onclick="startAttack(null,'+j+')"><b>'+esc(a.name)+'</b><span>'+meter(a.range)+'</span><small>Acerto '+signed(attackBonus(u,a))+MesaCondicoes.textoDados(MesaCondicoes.dadosAtaque(u))+d20Text(a)+' · Dano '+damageLabel(damageAttack(u,a))+(a.onHit?' · '+esc(a.onHit.name):'')+'<br>'+esc(state)+'</small></button>'
  }).join('')+'</div>'+(ownSheet30(u)&&!u.attacks.some(a=>a.ficha)?'<p class="falta23">Sua ficha ainda não tem ataque. Escolha os seus na página Fichas.</p>':'');
  if(box.dataset.h23!==h){box.dataset.h23=h;const top=box.querySelector('.list23')?.scrollTop||0;box.innerHTML=h;box.querySelector('.list23').scrollTop=top}
 }
@@ -3699,8 +3798,8 @@ mais34(false);
  addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
-<script src="combate.js?v=4"></script>
-<script src="cura.js?v=1"></script>
+<script src="combate.js?v=5"></script>
+<script src="cura.js?v=2"></script>
 <script src="guia.js?v=1"></script>
 </body>
 </html>

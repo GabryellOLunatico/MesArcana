@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const window = {}, ctx = vm.createContext({ window, console, structuredClone });
-for (const f of ['racas', 'ferramentas', 'danos', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
+for (const f of ['racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
   vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
 }
 const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo } = window, S = R.sys({});
@@ -94,6 +94,17 @@ confere('Trocar de classe refaz as perícias de quem não mexeu e guarda as de q
 confere('Arma que a classe não treina não soma proficiência', [['Mago 1', 'Machado grande'], ['Mago 1', 'Adaga'], ['Mago 1', 'Raio de fogo'], ['Ladino 1', 'Rapieira'], ['Ladino 1', 'Espada grande'], ['Monge 1', 'Espada curta'], ['Mago 4 / Guerreiro 1', 'Machado grande'], ['Mago 4 / Ladino 1', 'Rapieira'], ['Clérigo 1', 'Espada longa (2 mãos)']].map(([c, a]) => A.arma(ficha(c), a).prof), [false, true, true, true, false, true, true, false, false]);
 confere('Arma que a raça ensina soma proficiência', [A.arma(ficha('Mago 1', {}, 'Alto Elfo'), 'Espada longa').prof, A.arma(ficha('Mago 1', {}, 'Anão'), 'Machado de batalha').prof, A.arma(ficha('Mago 1', {}, 'Elfo Negro (Drow)'), 'Besta de mão').prof], [true, true, true]);
 confere('Toda arma sugerida para a classe é treinada por ela', Object.entries(A.daClasse).flatMap(([c, l]) => l.filter((n) => !A.arma(ficha(c + ' 1'), n).prof)), []);
+
+/* ── condições e efeitos ── */
+const C = window.MesaCondicoes, un = (...e) => ({ hp: 10, ca: 15, speed: 6, id18: 'a', attributes: { destreza: 3 }, effects: e.map((x) => (typeof x === 'string' ? { name: x, kind: 'condition', value: 0 } : x)) });
+confere('Condição escrita à mão ou pela magia é reconhecida', ['Caído', 'envenenada', 'Medo', 'Imobilizar pessoa', 'Cegueira/Surdez', 'Constrição', 'Padrão hipnótico', 'Exausto 3', 'Marcado', 'Encantada'].map((n) => C.chaveDe({ name: n, kind: 'condition' })), ['caido', 'envenenado', 'amedrontado', 'paralisado', 'cego', 'impedido', 'hipnose', 'exausto', '', '']);
+confere('Exaustão junta os níveis de baixo', [1, 2, 3, 5].map((n) => { const u = un('Exausto ' + n); return [C.velocidade(u), C.ataque(u, un(), { perto: true }).ruim.length, C.teste(u, 'forca').ruim.length]; }), [[6, 0, 1], [3, 0, 1], [3, 1, 1], [0, 1, 1]]);
+confere('CA: Armadura arcana só ajuda quem está sem armadura', [[13, 16], [18, 18]].map(([ca, certo]) => C.ca({ ...un({ name: 'x', kind: 'ca', value: 3, regra: 'armadura-arcana' }), ca }) === certo), [true, true]);
+confere('Efeito antigo, sem regra, continua somando o número dele', [C.acerto(un({ name: 'Bênção', kind: 'attack', value: 2 })), C.dano(un({ name: 'Fúria', kind: 'damage', value: 2 })), C.ca(un({ name: 'Escudo', kind: 'ca', value: 2 }))], [2, 2, 17]);
+confere('Arma mágica e Arma sagrada não ajudam magia', ['arma-magica', 'arma-sagrada'].map((k) => { const u = un({ name: k, kind: 'attack', value: 4, regra: k }); return [C.acerto(u), C.acerto(u, false), C.dano(u)]; }), [[1, 0, 1], [4, 0, 0]]);
+confere('Todo buff pronto tem regra ou número, e diz o que gasta', B.escolher(ficha('Mago 1')).daClasse.concat(B.escolher(ficha('Mago 1')).outros).filter((b) => !(C.REGRAS[b.regra] || b.valor) || !B.CUSTOS[b.custo] || b.efeito.length > B.TAM.efeito).map((b) => b.key), []);
+confere('Buff criado antes não tinha custo: gasta a ação', B.limpar([{ id: 'x', nome: 'Meu', tipo: 'ca', valor: 1 }, { id: 'y', nome: 'Outro', custo: 'bonus', regra: 'nublar' }, { id: 'z', nome: 'N', tipo: 'ca', valor: 1, regra: 'nublar' }]).map((b) => [b.custo, b.regra || '']), [['action', ''], ['bonus', 'nublar'], ['action', '']]);
+confere('Arma de perto, de arremesso e de longe, com o alcance longo', ['Espada longa', 'Adaga', 'Arco longo', 'Mordida', 'Raio de fogo', 'Arma espiritual', 'Golpe estranho'].map((n) => A.jeito(n) + (A.longo({ name: n, range: 6 }) || '')), ['perto', 'arremesso18', 'longe180', 'perto', 'longe', 'perto', '']);
 
 /* ── tipos de dano e bestiário ── */
 const sofre = (n, tipo, def, origem) => D.aplicar([{ n, tipo }], def, origem).total;

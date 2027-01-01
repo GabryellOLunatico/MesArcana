@@ -359,6 +359,58 @@ await passo('Tipo de dano: o golpe rola o extra com teste, e a defesa do alvo mu
   // 1d8+3 = 8; veneno 10: passou 5, falhou 10, anão 5; no crítico o dado do ataque dobra e o do teste não
   return JSON.stringify(d) === JSON.stringify({ defesas: [8, 4, 8, 0, 8, 16], ferrao: [13, 18, 13, 23, 8] }) || Promise.reject(Error(JSON.stringify(d)));
 });
+await passo('Condições e efeitos mudam o ataque, a resistência, o movimento e as ações', async () => {
+  const d = await am.evaluate(async () => {
+    const volta = foto35(), sorte = Math.random, r = {}, grade = [...cells].filter(([, c]) => !c.wall).map(([k]) => k);
+    // três em linha: herói, inimigo colado e inimigo longe
+    const linha = grade.map((k) => cells.get(k)).find((c) => [1, 2, 3, 8].every((n) => cells.get(key(c.q + n, c.r)) && !cells.get(key(c.q + n, c.r)).wall));
+    const novo = (nome, time, n, x = {}) => { const u = newUnit18(nome, time, { q: linha.q + n, r: linha.r }); Object.assign(u, { hp: 200, max: 200, ca: 15, buffs: [], effects: [], equipOK18: true }, x); u.attacks = [{ name: 'Espada longa', attribute: 'forca', range: 1.5, dice: 1, sides: 8, bonus: 0, damageAttribute: 'forca', animation: 'auto', proficient: true, tipo: 'cortante' }, { name: 'Arco longo', attribute: 'destreza', range: 6, dice: 1, sides: 8, bonus: 0, damageAttribute: '', animation: 'auto', proficient: true, tipo: 'perfurante' }]; u.attack = u.attacks[0]; return u; };
+    const H = novo('H', 'herois', 0), P = novo('P', 'inimigos', 1), L = novo('L', 'inimigos', 8);
+    units.splice(0, units.length, H, P, L); phase = 'combat'; turnOrder = [0, 1, 2]; active = 0; round = 1; init18(); beginTurn(0); resetSelection(); draw();
+    let fila = []; Math.random = () => (fila.length ? fila.shift() : 0.5); // d20: 0.5 = 11, 0.95 = 20, 0 = 1
+    const zera = () => { for (const u of units) { u.effects = []; u.hp = 200; } active = 0; beginTurn(0); };
+    const poe = (i, n, x = {}) => addEffect(i, n, { kind: 'condition', value: 0, duration: 10, ...x });
+    const ataca = (j, c = 0, dados = []) => { beginTurn(active); H.golpes47 = 0; startAttack(null, c); attackTarget = j; fila = dados; lastRoll30 = null; rollAttack(); const x = lastRoll30; fila = []; return x ? [x.trace.filter((t) => t.s === 20).length, x.kind, x.porque, x.dmg] : $('notice').textContent; };
+    const modo = (i, j, c = 0) => { const m = modos51(i, j, units[i].attacks[c]); return (m.bom ? 'V' : '') + (m.ruim ? 'D' : '') + (m.critico ? 'C' : ''); };
+    r.normal = ataca(1);
+    r.condicoes = ['Caído', 'Cego', 'Paralisado', 'Invisível', 'Impedido', 'Envenenado'].map((n) => { zera(); poe(1, n); const alvo = modo(0, 1); zera(); poe(0, n); return [alvo, modo(0, 1)].join('/'); });
+    zera(); poe(2, 'Caído'); r.caidoLonge = modo(0, 2, 1);
+    zera(); poe(1, 'Paralisado'); r.paralisado = ataca(1, 0, [0.9, 0.9])[1];
+    zera(); r.longe = [modo(0, 2, 1), modo(0, 1, 1)]; P.hp = 0; r.semColado = modo(0, 2, 1); H.attacks[1].range = 45; r.noAlcance = modo(0, 2, 1); H.attacks[1].range = 6;
+    zera(); poe(0, 'Atordoado'); r.preso = [temAcao47(0), H.react18, H.left]; next(); r.passou = active; active = 0; beginTurn(0); r.presoNaVez = [H.attacksLeft, H.left, H.turnNote18];
+    zera(); poe(0, 'Caído'); r.caido = [passos51(H).casas, H.speed]; levantar51(0); r.levantou = [H.left, H.effects.length];
+    // buffs: cada um gasta o seu
+    const usa = (key, alvo, custo, x = {}) => { const b = MesaBuffs.paraArena({ level: 5, className: 'Bárbaro', abilities: {}, buffList: [{ key }] })[0]; H.buffs = [{ ...b, ...x }]; beginTurn(0); const antes = [H.attacksLeft, H.bonusLeft18, H.react18]; useBuff(0, 0, alvo); return antes.map((n, k) => n - [H.attacksLeft, H.bonusLeft18, H.react18][k]).join(''); };
+    zera(); r.custos = ['furia', 'escudo-arcano', 'bencao', 'ataque-descuidado'].map((k) => usa(k, 0)); r.ca = effectiveCA(H);
+    zera(); H.attributes.forca = 3; const limpo = ataca(1)[3]; usa('furia', 0); r.furia = [ataca(1)[3] - limpo, danoFixo51(H, H.attacks[1], 12), danoFixo51(H, { ...H.attacks[0], magia: true }, 1.5), defesa50(H).rs.includes('cortante'), defesa50(H).rs.includes('fogo')];
+    zera(); usa('ataque-descuidado', 0); r.descuidado = [modo(0, 1), modo(1, 0)]; active = 1; beginTurn(1); r.descuidadoDepois = modo(0, 1); active = 0; beginTurn(0); r.descuidadoFim = [modo(0, 1), modo(1, 0)];
+    zera(); usa('invisibilidade', 0); r.invisivel = [modo(1, 0), ataca(1)[2], H.effects.length];
+    zera(); usa('bencao', 0); r.bencao = [ataca(1, 0, [0.5, 0.99])[0], lastRoll30.total, resistir35(H, { teste: 'sabedoria', cd: 10 }).t.map((t) => t.s).join()];
+    zera(); usa('marca-do-cacador', 1); r.marca = [ataca(1)[3] - limpo, ataca(1, 1)[2].includes('colado')]; L.hp = 200; r.marcaOutro = MesaCondicoes.extras(H, L).length;
+    zera(); P.attributes.carisma = -5; usa('perdicao', 1); const falhou = P.effects.length; zera(); H.buffs = MesaBuffs.paraArena({ buffList: [{ key: 'perdicao' }], abilities: {} }); beginTurn(0); fila = [0.99]; useBuff(0, 0, 1); fila = []; r.perdicao = [P.effects.length, falhou, H.attacksLeft];
+    zera(); poe(1, 'Santuário', { regra: 'santuario' }); r.santuario = [ataca(1, 0, [0]), H.attacksLeft, ataca(1, 0, [0])];
+    zera(); usa('velocidade', 0); r.velocidade = [H.left / H.speed, H.golpes47, effectiveCA(H)]; beginTurn(0); r.velocidade.push(H.left / H.speed, H.golpes47);
+    zera(); poe(0, 'Ajuda', { regra: 'ajudar', duration: 1 }); requests18.push({ id: 'x51', i: 0, attr: 'forca', label: 'Atletismo', tier: 0, result: null }); fila = [0.1, 0.9]; resolveTest33(requests18.at(-1), { mod: 0, prof: 0 }); fila = []; r.ajuda = [requests18.at(-1).result, H.effects.length]; requests18.pop();
+    zera(); poeCondicao51(0, 'envenenado', ''); endEffects(0); r.fica = [H.effects.length, H.effects[0].fica]; showTab(5); pick(2); r.tela = $('poe51').textContent.includes('Pôr em L'); r.nomes = [effectLabel(H.effects[0]), effectLabel({ kind: 'attack', value: 2, regra: 'bencao' }), effectLabel({ kind: 'ca', value: 2 }), effectLabel({ kind: 'ca_half' })];
+    Math.random = sorte; irPara35(volta); resetSelection(); savePresets(); draw(); return r;
+  });
+  const certo = { normal: [1, 'miss', '', null], condicoes: ['V/D', 'V/D', 'VC/', 'D/V', 'V/D', '/D'], caidoLonge: 'D', paralisado: 'critical', longe: ['D', 'D'], semColado: 'D', noAlcance: '', preso: [false, 0, 0], passou: 1,
+    presoNaVez: [0, 0, 'Atordoado: não pode agir neste turno.'], caido: [3, 6], levantou: [3, 0], custos: ['010', '001', '100', '000'], ca: 15, furia: [2, 0, 0, true, false], descuidado: ['V', 'V'], descuidadoDepois: '', descuidadoFim: ['', ''],
+    invisivel: ['D', 'vantagem: Invisibilidade', 0], bencao: [1, 20, '20,4'], marca: [4, true], marcaOutro: 0, perdicao: [0, 1, 0],
+    santuario: ['H não conseguiu atacar P, por causa do Santuário. Escolha outro alvo.', 1, 'O Santuário protege P. Escolha outro alvo nesta vez.'], velocidade: [2, 1, 17, 2, 1], ajuda: [19, 0], fica: [1, true], tela: true, nomes: ['Desvantagem para atacar e em testes.', '+1d4 no acerto e nas resistências', 'Classe de armadura +2', 'CA −50%'] };
+  for (const k of Object.keys(certo)) if (JSON.stringify(d[k]) !== JSON.stringify(certo[k])) throw Error(k + ': ' + JSON.stringify(d[k]));
+  return true;
+});
+await passo('Jogador usa um buff de reação fora da vez, e a tela do Mestre gasta só a reação', async () => {
+  await am.evaluate(() => { const i = units.findIndex((u) => u.owner18 === 'jogador'), u = units[i]; window.__volta51 = foto35(); u.hp = u.max; u.hidden16 = false; const j = units.push(newUnit18('Vez dele', 'inimigos', spawnCell18('inimigos'))) - 1;
+    u.buffs = MesaBuffs.paraArena({ abilities: {}, buffList: [{ key: 'escudo-arcano' }, { key: 'bencao' }] }); phase = 'combat'; turnOrder = [i, j]; active = i; round = 1; init18(); beginTurn(i); active = j; beginTurn(j); savePresets(); draw(); });
+  const pode = () => aj.evaluate(() => { const i = units.findIndex((u) => u.owner18 === 'jogador'); return phase === 'combat' && active !== i && units[i].buffs.map((b) => podeBuff51(i, b)).join(); });
+  if (!await ate(async () => await pode() === 'true,false')) throw Error('botões: ' + await pode());
+  await aj.evaluate(() => { const i = units.findIndex((u) => u.owner18 === 'jogador'); resetSelection(); selected = i; showTab(5); document.querySelector('[onclick="useBuff(' + i + ',0)"]').click(); document.querySelector('#yes21').click(); });
+  const usou = await ate(() => aj.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador'); return u.effects.some((e) => e.regra === 'escudo-arcano') && !u.react18 && effectiveCA(u) === u.ca + 5; }));
+  await am.evaluate(() => { irPara35(window.__volta51); resetSelection(); savePresets(); draw(); });
+  return usou && ate(() => aj.evaluate(() => !units.some((u) => u.name === 'Vez dele')));
+});
 await passo('Criatura salva antes dos tipos de dano recebe defesas e o dano extra de verdade, e o ataque mudado fica', async () => {
   const d = await am.evaluate(() => {
     const c = spawnCell18('inimigos'), u = newUnit18('Dragão velho', 'inimigos', c); srdApply21(u, SRD21.find((m) => m.n === 'Adult Red Dragon')); units.push(u);

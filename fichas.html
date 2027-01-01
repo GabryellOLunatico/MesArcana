@@ -371,10 +371,11 @@ img,svg{-webkit-user-drag:none}
 <script src="ferramentas.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=9"></script>
-<script src="regras.js?v=7"></script>
+<script src="ataques.js?v=10"></script>
+<script src="regras.js?v=8"></script>
 <script src="magias.js?v=4"></script>
-<script src="buffs.js?v=2"></script>
+<script src="condicoes.js?v=1"></script>
+<script src="buffs.js?v=3"></script>
 <script src="livre.js?v=1"></script>
 <script src="livre-editor.js?v=1"></script>
 <script type="module">
@@ -967,6 +968,7 @@ function renderBuffs(sheet) {
         ${num('turnos', 'Turnos', 1, 20)}
         ${sel('alvo', 'Em quem vale', B.ALVOS)}
         ${num('alcance', 'Alcance (metros)', 0, 100, 0.5)}
+        ${sel('custo', 'O que gasta', B.CUSTOS)}
         <div class="larga"><label class="f" for="buff-efeito">O que ele faz</label><textarea id="buff-efeito" data-bf="efeito" maxlength="${B.TAM.efeito}"></textarea></div>
         <div class="botoes"><p class="dica">Mude o que quiser. Já fica salvo.</p><button class="pri" data-bopen>Pronto</button><button class="dng" data-bdel>Tirar buff</button></div></div>`}</div>`;
     }).join('');
@@ -978,7 +980,7 @@ function renderBuffs(sheet) {
     box.querySelector('[data-v="turnos"]').textContent = turnosDe(b.turnos);
     warn.textContent = b.tipo !== 'condition' && !b.valor ? 'Falta o número. Sem isso, ele não aparece na Arena.' : '';
     warn.hidden = !warn.textContent;
-    if (info) info.textContent = `${b.efeito} ${B.ALVOS[b.alvo]}${b.alcance ? ', até ' + b.alcance.toLocaleString('pt-BR') + ' m' : ''}.`;
+    if (info) info.textContent = `${b.efeito} ${B.ALVOS[b.alvo]}${b.alcance ? ', até ' + b.alcance.toLocaleString('pt-BR') + ' m' : ''}. Gasta: ${B.CUSTOS[b.custo].toLowerCase()}.`;
     box.querySelectorAll('[data-bf]').forEach(el => setVal(el, b[el.dataset.bf]));
     const v = box.querySelector('#buff-valor'); if (v) v.disabled = b.tipo === 'condition';
   });
@@ -1633,7 +1635,7 @@ $('buff-box').addEventListener('click', (e) => {
   else if ('bedit' in b.dataset) {
     if (!x.key) { openBuff = id; renderBuffs(s); }
     else if (s.buffList.length >= B.max) return toast($('buff-cheio').textContent);
-    else { const { key, classes, ...resto } = x, nome = copyName(x.nome, B.daFicha(s).map(y => y.nome), B.TAM.nome); addBuff({ ...resto, nome }, true, id); toast(`Criei "${nome}". O buff pronto ficou como estava.`); }
+    else { const { key, classes, ...resto } = x, nome = copyName(x.nome, B.daFicha(s).map(y => y.nome), B.TAM.nome); addBuff({ ...resto, nome, ...(x.valor > 0 && x.alvo === 'enemy' && { alvo: 'self', alcance: 0 }) }, true, id); toast(`Criei "${nome}". O buff pronto ficou como estava.`); }
     $('buff-nome')?.focus();
   }
   else if ('bopen' in b.dataset) { openBuff = openBuff === id ? '' : id; renderBuffs(s); document.querySelector(`[data-buff="${id}"] .nome`).focus(); }

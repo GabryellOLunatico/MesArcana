@@ -465,7 +465,7 @@ function resumo(s) {
   return r;
 }
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
-const LEITURA = 7;
+const LEITURA = 8;
 function assinatura(sheet) {
   const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;

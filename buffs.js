@@ -16,14 +16,14 @@
   const TIPOS = { attack: 'Acerto', ca: 'Classe de armadura (CA)', damage: 'Dano', condition: 'Só um aviso' };
   const ALVOS = { self: 'Só em você', ally: 'Você e aliados', enemy: 'Inimigos', any: 'Qualquer um' };
   const TAM = { nome: 40, efeito: 200 };
-  const nivel = (s) => Math.max(1, Math.min(20, Number(s?.level) || 1));
+  const nivel = (s, classe) => window.MesaRegras.nivelDe(s, classe);
 
   /* [key, nome, classes (vazio = todas), tipo, valor, turnos, alvo, alcance em metros, frase]; valor pode depender da ficha */
   const LISTA = [
     ['ajudar', 'Ajudar aliado', [], 'condition', 0, 1, 'ally', 1.5, 'O aliado rola o próximo teste ou ataque com 2 dados e fica com o maior.'],
-    ['furia', 'Fúria', ['Bárbaro'], 'damage', (s) => (nivel(s) >= 16 ? 4 : nivel(s) >= 9 ? 3 : 2), 10, 'self', 0, 'Vale para ataques de força. Você também leva metade do dano de armas.'],
+    ['furia', 'Fúria', ['Bárbaro'], 'damage', (s) => (nivel(s, 'Bárbaro') >= 16 ? 4 : nivel(s, 'Bárbaro') >= 9 ? 3 : 2), 10, 'self', 0, 'Vale para ataques de força. Você também leva metade do dano de armas.'],
     ['ataque-descuidado', 'Ataque descuidado', ['Bárbaro'], 'condition', 0, 2, 'self', 0, 'Você ataca com 2 dados e fica com o maior. Quem ataca você também.'],
-    ['inspiracao', 'Inspiração de bardo', ['Bardo'], 'attack', (s) => 3 + (nivel(s) >= 5) + (nivel(s) >= 10) + (nivel(s) >= 15), 1, 'ally', 18, 'Ajuda um aliado a acertar o próximo ataque.'],
+    ['inspiracao', 'Inspiração de bardo', ['Bardo'], 'attack', (s) => 3 + [5, 10, 15].filter((n) => nivel(s, 'Bardo') >= n).length, 1, 'ally', 18, 'Ajuda um aliado a acertar o próximo ataque.'],
     ['heroismo', 'Heroísmo', ['Bardo', 'Paladino'], 'condition', 0, 10, 'ally', 1.5, 'O aliado não fica com medo e ganha vida extra em cada turno.'],
     ['bencao', 'Bênção', ['Clérigo', 'Paladino'], 'attack', 2, 10, 'ally', 9, 'Ajuda a acertar os ataques. No livro soma 1d4; aqui soma 2.'],
     ['escudo-da-fe', 'Escudo da fé', ['Clérigo', 'Paladino'], 'ca', 2, 20, 'ally', 18, 'Uma luz protege o aliado e fica mais difícil acertar nele.'],

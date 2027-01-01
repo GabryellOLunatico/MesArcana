@@ -249,8 +249,9 @@ img,svg{-webkit-user-drag:none}
         </div>
         <div class="row" style="margin-top:8px;justify-content:space-between">
           <span class="small">Atributo e proficiência mudam os totais na hora. PV e CA só mudam se você pedir.</span>
-          <button id="btn-recalc">Recalcular PV e CA pela classe</button>
+          <button id="btn-recalc">Recalcular PV e CA</button>
         </div>
+        <div id="conta-pvca" class="small" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -357,13 +358,13 @@ img,svg{-webkit-user-drag:none}
 </main>
 <div id="toast"></div>
 
-<script src="racas.js?v=2"></script>
+<script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
-<script src="ataques.js?v=5"></script>
-<script src="regras.js?v=3"></script>
-<script src="magias.js?v=3"></script>
-<script src="buffs.js?v=1"></script>
+<script src="ataques.js?v=6"></script>
+<script src="regras.js?v=4"></script>
+<script src="magias.js?v=4"></script>
+<script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
 <script src="livre-editor.js?v=1"></script>
 <script type="module">
@@ -409,6 +410,7 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     tools: { list: [], race: [], ability: {} },
     attacks: '', attackList: [], spellList: [], buffList: [], features: '', feats: '', spells: '', traits: '', inventory: '', coins: '', buffs: ''
   };
+  applyRaceBonus(s);
   s.ac = S.startAc(s);
   s.hpMax = s.hpCurr = Math.max(1, S.startHp(s));
   if (systemId === 'livre') virarLivre(s, window.MesaLivre.modelo('branco'));
@@ -466,7 +468,7 @@ function sanitize(raw, fallbackId) {
   const ab = {};
   S.abilities.forEach(({ key }) => {
     const n = Number(raw.abilities?.[key]);
-    ab[key] = Number.isFinite(n) ? Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))) : base.abilities[key];
+    ab[key] = Number.isFinite(n) ? Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))) : S.baseAbilities[key];
   });
   const className = String(raw.className ?? base.className).slice(0, 50);
   const level = Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1));
@@ -670,12 +672,19 @@ function buildStructure(S) {
   builtFor = S.id;
 }
 
+/* PV e CA guardados não mudam sozinhos: a pessoa pode ter rolado o dado de vida ou usar outra armadura. Aqui só avisa. */
+function renderConta(sheet) {
+  const S = sys(sheet), pv = S.levelHp(sheet), ca = S.caInicial(sheet);
+  putHtml($('conta-pvca'), (sheet.hpMax !== pv ? `<p>Pela classe e pelo nível, o PV máximo seria <b>${pv}</b>. <button data-usar="pv">Usar ${pv}</button></p>` : '')
+    + (sheet.ac !== ca.total ? `<p>Com o equipamento inicial e sem escudo, a CA seria <b>${ca.total}</b> (${esc(ca.de)}). <button data-usar="ca">Usar ${ca.total}</button></p>` : ''));
+}
 function renderCalc(sheet) {
   if (sheet.livre) { livreTela.atualizar(); return diceCard.atualizar(); }
   const S = sys(sheet);
   if (builtFor !== S.id) buildStructure(S);
   $('v-prof').textContent = '+' + S.profBonus(sheet.level);
   $('v-init').textContent = fmt(S.initiative(sheet));
+  renderConta(sheet);
   $('v-hd').textContent = S.hitDiceText(sheet);
   $('v-pp').textContent = S.passivePerception(sheet);
   if (S.xpTable) {
@@ -825,7 +834,8 @@ function renderAttacks(sheet) {
     box.querySelector('[data-v="dano"]').textContent = c.dano || '—';
     box.querySelectorAll('.rolar').forEach(b => { b.disabled = !c.dados; });
     const warn = box.querySelector('.aviso');
-    warn.textContent = !c.dados ? 'Falta o dano. Escreva assim: 1d8. Sem isso, ele não aparece na Arena.' : !a.name.trim() ? 'Dê um nome para o ataque.' : '';
+    warn.textContent = !c.dados ? 'Falta o dano. Escreva assim: 1d8. Sem isso, ele não aparece na Arena.' : !a.name.trim() ? 'Dê um nome para o ataque.'
+      : c.repetido ? 'O número junto dos dados é igual ao do atributo e conta uma vez só. Se for bônus de arma mágica, escreva em Bônus no dano.' : '';
     warn.hidden = !warn.textContent;
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
     box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af]); });
@@ -988,7 +998,7 @@ function toolRow(t, { cls = '', lado = '', corpo }) {
   return `<div class="tool ${cls} ${open ? 'aberto' : ''}"><div class="linha"><button class="nome" id="tool-open-${t.key}" data-topen="${t.key}" aria-expanded="${open}">${esc(t.nome)}</button>${lado}</div>${open ? corpo : ''}</div>`;
 }
 
-/* classe, nível e as classes extras. Com uma classe só, aparece apenas "+ Outra classe" */
+/* classe, nível e as classes extras. Com uma classe só, aparecem "+ Outra classe" e os espaços de magia */
 let multiBuilt = '';
 function renderMulti(sheet) {
   const S = sys(sheet), all = classesOf(sheet), extra = sheet.multi.list, multi = extra.length > 0;
@@ -1004,8 +1014,11 @@ function renderMulti(sheet) {
   const opts = free.map(c => [c.name, S.missingFor(sheet, c.name)]);
   fillSelect(add, [['', '+ Outra classe'], ...opts.filter(o => !o[1]).map(([n]) => [n, n, 'Pode escolher']),
     ...opts.filter(o => o[1]).map(([n, m]) => [n, `${n} (precisa de ${m})`, 'Falta atributo'])], '');
-  box.hidden = !multi;
-  if (!multi) { box.innerHTML = multiBuilt = ''; return; }
+  const { slots, pact } = S.spellSlots(sheet);
+  const subs = all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3);
+  // com uma classe só, a caixa aparece para os espaços de magia e para marcar a subclasse que faz magia
+  box.hidden = !multi && !slots.length && !pact && !subs.length;
+  if (box.hidden) { box.innerHTML = multiBuilt = ''; return; }
 
   // só remonta quando a lista de classes muda, para não perder o foco ao digitar o nível
   const sig = JSON.stringify([sheet.id, all.map(c => c.name)]);
@@ -1023,11 +1036,9 @@ function renderMulti(sheet) {
     el.max = S.levelMax - sheet.level + c.level; setVal(el, c.level);
   });
   const missing = all.map(c => [c.name, S.missingFor(sheet, c.name)]).filter(m => m[1]);
-  const { slots, pact } = S.spellSlots(sheet);
-  $('multi-info').innerHTML = `<p><b>Nível total: ${sheet.level}</b></p>`
-    + missing.map(([n, m]) => `<p class="aviso">${esc(n)} precisa de ${m}. Fale com o Mestre.</p>`).join('')
-    + all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3)
-      .map(([c, sub]) => `<label><input type="checkbox" id="multi-sub-${esc(c.name)}" data-msub="${esc(c.name)}" ${sheet.multi.arcane.includes(c.name) ? 'checked' : ''}>Sou ${sub} (faço magia)</label>`).join('')
+  $('multi-info').innerHTML = (multi ? `<p><b>Nível total: ${sheet.level}</b></p>` : '')
+    + (multi ? missing : []).map(([n, m]) => `<p class="aviso">${esc(n)} precisa de ${m}. Fale com o Mestre.</p>`).join('')
+    + subs.map(([c, sub]) => `<label><input type="checkbox" id="multi-sub-${esc(c.name)}" data-msub="${esc(c.name)}" ${sheet.multi.arcane.includes(c.name) ? 'checked' : ''}>Sou ${sub} (faço magia)</label>`).join('')
     + (slots.length ? `<p><b>Espaços de magia:</b> ${slots.map((n, i) => `${n} de ${i + 1}º círculo`).join(', ')}.</p>` : '')
     + (pact ? `<p><b>Magia de Bruxo:</b> ${pact.n} de ${pact.circle}º círculo. Volta no descanso curto.</p>` : '');
 }
@@ -1129,7 +1140,9 @@ function renderAll() {
 
 function edit(fn) {
   const sheet = current(); if (!sheet) return;
+  const prontos = window.MesaAtaques.prontos(sheet);
   fn(sheet);
+  if (!sheet.livre) window.MesaAtaques.acompanhar(sheet, prontos);
   scheduleSave(sheet);
   renderSwitcher();
   renderCalc(sheet);
@@ -1298,6 +1311,25 @@ const bind = (id, key, num) => $(id).addEventListener('input', (e) => edit(s => 
 bind('f-name', 'name'); bind('f-player', 'playerName'); bind('f-bg', 'background'); bind('f-align', 'alignment'); bind('f-speed', 'speed');
 bind('f-ac', 'ac', true); bind('f-hpmax', 'hpMax', true); bind('f-hp', 'hpCurr', true); bind('f-hptemp', 'hpTemp', true);
 bind('f-coins', 'coins');
+/* limites de PV e CA só ao sair do campo, para não atrapalhar quem está digitando; campo vazio volta ao número de antes */
+let antesDoCampo = 0;
+[['f-ac', 'ac'], ['f-hpmax', 'hpMax'], ['f-hp', 'hpCurr'], ['f-hptemp', 'hpTemp']].forEach(([id, key]) => {
+  $(id).addEventListener('focus', () => { antesDoCampo = current()?.[key] ?? 0; });
+  $(id).addEventListener('change', (e) => {
+    edit(s => {
+      if (e.target.value === '') s[key] = antesDoCampo;
+      limitaPvCa(s, key);
+    });
+    renderFields(current());
+  });
+});
+function limitaPvCa(s, key) {
+  const n = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
+  if (key === 'ac') s.ac = n(s.ac, 1, 40);
+  if (key === 'hpTemp') s.hpTemp = n(s.hpTemp, 0, 9999);
+  if (key === 'hpMax') s.hpMax = n(s.hpMax, 1, 9999);
+  if (key === 'hpMax' || key === 'hpCurr') s.hpCurr = n(s.hpCurr, 0, s.hpMax);
+}
 $('f-xp').addEventListener('input', (e) => edit(s => { s.xp = Math.max(0, Math.floor(Number(e.target.value) || 0)); }));
 $('f-text').addEventListener('input', (e) => edit(s => { s[textTab] = e.target.value.slice(0, TEXTOS[textTab]); }));
 document.querySelectorAll('[data-tt]').forEach(b => b.addEventListener('click', () => {
@@ -1558,7 +1590,17 @@ $('buffs').addEventListener('input', (e) => {
 $('buffs').addEventListener('focusout', () => setTimeout(() => { const s = current(); if (s) renderBuffs(s); }));
 $('btn-recalc').addEventListener('click', () => {
   edit(s => { const S = sys(s); s.ac = S.startAc(s); s.hpMax = S.levelHp(s); s.hpCurr = s.hpMax; });
-  renderAll(); toast('PV e CA recalculados pela classe e pelo nível.');
+  renderAll(); toast('PV e CA recalculados pela classe, pela raça e pelo nível.');
+});
+$('conta-pvca').addEventListener('click', (e) => {
+  const usar = e.target.dataset.usar; if (!usar) return;
+  edit(s => {
+    const S = sys(s);
+    if (usar === 'ca') { s.ac = S.startAc(s); return; }
+    const pv = S.levelHp(s); // quem está ferido continua com o mesmo ferimento
+    s.hpCurr = Math.max(0, Math.min(pv, s.hpCurr + pv - s.hpMax)); s.hpMax = pv;
+  });
+  renderAll();
 });
 /* retrato: lê o arquivo direto (sem endereço blob, que alguns visualizadores bloqueiam),
    recorta em quadrado 256×256 e guarda como JPEG na ficha */

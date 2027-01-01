@@ -62,7 +62,6 @@
   const APELIDOS = { faca: 'Adaga', punhal: 'Adaga', cajado: 'Bordão', espadao: 'Espada grande', 'espada bastarda': 'Espada longa', espada: 'Espada longa', katana: 'Espada longa',
     florete: 'Rapieira', machadao: 'Machado grande', machado: 'Machado de batalha', martelo: 'Martelo de guerra', marreta: 'Malho', arco: 'Arco curto', besta: 'Besta leve',
     garra: 'Garras', 'eldritch blast': 'Rajada mística', 'fire bolt': 'Raio de fogo', 'explosao mistica': 'Rajada mística' };
-  const MAGIA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int' };
   const todas = Object.values(ARMAS).flat();
 
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -112,14 +111,17 @@
   }
 
   function daArma(sheet, [name, dice, range, tipo]) {
-    const magia = 'mnt'.includes(tipo), nivel = Number(sheet.level) || 1;
-    const ability = magia ? MAGIA[sheet.className] || 'cha' : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : tipo === 'c' ? 'con' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
+    const magia = 'mnt'.includes(tipo), nivel = tipo === 'g' ? window.MesaRegras.nivelDe(sheet, 'Monge') : Number(sheet.level) || 1;
+    const ability = magia ? window.MesaMagias.atributoDe(sheet, name) : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : tipo === 'c' ? 'con' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
     const n = tipo === 't' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : 0;
     const golpe = tipo === 'g' && '1d' + (nivel >= 17 ? 10 : nivel >= 11 ? 8 : nivel >= 5 ? 6 : 4);
     return { name, ability, prof: true, dice: golpe || (n ? dice.replace(/^\d+/, n) : dice), addMod: !magia || tipo === 'n', hit: 0, dmg: 0, range };
   }
   const arma = (sheet, nome) => { const a = todas.find((x) => x[0] === nome); return a ? daArma(sheet, a) : null; };
-  /* pronto = igual ao da lista; o que o jogador mudou é dele */
+  /* pronto = igual ao da lista; o que o jogador mudou é dele. Quando nível, classe ou atributo muda, os prontos acompanham:
+     prontos() anota quais eram antes da mudança, e acompanhar() refaz os que a pessoa não mexeu */
+  const prontos = (sheet) => new Map((sheet.attackList || []).filter((a) => pronto(sheet, a)).map((a) => [a.id, JSON.stringify(a)]));
+  const acompanhar = (sheet, antes) => { sheet.attackList = (sheet.attackList || []).map((a) => (antes.get(a.id) === JSON.stringify(a) && !pronto(sheet, a) ? { ...a, ...arma(sheet, a.name) } : a)); };
   const pronto = (sheet, a) => { const p = arma(sheet, a.name); return !!p && Object.keys(p).every((k) => p[k] === a[k]); };
   /* a arma de nome mais longo que aparece no texto: "Espada longa +1" é a Espada longa. Sem ela, vale o apelido ("Faca"),
      só em linha curta, para não pegar anotação como "treinar com o arco do meu pai" */
@@ -193,7 +195,7 @@
   /* números prontos para mostrar e rolar */
   function conta(sheet, a) {
     const m = mod(sheet, a.ability), d = dano(a.dice), l = d && d.dados, bonus = (a.addMod ? m : 0) + (d ? fixo(sheet, a, d.soma) : a.dmg);
-    return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, dano: l ? textoDados(l) + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '') : '' };
+    return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, repetido: !!(d && d.soma && a.addMod && d.soma === m), dano: l ? textoDados(l) + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '') : '' };
   }
 
   /* Dhampir: a mordida suga sangue (arena.html). Vale qualquer ataque de morder da ficha; sem nenhum, entra a mordida da raça. */
@@ -233,5 +235,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
 })();

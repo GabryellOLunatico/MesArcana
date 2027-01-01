@@ -55,6 +55,7 @@ npx playwright install chromium
 
 | Comando | O que confere |
 |---|---|
+| `node .github/check-contas.mjs` | As contas da ficha: CA, PV, iniciativa, magia e ataques de personagens de exemplo. Não precisa de navegador |
 | `node .github/check-pages.mjs` | As páginas abrem sem erro de script |
 | `node .github/check-sessao.mjs` | Um Mestre e um jogador jogam uma sessão curta |
 | `node .github/check-regras.mjs caminho/do/emulador.jar` | As regras do Firestore; precisa de Java. O endereço do emulador está em `.github/workflows/check-pages.yml` |

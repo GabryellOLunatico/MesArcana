@@ -1,0 +1,73 @@
+// Confere as contas da ficha com personagens de exemplo e o resultado do Livro do Jogador de 2014.
+// Uso: node .github/check-contas.mjs   (não precisa de navegador)
+import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import vm from 'node:vm';
+
+const window = {}, ctx = vm.createContext({ window, console, structuredClone });
+for (const f of ['racas', 'ferramentas', 'ataques', 'regras', 'magias', 'buffs', 'livre']) {
+  vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
+}
+const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B } = window, S = R.sys({});
+
+let falhas = 0;
+const confere = (nome, deu, esperado) => {
+  const ok = isDeepStrictEqual(JSON.parse(JSON.stringify(deu)), esperado); if (!ok) falhas++;
+  console.log((ok ? '✓ ' : '✗ ') + nome + (ok ? '' : ` (deu ${JSON.stringify(deu)}, era ${JSON.stringify(esperado)})`));
+};
+/* ficha('Monge 1 / Guerreiro 4', { dex: 16 }, 'Tortle'): atributo que não aparece vale 10 */
+const ficha = (classes, abilities = {}, race = 'Humano', mais = {}) => {
+  const l = classes.split(' / ').map((c) => { const [, name, level] = /^(.+) (\d+)$/.exec(c); return { name, level: Number(level) }; });
+  return R.completar({ race, className: l[0].name, level: l.reduce((n, c) => n + c.level, 0), abilities, multi: { list: l.slice(1), arcane: mais.arcane || [] }, ...mais });
+};
+const ca = (...a) => S.startAc(ficha(...a)), pv = (...a) => S.levelHp(ficha(...a));
+
+confere('CA: Monge soma DES e SAB', ca('Monge 1', { dex: 16, wis: 14 }), 15);
+confere('CA: Bárbaro soma DES e CON', ca('Bárbaro 1', { dex: 14, con: 16 }), 15);
+confere('CA: Ladino de couro soma DES', ca('Ladino 1', { dex: 18 }), 15);
+confere('CA: Mago com DES baixa', ca('Mago 1', { dex: 8 }), 9);
+confere('CA: Guerreiro de cota de malha não soma nem perde DES', [ca('Guerreiro 1', { dex: 8 }), ca('Guerreiro 1', { dex: 16 })], [16, 16]);
+confere('CA: Clérigo de cota de escamas soma até 2 de DES', [ca('Clérigo 1', { dex: 18 }), ca('Clérigo 1', { dex: 8 })], [16, 13]);
+confere('CA: de Monge e Bárbaro, vale a defesa da primeira classe', ca('Monge 1 / Bárbaro 1', { dex: 14, con: 18, wis: 12 }), 13);
+confere('CA: Mago que pega Bárbaro ganha a defesa dele', ca('Mago 1 / Bárbaro 1', { dex: 14, con: 16 }), 15);
+confere('CA: Tortle é 17, com qualquer DES', [ca('Ladino 1', { dex: 20 }, 'Tortle'), ca('Guerreiro 1', { dex: 8 }, 'Tortle')], [17, 17]);
+confere('CA: Povo-Lagarto 13 + DES', ca('Mago 1', { dex: 14 }, 'Povo-Lagarto'), 15);
+confere('CA: Loxodonte 12 + CON', ca('Mago 1', { con: 16 }, 'Loxodonte'), 15);
+confere('CA: Locathah 12 + DES', ca('Mago 1', { dex: 14 }, 'Locathah'), 14);
+confere('CA: Forjado Bélico soma 1', ca('Guerreiro 1', {}, 'Forjado Bélico (Warforged)'), 17);
+confere('Toda raça das contas existe na lista', ['Tortle', 'Loxodonte', 'Locathah', 'Povo-Lagarto', 'Autognomo', 'Thri-kreen', 'Forjado Bélico (Warforged)', 'Anão da Colina', 'Harengon'].filter((n) => !S.races.some((r) => r.name === n)), []);
+
+confere('PV: Guerreiro 5 com CON 14', pv('Guerreiro 5', { con: 14 }), 44);
+confere('PV: Anão da Colina ganha 1 por nível', [pv('Guerreiro 1', { con: 14 }, 'Anão da Colina'), pv('Guerreiro 5', { con: 14 }, 'Anão da Colina')], [13, 49]);
+confere('PV: Guerreiro 3 / Mago 2', pv('Guerreiro 3 / Mago 2', { con: 12 }), 11 + 7 * 2 + 5 * 2);
+
+confere('Iniciativa: só o Harengon soma proficiência', [S.initiative(ficha('Ladino 5', { dex: 16 })), S.initiative(ficha('Ladino 5', { dex: 16 }, 'Harengon'))], [3, 6]);
+const espacos = (...a) => S.spellSlots(ficha(...a));
+confere('Espaços: Mago 5', espacos('Mago 5'), { slots: [4, 3, 2], pact: null });
+confere('Espaços: Cavaleiro Arcano 3 só quando marcado', [espacos('Guerreiro 3').slots, espacos('Guerreiro 3', {}, 'Humano', { arcane: ['Guerreiro'] }).slots], [[], [2]]);
+confere('Espaços: Bruxo 5', espacos('Bruxo 5'), { slots: [], pact: { n: 2, circle: 3 } });
+
+const atr = (classes, ab, nome) => A.arma(ficha(classes, ab), nome).ability;
+confere('Magia: Guerreiro / Feiticeiro ataca com CAR', atr('Guerreiro 1 / Feiticeiro 4', { int: 8, cha: 18 }, 'Raio de fogo'), 'cha');
+confere('Magia: Bárbaro / Druida ataca com SAB', atr('Bárbaro 1 / Druida 4', { wis: 16, cha: 10 }, 'Produzir chama'), 'wis');
+confere('Magia: Mago com INT, Clérigo com SAB', [atr('Mago 1', {}, 'Raio de fogo'), atr('Clérigo 1', {}, 'Raio guia')], ['int', 'wis']);
+// o ataque da lista e a mesma magia na ficha têm de usar o mesmo atributo
+const todas = A.armas['Magias de ataque'].map(([n]) => n), pares = [];
+for (const c1 of S.classes) for (const c2 of S.classes) if (c1 !== c2) {
+  const f = ficha(`${c1.name} 3 / ${c2.name} 3`, { int: 12, wis: 14, cha: 16 });
+  for (const n of todas) { const m = M.prontas.find((x) => x.nome === n); if (m && M.conta(f, m).atributo !== A.arma(f, n).ability) pares.push(`${c1.name}/${c2.name} ${n}`); }
+}
+confere('Magia: ataque e lista de magias concordam em toda multiclasse', pares, []);
+
+const golpe = (c) => A.arma(ficha(c), 'Golpe de monge').dice;
+confere('Golpe de Monge cresce com o nível de Monge', [golpe('Monge 1 / Guerreiro 4'), golpe('Guerreiro 4 / Monge 5'), golpe('Monge 17')], ['1d4', '1d6', '1d10']);
+const buff = (c, key) => B.inteiro(ficha(c), { id: 'x', key }).valor;
+confere('Fúria cresce com o nível de Bárbaro', [buff('Bárbaro 1 / Guerreiro 9', 'furia'), buff('Bárbaro 9', 'furia'), buff('Bárbaro 16', 'furia')], [2, 3, 4]);
+confere('Inspiração cresce com o nível de Bardo', [buff('Bardo 1 / Ladino 9', 'inspiracao'), buff('Bardo 5', 'inspiracao'), buff('Bardo 15', 'inspiracao')], [3, 4, 6]);
+
+const f = ficha('Mago 1', { int: 16, str: 16 }), raio = { id: 'a', ...A.arma(f, 'Raio de fogo'), anim: '.fogo' }, meu = { id: 'b', ...A.arma(f, 'Espada longa'), dice: '1d8+3' };
+f.attackList = [raio, meu]; const antes = A.prontos(f); f.level = 5; A.acompanhar(f, antes);
+confere('Ataque pronto cresce com o nível e guarda a animação; o mudado fica', [f.attackList[0].dice, f.attackList[0].anim, f.attackList[1]], ['2d10', '.fogo', JSON.parse(JSON.stringify(meu))]);
+confere('Número igual ao atributo é avisado e não soma duas vezes', [A.conta(f, meu).repetido, A.conta(f, meu).bonus, A.conta(f, { ...meu, dice: '1d8', dmg: 3 }).bonus], [true, 3, 6]);
+
+if (falhas) { console.log(`${falhas} conta(s) errada(s).`); process.exit(1); }

@@ -323,6 +323,8 @@ O Dhampir entra na Arena com a **Mordida de vampiro** (1d4 + CON). Se a ficha j�
 
 Em `fichas.html`, o campo **+ Outra classe** (opcional) soma uma segunda classe (ou mais). A ficha segue o Livro do Jogador de 2014: proficiência pelo nível total, PV e dados de vida por classe, espaços de magia somados e o pacto do Bruxo à parte. Salvaguardas vêm só da primeira classe. Quem não tem o atributo 13 vê um aviso, mas pode continuar se o Mestre deixar.
 
+Os espaços de magia aparecem embaixo da classe, também para quem tem uma classe só. PV e CA guardados nunca mudam sozinhos: quando diferem da conta, a ficha mostra o número esperado com um botão para usar. A conta da CA supõe a armadura inicial da classe, sem escudo, e soma a raça e a defesa sem armadura de Bárbaro e Monge. Os ataques prontos acompanham nível e atributos; os que a pessoa editou não mudam.
+
 Na ficha gravada, `className` é a primeira classe, `level` é o nível **total** e `multi.list` guarda as outras classes com o nível de cada uma. Os requisitos e o que cada classe dá ficam na lista `classes` de `fichas.html`; os kits liberados pela segunda classe ficam em `multiclasse`, em `ferramentas.js`.
 
 ## Ataques, habilidades e talentos

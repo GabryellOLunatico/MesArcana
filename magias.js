@@ -382,6 +382,8 @@
     const nome = nomes.find((n) => m.classes?.includes(LETRAS[n]) && !['Guerreiro', 'Ladino'].includes(n)) || nomes.find((n) => !['Guerreiro', 'Ladino'].includes(n)) || nomes.find((n) => m.classes?.includes('m'));
     return R.CONJURA[nome] || ['int', 'wis', 'cha'].sort((a, b) => sheet.abilities[b] - sheet.abilities[a])[0];
   }
+  /* o mesmo atributo, para o ataque que só tem o nome da magia (ataques.js) */
+  const atributoDe = (ficha, nome) => atributo(window.MesaRegras.completar(ficha), porNome.get(simples(nome)) || {});
   /* os números de quem lança: { mod, acerto, cd, dano } */
   function conta(ficha, m) {
     const R = window.MesaRegras, sheet = R.completar(ficha), S = R.sys(sheet), k = atributo(sheet, m), mod = S.mod(sheet.abilities[k]), prof = S.profBonus(sheet.level);
@@ -445,5 +447,5 @@
     return prontas.filter((m) => (b ? simples(m.nome).includes(b) : m.circulo === circ) && (!soClasse || letras.some((x) => m.classes.includes(x))));
   }
 
-  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, linhas, circulo, ataques, curas, subir, sugestoes, escolher };
+  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, atributoDe, linhas, circulo, ataques, curas, subir, sugestoes, escolher };
 })();

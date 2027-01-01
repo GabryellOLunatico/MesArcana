@@ -122,7 +122,7 @@
     'Golias': [['Pequeno gigante', 'Marque a perícia Atletismo. Carrega mais peso.'],
       ['Filho da montanha', 'Sofre metade do dano de frio. Aguenta grandes alturas.'],
       ['Duro como pedra', `Sofreu dano? Use a reação e diminua 1d12{CON} do dano. ${VEZES}`]],
-    'Harengon': [['Começa rápido', 'Soma +{P} na iniciativa. Some você mesmo ao rolar.'], PERCEPCAO,
+    'Harengon': [['Começa rápido', 'Soma +{P} na iniciativa. O site já soma.'], PERCEPCAO,
       ['Pé de sorte', 'Falhou para resistir com DES? Use a reação e some 1d4.'],
       ['Pulo de coelho', `Gasta a ação bônus e pula {PULO} metros sem ser atacado por sair de perto. ${VEZES}`]],
     'Hobgoblin': [VISAO, FEERICO, ['Ajuda rápida', `Pode Ajudar como ação bônus. ${VEZES}`],
@@ -173,7 +173,7 @@
 
     /* Eberron */
     'Forjado Bélico (Warforged)': [VENENO, ['Corpo construído', NAO_PRECISA + ' Não pega doença. Magia não faz você dormir.'], SENTINELA,
-      ['Placas no corpo', 'Ganha +1 de CA. Some você mesmo. Leva 1 hora para pôr ou tirar armadura.'],
+      ['Placas no corpo', 'Ganha +1 de CA. O botão de recalcular já soma. Leva 1 hora para pôr ou tirar armadura.'],
       ['Feito para algo', 'Marque 1 perícia e escolha 1 ferramenta.']],
     'Kalashtar': [['Duas mentes', 'Tem vantagem para resistir com SAB.'], metade('Mente forte', 'psíquico'),
       ['Fala na mente', 'Fala na mente de quem você vê, até {TELE} metros. Com uma ação, deixa 1 criatura responder por 1 hora.'],

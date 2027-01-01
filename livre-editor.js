@@ -3,7 +3,7 @@
 'use strict';
 window.MesaLivreEditor = ({ raiz, ficha, mudar, rolar, avisar, confirmar }) => {
   const L = window.MesaLivre, A = window.MesaAnim;
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), sinal = (n) => (n < 0 ? '' : '+') + n;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), { comSinal: sinal, prende, inteiro } = window.MesaCalculadora;
   const NOVO = { atributo: ['Novo atributo', { conta: '0' }], pericia: ['Novo teste', { conta: '0', d20: '' }], recurso: ['Novo recurso', { atual: 10, conta: '10' }], ataque: ['Novo ataque', { conta: '0', d20: '', dano: '1d6', alcance: 1.5 }], texto: ['Novo texto', { texto: '' }], lista: ['Nova lista', { itens: [] }] };
   const BOTAO = { atributo: '+ Atributo', pericia: '+ Teste', recurso: '+ Recurso', ataque: '+ Ataque', texto: '+ Texto', lista: '+ Lista' };
   const DICA = { atributo: 'Um número, ou uma conta como 10 + Agilidade.', pericia: 'Toque em Rolar para testar.', recurso: 'Vida, mana, sanidade, munição.', ataque: 'Aparecem nas ações da Arena.' };
@@ -84,8 +84,8 @@ window.MesaLivreEditor = ({ raiz, ficha, mudar, rolar, avisar, confirmar }) => {
     guarda((l, s) => {
       const b = doBloco(l, el); if (!b) return;
       if (c === 'itens') b.itens = el.value.split('\n').slice(0, 60).map((x) => x.slice(0, 100));
-      else if (c === 'atual') { b.atual = Math.trunc(Math.max(-999, Math.min(9999, Number(el.value) || 0))); if (l.usos.vida === b.id) s.hpCurr = b.atual; }
-      else if (c === 'alcance') b.alcance = Math.max(1.5, Math.min(100, Number(el.value) || 1.5));
+      else if (c === 'atual') { b.atual = inteiro(el.value, -999, 9999); if (l.usos.vida === b.id) s.hpCurr = b.atual; }
+      else if (c === 'alcance') b.alcance = prende(Number(el.value) || 1.5, 1.5, 100);
       else if (c === 'forma' || c === 'elemento') { const p = A.partes(b.anim); p[c === 'forma' ? 0 : 1] = el.value; const a = window.MesaAtaques.limparAnim(p.join('.')); if (a) b.anim = a; else delete b.anim; }
       else b[c] = el.value;
     });
@@ -117,7 +117,7 @@ window.MesaLivreEditor = ({ raiz, ficha, mudar, rolar, avisar, confirmar }) => {
     }
     const b = doBloco(s.livre, t), a = t.dataset.a; if (!b || !a) return;
     if (a === 'abrir') { aberto = aberto === b.id ? '' : b.id; return atualizar(); }
-    if (a === 'mais' || a === 'menos') return guarda((l, x) => { const k = doBloco(l, t); k.atual = Math.max(-999, Math.min(9999, k.atual + (a === 'mais' ? 1 : -1))); if (l.usos.vida === k.id) x.hpCurr = k.atual; });
+    if (a === 'mais' || a === 'menos') return guarda((l, x) => { const k = doBloco(l, t); k.atual = prende(k.atual + (a === 'mais' ? 1 : -1), -999, 9999); if (l.usos.vida === k.id) x.hpCurr = k.atual; });
     if (a === 'rolar') {
       const c = L.calc(s.livre), d = c.d20(b).v, r = b.tipo === 'ataque' ? rolar.ataque({ quem: s.name, titulo: b.nome || 'Ataque', acerto: c.de(b).v, d, ...(({ dados, bonus }) => ({ dados, bonus }))(c.dano(b).v) }) : rolar.teste({ quem: s.name, titulo: b.nome || 'Teste', mod: c.de(b).v, d });
       saiu.set(s.id + b.id, r); return atualizar();

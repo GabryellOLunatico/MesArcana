@@ -3,6 +3,7 @@
    chegarem sempre aos mesmos números. Precisa de racas.js, ferramentas.js e ataques.js antes. */
 (() => {
 'use strict';
+const C = window.MesaCalculadora;
 const DEFAULT_SYSTEM = 'dnd5e-2014';
 
 /* ============================================================
@@ -196,23 +197,22 @@ SYSTEMS['dnd5e-2014'] = {
   /* --- ficha aleatória: raça e classe sorteadas, nível 1,
          atributos 4d6 tirando o menor, na ordem, + bônus da raça --- */
   randomize(sheet) {
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    const d6 = () => 1 + Math.floor(Math.random() * 6);
+    const pick = C.sorteia;
     const race = pick(this.races), cls = pick(this.classes.filter(c => !c.homebrew)); // o sorteio fica nas classes do livro
     const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
     sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
-    const rolls = this.abilities.map(a => ({ key: a.key, dice: [d6(), d6(), d6(), d6()].sort((x, y) => y - x) }));
+    const rolls = this.abilities.map(a => ({ key: a.key, ...C.atributo4d6() }));
     // bônus livres da raça vão para os maiores resultados que ainda não têm bônus
     const bonuses = { ...race.bonuses };
-    const free = rolls.filter(r => !bonuses[r.key]).sort((x, y) => (y.dice[0] + y.dice[1] + y.dice[2]) - (x.dice[0] + x.dice[1] + x.dice[2]));
+    const free = rolls.filter(r => !bonuses[r.key]).sort((x, y) => y.soma - x.soma);
     const picks = (race.flex || []).map((n, i) => { bonuses[free[i].key] = n; return free[i].key; });
     sheet.raceBonus = { spread: false, picks, applied: {} };
     this.abilities.forEach((a, i) => {
-      const dice = rolls[i].dice;
+      const { dice, soma } = rolls[i];
       const bonus = bonuses[a.key] || 0;
-      const total = Math.min(this.abilityMax, dice[0] + dice[1] + dice[2] + bonus);
+      const total = Math.min(this.abilityMax, soma + bonus);
       sheet.abilities[a.key] = total;
-      if (bonus) sheet.raceBonus.applied[a.key] = total - (dice[0] + dice[1] + dice[2]);
+      if (bonus) sheet.raceBonus.applied[a.key] = total - soma;
       log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
     });
     sheet.saveProfs = [...cls.saves]; sheet.skillProfs = periciasIniciais(sheet); sheet.expertise = [];
@@ -222,21 +222,19 @@ SYSTEMS['dnd5e-2014'] = {
     return log;
   },
 
-  /* --- fórmulas (idênticas às do index.html) --- */
-  mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
-  profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
+  /* --- fórmulas: aqui se sabe o que entra em cada uma; quem faz a conta é a calculadora --- */
+  mod(score) { return C.mod(score); },
+  profBonus(level) { return C.proficiencia(level); },
   initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : meiaProf(sheet)) + window.MesaSubclasses.iniciativa(sheet); },
   // teste de atributo sem perícia: o Bardo soma metade da proficiência (Pau pra Toda Obra)
   abilityTotal(sheet, key) { return this.mod(sheet.abilities[key]) + meiaProf(sheet); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
-  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con) + (PV_RACA[sheet.race] || 0) + (subDe(sheet, sheet.className)?.pvNivel || 0); },
+  startHp(sheet) { return C.vidaInicial(this.hitDieOf(sheet), this.mod(sheet.abilities.con), (PV_RACA[sheet.race] || 0) + (subDe(sheet, sheet.className)?.pvNivel || 0)); },
   // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
   levelHp(sheet) {
     const con = this.mod(sheet.abilities.con);
-    return Math.max(1, classesOf(sheet).reduce((hp, c, i) => {
-      const d = this.hitDieOf({ className: c.name });
-      return hp + (c.level - (i ? 0 : 1)) * (Math.max(1, Math.floor(d / 2) + 1 + con) + (PV_RACA[sheet.race] || 0) + (subDe(sheet, c.name)?.pvNivel || 0));
-    }, this.startHp(sheet)));
+    return Math.max(1, classesOf(sheet).reduce((hp, c, i) => hp + C.vidaDosNiveis(c.level - (i ? 0 : 1), this.hitDieOf({ className: c.name }), con,
+      (PV_RACA[sheet.race] || 0) + (subDe(sheet, c.name)?.pvNivel || 0)), this.startHp(sheet)));
   },
   // "3d10 + 2d6"; classes com o mesmo dado somam juntas
   hitDiceText(sheet) {
@@ -258,13 +256,12 @@ SYSTEMS['dnd5e-2014'] = {
   spellSlots(sheet) {
     const all = classesOf(sheet).map(c => ({ ...c, def: this.classes.find(x => x.name === c.name) || {} }));
     const casters = all.filter(({ def, name, level }) => def.magia && (!def.sub || sheet.multi.arcane.includes(name)) && (def.cima || level >= Math.round(1 / def.magia)));
-    const share = ({ level, def }) => level / Math.round(1 / def.magia);
-    const lv = casters.length === 1 ? Math.ceil(share(casters[0])) : casters.reduce((n, c) => n + (c.def.cima ? Math.ceil(share(c)) : Math.floor(share(c))), 0);
+    const lv = C.nivelConjurador(casters.map(({ level, def }) => ({ nivel: level, parte: def.magia, cima: def.cima })));
     const w = all.find(c => c.def.pacto)?.level || 0;
     return {
       slots: this.slotTable[lv - 1] || [],
-      arcano: [6, 7, 8, 9].filter((c) => w >= c * 2 - 1), // Arcano Místico do Bruxo: uma magia de cada círculo, uma vez por descanso longo
-      pact: w ? { n: w >= 17 ? 4 : w >= 11 ? 3 : w >= 2 ? 2 : 1, circle: Math.min(5, Math.ceil(w / 2)) } : null
+      arcano: C.arcanos(w), // Arcano Místico do Bruxo: uma magia de cada círculo, uma vez por descanso longo
+      pact: C.pacto(w)
     };
   },
   /* CA sem escudo nem item mágico: { total, de }. Vale a melhor conta entre não usar nada, a armadura que a primeira
@@ -274,7 +271,7 @@ SYSTEMS['dnd5e-2014'] = {
     const def = (n) => this.classes.find(c => c.name === n) || {}, arm = def(sheet.className).armadura;
     const sem = classesOf(sheet).map(c => def(c.name).semArmadura).find(Boolean);
     const contas = [[10 + m('dex'), '10 + DES']];
-    if (arm && !raca.fixa) contas.push([arm[1] + (arm[2] === 0 ? 0 : Math.min(m('dex'), arm[2] ?? 99)), arm[0] + (arm[2] === 0 ? '' : ' + DES')]);
+    if (arm && !raca.fixa) contas.push([C.caArmadura(arm[1], m('dex'), arm[2]), arm[0] + (arm[2] === 0 ? '' : ' + DES')]);
     if (sem) contas.push([10 + m('dex') + m(sem), '10 + DES + ' + nome(sem)]);
     for (const c of classesOf(sheet)) { const b = subDe(sheet, c.name); if (b?.caBase) contas.push([b.caBase + m('dex'), `${b.caBase} + DES, de ${b.nome}`]); }
     if (raca.base) contas.push([raca.base + m(raca.mod), `${raca.base} + ${nome(raca.mod)}, da raça`]);
@@ -284,23 +281,23 @@ SYSTEMS['dnd5e-2014'] = {
   },
   startAc(sheet) { return this.caInicial(sheet).total; },
   saveTotal(sheet, key) {
-    return this.mod(sheet.abilities[key]) + ((sheet.saveProfs || []).includes(key) ? this.profBonus(sheet.level) : 0);
+    return C.teste(this.mod(sheet.abilities[key]), this.profBonus(sheet.level), (sheet.saveProfs || []).includes(key) ? 1 : 0);
   },
   skillTotal(sheet, sk) {
-    return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) * (dobra(sheet, sk.key) ? 2 : 1) : meiaProf(sheet));
+    return C.teste(this.mod(sheet.abilities[sk.ability]), this.profBonus(sheet.level), (sheet.skillProfs || []).includes(sk.key) ? (dobra(sheet, sk.key) ? 2 : 1) : pesoMeia(sheet));
   },
-  levelForXp(xp) { let lv = 1; this.xpTable.forEach((t, i) => { if ((Number(xp) || 0) >= t) lv = i + 1; }); return lv; },
+  levelForXp(xp) { return C.nivelPorXp(this.xpTable, xp); },
   toolTotal(sheet, tool) {
-    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) * (dobraKit(sheet, tool.key) ? 2 : 1) : meiaProf(sheet));
+    return C.teste(this.mod(sheet.abilities[toolAbility(sheet, tool)]), this.profBonus(sheet.level), knowsTool(sheet, tool.key) ? (dobraKit(sheet, tool.key) ? 2 : 1) : pesoMeia(sheet));
   },
-  passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
+  passivePerception(sheet) { return C.passiva(this.skillTotal(sheet, this.skills.find(s => s.key === 'perception'))); }
 };
 
 /* ficha livre: os blocos ficam em livre.js. Aqui só entra na lista de sistemas; as contas de D&D não são usadas nela */
 SYSTEMS.livre = { ...SYSTEMS[DEFAULT_SYSTEM], id: 'livre', label: 'Outro sistema (ficha livre)' };
 
 const sys = (sheet) => SYSTEMS[sheet?.system] || SYSTEMS[DEFAULT_SYSTEM];
-const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
+const fmt = C.comSinal;
 
 /* ---------- multiclasse ----------
    sheet.className é a primeira classe e sheet.level é o nível TOTAL (é o que a Arena e o hub leem).
@@ -331,7 +328,8 @@ const nivelDe = (raw, name) => { const s = completar(raw || {}); return classesO
 const classeNivel = (sheet, name) => classesOf(sheet.multi ? sheet : completar(sheet)).find(c => c.name === name)?.level || 0;
 const dobra = (sheet, key) => Array.isArray(sheet.expertise) && sheet.expertise.includes(key);
 const dobraKit = (sheet, key) => dobra(sheet, key) || sheet.system !== 'livre' && classeNivel(sheet, 'Artífice') >= 6; // Perito em ferramentas
-const meiaProf = (sheet) => (sheet.system !== 'livre' && classeNivel(sheet, 'Bardo') >= 2 ? Math.floor(sys(sheet).profBonus(sheet.level) / 2) : 0);
+const pesoMeia = (sheet) => (sheet.system !== 'livre' && classeNivel(sheet, 'Bardo') >= 2 ? 0.5 : 0); // Pau pra Toda Obra
+const meiaProf = (sheet) => C.teste(0, sys(sheet).profBonus(sheet.level), pesoMeia(sheet));
 /* quantas a classe deixa escolher */
 const especializacoes = (sheet) => { const l = classeNivel(sheet, 'Ladino'), b = classeNivel(sheet, 'Bardo'); return (l >= 6 ? 4 : l ? 2 : 0) + (b >= 10 ? 4 : b >= 3 ? 2 : 0); };
 /* perícias que a raça dá sem escolha, lidas dos traços: "Marque a perícia Percepção." */
@@ -365,7 +363,7 @@ const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Pala
 const ataquesPorAcao = (raw) => {
   if (!raw || raw.system === 'livre' || raw.livre) return 1;
   const s = completar(raw);
-  return 1 + Math.max(0, ...classesOf(s).map(c => (ATAQUE_EXTRA[c.name] || subDe(s, c.name)?.golpes || []).filter(n => c.level >= n).length));
+  return 1 + Math.max(0, ...classesOf(s).map(c => C.marcos(ATAQUE_EXTRA[c.name] || subDe(s, c.name)?.golpes || [], c.level)));
 };
 /* o nome que aparece na tela. 'Guardiao (Ranger)' sem acento é a chave gravada nas fichas desde o começo; trocar a chave quebraria as antigas */
 const nomeClasse = (n) => String(n ?? '').replace('Guardiao (Ranger)', 'Guardião (Ranger)');
@@ -486,9 +484,44 @@ function assinatura(sheet) {
   return h.toString(36) + '.' + t.length;
 }
 
+/* ---------- bônus de raça ----------
+   sheet.raceBonus = { spread, picks, applied }
+     applied: o que já está somado nos atributos, para trocar de raça sem somar duas vezes
+     picks:   atributos escolhidos nas raças de bônus livre (flex)
+     spread:  true = +1/+1/+1 no lugar de +2/+1
+     manual:  o jogador somou à mão, então não oferecemos somar de novo
+   null = ficha antiga: não dá para saber se o jogador já somou, então nada muda sozinho. */
+function cleanRaceBonus(raw, S) {
+  if (!raw || typeof raw !== 'object') return null;
+  const keys = S.abilities.map(a => a.key), applied = {};
+  keys.forEach(k => { const n = Math.round(Number(raw.applied?.[k])); if (n >= 1 && n <= 2) applied[k] = n; });
+  const picks = (Array.isArray(raw.picks) ? raw.picks : []).slice(0, 3).map(k => (keys.includes(k) ? k : ''));
+  return { spread: raw.spread === true, picks, applied, ...(raw.manual === true && { manual: true }) };
+}
+const canSpread = (race) => race?.flex?.length === 2 && race.flex[0] === 2;
+const flexOf = (race, spread) => (spread && canSpread(race) ? [1, 1, 1] : race?.flex || []);
+function removeRaceBonus(sheet) {
+  const S = sys(sheet);
+  for (const [k, n] of Object.entries(sheet.raceBonus?.applied || {})) sheet.abilities[k] = Math.max(S.abilityMin, sheet.abilities[k] - n);
+  sheet.raceBonus = { spread: sheet.raceBonus?.spread === true, picks: sheet.raceBonus?.picks || [], applied: {} };
+}
+/* tira o bônus anterior e soma o da raça atual; o "applied" guarda só o que coube no limite do atributo */
+function applyRaceBonus(sheet, picks = [], spread = false) {
+  removeRaceBonus(sheet);
+  const S = sys(sheet), race = raceOf(sheet), bonuses = { ...race?.bonuses };
+  flexOf(race, spread).forEach((n, i) => { if (picks[i] && !bonuses[picks[i]]) bonuses[picks[i]] = n; });
+  const applied = {};
+  for (const [k, n] of Object.entries(bonuses)) {
+    const total = Math.min(S.abilityMax, sheet.abilities[k] + n);
+    if (total > sheet.abilities[k]) applied[k] = total - sheet.abilities[k];
+    sheet.abilities[k] = total;
+  }
+  sheet.raceBonus = { spread, picks, applied };
+}
+
 /* completa o que falta, para as contas daqui valerem com ficha antiga ou vinda pela rede */
 function completar(raw) {
-  const S = sys(raw), level = Math.max(S.levelMin, Math.min(S.levelMax, Math.floor(Number(raw.level)) || 1));
+  const S = sys(raw), level = C.inteiro(raw.level, S.levelMin, S.levelMax, 1);
   const abilities = Object.fromEntries(S.abilities.map(a => [a.key, Number(raw.abilities?.[a.key]) || 10]));
   return { ...raw, level, abilities, multi: cleanMulti(raw.multi, S, raw.className, level), tools: cleanTools(raw.tools, S),
     saveProfs: raw.saveProfs || [], skillProfs: raw.skillProfs || [] };
@@ -514,5 +547,6 @@ const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos:
 
 window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, ataquesPorAcao, nomeClasse, classLabel, raceOf, INICIATIVA_RACA,
   classeNivel, dobra, especializacoes, periciasDaRaca, periciasIniciais, trocarPericias, ajudaPericias,
-  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
+  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca,
+  cleanRaceBonus, canSpread, flexOf, removeRaceBonus, applyRaceBonus };
 })();

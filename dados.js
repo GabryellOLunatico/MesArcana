@@ -309,26 +309,10 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
 
   /* ===== rolagem ===== */
   const sinal = (n) => (n < 0 ? '−' : '+') + ' ' + Math.abs(n);
-  const lancar = (s, trace) => { const n = 1 + Math.floor(Math.random() * s); trace.push({ s, n }); return n; };
-
-  /* n d20, e fica o maior; com 0 ou menos, rola 2 - n e fica o menor (ficha livre) */
-  function lancarD20(n, trace) {
-    const l = Array.from({ length: n > 0 ? Math.min(n, 10) : Math.min(2 - n, 10) }, () => lancar(20, trace));
-    return n > 0 ? Math.max(...l) : Math.min(...l);
-  }
+  const C = window.MesaCalculadora, lancar = C.die;
 
   /* "0", "+3", "1d4+3": devolve os termos ou lança um erro com a explicação. */
-  function lerModificador(cru) {
-    cru = String(cru).replace(/\s/g, '') || '0';
-    if (cru.length > 160 || !/^[+-]?(?:\d{1,3}d\d{1,3}|\d{1,4})(?:[+-](?:\d{1,3}d\d{1,3}|\d{1,4}))*$/i.test(cru)) throw Error('Modificador inválido. Use 0, +3 ou 1d4+3.');
-    const termos = cru.match(/[+-]?[^+-]+/g).map((t) => {
-      const [a, b] = t.replace(/^[+-]/, '').toLowerCase().split('d').map(Number);
-      if (b !== undefined && (a < 1 || a > 100 || b < 1)) throw Error('Dado extra fora do limite.');
-      return { sinal: t[0] === '-' ? -1 : 1, a, b };
-    });
-    if (termos.reduce((n, t) => n + (t.b === undefined ? 0 : t.a), 0) > MAX_DADOS) throw Error('Limite de 100 dados extras.');
-    return termos;
-  }
+  const lerModificador = C.modifierTerms;
   function registrar(e) {
     if (!e) return e;
     const h = estado().historico;
@@ -346,8 +330,7 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     }
     let detalhe = partes.join(' + ');
     if (c.attr) { const m = Number(mods[c.attr]) || 0; total += m; detalhe += ' ' + sinal(m) + ' (' + ATRIBUTOS.find(([k]) => k === c.attr)[1] + ')'; }
-    let extra = 0;
-    for (const t of termos) { let v = t.a; if (t.b !== undefined) { v = 0; for (let k = 0; k < t.a; k++) v += lancar(t.b, trace); } extra += t.sinal * v; }
+    const extra = C.rollModifier(termos, trace);
     if (extra) detalhe += ' ' + sinal(extra);
     total += extra;
     const e = criar({ quem, titulo, trace, total, detalhe: detalhe + ' = ' + total });
@@ -356,7 +339,7 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
   }
   /* Teste com bônus próprio (perícia, atributo): não mexe no que está escolhido na carta. */
   function teste({ quem = '', titulo, lados = 20, mod = 0, d = 1 }) {
-    const trace = [], n = d === 1 ? lancar(lados, trace) : lancarD20(d, trace);
+    const trace = [], n = d === 1 ? lancar(lados, trace) : C.rola20(d, trace).n;
     return registrar(criar({ quem, titulo, trace, total: n + mod, detalhe: (d === 1 ? '1D' + lados + '=' : trace.length + 'D20 (' + trace.map((x) => x.n).join(', ') + '), fica ') + n + ' ' + sinal(mod) + ' = ' + (n + mod) }));
   }
   /* Ataque completo: D20 para acertar e dano. 20 natural (ou de "critico" para cima) dobra os dados do dano; 1 natural erra.
@@ -368,10 +351,9 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
       r.natural = r.acerto.total - acerto; r.critico = r.natural >= critico;
     }
     if (r.natural !== 1 && grupos.length) {
-      const trace = [], vezes = r.critico ? 2 : 1;
+      const trace = [], vezes = C.doisDados(r.critico);
       let soma = bonus;
-      for (const { dice, sides } of grupos) if (sides === 1) soma += dice; // dano sem dado não dobra no crítico
-      else for (let k = 0; k < dice * vezes; k++) soma += lancar(sides, trace);
+      for (const { dice, sides } of grupos) soma += C.rollDice50({ dice, sides }, trace, r.critico); // dano sem dado não dobra no crítico
       const total = Math.max(0, soma);
       r.dano = registrar(criar({ quem, titulo: titulo + ' · dano', trace, total,
         detalhe: grupos.map((g) => (g.sides === 1 ? g.dice : g.dice * vezes + 'D' + g.sides)).join(' + ') + (bonus ? ' ' + sinal(bonus) : '') + ' = ' + total }));

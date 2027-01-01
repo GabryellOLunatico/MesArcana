@@ -13,6 +13,7 @@
    Sem "metade", quem passa não sofre nada. Sem o teste, entra direto: "1d6 fogo". */
 (() => {
   'use strict';
+  const C = window.MesaCalculadora;
   const TIPOS = ['ácido', 'concussão', 'cortante', 'elétrico', 'energia', 'fogo', 'frio', 'necrótico', 'perfurante', 'psíquico', 'radiante', 'trovão', 'veneno'];
   const ARMA = ['concussão', 'cortante', 'perfurante'];
   const ESPECIAIS = { comum: 'armas sem magia', 'comum-prata': 'armas sem magia (menos as de prata)', 'comum-adamante': 'armas sem magia (menos as de adamante)',
@@ -68,20 +69,15 @@
       const tem = (k) => { const d = limpar(def[k]).find((x) => pega(x, t, origem)); if (d) nome = d === t ? t : d === 'magia' ? 'magia' : d === 'perfurante-mágica' ? t : t + ' de arma sem magia'; return !!d; };
       if (tem('im')) { notas.push('imune a ' + nome); continue; }
       let v = n;
-      if (tem('rs')) { v = Math.floor(v / 2); notas.push('resiste a ' + nome + ' (metade)'); }
-      if (tem('vu')) { v *= 2; notas.push('vulnerável a ' + nome + ' (dobro)'); }
+      if (tem('rs')) { v = C.metade(v); notas.push('resiste a ' + nome + ' (metade)'); }
+      if (tem('vu')) { v = C.dobro(v); notas.push('vulnerável a ' + nome + ' (dobro)'); }
       total += v;
     }
     return { total, bruto, notas };
   }
 
-  /* reparte um total menor (a metade de quem passou no teste) entre os tipos, sem perder ponto no arredondamento */
-  function divide(partes, total) {
-    const s = partes.reduce((n, p) => n + p.n, 0);
-    if (s <= 0 || total === s) return partes;
-    const r = partes.map((p) => ({ ...p, n: Math.floor(p.n * total / s) })); r[0].n += total - r.reduce((n, p) => n + p.n, 0);
-    return r;
-  }
+  /* reparte um total menor (a metade de quem passou no teste) entre os tipos */
+  const divide = C.reparte;
 
   /* o que a raça resiste, lido dos traços de racas.js. Draconato depende do dragão: o Mestre marca na arena. */
   function daRaca(raca) {

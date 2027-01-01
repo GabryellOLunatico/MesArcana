@@ -45,7 +45,7 @@
     return carga ||= new Promise((ok, erro) => {
       if (window.MesaMagias) return ok();
       const s = document.createElement('script');
-      s.src = 'magias.js?v=6'; s.onload = ok;
+      s.src = 'magias.js?v=7'; s.onload = ok;
       s.onerror = () => { carga = null; s.remove(); erro(Error('magias.js')); };
       document.head.append(s);
     });

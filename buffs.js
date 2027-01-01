@@ -14,6 +14,7 @@
    Um turno acaba quando acaba a vez de quem recebeu, então o que dura "até a sua próxima vez" usa 2. */
 (() => {
   'use strict';
+  const { modDe, marcos, comSinal, dobro } = window.MesaCalculadora;
   const MAX = 20;
   const TIPOS = { attack: 'Acerto', ca: 'Classe de armadura (CA)', damage: 'Dano', condition: 'Só um aviso' };
   const ALVOS = { self: 'Só em você', ally: 'Você e aliados', enemy: 'Inimigos', any: 'Qualquer um' };
@@ -26,12 +27,12 @@
     ['ajudar', 'Ajudar aliado', [], 'condition', 0, 1, 'ally', 1.5, 'O aliado rola o próximo teste ou ataque com 2 dados e fica com o maior.', 'action'],
     ['furia', 'Fúria', ['Bárbaro'], 'damage', (s) => (nivel(s, 'Bárbaro') >= 16 ? 4 : nivel(s, 'Bárbaro') >= 9 ? 3 : 2), 10, 'self', 0, 'Mais dano com arma de perto usando Força, metade do dano de armas e vantagem em testes de Força.', 'bonus'],
     ['ataque-descuidado', 'Ataque descuidado', ['Bárbaro'], 'condition', 0, 2, 'self', 0, 'Nesta vez, você ataca de perto com Força rolando 2 dados e fica com o maior. Quem ataca você também, até a sua próxima vez.', 'free'],
-    ['inspiracao', 'Inspiração de bardo', ['Bardo'], 'attack', (s) => 3 + [5, 10, 15].filter((n) => nivel(s, 'Bardo') >= n).length, 20, 'ally', 18, 'O aliado soma um dado no próximo ataque ou teste.', 'bonus'],
+    ['inspiracao', 'Inspiração de bardo', ['Bardo'], 'attack', (s) => 3 + marcos([5, 10, 15], nivel(s, 'Bardo')), 20, 'ally', 18, 'O aliado soma um dado no próximo ataque ou teste.', 'bonus'],
     ['heroismo', 'Heroísmo', ['Bardo', 'Paladino'], 'condition', 0, 10, 'ally', 1.5, 'O aliado não fica com medo. No começo de cada turno, ganha vida temporária igual ao atributo de magia de quem usou.', 'action'],
     ['bencao', 'Bênção', ['Clérigo', 'Paladino'], 'attack', 2, 10, 'ally', 9, 'Soma 1d4 nos ataques e nos testes de resistência.', 'action'],
     ['escudo-da-fe', 'Escudo da fé', ['Clérigo', 'Paladino'], 'ca', 2, 20, 'ally', 18, 'Uma luz protege o aliado e fica mais difícil acertar nele.', 'bonus'],
     ['santuario', 'Santuário', ['Clérigo', 'Artífice'], 'condition', 0, 10, 'ally', 9, 'Quem quiser atacar o protegido precisa passar em um teste de Sabedoria. Acaba se o protegido atacar.', 'bonus'],
-    ['arma-sagrada', 'Arma sagrada', ['Paladino'], 'attack', (s) => Math.max(1, Math.floor(((Number(s?.abilities?.cha) || 10) - 10) / 2)), 10, 'self', 0, 'Sua arma brilha e soma seu Carisma para acertar.', 'action'],
+    ['arma-sagrada', 'Arma sagrada', ['Paladino'], 'attack', (s) => Math.max(1, modDe(s?.abilities?.cha)), 10, 'self', 0, 'Sua arma brilha e soma seu Carisma para acertar.', 'action'],
     ['favor-divino', 'Favor divino', ['Paladino'], 'damage', 2, 10, 'self', 0, 'Sua arma dá mais 1d4 de dano radiante.', 'bonus'],
     ['armadura-arcana', 'Armadura arcana', ['Mago', 'Feiticeiro'], 'ca', 3, 20, 'ally', 1.5, 'A CA vira 13 + Destreza. Só ajuda quem está sem armadura.', 'action'],
     ['escudo-arcano', 'Escudo arcano', ['Mago', 'Feiticeiro'], 'ca', 5, 2, 'self', 0, 'Um escudo mágico protege você até a sua próxima vez.', 'reaction'],
@@ -47,7 +48,7 @@
     ['lentidao', 'Lentidão', ['Mago', 'Feiticeiro'], 'ca', -2, 10, 'enemy', 36, 'Se falhar em um teste de Sabedoria, o inimigo anda metade, ataca só uma vez e não reage. Tenta de novo no fim de cada vez.', 'action']
   ];
   // homebrews oficiais (homebrew.js)
-  for (const c of window.MesaHomebrew?.classes || []) for (const [key, nome, ...resto] of c.buffs) LISTA.push([key, nome, [c.nome], ...resto.map((v) => (typeof v === 'function' ? (s) => v(nivel(s, c.nome), Math.floor(((Number(s?.abilities?.[c.atributo]) || 10) - 10) / 2)) : v))]);
+  for (const c of window.MesaHomebrew?.classes || []) for (const [key, nome, ...resto] of c.buffs) LISTA.push([key, nome, [c.nome], ...resto.map((v) => (typeof v === 'function' ? (s) => v(nivel(s, c.nome), modDe(s?.abilities?.[c.atributo])) : v))]);
   const prontos = LISTA.map(([key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo]) => ({ key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo, regra: key }));
   const porKey = new Map(prontos.map((b) => [b.key, b]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -73,8 +74,8 @@
   }
   const daFicha = (sheet) => limpar(sheet?.buffList).map((b) => inteiro(sheet, b));
   const texto = (b) => { const t = window.MesaCondicoes?.REGRAS[b.regra]?.texto; return typeof t === 'function' ? t(b.valor) : t; };
-  const proprio = (b) => (b.regra === 'inspiracao' ? `+1d${b.valor * 2} no próximo ataque ou teste` : b.regra === 'furia' ? `+${b.valor} no dano com Força, metade do dano de armas` : texto(b));
-  const muda = (b) => proprio(b) || (b.tipo === 'condition' ? 'Aviso' : `${b.valor < 0 ? '-' : '+'}${Math.abs(b.valor)} ${{ attack: 'no acerto', ca: 'na CA', damage: 'no dano' }[b.tipo]}`);
+  const proprio = (b) => (b.regra === 'inspiracao' ? `+1d${dobro(b.valor)} no próximo ataque ou teste` : b.regra === 'furia' ? `+${b.valor} no dano com Força, metade do dano de armas` : texto(b));
+  const muda = (b) => proprio(b) || (b.tipo === 'condition' ? 'Aviso' : `${comSinal(b.valor)} ${{ attack: 'no acerto', ca: 'na CA', damage: 'no dano' }[b.tipo]}`);
 
   /* o mesmo, para um efeito que já está no personagem da Arena */
   const diz = (e) => (e.regra && proprio({ regra: e.regra, valor: e.value })) || '';

@@ -378,13 +378,12 @@
   const tamanho = (m) => TAMANHOS.find((x) => m.t.endsWith(x)) || 'médio';
   // "Besta médio" vira "Besta média"
   const tipoTexto = (m) => (/^(Aberração|Besta|Fada|Monstruosidade|Planta) /.test(m.t) ? m.t.replace(/(miúd|pequen|médi)o$/, '$1a') : m.t.replace(' Miúdas ', ' miúdas, '));
-  const mod = (v) => Math.floor((v - 10) / 2);
+  const { mod, valorNd, pesEmMetros, comSinal, mediaDados, prende, ataqueDoNd, teste } = window.MesaCalculadora;
   const mods = (m) => Object.fromEntries(ATRIBUTOS.map((k, j) => [k, mod(m.ab[j])]));
-  const valorNd = (nd) => { const [a, b] = String(nd).split('/'); return b ? a / b : +a || 0; };
-  const metros = (pes) => (pes * 0.3).toFixed(1).replace('.0', '').replace('.', ',') + '\u00a0m';
+  const metros = (pes) => String(pesEmMetros(pes)).replace('.', ',') + '\u00a0m';
   const deslocamento = (m) => [...(m.sp[0] ? [metros(m.sp[0])] : []), ...m.sp.slice(1).map(([k, v]) => `${ANDAR[k]} ${metros(v)}`)].join(', ');
-  const dano = (a) => { const b = a[5]; return a[3] ? `${a[3]}d${a[4]}${b ? (b > 0 ? '+' : '-') + Math.abs(b) : ''}` : String(b); };
-  const mediaExtra = (t) => { const x = String(t || '').match(/(\d{1,2})d(\d{1,3})(?:\s*\+\s*(\d{1,2}))?/); return x ? Math.floor(x[1] * (+x[2] + 1) / 2) + +(x[3] || 0) : 0; };
+  const dano = (a) => { const b = a[5]; return a[3] ? `${a[3]}d${a[4]}${b ? comSinal(b) : ''}` : String(b); };
+  const mediaExtra = (t) => { const x = String(t || '').match(/(\d{1,2})d(\d{1,3})(?:\s*\+\s*(\d{1,2}))?/); return x ? mediaDados(+x[1], +x[2], +(x[3] || 0)) : 0; };
   /* "Furtividade +6, Percepção 4" -> [['Furtividade', 6], ['Percepção', 4]]; null quando há algo que não é perícia */
   function lerPericias(t) {
     const r = new Map();
@@ -395,8 +394,8 @@
     }
     return [...r];
   }
-  const pericias = (m) => (m.pe || []).map(([n, v]) => n + ' ' + (v < 0 ? '' : '+') + v).join(', ');
-  const salvaguarda = (m, j) => mod(m.ab[j]) + (m.sv?.includes(j) ? m.pb : 0);
+  const pericias = (m) => (m.pe || []).map(([n, v]) => n + ' ' + comSinal(v)).join(', ');
+  const salvaguarda = (m, j) => teste(mod(m.ab[j]), m.pb, m.sv?.includes(j) ? 1 : 0);
   // "2d6+3" ou "5" viram [dados, lados, bônus]; o que não der para ler vira null
   function lerDano(t) {
     const x = String(t).toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-').match(/^(?:(\d{1,2})?d(\d{1,3})([+-]\d{1,2})?|(\d{1,3}))$/);
@@ -427,18 +426,13 @@
   /* um monstro novo com os números do ND: vida, CA, atributos e um ataque que dá o dano daquele nível */
   function porNd(nd) {
     const [pb, ca, pv, acerto, faixa, , xp] = ND[nd], [lo, hi] = faixa.split('–').map(Number), ab = Object.values(modsDe('', nd)).map((x) => 10 + 2 * x);
-    const mu = valorNd(nd) >= 17 ? 3 : valorNd(nd) >= 5 ? 2 : 1, media = (lo + (hi ?? lo)) / 2 / mu, bonus = media < 3 ? 0 : Math.max(0, mod(Math.max(ab[0], ab[1])));
-    let melhor = null;
-    for (const lados of [4, 6, 8, 10, 12]) {
-      const dados = Math.max(1, Math.round((media - bonus) / ((lados + 1) / 2))), erro = Math.abs(dados * (lados + 1) / 2 + bonus - media) + Math.max(0, dados - 6);
-      if (dados <= 20 && (!melhor || erro < melhor.erro)) melhor = { dados, lados, erro };
-    }
-    return { nd, xp, ca, pv, dv: '', sp: [30], ab, pb, mu, a: [['Ataque', acerto, 5, media < 1 ? 0 : melhor.dados, media < 1 ? 0 : melhor.lados, media < 1 ? 1 : bonus, 'cortante', 0, '']] };
+    const { mu, dados, lados, bonus } = ataqueDoNd(nd, lo, hi ?? lo, mod(Math.max(ab[0], ab[1])));
+    return { nd, xp, ca, pv, dv: '', sp: [30], ab, pb, mu, a: [['Ataque', acerto, 5, dados, lados, bonus, 'cortante', 0, '']] };
   }
 
   /* confere um monstro que veio da nuvem ou de outra janela; devolve null se não der para usar */
   const IMAGEM = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
-  const num = (v, min, max, senao) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.min(max, Math.max(min, Math.round(+v))) : senao);
+  const num = (v, min, max, senao) => (v !== null && v !== '' && Number.isFinite(+v) ? prende(Math.round(+v), min, max) : senao);
   const texto = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
   const lista = (v, serve) => [...new Set(Array.isArray(v) ? v : [])].filter(serve);
   const imagem = (v) => (typeof v === 'string' && v.length < 200000 && IMAGEM.test(v) ? v : '');

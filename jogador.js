@@ -32,7 +32,7 @@ function motivo53(i, m) {
 /* a área de uma magia da ficha, com os números dela no círculo escolhido */
 function area53(u, m, e, { at = null, giro = 0, fora = [] } = {}) {
   const f = lerArea35(m), c = MesaMagias.conta(sheetData30(u), m), pouco = MesaMagias.POUCO[m.key], fica = pouco?.fica || MesaMagias.FICA[m.key], d = lerDano35(pouco ? pouco.dados : c.dano), tipos = MesaDanos.tipos(lerDano35(m.dano).tipo);
-  return { quem: u.id18, nome: m.nome, forma: f.forma, tam: f.tam, teste: attrKeys30[m.teste] || 'destreza', cd: c.cd, dano: m.circulo ? subir35(d.conta, pouco ? pouco.maior : m.maior, (e?.c || m.circulo) - m.circulo) : d.conta,
+  return { quem: u.id18, nome: m.nome, forma: f.forma, tam: f.tam, teste: attrKeys30[m.teste] || 'destreza', cd: c.cd, dano: m.circulo ? subirDados(d.conta, pouco ? pouco.maior : m.maior, (e?.c || m.circulo) - m.circulo) : d.conta,
     tipo: / ou /.test(m.dano) ? tipos[0] || '' : tipos.join(' e '), daMagia: true, metade: MesaMagias.passou(m) !== 'nada', cond: fica ? fica[0] : d.conta ? '' : safeName(m.nome), dur: fica ? fica[1] : 10, pouco: !!pouco, espaco: e?.v || '',
     giro: [1, 2, 3].includes(giro) ? giro : 0, alcance: f.alcance, deSi: f.deSi && f.forma === 'raio', at: f.deSi && f.forma === 'raio' ? key(u.q, u.r) : at, fora: new Set(fora) };
 }
@@ -184,20 +184,20 @@ function dados60(u) {
   const f = !u.livre36 && sheetData30(u); if (!f?.abilities || !f.className) return [];
   const s = MesaRegras.completar(f), S = MesaRegras.sys(s), por = new Map();
   for (const c of MesaRegras.classesOf(s)) { const d = S.hitDieOf({ className: c.name }); por.set(d, (por.get(d) || 0) + c.level); }
-  return [...por].sort((a, b) => b[0] - a[0]).map(([d, n]) => ({ d, n, tem: Math.max(0, n - (u.dv60?.['d' + d] || 0)) }));
+  return [...por].sort((a, b) => b[0] - a[0]).map(([d, n]) => ({ d, n, tem: restante(n, u.dv60?.['d' + d] || 0) }));
 }
 function descansa60(us, tipo) {
   if (tipo !== 'long') return;
   for (const u of us) {
     delete u.temp38; if (!u.dv60) continue;
-    let volta = Math.max(1, Math.floor(dados60(u).reduce((n, x) => n + x.n, 0) / 2));
+    let volta = dadosQueVoltam(dados60(u).reduce((n, x) => n + x.n, 0));
     for (const x of dados60(u)) { const k = 'd' + x.d, n = Math.min(volta, u.dv60[k] || 0); u.dv60[k] = (u.dv60[k] || 0) - n; volta -= n; }
     if (!Object.values(u.dv60).some((n) => n > 0)) delete u.dv60;
   }
 }
 const con60 = (u) => u.attributes?.constituicao ?? 0;
 /* quantos dados, em média, enchem a vida */
-function sugere60(u) { let falta = u.max - u.hp, n = 0; for (const x of dados60(u)) for (let k = 0; k < x.tem && falta > 0; k++) { falta -= Math.max(1, x.d / 2 + 0.5 + con60(u)); n++; } return n; }
+function sugere60(u) { let falta = u.max - u.hp, n = 0; for (const x of dados60(u)) for (let k = 0; k < x.tem && falta > 0; k++) { falta -= mediaDadoVida(x.d, con60(u)); n++; } return n; }
 function abre60() {
   if (phase !== 'idle') return msg('Termine o combate primeiro.'); if (!window.mesa45.pode()) return;
   const l = window.mesa45.herois();
@@ -218,7 +218,7 @@ function curto60(pede) {
   descansa45(units.filter((u) => u.team === 'herois'), 'short');
   for (const i of window.mesa45.herois()) {
     const u = units[i], d = dados60(u); let n = pede.get(u.id18) || 0, volta = 0; u.effects = [];
-    if (!d.length) volta = Math.ceil((u.max - u.hp) * window.mesa45.descanso().short / 100);
+    if (!d.length) volta = descanso(u.max, u.hp, window.mesa45.descanso().short);
     else if (n) {
       const t = [];
       for (const x of d) for (let k = 0; k < x.tem && n > 0; k++, n--) { volta += Math.max(0, die(x.d, t) + con60(u)); u.dv60 = { ...u.dv60, ['d' + x.d]: (u.dv60?.['d' + x.d] || 0) + 1 }; }

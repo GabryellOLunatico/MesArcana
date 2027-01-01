@@ -320,6 +320,7 @@ img,svg{-webkit-user-drag:none}
 <script src="instalar.js?v=1"></script>
 <script src="consulta.js"></script>
 <script src="dados.js?v=6"></script>
+<script src="homebrew.js?v=1"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
 <script src="painel-launcher.js?v=2"></script>
@@ -2169,7 +2170,8 @@ img,svg{-webkit-user-drag:none}
           { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13 },
           { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11 },
           { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
-          { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 }
+          { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 },
+          ...(window.MesaHomebrew?.classes || []).map((c) => ({ name: c.nome, hitDie: c.classe.hitDie, saves: c.classe.saves, baseAc: c.baseAc }))
         ];
 
         const ABILITIES = [

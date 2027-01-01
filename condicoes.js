@@ -14,6 +14,7 @@
      arma     os números só valem para arma · extra { dice, sides, tipo }: dado a mais no dano
      marca    lados do dado a mais que só quem pôs causa nesta pessoa · rs, im: defesas · caMin: CA sem armadura, antes da Destreza
      valor    usa também o número do efeito · gasta: acaba no próximo ataque ou teste · atacou: acaba quando a pessoa ataca · conjurou: também com magia que não ataca
+     prato    comida: um prato novo tira o outro
      ateVez   acaba quando começa a vez da pessoa · teste: o alvo resiste com este atributo · repete: tenta de novo no fim da vez dele */
 (() => {
   'use strict';
@@ -60,7 +61,9 @@
     'marca-do-cacador': { nome: 'Marca do caçador', marca: 6, arma: true, texto: '+1d6 no dano em um inimigo' },
     'defesa-paciente': { nome: 'Defesa paciente', contra: -1, salva: { destreza: 1 }, esquiva: true, ateVez: true, texto: 'Desvantagem para quem ataca você' },
     'fogo-das-fadas': { nome: 'Fogo das fadas', contra: 1, revela: true, teste: 'destreza', texto: 'Vantagem para quem ataca o inimigo' },
-    lentidao: { nome: 'Lentidão', ca: -2, des: -2, vel: 0.5, semReacao: true, umGolpe: true, teste: 'sabedoria', repete: true, texto: '-2 na CA e anda metade' }
+    lentidao: { nome: 'Lentidão', ca: -2, des: -2, vel: 0.5, semReacao: true, umGolpe: true, teste: 'sabedoria', repete: true, texto: '-2 na CA e anda metade' },
+    // homebrews oficiais (homebrew.js)
+    ...Object.assign({}, ...(window.MesaHomebrew?.classes || []).map((c) => c.regras))
   };
   const CONDICOES = ['caido', 'envenenado', 'cego', 'amedrontado', 'agarrado', 'impedido', 'atordoado', 'paralisado', 'inconsciente', 'incapacitado', 'invisivel', 'enfeiticado', 'petrificado', 'surdo', 'exausto'];
   const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -137,7 +140,7 @@
   const livres = (u, kind) => (u.effects || []).filter((e) => e.kind === kind && !regraDe(e)).reduce((n, e) => n + e.value, 0);
   const acerto = (u, arma = true) => livres(u, 'attack') + soma(u, 'acerto', (r) => !r.arma || arma) + ativas(u).reduce((n, { e, r }) => n + (r.valor && e.kind === 'attack' && (!r.arma || arma) ? e.value : 0), 0);
   const dano = (u, { arma = true, corpo = false, forca = false } = {}) => livres(u, 'damage') + soma(u, 'dano', (r) => !r.arma || arma)
-    + ativas(u).reduce((n, { e, r }) => n + (r.furia && arma && corpo && forca ? e.value : 0), 0);
+    + ativas(u).reduce((n, { e, r }) => n + (r.furia ? (arma && corpo && forca ? e.value : 0) : r.valor && e.kind === 'damage' && (!r.arma || arma) ? e.value : 0), 0);
   /* dados a mais no dano de quem ataca; b é o alvo, para as marcas */
   const extras = (u, b, arma = true) => [...ativas(u).filter(({ r }) => r.extra && (!r.arma || arma)).map(({ r }) => ({ ...r.extra })),
     ...(b ? ativas(b).filter(({ e, r }) => r.marca && e.de && e.de === u.id18 && (!r.arma || arma)).map(({ r }) => ({ dice: 1, sides: r.marca, ...(r.tipo && { tipo: r.tipo }) })) : [])];

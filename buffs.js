@@ -46,6 +46,8 @@
     ['fogo-das-fadas', 'Fogo das fadas', ['Druida', 'Bardo'], 'condition', 0, 10, 'enemy', 18, 'O inimigo brilha, se falhar em um teste de Destreza. Quem ataca ele rola 2 dados e fica com o maior.', 'action'],
     ['lentidao', 'Lentidão', ['Mago', 'Feiticeiro'], 'ca', -2, 10, 'enemy', 36, 'Se falhar em um teste de Sabedoria, o inimigo anda metade, ataca só uma vez e não reage. Tenta de novo no fim de cada vez.', 'action']
   ];
+  // homebrews oficiais (homebrew.js)
+  for (const c of window.MesaHomebrew?.classes || []) for (const [key, nome, ...resto] of c.buffs) LISTA.push([key, nome, [c.nome], ...resto.map((v) => (typeof v === 'function' ? (s) => v(nivel(s, c.nome)) : v))]);
   const prontos = LISTA.map(([key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo]) => ({ key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo, regra: key }));
   const porKey = new Map(prontos.map((b) => [b.key, b]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

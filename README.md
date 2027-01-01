@@ -9,7 +9,7 @@ Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabal
 O site fica em **https://mesarcana.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `homebrew.js`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -328,6 +328,14 @@ Em `fichas.html`, o campo **+ Outra classe** (opcional) soma uma segunda classe 
 Os espaços de magia aparecem embaixo da classe, também para quem tem uma classe só. PV e CA guardados nunca mudam sozinhos: quando diferem da conta, a ficha mostra o número esperado com um botão para usar. A conta da CA supõe a armadura inicial da classe, sem escudo, e soma a raça e a defesa sem armadura de Bárbaro e Monge. Os ataques prontos acompanham nível e atributos; os que a pessoa editou não mudam.
 
 Na ficha gravada, `className` é a primeira classe, `level` é o nível **total** e `multi.list` guarda as outras classes com o nível de cada uma. Os requisitos e o que cada classe dá ficam na lista `classes` de `fichas.html`; os kits liberados pela segunda classe ficam em `multiclasse`, em `ferramentas.js`.
+
+## Homebrews oficiais
+
+Em `fichas.html`, o campo **Homebrew** fica separado do campo **Classe** e lista as classes criadas pelo MesArcana. Escolher um homebrew troca a primeira classe; escolher **Nenhum** volta para a classe do livro. Eles também aparecem em **+ Outra classe**, marcados como homebrew. O sorteio de ficha usa só as classes do livro.
+
+A lista fica em `homebrew.js`, que precisa ir junto na raiz do `main`. Cada homebrew é uma entrada só, com contas, armas, buffs, curas e o texto de cada nível. Só entra conteúdo próprio do MesArcana.
+
+O **Cozinheiro** é o primeiro: cura com Petisco e Panelada (usos por descanso longo, contados na Arena), dá buffs com os pratos e tem Ataque Extra no nível 5. O que a Arena não faz sozinha diz "Avise o Mestre" ou "Anote na ficha".
 
 ## Ataques, habilidades e talentos
 

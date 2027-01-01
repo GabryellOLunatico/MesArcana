@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const window = {}, ctx = vm.createContext({ window, console, structuredClone });
-for (const f of ['racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
+for (const f of ['homebrew', 'racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
   vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
 }
 const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo } = window, S = R.sys({});
@@ -122,5 +122,15 @@ confere('Bestiário: números corrigidos pelo livro', [bicho('Azer').ca, bicho('
 confere('Bestiário: toda defesa é conhecida, todo dano extra é lido e toda perícia existe', Mo.SRD.filter((m) => ['rs', 'im', 'vu'].some((k) => m[k] && D.limpar(m[k]).length !== m[k].length) || m.a.some((a) => a[8] && !D.extras(a[8])[0]?.tipo) || (m.pe || []).some(([n]) => !(n in Mo.PERICIAS))).map((m) => m.n), []);
 confere('Bestiário: monstro copiado guarda tudo', (({ sv, pe, rs, im, vu, mg, a }) => ({ sv, pe, rs, im, vu, mg, a }))(Mo.conferir(JSON.parse(JSON.stringify({ ...bicho('Balor'), id: 'x' })))), (({ sv, pe, rs, im, vu, mg, a }) => JSON.parse(JSON.stringify({ sv, pe, rs, im, vu, mg, a })))(bicho('Balor')));
 confere('Bestiário: perícias escritas à mão', [Mo.lerPericias('furtividade +6; Percepcao 4'), Mo.lerPericias('voar +3'), Mo.lerPericias('')], [[['Furtividade', 6], ['Percepção', 4]], null, []]);
+
+/* ── homebrews oficiais ── */
+const H = window.MesaHomebrew, coz = (n, sab = 16) => ficha('Cozinheiro ' + n, { wis: sab, dex: 14, con: 14 });
+confere('Homebrew: PV, CA e Ataque Extra do Cozinheiro', [S.levelHp(coz(5)), S.startAc(coz(1)), golpes('Cozinheiro 4'), golpes('Cozinheiro 5')], [38, 13, 1, 2]);
+confere('Homebrew: as curas crescem com o nível', [1, 5, 6, 14, 20].map((n) => H.curas(coz(n)).map((c) => `${c.dano} x${c.usos}`).join(', ')), ['1d4 + 3 x2', '2d4 + 3 x3', '2d4 + 3 x3, 2d6 + 3 x1', '3d4 + 3 x5, 4d6 + 3 x2', '4d4 + 3 x6, 6d6 + 3 x2']);
+confere('Homebrew: em multiclasse vale o nível de Cozinheiro', [H.curas(ficha('Guerreiro 10 / Cozinheiro 1', { wis: 10 })).map((c) => c.dano), H.curas(ficha('Mago 5')), R.numeros(coz(1)).conjura, R.numeros(ficha('Guerreiro 1')).conjura], [['1d4'], [], 'wis', '']);
+confere('Homebrew: Prato forte cresce e não ajuda magia', [1, 9, 17].map((n) => { const [b] = B.paraArena({ ...coz(n), buffList: [{ key: 'prato-forte' }] }), u = un({ ...b }); return [C.dano(u), C.dano(u, { arma: false })]; }), [[2, 0], [3, 0], [4, 0]]);
+confere('Homebrew: armas da cozinha', [['Cozinheiro 1', 'Cutelo'], ['Mago 1', 'Cutelo'], ['Guerreiro 1', 'Cutelo'], ['Clérigo 1', 'Frigideira'], ['Cozinheiro 1', 'Espada grande']].map(([c, n]) => A.sabeUsar(ficha(c), n)), [true, false, true, true, false]);
+confere('Homebrew: o sorteio só usa as classes do livro', Array.from({ length: 200 }, () => { const s = { abilities: {}, multi: { list: [], arcane: [] } }; S.randomize(s); return s.className; }).filter((n) => H.achar(n)), []);
+confere('Homebrew: buffs, regras, kits e ataques da lista existem', H.classes.flatMap((c) => [...c.buffs.filter(([k]) => !C.REGRAS[k]).map(([k]) => k), ...c.ataques.filter((n) => !A.arma(ficha(c.nome + ' 1'), n)), ...c.kits.filter((k) => !R.toolOf(k))]), []);
 
 if (falhas) { console.log(`${falhas} conta(s) errada(s).`); process.exit(1); }

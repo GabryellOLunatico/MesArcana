@@ -45,6 +45,9 @@
       ['Toque vampírico', '3d6', 1.5, 'm']
     ]
   };
+  /* homebrews oficiais (homebrew.js): armas, ataques e treino de cada um */
+  const HB = window.MesaHomebrew?.classes || [], ARMAS_HB = HB.flatMap((c) => c.armas);
+  if (ARMAS_HB.length) ARMAS['Homebrew (de perto)'] = ARMAS_HB.map((a) => a.slice(0, 4));
   /* os que cada classe mais usa: aparecem primeiro para escolher */
   const DA_CLASSE = {
     Guerreiro: ['Espada longa', 'Espada grande', 'Machado de batalha', 'Lança', 'Arco longo', 'Besta leve'],
@@ -58,7 +61,8 @@
     Druida: ['Produzir chama', 'Chicote de espinhos', 'Lâmina de chamas', 'Cimitarra', 'Bordão'],
     Feiticeiro: ['Raio de fogo', 'Raio de gelo', 'Orbe cromático', 'Raio adoecente', 'Raio ardente', 'Adaga'],
     'Guardiao (Ranger)': ['Arco longo', 'Espada curta', 'Espada longa', 'Arco curto', 'Machadinha'],
-    Monge: ['Golpe de monge', 'Bordão', 'Espada curta', 'Dardo']
+    Monge: ['Golpe de monge', 'Bordão', 'Espada curta', 'Dardo'],
+    ...Object.fromEntries(HB.map((c) => [c.nome, c.ataques]))
   };
   /* nomes que as pessoas usam no lugar do nome do livro */
   const APELIDOS = { faca: 'Adaga', punhal: 'Adaga', cajado: 'Bordão', espadao: 'Espada grande', 'espada bastarda': 'Espada longa', espada: 'Espada longa', katana: 'Espada longa',
@@ -74,6 +78,8 @@
     energia: 'Arma espiritual|Rajada mística', ácido: 'Flecha ácida', necrótico: 'Infligir ferimentos|Toque arrepiante|Toque vampírico', fogo: 'Lâmina de chamas|Produzir chama|Raio ardente|Raio de fogo',
     veneno: 'Raio adoecente', elétrico: 'Raio de bruxa|Toque chocante', frio: 'Raio de gelo', radiante: 'Raio guia'
   }).flatMap(([t, l]) => l.split('|').map((n) => [n, t])));
+
+  for (const a of ARMAS_HB) TIPO_DANO[a[0]] = a[4];
 
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const mod = (sheet, k) => Math.floor(((Number(sheet.abilities?.[k]) || 10) - 10) / 2);
@@ -123,11 +129,11 @@
   }
 
   /* Armas que cada classe aprende: 's' simples, 'm' marciais, ou pelo nome. outra = o que dá quando não é a primeira classe. */
-  const SIMPLES = ['Adaga', 'Azagaia', 'Bordão', 'Clava', 'Clava grande', 'Dardo', 'Foice curta', 'Funda', 'Lança', 'Maça', 'Machadinha', 'Martelo leve', 'Arco curto', 'Besta leve'];
+  const SIMPLES = ['Adaga', 'Azagaia', 'Bordão', 'Clava', 'Clava grande', 'Dardo', 'Foice curta', 'Funda', 'Lança', 'Maça', 'Machadinha', 'Martelo leve', 'Arco curto', 'Besta leve', ...ARMAS_HB.filter((a) => a[5]).map(([n]) => n)];
   const MAGO = ['Adaga', 'Dardo', 'Funda', 'Bordão', 'Besta leve'], LADINO = ['s', 'Besta de mão', 'Espada longa', 'Rapieira', 'Espada curta'], TODAS = ['s', 'm'], MONGE = ['s', 'Espada curta'];
   const TREINO = { Guerreiro: [TODAS, TODAS], Paladino: [TODAS, TODAS], Bárbaro: [TODAS, TODAS], 'Guardiao (Ranger)': [TODAS, TODAS], Monge: [MONGE, MONGE], Bruxo: [['s'], ['s']], Clérigo: [['s'], []],
-    Bardo: [LADINO, []], Ladino: [LADINO, []], Mago: [MAGO, []], Feiticeiro: [MAGO, []], Druida: [['Clava', 'Adaga', 'Dardo', 'Azagaia', 'Maça', 'Bordão', 'Cimitarra', 'Foice curta', 'Funda', 'Lança'], []] };
-  const DE_ARMA = new Set([...ARMAS['Armas de perto'], ...ARMAS['Armas de longe']].map(([n]) => n.replace(' (2 mãos)', '')));
+    Bardo: [LADINO, []], Ladino: [LADINO, []], Mago: [MAGO, []], Feiticeiro: [MAGO, []], Druida: [['Clava', 'Adaga', 'Dardo', 'Azagaia', 'Maça', 'Bordão', 'Cimitarra', 'Foice curta', 'Funda', 'Lança'], []], ...Object.fromEntries(HB.map((c) => [c.nome, c.treino])) };
+  const DE_ARMA = new Set([...ARMAS['Armas de perto'], ...ARMAS['Armas de longe'], ...ARMAS_HB].map(([n]) => n.replace(' (2 mãos)', '')));
   /* A classe ou a raça ensina esta arma? Magia e golpe sem arma, sempre. Classe que não está na lista não é julgada. */
   function sabeUsar(sheet, nome) {
     const n = String(nome).replace(' (2 mãos)', ''); if (!DE_ARMA.has(n)) return true;
@@ -138,7 +144,7 @@
   }
 
   /* De perto, de arremesso (a arma de perto que também se joga) ou de longe; '' = não é arma nem magia da lista */
-  const DE_LONGE = new Set(ARMAS['Armas de longe'].map(([n]) => n)), DE_PERTO = new Set([...ARMAS['Armas de perto'], ...ARMAS['Sem arma']].map(([n]) => n)), MAGIA_DE_PERTO = ['Arma espiritual', 'Chicote de espinhos'];
+  const DE_LONGE = new Set(ARMAS['Armas de longe'].map(([n]) => n)), DE_PERTO = new Set([...ARMAS['Armas de perto'], ...ARMAS['Sem arma'], ...ARMAS_HB].map(([n]) => n)), MAGIA_DE_PERTO = ['Arma espiritual', 'Chicote de espinhos'];
   function jeito(nome) {
     const a = reconhecer(nome); if (!a) return '';
     if (DE_LONGE.has(a[0])) return 'longe';

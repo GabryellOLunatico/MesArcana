@@ -87,14 +87,16 @@
   /* Quem pode ter cada item. Fora destas listas, o kit fica bloqueado na ficha,
      a não ser que a raça dê ou que o Mestre libere. */
   const ARTESAO = doGrupo('Artesão'), INSTRUMENTOS = doGrupo('Instrumentos musicais'), JOGOS = doGrupo('Jogos');
+  const HB = window.MesaHomebrew?.campo('kits') || {}; // homebrews oficiais (homebrew.js)
   const classes = {
+    ...HB,
     'Bardo': INSTRUMENTOS,
     'Druida': ['herbalism'],
     'Ladino': ['thieves'],
     'Monge': [...ARTESAO, ...INSTRUMENTOS]
   };
   // o que a classe libera quando NÃO é a primeira (multiclasse): bem menos que acima
-  const multiclasse = { 'Bardo': INSTRUMENTOS, 'Ladino': ['thieves'] };
+  const multiclasse = { ...HB, 'Bardo': INSTRUMENTOS, 'Ladino': ['thieves'] };
   // [nome, itens, outros nomes]. Antecedentes do Livro do Jogador; o nome aparece como sugestão na ficha.
   const antecedentes = [
     ['Acólito', []],

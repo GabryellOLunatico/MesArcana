@@ -309,12 +309,12 @@ img,svg{-webkit-user-drag:none}
 <link rel="stylesheet" href="pistas.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
+<script src="calculadora.js?v=1"></script>
 <script src="ornamentos.js?v=2"></script>
 <script src="reportar.js"></script>
 <script src="instalar.js?v=1"></script>
 <script src="consulta.js"></script>
-<script src="dados.js?v=8"></script>
-<script src="homebrew.js?v=4"></script>
+<script src="dados.js?v=9"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
 <script src="painel-launcher.js?v=2"></script>
@@ -2136,34 +2136,8 @@ img,svg{-webkit-user-drag:none}
           }, 350);
         }
 
-        /* ── D&D 5e DATA TABLES (RACES, CLASSES, ALL 18 SKILLS, DMG CR TABLE p.274) ── */
-        const RACES = [
-          { name: 'Humano', bonuses: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }, speed: '9m (30 pés)' },
-          { name: 'Elfo', bonuses: { dex: 2 }, speed: '9m (30 pés)' },
-          { name: 'Anão', bonuses: { con: 2 }, speed: '7,5m (25 pés)' },
-          { name: 'Halfling', bonuses: { dex: 2 }, speed: '7,5m (25 pés)' },
-          { name: 'Draconato', bonuses: { str: 2, cha: 1 }, speed: '9m (30 pés)' },
-          { name: 'Gnomo', bonuses: { int: 2 }, speed: '7,5m (25 pés)' },
-          { name: 'Meio-Elfo', bonuses: { cha: 2, dex: 1, con: 1 }, speed: '9m (30 pés)' },
-          { name: 'Meio-Orc', bonuses: { str: 2, con: 1 }, speed: '9m (30 pés)' },
-          { name: 'Tiefling', bonuses: { cha: 2, int: 1 }, speed: '9m (30 pés)' }
-        ];
-
-        const CLASSES = [
-          { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'] },
-          { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'] },
-          { name: 'Mago', hitDie: 6, saves: ['int', 'wis'] },
-          { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'] },
-          { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'] },
-          { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'] },
-          { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'] },
-          { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'] },
-          { name: 'Druida', hitDie: 8, saves: ['int', 'wis'] },
-          { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'] },
-          { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'] },
-          { name: 'Monge', hitDie: 8, saves: ['str', 'dex'] },
-          ...(window.MesaHomebrew?.classes || []).map((c) => ({ name: c.nome, hitDie: c.classe.hitDie, saves: c.classe.saves }))
-        ];
+        /* as contas do jogo e a tabela de nível de desafio moram em calculadora.js */
+        const { mod: calcMod, prende, curar, somaXp, DMG_CR_TABLE, encounterDifficulty } = window.MesaCalculadora;
 
         const ABILITIES = [
           { key: 'str', label: 'FOR', full: 'Força' },
@@ -2194,44 +2168,6 @@ img,svg{-webkit-user-drag:none}
           { key: 'sleight_of_hand', label: 'Prestidigitação', ability: 'dex' },
           { key: 'religion', label: 'Religião', ability: 'int' },
           { key: 'survival', label: 'Sobrevivência', ability: 'wis' }
-        ];
-
-        /* Dungeon Master's Guide D&D 5e (p. 274) — Monster Statistics by Challenge Rating */
-        const DMG_CR_TABLE = [
-          { cr: '0', prof: 2, ac: 13, hp: 6, atk: 3, dmg: '0–1', dc: 13, xp: 10 },
-          { cr: '1/8', prof: 2, ac: 13, hp: 20, atk: 3, dmg: '2–3', dc: 13, xp: 25 },
-          { cr: '1/4', prof: 2, ac: 13, hp: 42, atk: 3, dmg: '4–5', dc: 13, xp: 50 },
-          { cr: '1/2', prof: 2, ac: 13, hp: 60, atk: 3, dmg: '6–8', dc: 13, xp: 100 },
-          { cr: '1', prof: 2, ac: 13, hp: 78, atk: 3, dmg: '9–14', dc: 13, xp: 200 },
-          { cr: '2', prof: 2, ac: 13, hp: 93, atk: 3, dmg: '15–20', dc: 13, xp: 450 },
-          { cr: '3', prof: 2, ac: 13, hp: 108, atk: 4, dmg: '21–26', dc: 13, xp: 700 },
-          { cr: '4', prof: 2, ac: 14, hp: 123, atk: 5, dmg: '27–32', dc: 14, xp: 1100 },
-          { cr: '5', prof: 3, ac: 15, hp: 138, atk: 6, dmg: '33–38', dc: 15, xp: 1800 },
-          { cr: '6', prof: 3, ac: 15, hp: 153, atk: 6, dmg: '39–44', dc: 15, xp: 2300 },
-          { cr: '7', prof: 3, ac: 15, hp: 168, atk: 6, dmg: '45–50', dc: 15, xp: 2900 },
-          { cr: '8', prof: 3, ac: 16, hp: 183, atk: 7, dmg: '51–56', dc: 16, xp: 3900 },
-          { cr: '9', prof: 4, ac: 16, hp: 198, atk: 7, dmg: '57–62', dc: 16, xp: 5000 },
-          { cr: '10', prof: 4, ac: 17, hp: 213, atk: 7, dmg: '63–68', dc: 16, xp: 5900 },
-          { cr: '11', prof: 4, ac: 17, hp: 228, atk: 8, dmg: '69–74', dc: 17, xp: 7200 },
-          { cr: '12', prof: 4, ac: 17, hp: 243, atk: 8, dmg: '75–80', dc: 17, xp: 8400 },
-          { cr: '13', prof: 5, ac: 18, hp: 258, atk: 8, dmg: '81–86', dc: 18, xp: 10000 },
-          { cr: '14', prof: 5, ac: 18, hp: 273, atk: 8, dmg: '87–92', dc: 18, xp: 11500 },
-          { cr: '15', prof: 5, ac: 18, hp: 288, atk: 8, dmg: '93–98', dc: 18, xp: 13000 },
-          { cr: '16', prof: 5, ac: 18, hp: 303, atk: 9, dmg: '99–104', dc: 18, xp: 15000 },
-          { cr: '17', prof: 6, ac: 19, hp: 318, atk: 10, dmg: '105–110', dc: 19, xp: 18000 },
-          { cr: '18', prof: 6, ac: 19, hp: 333, atk: 10, dmg: '111–116', dc: 19, xp: 20000 },
-          { cr: '19', prof: 6, ac: 19, hp: 348, atk: 10, dmg: '117–122', dc: 19, xp: 22000 },
-          { cr: '20', prof: 6, ac: 19, hp: 375, atk: 10, dmg: '123–140', dc: 19, xp: 25000 },
-          { cr: '21', prof: 7, ac: 19, hp: 420, atk: 11, dmg: '141–158', dc: 20, xp: 33000 },
-          { cr: '22', prof: 7, ac: 19, hp: 465, atk: 11, dmg: '159–176', dc: 20, xp: 41000 },
-          { cr: '23', prof: 7, ac: 19, hp: 510, atk: 11, dmg: '177–194', dc: 20, xp: 50000 },
-          { cr: '24', prof: 7, ac: 19, hp: 555, atk: 12, dmg: '195–212', dc: 21, xp: 62000 },
-          { cr: '25', prof: 8, ac: 19, hp: 600, atk: 12, dmg: '213–230', dc: 21, xp: 75000 },
-          { cr: '26', prof: 8, ac: 19, hp: 645, atk: 12, dmg: '231–248', dc: 21, xp: 90000 },
-          { cr: '27', prof: 8, ac: 19, hp: 690, atk: 13, dmg: '249–266', dc: 22, xp: 105000 },
-          { cr: '28', prof: 8, ac: 19, hp: 735, atk: 13, dmg: '267–284', dc: 22, xp: 120000 },
-          { cr: '29', prof: 9, ac: 19, hp: 780, atk: 13, dmg: '285–302', dc: 22, xp: 135000 },
-          { cr: '30', prof: 9, ac: 19, hp: 825, atk: 14, dmg: '303–320', dc: 23, xp: 155000 }
         ];
 
         const MONSTER_PRESETS = [
@@ -2266,37 +2202,27 @@ img,svg{-webkit-user-drag:none}
             .replace(/'/g, '&#39;');
         }
 
-        function calcMod(score) {
-          const n = Number(score);
-          if (Number.isNaN(n)) return 0;
-          return Math.floor((n - 10) / 2);
-        }
-
-        function createDefaultSheet(name = 'Vespera Nocturne', raceName = 'Elfo', className = 'Ladino') {
-          const cls = CLASSES.find((c) => c.name === className) || CLASSES[1];
-          const race = RACES.find((r) => r.name === raceName) || RACES[1];
-          const baseAbilities = { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 };
-          const conMod = calcMod(baseAbilities.con);
-          const dexMod = calcMod(baseAbilities.dex);
-          const hp = cls.hitDie + conMod;
+        /* ficha de exemplo de quem ainda não tem nenhuma: Elfo Ladino de nível 1 */
+        function createDefaultSheet() {
+          const abilities = { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 }, hp = 8 + calcMod(abilities.con);
           return {
             id: `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            name,
-            race: race.name,
-            className: cls.name,
+            name: 'Vespera Nocturne',
+            race: 'Elfo',
+            className: 'Ladino',
             level: 1,
             background: '',
             alignment: '',
             playerName: '',
             avatarDataUrl: '',
-            abilities: baseAbilities,
+            abilities,
             raceBonus: { spread: false, picks: [], applied: {} },
-            ac: 10 + dexMod,
-            speed: race.speed,
+            ac: 10 + calcMod(abilities.dex),
+            speed: '9m (30 pés)',
             hpMax: hp,
             hpCurr: hp,
             hpTemp: 0,
-            saveProfs: [...cls.saves],
+            saveProfs: ['dex', 'int'],
             skillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
             attacks: '',
             features: '', traits: '', inventory: '', coins: ''
@@ -2381,7 +2307,7 @@ img,svg{-webkit-user-drag:none}
           const cleanAbilities = {};
           ABILITIES.forEach(({ key }) => {
             const n = Number(raw.abilities?.[key]);
-            cleanAbilities[key] = Number.isFinite(n) ? Math.max(1, Math.min(30, Math.round(n))) : base.abilities[key];
+            cleanAbilities[key] = Number.isFinite(n) ? prende(Math.round(n), 1, 30) : base.abilities[key];
           });
           return {
             ...base,
@@ -2389,7 +2315,7 @@ img,svg{-webkit-user-drag:none}
             name: String(raw.name ?? base.name).slice(0, 80),
             race: String(raw.race ?? base.race).slice(0, 50),
             className: String(raw.className ?? base.className).slice(0, 50),
-            level: Math.max(1, Math.min(20, Number(raw.level) || 1)),
+            level: prende(Number(raw.level) || 1, 1, 20),
             background: String(raw.background ?? '').slice(0, 80),
             alignment: String(raw.alignment ?? '').slice(0, 60),
             playerName: String(raw.playerName ?? '').slice(0, 80),
@@ -2407,7 +2333,7 @@ img,svg{-webkit-user-drag:none}
             spellList: Array.isArray(raw.spellList) ? raw.spellList : undefined, // controlado por fichas.html
             buffList: Array.isArray(raw.buffList) ? raw.buffList : undefined, // controlado por fichas.html
             spells: typeof raw.spells === 'string' ? raw.spells.slice(0, 2000) : undefined, // controlado por fichas.html
-            ac: Math.max(1, Math.min(raw.system === 'livre' ? 200 : 40, Number(raw.ac) || base.ac)),
+            ac: prende(Number(raw.ac) || base.ac, 1, raw.system === 'livre' ? 200 : 40),
             speed: String(raw.speed ?? base.speed).slice(0, 40),
             hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
             hpCurr: Number.isFinite(Number(raw.hpCurr)) ? Number(raw.hpCurr) : base.hpCurr,
@@ -3352,10 +3278,10 @@ img,svg{-webkit-user-drag:none}
             sh[d.campo]=d.texto.slice(0,max);persistLocal();scheduleUserSync();refreshPersonalUI();reply({t:'host:fichaTexto',ok:true});return;}
           // o que aconteceu na Arena volta para a ficha de quem joga: vida, vida temporária e o XP ganho
           if(m&&isGoogleAuthenticated()&&d.t==='v38:volta'){
-            const sh=(state.sheets||[]).find(x=>x.id===d.sheetId),int=(v,a,b)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):null,hp=int(d.hp,0,9999),temp=int(d.temp,0,9999),xp=int(d.xp,-10000000,10000000);
+            const sh=(state.sheets||[]).find(x=>x.id===d.sheetId),int=(v,a,b)=>Number.isInteger(v)?prende(v,a,b):null,hp=int(d.hp,0,9999),temp=int(d.temp,0,9999),xp=int(d.xp,-10000000,10000000);
             if(!sh||hp===null)return;
             if(sh.livre){const b=(sh.livre.blocos||[]).find(x=>x.id===sh.livre.usos?.vida&&x.tipo==='recurso');if(!b)return;b.atual=hp;}
-            else{sh.hpCurr=Math.min(hp,Number(sh.hpMax)||hp);if(temp!==null)sh.hpTemp=temp;if(xp)sh.xp=Math.max(0,(Number(sh.xp)||0)+xp);}
+            else{sh.hpCurr=Math.min(hp,Number(sh.hpMax)||hp);if(temp!==null)sh.hpTemp=temp;if(xp)sh.xp=somaXp(sh.xp,xp);}
             persistLocal();scheduleUserSync();refreshPersonalUI();return;}
           // recursos da ficha livre (mana, sanidade…) mudados dentro da arena
           if(m&&isGoogleAuthenticated()&&d.t==='v36:recursos'){
@@ -3603,7 +3529,7 @@ function renderVitrine(){
   // Cada desenho usa um canvas novo: o anterior ainda pode estar animando.
   const desenha=(n,parado)=>{const cv=document.createElement('canvas');cv.width=640;cv.height=460;dado.replaceChildren(cv);renderMarSkin(cv,p,20,n,parado);};
   let vez=0;
-  dado.onclick=()=>{const n=1+Math.floor(Math.random()*20),minhaVez=++vez,parado=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  dado.onclick=()=>{const n=window.MesaCalculadora.die(20),minhaVez=++vez,parado=matchMedia('(prefers-reduced-motion: reduce)').matches;
    tirou.textContent='';desenha(n,parado);window.MesaSom?.dado(20,n,1.4);
    setTimeout(()=>{if(minhaVez===vez)tirou.textContent=n===20?'Tirou 20 natural!':'Tirou '+n;},parado?0:1750);};
   const ver=document.createElement('button');ver.type='button';ver.className='vitrine-ver';
@@ -3799,7 +3725,7 @@ async function buyArcaneSkin(id){
 // Ações de um dado que têm desenho; as de edição continuam só com o nome.
 const ACAO_ICONE={'Testar D20':'mesas',Comprar:'comprar',Equipar:'equipar',Equipado:'equipado',Resgatar:'presente'};
 function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin-modal').classList.toggle('store-page',skinTab==='loja');mostraPainel();$('skin-admin').hidden=!(canBuild()&&skinTab==='builder'&&painelAba==='dados');$('skin-title').textContent=skinTab==='builder'?(elite()?'Painel do site':'Publicar dados'):skinTab==='loja'?'Loja Arcana':'Minhas skins';$('skin-shop').hidden=skinTab!=='skins';$('skin-mine').hidden=skinTab!=='loja';$('presente-form').hidden=skinTab==='builder';$('skin-account').textContent=elite()?'Elite Builder':skinUid?'Seu inventário • UID: '+skinUid:'Entre com Google para equipar skins.';const add=(title,desc,actions,p)=>{const row=document.createElement('div');row.className='surface-card p-3 space-y-2';row.dataset.skin=p?p.slug:'padrao';const t=document.createElement('strong');t.textContent=title;const d=document.createElement('p');d.className='text-xs';d.textContent=desc;let price=null;if(skinTab==='loja'){price=document.createElement('div');price.className='arcana-store-price';price.style.setProperty('color','#EAC779','important');price.style.setProperty('font-size','15.6px','important');price.style.setProperty('font-weight','700','important');price.textContent=p?('R$ '+p.price.toFixed(2).replace('.',',')):desc;d.textContent=p?p.rarity+desc.slice((p.rarity+' • R$ '+p.price.toFixed(2)).length):'';}if(skinTab==='loja'){const art=document.createElement('div');art.className='store-die';art.style.cssText='display:flex;flex-direction:column;align-items:center;height:auto';const cv=document.createElement('canvas');cv.width=640;cv.height=460;cv.style.cssText='width:100%;height:auto;max-width:300px';const select=document.createElement('select');select.className='input';select.setAttribute('aria-label','Tipo de dado de '+title);for(const n of [4,6,8,10,12,20,100])select.add(new Option('D'+n,String(n)));select.value='20';const preview=()=>{const next=document.createElement('canvas');next.width=640;next.height=460;next.style.cssText=cv.style.cssText;art.querySelector('canvas')?.replaceWith(next);const n=Number(select.value);renderMarSkin(next,p||{...skinDefaults,texture:''},n,n,true);};art.append(cv,select);row.append(art);select.onchange=preview;requestAnimationFrame(()=>{if(art.isConnected)preview();});}row.append(t);if(price)row.append(price);if(d.textContent)row.append(d);const acoes=document.createElement('div');acoes.className='loja-acoes';for(const [label,fn] of actions){const b=document.createElement('button'),icone=ACAO_ICONE[label];b.className='btn btn-sm';b.textContent=label;if(icone){b.classList.add('acao-dado');b.dataset.acao=icone;b.insertAdjacentHTML('afterbegin','<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-'+icone+'"/></svg>');}b.onclick=()=>Promise.resolve().then(fn).catch(skinError);acoes.append(b);}row.append(acoes);box.append(row);};
-const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(skinTab!=='skins'&&canEdit(item))actions.push(['Editar nome e preço',()=>editaSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2).replace('.',',')+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
+const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,window.MesaCalculadora.die(20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(skinTab!=='skins'&&canEdit(item))actions.push(['Editar nome e preço',()=>editaSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2).replace('.',',')+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
 function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><div id="painel-abas" class="painel-abas" role="group" aria-label="Partes do painel" hidden></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-colecao"/></svg>Minhas skins</button><button id="skin-shop" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-loja"/></svg>Loja</button></div><form id="presente-form" class="presente-form surface-card p-3"><label>Tem um código de presente?<input id="presente-codigo" class="input" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite ou cole aqui"></label><button id="presente-enviar" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-presente"/></svg>Resgatar</button><p id="presente-aviso" role="status"></p></form><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-new" class="btn">Nova coleção</button> <button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Compras pagas pelo Mercado Pago. Licenças liberadas após confirmação do pagamento.</p></div><div id="painel-corpo"></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>{modal.classList.remove('open');fechaPainel();});for(const [aba,[nome]] of Object.entries(PAINEL)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.dataset.aba=aba;b.textContent=nome;b.onclick=()=>{painelAba=aba;renderSkinList();};$('painel-abas').append(b);}for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-new','click',()=>{editingSkin=null;skinPreview=null;$('skin-json').value='';});on('skin-test','click',()=>{try{if(!canBuild())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!canBuild())return;const p=cleanSkin(JSON.parse($('skin-json').value));const uid=skinUid;if(!uid||uid!==currentUserUid())throw Error('Sessão inválida.');if(editingSkin&&editingSkin!==p.slug)throw Error('O identificador da coleção não pode mudar.');const ref=doc(db,...skinRoot(),p.slug),lic=doc(db,...skinUser(uid,'skinLicenses',p.slug));await runTransaction(db,async tx=>{const old=await tx.get(ref);const own=await tx.get(lic);if(old.exists()){const item=old.data();if(!canEdit(item))throw Error('Coleção de outro criador.');tx.update(ref,{skin:p});if(item.creatorUid===uid&&!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}else{tx.set(ref,{skin:p,active:true,creatorUid:uid});if(!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}});editingSkin=null;showToast('Coleção salva.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.title='Loja Arcana';b.innerHTML='<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-loja"/></svg><span>Loja<span class="sr-only"> Arcana</span></span>';b.onclick=()=>openSkinPanel('loja');nav.append(b);const publish=document.createElement('button');publish.id='painel-nav';publish.className='nav-tab-btn';publish.title='Painel do site';publish.innerHTML='<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-painel"/></svg><span>Painel<span class="sr-only"> do site</span></span>';publish.style.display='none';publish.onclick=()=>{if(canBuild())openSkinPanel('builder');};nav.append(publish);}iniciaVitrine();iniciaPresente();iniciaPresenca();on('vitrine-loja','click',()=>openSkinPanel('loja'));setInterval(skinSync,1500);}
 function sendSkinRoll(entry){const mid=state.activeSessionMesaId,uid=currentUserUid();if(mid&&mid===prepArenaMesaId)return;if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado')||!entry?.trace.length)return;
  discord.rolagem(mid,entry);
@@ -3869,7 +3795,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             const hp=document.createElement('div');hp.className='surface-card p-2';hp.textContent=`PV ${sheet.hpCurr}/${sheet.hpMax} `;
             const config=state.mesas.find(m=>m.id===state.activeSessionMesaId)?.healing;
             for(const [label,mode] of [['Dano','damage'],['Curar','heal'],...(config?.enabled?[['Descanso curto','short'],['Descanso longo','long']]:[])]){
-              const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{let n;if(mode==='short'||mode==='long')n=Math.ceil((sheet.hpMax-sheet.hpCurr)*config[mode]/100);else{const v=await arcPrompt('Quantidade de PV');if(v===null)return;n=Number(v);if(!Number.isInteger(n)||n<0)return;}if(mode==='damage'){const absorbed=Math.min(sheet.hpTemp||0,n);sheet.hpTemp=(sheet.hpTemp||0)-absorbed;sheet.hpCurr=Math.max(0,sheet.hpCurr-n+absorbed);}else sheet.hpCurr=Math.min(sheet.hpMax,sheet.hpCurr+n);saveState();renderFloatingDiceCard();};hp.append(b);
+              const b=document.createElement('button');b.className='btn btn-sm';b.textContent=label;b.onclick=async()=>{let n;if(mode==='short'||mode==='long')n=window.MesaCalculadora.descanso(sheet.hpMax,sheet.hpCurr,config[mode]);else{const v=await arcPrompt('Quantidade de PV');if(v===null)return;n=Number(v);if(!Number.isInteger(n)||n<0)return;}if(mode==='damage'){Object.assign(sheet,window.MesaCalculadora.ferir(sheet,n));}else sheet.hpCurr=curar(sheet.hpMax,sheet.hpCurr,n);saveState();renderFloatingDiceCard();};hp.append(b);
             }card.append(hp);
           }
           on('collapse-dice-card-btn' , 'click', () => {
@@ -3892,13 +3818,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           'Montar o mapa e os tokens na arena',
           'Separar músicas e imagens das cenas'
         ];
-        // XP por personagem (Fácil, Médio, Difícil, Mortal) nos níveis 1 a 20: Guia do Mestre 5e, p. 82.
-        const PREP_XP = [
-          [25, 50, 75, 100], [50, 100, 150, 200], [75, 150, 225, 400], [125, 250, 375, 500], [250, 500, 750, 1100],
-          [300, 600, 900, 1400], [350, 750, 1100, 1700], [450, 900, 1400, 2100], [550, 1100, 1600, 2400], [600, 1200, 1900, 2800],
-          [800, 1600, 2400, 3600], [1000, 2000, 3000, 4500], [1100, 2200, 3400, 5100], [1250, 2500, 3800, 5700], [1400, 2800, 4300, 6400],
-          [1600, 3200, 4800, 7200], [2000, 3900, 5900, 8800], [2100, 4200, 6300, 9500], [2400, 4900, 7300, 10900], [2800, 5700, 8500, 12700]
-        ];
         const PREP_MAX_BYTES = 900000;
         let prep = null; // roteiro aberto: { mid, uid, data, dirty, timer }
         let prepArenaMesaId = null; // mesa com a arena aberta em preparação, invisível aos jogadores
@@ -3909,7 +3828,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         const prepDraftKey = (p) => `mesarcana.prep:${p.uid}:${p.mid}`;
         const prepInt = (v, min, max, fallback) => {
           const n = Math.trunc(Number(v));
-          return v !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+          return v !== '' && Number.isFinite(n) ? prende(n, min, max) : fallback;
         };
         const prepRemember = (p, value) => {
           try {
@@ -3947,21 +3866,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               ? list(src.checklist).map((x) => ({ id: prepId(), texto: text(x.texto, 200), feito: Boolean(x.feito) }))
               : PREP_CHECKLIST.map((texto) => ({ id: prepId(), texto, feito: false }))
           };
-        }
-
-        function encounterDifficulty(enc, grupo) {
-          const count = enc.monstros.reduce((n, m) => n + m.qtd, 0);
-          const xp = enc.monstros.reduce((n, m) => n + m.qtd * (DMG_CR_TABLE.find((r) => r.cr === m.nd)?.xp || 0), 0);
-          if (!count) return { label: 'Sem monstros', badge: '', xp: 0, adjusted: 0 };
-          // Multiplicador por quantidade; grupos pequenos sobem um degrau e grupos grandes descem um.
-          const steps = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
-          let step = count === 1 ? 1 : count === 2 ? 2 : count <= 6 ? 3 : count <= 10 ? 4 : count <= 14 ? 5 : 6;
-          if (grupo.qtd < 3) step += 1;
-          else if (grupo.qtd > 5) step -= 1;
-          const adjusted = Math.round(xp * steps[step]);
-          const reached = PREP_XP[grupo.nivel - 1].filter((limit) => adjusted >= limit * grupo.qtd).length;
-          const [label, badge] = [['Trivial', ''], ['Fácil', 'badge-emerald'], ['Médio', 'badge-gold'], ['Difícil', 'badge-amber'], ['Mortal', 'badge-crimson']][reached];
-          return { label, badge, xp, adjusted };
         }
 
         function setPrepStatus(kind) {
@@ -4065,7 +3969,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         let monstrosJs = null;
         const carregarMonstros = () => (monstrosJs ||= new Promise((ok, no) => {
           const s = document.createElement('script');
-          s.src = 'monstros.js?v=2'; s.onload = () => ok(window.MesaMonstros); s.onerror = () => { monstrosJs = null; s.remove(); no(Error('monstros.js')); };
+          s.src = 'monstros.js?v=3'; s.onload = () => ok(window.MesaMonstros); s.onerror = () => { monstrosJs = null; s.remove(); no(Error('monstros.js')); };
           document.head.append(s);
         }));
         const meusMonstros = { uid: '', lista: [], pare: () => {} };

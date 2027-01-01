@@ -18,6 +18,7 @@
      ateVez   acaba quando começa a vez da pessoa · teste: o alvo resiste com este atributo · repete: tenta de novo no fim da vez dele */
 (() => {
   'use strict';
+  const C = window.MesaCalculadora;
   const ARMA = ['concussão', 'cortante', 'perfurante'];
   const PARADO = { trava: true, parado: true, falha: true, contra: 1 };
   const REGRAS = {
@@ -134,7 +135,7 @@
     return o;
   }
   // o número do efeito é a média do dado: 3 é 1d6, 6 é 1d12
-  const dadoInspira = (e) => Math.max(6, Math.min(12, (Number(e.value) || 3) * 2));
+  const dadoInspira = (e) => C.prende(C.dobro(Number(e.value) || 3), 6, 12);
   const dadosAtaque = (u) => ativas(u).flatMap(({ e, r }) => (r.dado ? [r.dado] : r.inspira ? [dadoInspira(e)] : []));
   const textoDados = (l) => l.map((n) => (n < 0 ? ' -1d' : ' +1d') + Math.abs(n)).join('');
 
@@ -149,7 +150,7 @@
   function ca(u) {
     const min = Math.max(0, ...ativas(u).map(({ r }) => (r.caMin ? r.caMin + (u.attributes?.destreza || 0) : 0)));
     const n = Math.max(u.ca, min) + livres(u, 'ca') + soma(u, 'ca') + ativas(u).reduce((n, { e, r }) => n + (r.valor && e.kind === 'ca' ? e.value : 0), 0);
-    return (u.effects || []).some((e) => e.kind === 'ca_half') ? Math.floor(n / 2) : n;
+    return (u.effects || []).some((e) => e.kind === 'ca_half') ? C.metade(n) : n;
   }
   function defesas(u) {
     const l = ativas(u);

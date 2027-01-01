@@ -82,10 +82,10 @@
   for (const a of ARMAS_HB) TIPO_DANO[a[0]] = a[4];
 
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const mod = (sheet, k) => Math.floor(((Number(sheet.abilities?.[k]) || 10) - 10) / 2);
-  const prof = (sheet) => Math.ceil(Math.max(1, Math.min(20, Number(sheet.level) || 1)) / 4) + 1;
-  const inteiro = (v, max) => Math.max(-max, Math.min(max, Math.trunc(Number(v)) || 0));
-  const comSinal = (n) => (n < 0 ? '-' : '+') + Math.abs(n);
+  const C = window.MesaCalculadora, { comSinal } = C;
+  const mod = (sheet, k) => C.modDe(sheet.abilities?.[k]);
+  const prof = (sheet) => C.proficiencia(sheet.level);
+  const inteiro = (v, max) => C.inteiro(v, -max, max);
 
   /* "1d8 + 2d4" -> [{ dice, sides }, …]; o que não for dado vira null */
   function dados(txt) {
@@ -123,7 +123,7 @@
       return {
         id, name: String(a.name ?? '').slice(0, 40), ability: ATRIBUTOS[a.ability] ? a.ability : 'str', prof: a.prof !== false,
         dice: String(a.dice ?? '').slice(0, 40), addMod: a.addMod !== false, hit: inteiro(a.hit, 50), dmg: inteiro(a.dmg, 50),
-        range: Number.isFinite(alcance) && alcance > 0 ? Math.max(1.5, Math.min(100, alcance)) : 1.5,
+        range: Number.isFinite(alcance) && alcance > 0 ? C.prende(alcance, 1.5, 100) : 1.5,
         ...(window.MesaDanos?.TIPOS.includes(a.tipo) && { tipo: a.tipo }), ...(Object.hasOwn(window.MesaDanos?.MATERIAIS || {}, a.mat || '') && { mat: a.mat }),
         ...(limparAnim(a.anim) && { anim: a.anim })
       };
@@ -206,7 +206,7 @@
       const resto = achados.reduce((t, m) => t.replace(m[0], ' | '), linha);
 
       const longe = /(\d{1,3}(?:[.,]\d+)?)(?:\s*\/\s*\d+(?:[.,]\d+)?)?\s*(m|metros?|p[eé]s|ft)(?![a-zà-ú])/i.exec(resto);
-      if (longe) { const n = parseFloat(longe[1].replace(',', '.')); a.range = /^m/i.test(longe[2]) ? n : n * 0.3; }
+      if (longe) { const n = parseFloat(longe[1].replace(',', '.')); a.range = /^m/i.test(longe[2]) ? n : C.pesEmMetros(n); }
 
       const acerto = d20?.[5] && /^\d/.test(d20[5]) ? Number(d20[4] + d20[5]) : undefined;
       // "Espada mágica +1: +6 para acertar": vale o maior
@@ -253,7 +253,7 @@
   /* números prontos para mostrar e rolar */
   function conta(sheet, a) {
     const m = mod(sheet, a.ability), d = dano(a.dice), l = d && d.dados, bonus = (a.addMod ? m : 0) + (d ? fixo(sheet, a, d.soma, d.seco) : a.dmg);
-    return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, repetido: !!(d && !d.seco && d.soma && a.addMod && d.soma === m), dano: d?.seco ? String(Math.max(0, 1 + bonus)) : l ? textoDados(l) + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '') : '' };
+    return { acerto: m + (a.prof ? prof(sheet) : 0) + a.hit, dados: l, bonus, repetido: !!(d && !d.seco && d.soma && a.addMod && d.soma === m), dano: d?.seco ? String(Math.max(0, 1 + bonus)) : l ? textoDados(l) + C.somaTexto(bonus) : '' };
   }
 
   /* Dhampir: a mordida suga sangue (arena.html). Vale qualquer ataque de morder da ficha; sem nenhum, entra a mordida da raça. */

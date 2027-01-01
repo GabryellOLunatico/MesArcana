@@ -15,6 +15,7 @@
      marcas:  c concentração · r ritual · t truque que cresce no nível 5, 11 e 17 · h cura · v a "cura" é vida extra · s soma o atributo */
 (() => {
   'use strict';
+  const C = window.MesaCalculadora;
   const LISTA = [
     ["druidcraft", "Arte druídica", 0, "d", "1 ação", "9 m", "Na hora", "", "V, S", "", "", "", "Pequeno efeito da natureza: prever o clima, abrir uma flor, acender uma vela."],
     ["shillelagh", "Bordão místico", 0, "d", "1 ação bônus", "Toque", "1 minuto", "", "V, S, M", "", "", "", "Seu bordão ou clava causa 1d8 e usa o atributo da magia."],
@@ -358,7 +359,7 @@
   /* sem teste: os dados dizem quanta vida é afetada, de quem tem menos para quem tem mais */
   const POUCO = { sleep: { dados: '5d8', maior: '+2d8', fica: ['Inconsciente', 10] }, 'color-spray': { dados: '6d10', maior: '+2d10', fica: ['Cego', 1] } };
   /* ataques que uma conjuração faz: Rajada mística cresce com o nível, Raio ardente com o círculo */
-  const raiosDe = (m, nivel) => (m.key === 'eldritch-blast' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : m.key === 'scorching-ray' ? 3 : 1);
+  const raiosDe = (m, nivel) => (m.key === 'eldritch-blast' ? C.vezesTruque(nivel) : m.key === 'scorching-ray' ? 3 : 1);
   const porKey = new Map(prontas.map((m) => [m.key, m]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const porNome = new Map(prontas.map((m) => [simples(m.nome), m]));
@@ -374,7 +375,7 @@
       const por = (k, v) => { if (!base ? v !== '' && v !== false : v !== base[k]) r[k] = v; };
       for (const [k, n] of Object.entries(TAM)) if (m[k] !== undefined) por(k, String(m[k] ?? '').slice(0, n));
       for (const k of ['conc', 'ritual', 'cura']) if (m[k] !== undefined) por(k, m[k] === true);
-      if (m.circulo !== undefined) { const n = Math.max(0, Math.min(9, Math.trunc(Number(m.circulo)) || 0)); if (n !== base?.circulo) r.circulo = n; }
+      if (m.circulo !== undefined) { const n = C.inteiro(m.circulo, 0, 9); if (n !== base?.circulo) r.circulo = n; }
       const anim = window.MesaAtaques.limparAnim(m.anim); if (anim) r.anim = anim;
       if (m.teste !== undefined) por('teste', TESTES[m.teste] ? m.teste : '');
       return r;
@@ -398,17 +399,17 @@
   /* os números de quem lança: { mod, acerto, cd, dano } */
   function conta(ficha, m) {
     const R = window.MesaRegras, sheet = R.completar(ficha), S = R.sys(sheet), k = atributo(sheet, m), mod = S.mod(sheet.abilities[k]), prof = S.profBonus(sheet.level);
-    const vezes = m.cresce ? 1 + (sheet.level >= 5) + (sheet.level >= 11) + (sheet.level >= 17) : 1;
+    const vezes = m.cresce ? C.vezesTruque(sheet.level) : 1;
     let dano = vezes > 1 ? m.dano.replace(/^(\d+)d/, (all, n) => n * vezes + 'd') : m.dano;
-    if (m.soma && mod) dano = dano.replace(/^\d+d\d+/, (d) => d + (mod < 0 ? ' - ' : ' + ') + Math.abs(mod));
-    return { atributo: k, mod, acerto: mod + prof, cd: 8 + mod + prof, dano, raios: raiosDe(m, sheet.level) };
+    if (m.soma && mod) dano = dano.replace(/^\d+d\d+/, (d) => d + C.somaTexto(mod));
+    return { atributo: k, mod, acerto: C.teste(mod, prof, 1), cd: C.dificuldade(prof, mod), dano, raios: raiosDe(m, sheet.level) };
   }
   const circulo = (n) => (n ? n + 'º círculo' : 'Truque');
   /* tudo o que se mostra de uma magia, em pares [nome, valor] */
   function linhas(ficha, m) {
     const c = conta(ficha, m);
     return [['Tempo de conjuração', m.tempo], ['Alcance', m.alcance], ['Duração', m.duracao], ['Concentração', m.conc ? 'Sim' : ''], ['Ritual', m.ritual ? 'Sim' : ''], ['Componentes', m.comp],
-      ['Para acertar', m.teste === 'ataque' ? 'd20 ' + (c.acerto < 0 ? '- ' : '+ ') + Math.abs(c.acerto) : ''],
+      ['Para acertar', m.teste === 'ataque' ? 'd20' + (C.somaTexto(c.acerto) || ' + 0') : ''],
       ['O alvo testa', m.teste && m.teste !== 'ataque' ? `${TESTES[m.teste]}, precisa de ${c.cd}` : ''],
       ['Quem passa', m.teste && m.teste !== 'ataque' && !m.cura && m.dano ? { metade: 'Sofre metade do dano', nada: 'Não sofre dano', tudo: 'Sofre o dano mesmo assim' }[passou(m)] : ''],
       [m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', c.dano], ['Raios', c.raios > 1 ? `${c.raios}, um ataque para cada` : ''], ['Com espaço maior', m.maior ? (/ 2$/.test(m.maior) ? m.maior.slice(0, -2) + ' a cada 2 círculos' : m.maior + ' por círculo') : '']].filter(([, v]) => v);
@@ -433,12 +434,7 @@
     });
   }
   /* o que a magia rola com um espaço maior: subir('1d8 + 3', '+1d8', 2) = '3d8 + 3' */
-  function subir(conta, maior, circulos) {
-    const x = /^\+(\d+)(d\d+)?$/.exec(maior || ''), n = x && circulos > 0 ? x[1] * circulos : 0;
-    if (!n) return conta;
-    const base = /^(\d+)(d\d+)?(?![\dd])/.exec(conta);
-    return base && base[2] === x[2] ? Number(base[1]) + n + (x[2] || '') + conta.slice(base[0].length) : conta + ' + ' + n + (x[2] || '');
-  }
+  const subir = C.subirCura;
   /* o que a Arena precisa para gastar o espaço de um ataque com magia: { id, c: círculo, maior, dura: fica ativa e ataca de novo sem gastar, raios } */
   function gasto(sheet, nome) {
     const n = simples(nome), m = daFicha(sheet).find((x) => simples(x.nome) === n) || porNome.get(n); if (!m) return null;

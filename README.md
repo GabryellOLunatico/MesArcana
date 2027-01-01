@@ -9,7 +9,7 @@ Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabal
 O site fica em **https://mesarcana.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `homebrew.js`, `subclasses.js`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `campo.js`, `jogador.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `calculadora.js`, `homebrew.js`, `subclasses.js`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `campo.js`, `jogador.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -387,6 +387,7 @@ O botão **✎ Editar** de um ataque, magia ou buff pronto cria outro, com "(meu
 
 O personagem da Arena é ligado à ficha do jogador. As abas **Classe**, **Raça**, **Talentos**, **Habilidades**, **Magias**, **Ataques**, **Buffs** e **Mochila** mostram o que está na ficha, sem escrever de novo.
 
+- Toda conta do jogo fica em `calculadora.js`: painel, ficha, Arena e bestiário mandam os números e recebem o resultado. Ela carrega antes dos outros arquivos e também precisa ir na raiz do `main`. Os arquivos de regras dizem qual conta cada classe, magia ou condição usa. Conta nova entra na calculadora, com um caso em `.github/check-contas.mjs`, que avisa quando uma conta conhecida do jogo é escrita em outro arquivo.
 - As classes, raças, perícias, kits e contas ficam em `regras.js`, usado por `fichas.html` e por `arena.html`, para os números serem sempre os mesmos.
 - A Especialização fica em `sheet.expertise` (chaves das perícias e `thieves` para as Ferramentas de Ladrão). As perícias que cada classe pode escolher ficam em `PERICIAS`, em `regras.js`, e as armas que cada classe treina em `TREINO`, em `ataques.js`.
 - O jogador lê da própria ficha. **Escrever** ou **Mudar**, dentro da Arena, grava na ficha dele.

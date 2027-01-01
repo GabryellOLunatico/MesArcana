@@ -31,7 +31,7 @@
   const daFicha = (s) => s?.system === ID && !!s.livre;
   const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const txt = (v, n) => String(v ?? '').slice(0, n);
-  const prende = (n, min, max) => Math.max(min, Math.min(max, n));
+  const { prende, resolver, somaTexto } = window.MesaCalculadora;
   const novoId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   function limpar(raw) {
@@ -57,7 +57,7 @@
   }
 
   /* ===== contas =====
-     Números, nomes de blocos, + - * / e parênteses. A divisão arredonda para baixo. */
+     Números, nomes de blocos, + - * / e parênteses. Aqui o texto vira pedaços; quem faz a conta é a calculadora. */
   const NOMEAVEL = ['atributo', 'pericia', 'recurso'];
   function nomes(livre) { // do mais longo para o mais curto: "Força de vontade" antes de "Força"
     return livre.blocos.filter((b) => NOMEAVEL.includes(b.tipo) && b.nome).map((b) => ({ b, n: simples(b.nome) })).filter((x) => /[a-z]/.test(x.n)).sort((x, y) => y.n.length - x.n.length);
@@ -77,24 +77,6 @@
       throw Error('Não achei “' + (p ? p[0] : c) + '” na ficha.');
     }
     return out;
-  }
-  function resolver(ps, valor) {
-    let i = 0;
-    const vez = (o) => ps[i]?.op === o && ++i;
-    const fator = () => {
-      if (vez('-')) return -fator();
-      if (vez('+')) return fator();
-      if (vez('(')) { const v = soma(); if (!vez(')')) throw Error('Falta fechar o parêntese.'); return v; }
-      const p = ps[i++];
-      if (p?.v !== undefined) return p.v;
-      if (p?.b) return valor(p.b);
-      throw Error('A conta está incompleta.');
-    };
-    const termo = () => { let v = fator(); for (;;) { if (vez('*')) v *= fator(); else if (vez('/')) { const d = fator(); if (!d) throw Error('Não dá para dividir por zero.'); v = Math.floor(v / d); } else return v; } };
-    const soma = () => { let v = termo(); for (;;) { if (vez('+')) v += termo(); else if (vez('-')) v -= termo(); else return v; } };
-    const v = soma();
-    if (i < ps.length) throw Error('Falta um sinal entre os números.');
-    return prende(Math.trunc(v), -99999, 99999);
   }
   /* calculadora de uma ficha; cada bloco é calculado uma vez só */
   function calc(livre) {
@@ -198,7 +180,7 @@
     return l;
   }
   const dadosTexto = (d) => (d === 1 ? '1d20' : d > 1 ? d + 'd20, fica o maior' : 2 - d + 'd20, fica o menor');
-  const danoTexto = ({ dados, bonus }) => dados.map((d) => d.dice + 'd' + d.sides).join(' + ') + (bonus ? (bonus < 0 ? ' - ' : ' + ') + Math.abs(bonus) : '');
+  const danoTexto = ({ dados, bonus }) => dados.map((d) => d.dice + 'd' + d.sides).join(' + ') + somaTexto(bonus);
 
   /* ===== pontos de partida =====
      Genéricos, sem nome nem regra de livro nenhum: a pessoa troca os nomes e os números pelos do sistema dela. */

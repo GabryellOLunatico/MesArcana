@@ -184,9 +184,10 @@ img,svg{-webkit-user-drag:none}
 <link rel="stylesheet" href="celular.css?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
+<script src="calculadora.js?v=1"></script>
 <script src="ornamentos.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=8"></script>
+<script src="dados.js?v=9"></script>
 </head>
 <body class="fichas-orn">
 <header>
@@ -379,18 +380,20 @@ img,svg{-webkit-user-drag:none}
 <script src="subclasses.js?v=6"></script>
 <script src="ferramentas.js?v=4"></script>
 <script src="animacoes.js?v=2"></script>
-<script src="danos.js?v=1"></script>
-<script src="ataques.js?v=14"></script>
+<script src="danos.js?v=2"></script>
+<script src="ataques.js?v=15"></script>
 <script src="regras.js?v=18"></script>
-<script src="magias.js?v=6"></script>
-<script src="condicoes.js?v=4"></script>
-<script src="buffs.js?v=6"></script>
-<script src="livre.js?v=1"></script>
-<script src="livre-editor.js?v=1"></script>
+<script src="magias.js?v=7"></script>
+<script src="condicoes.js?v=5"></script>
+<script src="buffs.js?v=7"></script>
+<script src="livre.js?v=2"></script>
+<script src="livre-editor.js?v=2"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const { prende, inteiro, mudaVidaMax } = window.MesaCalculadora;
 
 /* ============================================================
    CONFIGURAÇÃO (mesmo projeto e mesmo appId do index.html)
@@ -407,7 +410,8 @@ const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 const GUEST_KEY = 'mesarcana_fichas_guest';
 /* sistemas, classes, raças, kits e contas: em regras.js, que a Arena também usa */
 const { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nomeClasse, classLabel, raceOf,
-  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf } = window.MesaRegras, R = window.MesaRegras;
+  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf,
+  cleanRaceBonus, canSpread, flexOf, removeRaceBonus, applyRaceBonus } = window.MesaRegras, R = window.MesaRegras;
 
 /* ============================================================
    FICHA: criação e saneamento (mesmos campos do index.html,
@@ -444,42 +448,6 @@ function virarLivre(s, livre) {
   return window.MesaLivre.espelhar(s);
 }
 
-/* ---------- bônus de raça ----------
-   sheet.raceBonus = { spread, picks, applied }
-     applied: o que já está somado nos atributos, para trocar de raça sem somar duas vezes
-     picks:   atributos escolhidos nas raças de bônus livre (flex)
-     spread:  true = +1/+1/+1 no lugar de +2/+1
-     manual:  o jogador somou à mão, então não oferecemos somar de novo
-   null = ficha antiga: não dá para saber se o jogador já somou, então nada muda sozinho. */
-function cleanRaceBonus(raw, S) {
-  if (!raw || typeof raw !== 'object') return null;
-  const keys = S.abilities.map(a => a.key), applied = {};
-  keys.forEach(k => { const n = Math.round(Number(raw.applied?.[k])); if (n >= 1 && n <= 2) applied[k] = n; });
-  const picks = (Array.isArray(raw.picks) ? raw.picks : []).slice(0, 3).map(k => (keys.includes(k) ? k : ''));
-  return { spread: raw.spread === true, picks, applied, ...(raw.manual === true && { manual: true }) };
-}
-const canSpread = (race) => race?.flex?.length === 2 && race.flex[0] === 2;
-const flexOf = (race, spread) => (spread && canSpread(race) ? [1, 1, 1] : race?.flex || []);
-function removeRaceBonus(sheet) {
-  const S = sys(sheet);
-  for (const [k, n] of Object.entries(sheet.raceBonus?.applied || {})) sheet.abilities[k] = Math.max(S.abilityMin, sheet.abilities[k] - n);
-  sheet.raceBonus = { spread: sheet.raceBonus?.spread === true, picks: sheet.raceBonus?.picks || [], applied: {} };
-}
-/* tira o bônus anterior e soma o da raça atual; o "applied" guarda só o que coube no limite do atributo */
-function applyRaceBonus(sheet, picks = [], spread = false) {
-  removeRaceBonus(sheet);
-  const S = sys(sheet), race = raceOf(sheet), bonuses = { ...race?.bonuses };
-  flexOf(race, spread).forEach((n, i) => { if (picks[i] && !bonuses[picks[i]]) bonuses[picks[i]] = n; });
-  const applied = {};
-  for (const [k, n] of Object.entries(bonuses)) {
-    const total = Math.min(S.abilityMax, sheet.abilities[k] + n);
-    if (total > sheet.abilities[k]) applied[k] = total - sheet.abilities[k];
-    sheet.abilities[k] = total;
-  }
-  sheet.raceBonus = { spread, picks, applied };
-}
-
-
 function sanitize(raw, fallbackId) {
   if (!raw || typeof raw !== 'object') return null;
   const systemId = SYSTEMS[raw.system] ? raw.system : DEFAULT_SYSTEM;
@@ -488,10 +456,10 @@ function sanitize(raw, fallbackId) {
   const ab = {};
   S.abilities.forEach(({ key }) => {
     const n = Number(raw.abilities?.[key]);
-    ab[key] = Number.isFinite(n) ? Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))) : S.baseAbilities[key];
+    ab[key] = Number.isFinite(n) ? prende(Math.round(n), S.abilityMin, S.abilityMax) : S.baseAbilities[key];
   });
   const className = String(raw.className ?? base.className).slice(0, 50);
-  const level = Math.max(S.levelMin, Math.min(S.levelMax, Number(raw.level) || 1));
+  const level = prende(Number(raw.level) || 1, S.levelMin, S.levelMax);
   const pronta = {
     ...base,
     // ficha antiga: os ataques saem do texto que o jogador escreveu, e o texto fica guardado
@@ -511,7 +479,7 @@ function sanitize(raw, fallbackId) {
     avatarDataUrl: typeof raw.avatarDataUrl === 'string' && raw.avatarDataUrl.startsWith('data:image/') ? raw.avatarDataUrl : '',
     abilities: ab,
     raceBonus: cleanRaceBonus(raw.raceBonus, S),
-    ac: Math.max(1, Math.min(40, Number(raw.ac) || base.ac)),
+    ac: prende(Number(raw.ac) || base.ac, 1, 40),
     speed: String(raw.speed ?? base.speed).slice(0, 40),
     hpMax: Math.max(1, Number(raw.hpMax) || base.hpMax),
     hpCurr: Number.isFinite(Number(raw.hpCurr)) ? Number(raw.hpCurr) : base.hpCurr,
@@ -1413,13 +1381,13 @@ let antesDoCampo = 0;
   });
 });
 function limitaPvCa(s, key) {
-  const n = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
+  const n = inteiro;
   if (key === 'ac') s.ac = n(s.ac, 1, 40);
   if (key === 'hpTemp') s.hpTemp = n(s.hpTemp, 0, 9999);
   if (key === 'hpMax') s.hpMax = n(s.hpMax, 1, 9999);
   if (key === 'hpMax' || key === 'hpCurr') s.hpCurr = n(s.hpCurr, 0, s.hpMax);
 }
-$('f-xp').addEventListener('input', (e) => edit(s => { s.xp = Math.max(0, Math.floor(Number(e.target.value) || 0)); }));
+$('f-xp').addEventListener('input', (e) => edit(s => { s.xp = inteiro(e.target.value, 0, Infinity); }));
 $('f-text').addEventListener('input', (e) => edit(s => { s[textTab] = e.target.value.slice(0, TEXTOS[textTab]); }));
 document.querySelectorAll('[data-tt]').forEach(b => b.addEventListener('click', () => {
   textTab = b.dataset.tt; const s = current(); if (s) { $('f-text').value = s[textTab] || ''; renderText(s); }
@@ -1438,7 +1406,7 @@ $('btn-jpeg').addEventListener('click', async () => {
 });
 $('f-level').addEventListener('input', (e) => edit(s => {
   const S = sys(s), extra = extraLevels(s);
-  s.level = extra + Math.max(S.levelMin, Math.min(S.levelMax - extra, Math.floor(Number(e.target.value)) || 1));
+  s.level = extra + inteiro(e.target.value, S.levelMin, S.levelMax - extra, 1);
 }));
 $('multi-add').addEventListener('change', (e) => {
   const name = e.target.value; if (!name) return;
@@ -1464,7 +1432,7 @@ $('multi-card').addEventListener('input', (e) => {
   const i = e.target.dataset.mlevel; if (i === undefined) return;
   edit(s => {
     const c = s.multi.list[i], others = s.level - c.level;
-    c.level = Math.max(1, Math.min(sys(s).levelMax - others, Math.floor(Number(e.target.value)) || 1));
+    c.level = inteiro(e.target.value, 1, sys(s).levelMax - others, 1);
     s.level = others + c.level;
   });
 });
@@ -1560,7 +1528,7 @@ $('f-system').addEventListener('change', async (e) => {
 });
 $('abilities').addEventListener('input', (e) => {
   const k = e.target.dataset.ab; if (!k) return;
-  edit(s => { const S = sys(s); const n = Number(e.target.value); if (Number.isFinite(n) && e.target.value !== '') s.abilities[k] = Math.max(S.abilityMin, Math.min(S.abilityMax, Math.round(n))); });
+  edit(s => { const S = sys(s); const n = Number(e.target.value); if (Number.isFinite(n) && e.target.value !== '') s.abilities[k] = prende(Math.round(n), S.abilityMin, S.abilityMax); });
 });
 $('abilities').addEventListener('change', (e) => {
   const k = e.target.dataset.save; if (!k) return;
@@ -1720,7 +1688,7 @@ $('conta-pvca').addEventListener('click', (e) => {
     const S = sys(s);
     if (usar === 'ca') { s.ac = S.startAc(s); return; }
     const pv = S.levelHp(s); // quem está ferido continua com o mesmo ferimento
-    s.hpCurr = Math.max(0, Math.min(pv, s.hpCurr + pv - s.hpMax)); s.hpMax = pv;
+    s.hpCurr = mudaVidaMax(s.hpCurr, s.hpMax, pv); s.hpMax = pv;
   });
   renderAll();
 });

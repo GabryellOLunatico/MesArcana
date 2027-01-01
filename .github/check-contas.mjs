@@ -1,14 +1,15 @@
 // Confere as contas da ficha com personagens de exemplo e o resultado do Livro do Jogador de 2014.
 // Uso: node .github/check-contas.mjs   (não precisa de navegador)
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const window = {}, ctx = vm.createContext({ window, console, structuredClone });
-for (const f of ['homebrew', 'subclasses', 'racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
+for (const f of ['calculadora', 'homebrew', 'subclasses', 'racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
+  Object.assign(ctx, window); // na página, window.X também é X
   vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
 }
-const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo } = window, S = R.sys({});
+const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo, MesaCalculadora: K } = window, S = R.sys({});
 
 let falhas = 0;
 const confere = (nome, deu, esperado) => {
@@ -177,5 +178,56 @@ confere('Subclasse: suplementos na conta (Bálsamo dos Sonhos, Espadas e Crepús
 confere('Subclasse: Artífice com Ataque Extra, armas marciais e Cura completa no nível certo', [[['Artífice 4', 'armorer'], ['Artífice 5', 'armorer'], ['Artífice 5', 'battle-smith'], ['Artífice 5', 'alchemist']].map(([c, k]) => R.ataquesPorAcao(comSub(c, { 'Artífice': k }))), ['battle-smith', 'armorer'].map((k) => A.sabeUsar(comSub('Artífice 3', { 'Artífice': k }), 'Machado de batalha')), [14, 15].map((n) => U.curas(comSub('Artífice ' + n, { 'Artífice': 'alchemist' })).map((c) => c.dano).join())], [[1, 2, 2, 1], [true, false], ['', '70']]);
 confere('Subclasse: ficha sem subclasse continua igual', 'sub' in R.cleanMulti({ list: [] }, S, 'Mago', 3), false);
 confere('Subclasse: textos, níveis e magias conferem', U.lista.flatMap((s) => { const x = { n: 20, p: 6, m: () => 3, cd: () => 17 }, t = s.tracos(x), ks = Object.values(s.terrenos || { a: s.magias || {} }).flatMap((o) => Object.values(o).flat()); return [!S.classes.some((c) => c.name === s.classe) && 'classe', t[0][0] !== U.nivelDe(s.classe) && 'nível', t.some(([n, a, b], i) => !a || b.length > 330 || i && n < t[i - 1][0]) && 'texto', ...ks.filter((k) => !M.prontas.some((m) => m.key === k))].filter(Boolean).map((e) => s.key + ': ' + e); }), []);
+
+/* ── bônus de raça ── */
+{
+  const b = (race, picks, spread, str = 15) => { const s = { abilities: { str, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, race, raceBonus: null }; R.applyRaceBonus(s, picks, spread); return s; };
+  const v = (s) => Object.values(s.abilities).join();
+  confere('Bônus de raça: fixo, à escolha e espalhado', [b('Anão da Montanha'), b('Hadozee', ['dex', 'wis']), b('Hadozee', ['dex', 'wis', 'con'], true)].map(v), ['17,10,12,10,10,10', '15,12,10,10,11,10', '15,11,11,10,11,10']);
+  const s = b('Anão da Montanha'); s.race = 'Elfo'; R.applyRaceBonus(s); const troca = v(s); R.removeRaceBonus(s);
+  confere('Bônus de raça: trocar não soma duas vezes, e tirar volta ao começo', [troca, v(s)], ['15,12,10,10,10,10', '15,10,10,10,10,10']);
+  const teto = b('Anão da Montanha', [], false, 29); confere('Bônus de raça: para no limite e devolve só o que somou', [teto.abilities.str, (R.removeRaceBonus(teto), teto.abilities.str)], [30, 29]);
+}
+
+/* ── contas da Arena e do roteiro (calculadora.js) ── */
+{
+  const heroi = { team: 'herois', level18: 5, half18: false, attributes: { forca: 3, destreza: 2, constituicao: 1, inteligencia: 0, sabedoria: 1, carisma: 0 }, trained18: ['Percepção'], expertise18: ['Furtividade'], saves18: ['forca'], effects: [], ca: 15, speed: 6, left: 6, hp: 30, max: 30, race: 'Humano' };
+  const espada = { name: 'Espada longa', attribute: 'forca', range: 1.5, dice: 1, sides: 8, bonus: 0, damageAttribute: 'forca', proficient: true };
+  confere('Arena: proficiência por nível', [1, 4, 5, 9, 13, 17, 20].map((n) => K.prof18({ team: 'herois', level18: n })), [2, 2, 3, 4, 5, 6, 6]);
+  confere('Arena: acerto com e sem proficiência, e com número pronto', [espada, { ...espada, proficient: false }, { ...espada, fixedAttack: 9 }].map((a) => K.attackBonus(heroi, a)), [6, 3, 9]);
+  confere('Arena: dano soma o atributo e o dano máximo conta os extras', [K.damageAttack(heroi, espada).bonus, K.maxDamage({ ...K.damageAttack(heroi, espada), extraDice: [{ dice: 2, sides: 6 }] })], [3, 23]);
+  confere('Arena: perícia, Especialização e Percepção passiva', [K.skillMod18(heroi, 'Furtividade', 'destreza'), K.skillMod18(heroi, 'Atletismo', 'forca'), K.passive18(heroi)], [8, 3, 14]);
+  confere('Arena: iniciativa de Humano, Harengon e Bardo', [heroi, { ...heroi, race: 'Harengon' }, { ...heroi, half18: true }].map((u) => K.iniMod36(u)).concat(K.iniMod36(heroi, 4)), [2, 5, 3, 6]);
+  confere('Arena: distância em metros no hexágono e no quadrado', [K.distance({ q: 0, r: 0 }, { q: 2, r: 2 }, false), K.distance({ q: 0, r: 0 }, { q: 2, r: 2 }, true)], [6, 3]);
+  confere('Arena: caído gasta metade do movimento para levantar', K.passos51({ ...heroi, effects: [{ name: 'Caído', kind: 'condition' }] }), { casas: 3, levanta: true, gasto: 1, custo: 3 });
+  confere('Arena: texto de dados e de modificador', [K.parseDice('1d8 + 2d4'), K.parseDice('abc'), K.modifierTerms('1d4-2').length], [[{ dice: 1, sides: 8 }, { dice: 2, sides: 4 }], null, 2]);
+  confere('Vida: a temporária vai primeiro, e o descanso arredonda para cima', [K.ferir({ hpCurr: 10, hpTemp: 4 }, 6), K.ferir({ hpCurr: 3 }, 9), K.descanso(31, 10, 50)], [{ hpTemp: 0, hpCurr: 8 }, { hpTemp: 0, hpCurr: 0 }, 11]);
+  confere('Roteiro: dificuldade do encontro', [[1, 4], [4, 4], [4, 2], [4, 6]].map(([qtd, grupo]) => { const r = K.encounterDifficulty({ monstros: [{ nd: '1/4', qtd }] }, { qtd: grupo, nivel: 1 }); return [r.xp, r.adjusted, r.label]; }), [[50, 50, 'Trivial'], [200, 400, 'Mortal'], [200, 500, 'Mortal'], [200, 300, 'Médio']]);
+  confere('Roteiro: XP por desafio é a mesma no bestiário', K.DMG_CR_TABLE.filter((r) => Mo.ND[r.cr]?.[6] !== r.xp).map((r) => r.cr), []);
+}
+
+/* ── calculadora ── */
+{
+  confere('Calculadora: modificador, proficiência, CD e metade', [[1, 9, 10, 11, 20].map(K.mod), K.modDe(undefined), [0, 1, 4, 5, 20, 99].map(K.proficiencia), K.dificuldade(3, 4), K.metade(7), K.metadeCima(7)], [[-5, -1, 0, 0, 5], 0, [2, 2, 2, 3, 6, 6], 15, 3, 4]);
+  confere('Calculadora: vida temporária não soma, e a cura para no máximo', [K.novaTemp(5, 3), K.novaTemp(5, 8), K.curar(20, 15, 9), K.mudaVidaMax(7, 10, 15)], [5, 8, 20, 12]);
+  confere('Calculadora: XP repartido sem perder ponto', [K.divideXp(100, 3), K.somaXp(50, -80)], [[34, 33, 33], 0]);
+  confere('Calculadora: teste contra a morte', [1, 9, 10, 20].map((n) => K.contraMorte(n)), [{ volta: false, ok: 0, falha: 2 }, { volta: false, ok: 0, falha: 1 }, { volta: false, ok: 1, falha: 0 }, { volta: true, ok: 1, falha: 0 }]);
+  confere('Calculadora: pés, metros e casas', [K.pesEmMetros(25), K.metrosEmPes(9), ['9m (30 pés)', '12 m', '25 pés', ''].map(K.casasDoTexto)], [7.5, 30, [6, 8, 5, 6]]);
+  confere('Calculadora: magia com espaço maior', [K.subirDados('8d6', '+1d6', 2), K.subirDados('3d8', '+1d8 2', 3), K.subirCura('1d8 + 3', '+1d8', 2), K.misseis(3)], ['8d6+2d6', '3d8+1d8', '3d8 + 3', '5d4+5']);
+  const casa = (q, r) => ({ q, r, x: q * 50, y: r * 50 }), pega = (a, mira, de) => [0, 1, 2, 3, 4, 5, 6].flatMap((r) => [0, 1, 2, 3, 4, 5, 6].map((q) => casa(q, r))).filter((c) => K.areaPega({ giro: 0, ...a }, casa(...mira), de && casa(...de), c.q === de?.[0] && c.r === de?.[1] ? casa(...de) : c, 50, true)).length;
+  confere('Calculadora: casas que a área pega (raio, quadrado, linha e cone)', [pega({ forma: 'raio', tam: 3 }, [3, 3]), pega({ forma: 'quadrado', tam: 4.5 }, [3, 3]), pega({ forma: 'linha', tam: 4.5 }, [3, 0], [0, 0]), pega({ forma: 'cone', tam: 4.5 }, [3, 3], [0, 3])], [25, 9, 3, 7]);
+  const parede = (q, r) => q === 2 && r < 3;
+  confere('Calculadora: barreira segura a visão', [[false, [4, 0]], [true, [4, 0]], [false, [1, 0]], [true, [0, 4]]].map(([quad, [q, r]]) => K.linhaLivre({ q: 0, r: 0 }, { q, r }, parede, quad)), [false, false, true, true]);
+
+  /* toda conta do jogo passa pela calculadora: estas são as que já apareceram repetidas pelo site */
+  const PROIBIDAS = [[/- ?10\)? ?\) ?\/ ?2/, 'modificador de atributo', 'modDe'], [/\/ ?4\) ?\+ ?1/, 'proficiência', 'proficiencia'], [/Math\.floor\(Math\.random\(\) ?\* ?\w+\) ?\+ ?1|1 ?\+ ?Math\.floor\(Math\.random/, 'rolagem de dado', 'die'],
+    [/Math\.(floor|ceil|trunc)\((?![^;]*?(\.length|row|\bc) ?\/ ?2\))[^;]{1,50}? ?\/ ?2\)/, 'metade', 'metade ou metadeCima'], [/\b8 ?\+ ?(prof(18)?\b(?! ?\+ ?atributo)|p\b|\w+\.pb|mod\b)/, 'dificuldade da magia', 'dificuldade'],
+    [/\bpes\b ?\* ?0?\.3|\/ ?0?\.3\b/, 'pés e metros', 'pesEmMetros'], [/\.(hp|hpCurr|xp|xp18) ?= ?Math\.max\(0,/, 'vida ou XP', 'restante, ferir ou somaXp']];
+  const DESENHO = ['calculadora.js', 'animacoes.js', 'ornamentos.js', 'pistas.js', 'painel-launcher.js', 'entrar-launcher.html'], raiz = new URL('../', import.meta.url);
+  confere('Calculadora: nenhuma conta do jogo escrita em outro arquivo', readdirSync(raiz).filter((a) => /\.(js|html)$/.test(a) && !DESENHO.includes(a)).flatMap((a) => readFileSync(new URL(a, raiz), 'utf8').split('\n')
+    .flatMap((l, i) => PROIBIDAS.filter(([re]) => re.test(l)).map(([, nome, usa]) => `${a}:${i + 1} ${nome}: use MesaCalculadora.${usa}`))), []);
+  const ordem = ['index', 'fichas', 'arena', 'bestiario'].filter((p) => { const t = readFileSync(new URL(p + '.html', raiz), 'utf8'), l = [...t.matchAll(/<script src="([\w-]+)\.js/g)].map((m) => m[1]); return l[0] !== 'calculadora'; });
+  confere('Calculadora: é o primeiro arquivo em todas as páginas', ordem, []);
+}
 
 if (falhas) { console.log(`${falhas} conta(s) errada(s).`); process.exit(1); }

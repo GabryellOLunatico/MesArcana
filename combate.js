@@ -31,11 +31,6 @@ function lerDano35(t) {
   const partes = String(t || '').split('+').map((p) => /^\s*(\d+(?:d\d+)?)\s*(.*?)\s*$/.exec(p)).filter(Boolean);
   return { conta: partes.map((p) => p[1]).join('+'), tipo: [...new Set(partes.map((p) => p[2]).filter(Boolean))].join(' e ') };
 }
-/* espaço maior: "+1d6" por círculo, "+1d8 2" a cada dois */
-function subir35(conta, maior, vezes) {
-  const x = /^\+(\d+)d(\d+)( 2)?$/.exec(maior || ''), n = x ? Math.floor(vezes / (x[3] ? 2 : 1)) * x[1] : 0;
-  return n > 0 && conta ? conta + '+' + n + 'd' + x[2] : conta;
-}
 const listaArea35 = MesaMagias.prontas.filter((m) => lerArea35(m) && /ação/.test(m.tempo)).sort((a, b) => a.circulo - b.circulo || a.nome.localeCompare(b.nome));
 let area35 = null, opcoes35 = [], paineis35 = [];
 
@@ -82,7 +77,7 @@ function encher35(nova) {
   else if (nova) $('a35-circ').innerHTML = Array.from({ length: 10 - m.circulo }, (_, n) => opt18(m.circulo + n, (m.circulo + n) + 'º círculo')).join('');
   const circ = esp ? esp.find((e) => e.v === $('a35-circ').value)?.c || m.circulo : +$('a35-circ').value, fica = pouco?.fica || MesaMagias.FICA[m.key], d = lerDano35(pouco ? pouco.dados : c ? c.dano : m.dano); tiposArea35(lerDano35(m.dano).tipo);
   $('a35-nome').value = m.nome; $('a35-forma').value = a.forma; $('a35-tam').value = a.tam; $('a35-teste').value = attrKeys30[m.teste]; $('a35-cd').value = c ? c.cd : cd;
-  $('a35-dano').value = sobe ? subir35(d.conta, maior, circ - m.circulo) : d.conta; $('a35-metade').checked = MesaMagias.passou(m) !== 'nada'; $('a35-cond').value = fica ? fica[0] : d.conta ? '' : m.nome; $('a35-dur').value = fica ? fica[1] : 10;
+  $('a35-dano').value = sobe ? subirDados(d.conta, maior, circ - m.circulo) : d.conta; $('a35-metade').checked = MesaMagias.passou(m) !== 'nada'; $('a35-cond').value = fica ? fica[0] : d.conta ? '' : m.nome; $('a35-dur').value = fica ? fica[1] : 10;
   $('a35-teste').disabled = $('a35-cd').disabled = !!pouco;
   resumo35();
 }
@@ -126,24 +121,8 @@ function largarArea35(aviso) {
 function casasArea35(a) {
   if (!a?.at || !cells.has(a.at)) return [];
   const mira = cells.get(a.at);
-  if (a.forma === 'raio') return [...cells].filter(([, c]) => !c.wall && distance(mira, c) <= a.tam && (c === mira || lineSight(mira, c))).map(([k]) => k);
-  const casa = gridSquare ? SQ : S * Math.sqrt(3);
-  // quadrado: n casas de lado. Muralha: 1 casa de largura, atravessada na frente de quem usa; "Virar" gira 45 graus.
-  if (a.forma === 'quadrado') { const fila = gridSquare ? casa : casa * 0.866, dentro = (d, p) => { const n = Math.round(a.tam / METERS_PER_HEX * casa / p); return d / p > -n / 2 + 0.01 && d / p <= n / 2 + 0.01; }; return [...cells].filter(([, c]) => !c.wall && dentro(c.x - mira.x, casa) && dentro(c.y - mira.y, fila) && (c === mira || lineSight(mira, c))).map(([k]) => k); }
-  if (a.forma === 'muro') {
-    const v = units[porId35(a.quem)], o = v && casa35(v), g = (o && o !== mira ? Math.round(Math.atan2(mira.y - o.y, mira.x - o.x) / (Math.PI / 4)) * Math.PI / 4 : -Math.PI / 2) + Math.PI / 2 + a.giro * Math.PI / 4, gx = Math.cos(g), gy = Math.sin(g);
-    return [...cells].filter(([, c]) => { const x = c.x - mira.x, y = c.y - mira.y; return !c.wall && distance(mira, c) <= a.tam / 2 && Math.abs(y * gx - x * gy) <= casa / 2 + 1 && (c === mira || lineSight(mira, c)); }).map(([k]) => k);
-  }
-  const u = units[porId35(a.quem)], de = u && casa35(u); if (!de || de === mira) return [];
-  const passo = gridSquare ? SQ : S * Math.sqrt(3), n = Math.hypot(mira.x - de.x, mira.y - de.y), ux = (mira.x - de.x) / n, uy = (mira.y - de.y) / n;
-  // cone: tão largo quanto a distância. linha: 1,5 m de largura. cubo: tão largo quanto comprido.
-  return [...cells].filter(([, c]) => {
-    if (c === de || c.wall || distance(de, c) > a.tam) return false;
-    const x = c.x - de.x, y = c.y - de.y, reto = x * ux + y * uy, lado = Math.abs(y * ux - x * uy);
-    if (reto <= 0) return false;
-    const meia = a.forma === 'cone' ? reto / 2 : a.forma === 'cubo' ? a.tam / METERS_PER_HEX * passo / 2 : passo / 2;
-    return lado <= meia + 1 && lineSight(de, c);
-  }).map(([k]) => k);
+  const v = units[porId35(a.quem)], de = v && casa35(v), casa = gridSquare ? SQ : S * Math.sqrt(3), ponto = LONGE35.includes(a.forma) ? mira : de;
+  return [...cells].filter(([, c]) => !c.wall && areaPega(a, mira, de, c, casa, gridSquare) && (c === ponto || lineSight(ponto, c))).map(([k]) => k);
 }
 /* cobertura do mapa contra a área: do centro do raio e do quadrado, ou de quem usa o cone, a linha e o cubo */
 function coberto35(a, u) {
@@ -189,7 +168,7 @@ function resistir35(u, a) {
   if (!alive(u) && corpo || c.falha) return { t, total: null, passou: false, nota: c.falha ? ' · ' + c.falha + ': falha sozinho' : '' };
   const n = rollAdv18(t, esquiva || c.bom.length, u.equipOK18 === false && corpo || c.ruim.length, u.livre36?.r[MesaLivre.RESISTE[a.teste]].d);
   const mais = c.soma + dados51(c.dados, t), motivo = MesaCondicoes.motivo([...(esquiva ? ['esquivando'] : []), ...c.bom], c.ruim); MesaCondicoes.tira(u, 'inspira'); MesaCondicoes.tira(u, 'lampejo');
-  const total = n + mais + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
+  const total = n + mais + MesaCalculadora.teste(u.attributes[a.teste] ?? 0, prof18(u), has18(u.saves18, a.teste) ? 1 : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
   return { t, total, passou: total >= a.cd, nota: motivo && ' · ' + motivo };
 }
 /* a: a área já marcada; paga: a ação já foi gasta (jogada que veio da mesa online, jogador.js). Devolve o que aconteceu. */
@@ -210,7 +189,7 @@ function rolarArea35(a = area35, paga = false) {
   nuvem35()?.juntos(true);
   for (const j of alvos) {
     const u = units[j], r = a.pouco ? { t: [], total: null, passou: !pegos.has(j), nota: '' } : resistir35({ ...u, cover18: Math.max(u.cover18 || 0, coberto35(a, u)) }, a), antes = u.hp,
-      sofre = a.pouco ? 0 : r.passou ? (a.metade ? Math.floor(cheio / 2) : 0) : cheio, { total: dano, notas } = MesaDanos.aplicar(MesaDanos.divide(partes, sofre), defesa50(u), a.daMagia ? { magia: true, mat: 'magica' } : {});
+      sofre = a.pouco ? 0 : r.passou ? (a.metade ? metade(cheio) : 0) : cheio, { total: dano, notas } = MesaDanos.aplicar(MesaDanos.divide(partes, sofre), defesa50(u), a.daMagia ? { magia: true, mat: 'magica' } : {});
     if (dano) applyDamage(u, dano);
     const cond = !r.passou && a.cond && alive(u); if (cond) addEffect(j, a.cond, { kind: 'condition', value: 0, duration: a.dur });
     res.push({ n: u.name, h: u.team === 'herois' ? 1 : 0, s: u.hidden16, t: r.t.filter((d) => d.s === 20).map((d) => d.n), total: r.total, ok: r.passou, d: a.dano && !a.pouco ? dano : null, c: cond ? a.cond : '', k: antes > 0 && u.hp <= 0 });
@@ -356,7 +335,7 @@ const regua35 = {
   anda(x, y) { const k = casaEm35(x, y); if (!k || k === this.ate) return; this.ate = k; if (k !== this.de) this.mediu = true; this.pinta(); },
   pinta() {
     const a = cells.get(this.de), b = cells.get(this.ate), e = escala35(); if (!a || !b) return this.limpa();
-    const m = distance(a, b), casas = Math.round(m / METERS_PER_HEX), texto = meter(m) + ' · ' + casas + (casas === 1 ? ' casa' : ' casas');
+    const m = distance(a, b), casas = m / METERS_PER_HEX, texto = meter(m) + ' · ' + casas + (casas === 1 ? ' casa' : ' casas');
     gRegua35.innerHTML = '<g class="casa35"><polygon points="' + cellPoints(a) + '"/>' + (a === b ? '' : '<polygon points="' + cellPoints(b) + '"/>') + '</g>'
       + (a === b && !this.mediu ? '' : '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke-width="' + 3 * e + '"/>' + rotuloSvg35(b.x, Math.max(18 * e, b.y - 52 * e), texto, e));
     if (this.mediu) msg('Distância: ' + texto.replace(' · ', ', ') + '.');

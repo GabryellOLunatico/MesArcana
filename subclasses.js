@@ -23,7 +23,7 @@
   const ESCOLHE = { 'Artífice': 3, 'Bárbaro': 3, Bardo: 3, Bruxo: 1, 'Clérigo': 1, Druida: 2, Feiticeiro: 1, Guerreiro: 3, Ladino: 3, Mago: 2, Monge: 3, Paladino: 3, 'Guardiao (Ranger)': 3 };
   const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador', XANATHAR = 'Guia de Xanathar', TASHA = 'Caldeirão de Tasha', COSTA = 'Guia da Costa da Espada', MESTRE = 'Guia do Mestre', RICHTEN = 'Guia de Van Richten', BIGBY = 'Glória dos Gigantes',
     FIZBAN = 'Tesouro de Fizban', WILDEMOUNT = 'Guia de Wildemount', DRAGONLANCE = 'Dragonlance';
-  const sinal = (n) => (n < 0 ? '-' : '+') + Math.abs(n);
+  const { comSinal: sinal, metade, metadeCima, dificuldade } = window.MesaCalculadora;
   const vezes = (m) => (m > 1 ? m + ' vezes' : '1 vez');
   const dadoBardo = (n) => (n >= 15 ? 12 : n >= 10 ? 10 : n >= 5 ? 8 : 6); // dado de Inspiração
   const dadoMonge = (n) => (n >= 17 ? 10 : n >= 11 ? 8 : n >= 5 ? 6 : 4); // dado de artes marciais
@@ -65,7 +65,7 @@
       },
       tracos: (x) => [
         [2, 'Mais um truque', 'Aprenda mais 1 truque de Druida.'],
-        [2, 'Recuperação natural', `Uma vez por dia, em um descanso curto, recupere espaços de magia que somem até ${Math.ceil(Math.max(2, x.n) / 2)} círculos. Nenhum pode ser de 6º ou maior.`],
+        [2, 'Recuperação natural', `Uma vez por dia, em um descanso curto, recupere espaços de magia que somem até ${metadeCima(Math.max(2, x.n))} círculos. Nenhum pode ser de 6º ou maior.`],
         [3, 'Magias do círculo', 'Escolha um terreno. As magias dele ficam sempre preparadas.'],
         [6, 'Passo da terra', 'Terreno difícil sem magia não gasta movimento a mais, e plantas comuns não atrapalham você. Vantagem contra plantas mágicas que prendem.'],
         [10, 'Proteção da natureza', 'Veneno e doença não afetam você. Elementais e fadas não conseguem enfeitiçar nem assustar você.'],
@@ -74,7 +74,7 @@
       critico: (n) => (n >= 15 ? 18 : n >= 3 ? 19 : 20),
       tracos: (x) => [
         [3, 'Crítico melhor', 'Seus ataques com arma são críticos com 19 ou 20. A Arena já usa.'],
-        [7, 'Atleta notável', `Some ${Math.ceil(x.p / 2)} nos testes de Força, Destreza e Constituição em que você não tem proficiência. Seu salto com corrida também aumenta.`],
+        [7, 'Atleta notável', `Some ${metadeCima(x.p)} nos testes de Força, Destreza e Constituição em que você não tem proficiência. Seu salto com corrida também aumenta.`],
         [10, 'Mais um estilo', 'Escolha outro Estilo de Luta.'],
         [15, 'Crítico superior', 'Seus ataques com arma são críticos com 18, 19 ou 20.'],
         [18, 'Sobrevivente', `No começo do turno, com metade da vida ou menos e pelo menos 1, recupere ${Math.max(0, 5 + x.m('con'))} de vida.`]] },
@@ -353,10 +353,10 @@
         [3, 'Aura da tempestade', `Ao entrar em Fúria, e depois com a ação bônus, sua aura de 3 m age. Deserto: ${d} de fogo em todos os outros. Mar: ${r}d6 de raio em um alvo, metade se passar em Destreza, CD ${x.cd('con')}. Tundra: ${d} de vida temporária para quem você escolher.`],
         [6, 'Alma da tempestade', 'Sofra metade do dano do seu ambiente e viva bem nele. Deserto: fogo e calor. Mar: raio, respirar na água e nadar 9 m. Tundra: frio.'],
         [10, 'Tempestade protetora', 'Quem você escolhe na aura também sofre metade do dano do seu ambiente.'],
-        [14, 'Tempestade violenta', `CD ${x.cd('con')}. Deserto: com a reação, quem acerta você na aura testa Destreza ou sofre ${Math.floor(Math.max(14, x.n) / 2)} de fogo. Mar: com a reação, quem você acerta na aura testa Força ou cai. Tundra: quando a aura age, alguém nela testa Força ou não anda até o seu próximo turno.`]]; } },
+        [14, 'Tempestade violenta', `CD ${x.cd('con')}. Deserto: com a reação, quem acerta você na aura testa Destreza ou sofre ${metade(Math.max(14, x.n))} de fogo. Mar: com a reação, quem você acerta na aura testa Força ou cai. Tundra: quando a aura age, alguém nela testa Força ou não anda até o seu próximo turno.`]]; } },
     { key: 'zealot', classe: 'Bárbaro', nome: 'Caminho do Zelote', livro: XANATHAR, sobre: 'Luta por um deus que não deixa você morrer.',
       tracos: (x) => [
-        [3, 'Fúria divina', `Na Fúria, a primeira criatura que você acerta com arma em cada turno sofre mais 1d6 + ${Math.floor(Math.max(3, x.n) / 2)}, necrótico ou radiante. Escolha o tipo ao ganhar o poder.`],
+        [3, 'Fúria divina', `Na Fúria, a primeira criatura que você acerta com arma em cada turno sofre mais 1d6 + ${metade(Math.max(3, x.n))}, necrótico ou radiante. Escolha o tipo ao ganhar o poder.`],
         [3, 'Guerreiro dos deuses', 'Magia que só traz você de volta à vida não gasta material.'],
         [6, 'Foco fanático', 'Uma vez por Fúria, role de novo uma resistência em que falhou.'],
         [10, 'Presença zelosa', 'Com a ação bônus, até 10 pessoas a até 18 m têm vantagem em ataques e resistências até o seu próximo turno. 1 vez por descanso longo.'],
@@ -485,9 +485,9 @@
         [8, 'Golpe divino', `Uma vez por turno, sua arma causa mais ${x.n >= 14 ? 2 : 1}d8 radiante. No nível 14 são 2d8.`],
         [17, 'Manto do crepúsculo', 'Você e aliados têm meia cobertura dentro do Santuário.']] },
     { key: 'dreams', classe: 'Druida', nome: 'Círculo dos Sonhos', livro: XANATHAR, sobre: 'Cura e descanso das cortes das fadas.',
-      curas: (x) => [{ key: 'balsamo', nome: 'Bálsamo do verão', dano: Math.floor(x.n / 2) + 'd6', alvos: 1, alcance: 36, bonus: true, usos: 2 }],
+      curas: (x) => [{ key: 'balsamo', nome: 'Bálsamo do verão', dano: metade(x.n) + 'd6', alvos: 1, alcance: 36, bonus: true, usos: 2 }],
       tracos: (x) => [
-        [2, 'Bálsamo do verão', `Você tem ${Math.max(2, x.n)}d6 de cura por descanso longo. Com a ação bônus, gaste até ${Math.floor(Math.max(2, x.n) / 2)} deles em alguém a até 36 m, que também ganha 1 de vida temporária por dado. Nas curas da Arena são 2 usos com o máximo de dados.`],
+        [2, 'Bálsamo do verão', `Você tem ${Math.max(2, x.n)}d6 de cura por descanso longo. Com a ação bônus, gaste até ${metade(Math.max(2, x.n))} deles em alguém a até 36 m, que também ganha 1 de vida temporária por dado. Nas curas da Arena são 2 usos com o máximo de dados.`],
         [6, 'Abrigo do luar', 'Durante um descanso, crie uma área de 9 m. Dentro dela, o grupo soma 5 em Furtividade e Percepção, e a luz não aparece de fora.'],
         [10, 'Caminhos ocultos', `Com a ação bônus, teletransporte-se até 18 m. Ou, com uma ação, mande alguém que você toca até 9 m. ${vezes(x.m('wis'))} por descanso longo.`],
         [14, 'Andar nos sonhos', 'Depois de um descanso curto, conjure Sonho, Vidência ou Círculo de teletransporte, que leva ao lugar do seu último descanso longo. 1 vez por descanso longo, sem gastar espaço.']] },
@@ -496,7 +496,7 @@
         [2, 'Fala da mata', 'Você sabe Silvestre, e os animais entendem você.'],
         [2, 'Totem espiritual', `Com a ação bônus, chame um espírito a até 18 m, com aura de 9 m, por 1 minuto. Urso: ${5 + Math.max(2, x.n)} de vida temporária e vantagem com Força. Falcão: com a reação, vantagem em um ataque. Unicórnio: suas magias de cura curam mais ${Math.max(2, x.n)} na aura. 1 vez por descanso curto ou longo.`],
         [6, 'Invocador poderoso', 'Animais e fadas que você invoca têm mais 2 de vida por Dado de Vida, e os golpes naturais contam como mágicos.'],
-        [10, 'Espírito guardião', `Animais e fadas que você invocou recuperam ${Math.floor(Math.max(10, x.n) / 2)} de vida quando terminam o turno na aura do totem.`],
+        [10, 'Espírito guardião', `Animais e fadas que você invocou recuperam ${metade(Math.max(10, x.n))} de vida quando terminam o turno na aura do totem.`],
         [14, 'Invocação fiel', 'Ao cair a 0 de vida ou ficar incapacitado, 4 animais de ND até 2 aparecem e protegem você por 1 hora. 1 vez por descanso longo.']] },
     { key: 'spores', classe: 'Druida', nome: 'Círculo dos Esporos', livro: TASHA, sobre: 'Vida e morte no mesmo mofo.',
       magias: { 2: ['chill-touch'], 3: ['blindness-deafness', 'gentle-repose'], 5: ['animate-dead', 'gaseous-form'], 7: ['blight', 'confusion'], 9: ['cloudkill', 'contagion'] },
@@ -528,14 +528,14 @@
         [1, 'Truques da luz', 'Você aprende Luz e Chama sagrada.'],
         [1, 'Luz curativa', `Você tem ${1 + x.n}d6 de cura por descanso longo. Com a ação bônus, gaste até ${Math.max(1, x.m('cha'))} deles em alguém a até 18 m. Nas curas da Arena, cada uso gasta o máximo.`],
         [6, 'Alma radiante', `Sofra metade do dano radiante. Sua magia de fogo ou radiante causa ${sinal(x.m('cha'))} em um alvo.`],
-        [10, 'Resistência celestial', `Depois de um descanso, ganhe ${Math.max(0, x.n + x.m('cha'))} de vida temporária. Até 5 pessoas ganham ${Math.max(0, Math.floor(x.n / 2) + x.m('cha'))}.`],
+        [10, 'Resistência celestial', `Depois de um descanso, ganhe ${Math.max(0, x.n + x.m('cha'))} de vida temporária. Até 5 pessoas ganham ${Math.max(0, metade(x.n) + x.m('cha'))}.`],
         [14, 'Vingança ardente', `No lugar de testar contra a morte, levante-se com metade da vida. Quem você escolher a até 9 m sofre 2d8 ${sinal(x.m('cha'))} radiante e fica cego até o fim do turno. 1 vez por descanso longo.`]] },
     { key: 'hexblade', classe: 'Bruxo', nome: 'Patrono Lâmina Maldita', livro: XANATHAR, sobre: 'Uma arma das sombras escolheu você.', aprende: true, marciais: true,
       magias: { 1: ['shield'], 3: ['blur', 'branding-smite'], 5: ['blink'], 7: ['phantasmal-killer'], 9: ['cone-of-cold'] }, fora: { 1: ['Destruição colérica'], 5: ['Arma elemental'], 7: ['Destruição estonteante'], 9: ['Destruição do banimento'] },
       tracos: (x) => [
         [1, 'Maldição da lâmina', `Com a ação bônus, amaldiçoe alguém a até 9 m por 1 minuto. Contra esse alvo, some ${x.p} no dano e faça crítico com 19 ou 20. Se ele morrer, recupere ${Math.max(1, x.n + x.m('cha'))} de vida. 1 vez por descanso curto ou longo.`],
         [1, 'Guerreiro maldito', 'Você sabe usar armadura média, escudo e armas marciais. Depois do descanso longo, escolha uma arma de uma mão para atacar com Carisma: na ficha, toque em Editar e troque o atributo do ataque.'],
-        [6, 'Espectro amaldiçoado', `Ao matar um humanoide, faça dele um espectro que obedece a você até o próximo descanso longo, com ${Math.floor(Math.max(6, x.n) / 2)} de vida temporária e ${sinal(Math.max(0, x.m('cha')))} para acertar. 1 vez por descanso longo.`],
+        [6, 'Espectro amaldiçoado', `Ao matar um humanoide, faça dele um espectro que obedece a você até o próximo descanso longo, com ${metade(Math.max(6, x.n))} de vida temporária e ${sinal(Math.max(0, x.m('cha')))} para acertar. 1 vez por descanso longo.`],
         [10, 'Armadura de maldições', 'Quando o alvo da Maldição acerta você, use a reação e role 1d6. Com 4 ou mais, ele erra.'],
         [14, 'Mestre das maldições', 'Quando o alvo da Maldição morre, passe a Maldição para outro a até 9 m. Assim você não recupera vida pela morte.']] },
     { key: 'undying', classe: 'Bruxo', nome: 'Patrono Imortal', livro: COSTA, sobre: 'Seu patrono venceu a morte e divide o segredo.', aprende: true,
@@ -587,14 +587,14 @@
       tracos: (x) => [
         [1, 'Olhos da escuridão', 'Enxergue no escuro a até 36 m. No nível 3, você ganha Escuridão. Por 2 pontos de feitiçaria, conjure sem espaço e enxergue através dela.'],
         [1, 'Força da cova', `Ao cair a 0 de vida, teste Carisma (${sinal(x.m('cha') + x.p)}) com CD 5 + o dano. Se passar, fique com 1. Não vale com dano radiante nem crítico. 1 vez por descanso longo.`],
-        [6, 'Cão de mau agouro', `Com a ação bônus e 3 pontos de feitiçaria, mande um cão das sombras atrás de alguém a até 36 m, por 5 minutos: lobo atroz com ${Math.floor(Math.max(6, x.n) / 2)} de vida temporária. Com ele ao lado, o alvo tem desvantagem contra suas magias.`],
+        [6, 'Cão de mau agouro', `Com a ação bônus e 3 pontos de feitiçaria, mande um cão das sombras atrás de alguém a até 36 m, por 5 minutos: lobo atroz com ${metade(Math.max(6, x.n))} de vida temporária. Com ele ao lado, o alvo tem desvantagem contra suas magias.`],
         [14, 'Andar nas sombras', 'Na penumbra ou no escuro, use a ação bônus para ir a outro ponto escuro a até 36 m.'],
         [18, 'Forma de sombra', 'Com a ação bônus e 6 pontos de feitiçaria, por 1 minuto, sofra metade de todo dano, menos de energia e radiante, e atravesse criaturas e objetos.']] },
     { key: 'storm-sorcery', classe: 'Feiticeiro', nome: 'Feitiçaria da Tempestade', livro: XANATHAR, sobre: 'O vento levanta você quando a magia sai.',
       tracos: (x) => [
         [1, 'Voz do vento', 'Você sabe Primordial e os dialetos dele.'],
         [1, 'Magia tempestuosa', 'Antes ou depois de uma magia de 1º círculo ou maior, use a ação bônus para voar até 3 m, sem provocar ataques.'],
-        [6, 'Coração da tempestade', `Sofra metade do dano de raio e trovão. Ao conjurar magia de 1º círculo ou maior com esse dano, quem você escolher a até 3 m sofre ${Math.floor(Math.max(6, x.n) / 2)} do mesmo tipo.`],
+        [6, 'Coração da tempestade', `Sofra metade do dano de raio e trovão. Ao conjurar magia de 1º círculo ou maior com esse dano, quem você escolher a até 3 m sofre ${metade(Math.max(6, x.n))} do mesmo tipo.`],
         [6, 'Guia da tempestade', 'Pare a chuva em volta de você ou mude a direção do vento.'],
         [14, 'Fúria da tempestade', `Quando acertam você de perto, use a reação: ${Math.max(14, x.n)} de raio. Quem atacou testa Força, CD ${x.cd('cha')}, ou é empurrado até 6 m.`],
         [18, 'Alma do vento', `Raio e trovão não machucam você, e você voa 18 m. Com uma ação, divida: até ${Math.max(1, 3 + x.m('cha'))} pessoas voam 9 m por 1 hora, e o seu voo cai para 9 m. 1 vez por descanso curto ou longo.`]] },
@@ -633,9 +633,9 @@
       tracos: (x) => [
         [2, 'Desvio arcano', 'Quando acertam você ou você falha em uma resistência, use a reação: +2 na CA contra o ataque, ou +4 na resistência. Até o fim do próximo turno, só conjure truques.'],
         [2, 'Raciocínio tático', `Some ${sinal(x.m('int'))} na iniciativa. A ficha e a Arena já contam.`],
-        [6, 'Onda de poder', `Guarde até ${Math.max(1, x.m('int'))} ondas. Você começa o dia com 1 e ganha outra ao acabar com uma magia usando Dissipar magia ou Contramágica. Uma vez por turno, gaste 1: sua magia causa mais ${Math.floor(Math.max(6, x.n) / 2)} de energia em um alvo.`],
+        [6, 'Onda de poder', `Guarde até ${Math.max(1, x.m('int'))} ondas. Você começa o dia com 1 e ganha outra ao acabar com uma magia usando Dissipar magia ou Contramágica. Uma vez por turno, gaste 1: sua magia causa mais ${metade(Math.max(6, x.n))} de energia em um alvo.`],
         [10, 'Magia resistente', 'Enquanto se concentra, some 2 na CA e nas resistências.'],
-        [14, 'Manto de desvio', `No Desvio arcano, até 3 criaturas a até 18 m sofrem ${Math.floor(Math.max(14, x.n) / 2)} de energia.`]] },
+        [14, 'Manto de desvio', `No Desvio arcano, até 3 criaturas a até 18 m sofrem ${metade(Math.max(14, x.n))} de energia.`]] },
     { key: 'chronurgy', classe: 'Mago', nome: 'Magia do Tempo', livro: WILDEMOUNT, sobre: 'Volta um segundo e tenta de novo.', iniciativa: (x) => x.m('int'),
       tracos: (x) => [
         [2, 'Mudança no tempo', 'Com a reação, faça alguém a até 9 m rolar de novo um ataque, teste ou resistência. Vale o segundo. 2 vezes por descanso longo.'],
@@ -681,7 +681,7 @@
     { key: 'sun-soul', classe: 'Monge', nome: 'Caminho da Alma Solar', livro: XANATHAR, sobre: 'Transforma o ki em raios de luz.',
       tracos: (x) => [
         [3, 'Raio de sol', `Ataque a até 9 m com 1d${dadoMonge(x.n)} ${sinal(x.m('dex'))} radiante, no lugar de um ataque da ação de Atacar. Depois, por 1 de ki, faça mais 2 com a ação bônus.`],
-        [6, 'Arco ardente', `Depois de Atacar, use a ação bônus e 2 de ki para conjurar Mãos flamejantes. Cada ki a mais aumenta 1 círculo, até gastar ${Math.floor(Math.max(6, x.n) / 2)} no total.`],
+        [6, 'Arco ardente', `Depois de Atacar, use a ação bônus e 2 de ki para conjurar Mãos flamejantes. Cada ki a mais aumenta 1 círculo, até gastar ${metade(Math.max(6, x.n))} no total.`],
         [11, 'Explosão solar', `Com uma ação, a até 45 m, quem está em uma esfera de 6 m testa Constituição, CD ${x.cd('wis')}, ou sofre 2d6 radiante. Cada ki, até 3, soma 2d6.`],
         [17, 'Escudo solar', `Você brilha a 9 m. Quando acertam você de perto, use a reação para causar ${5 + x.m('wis')} radiante.`]] },
     { key: 'mercy', classe: 'Monge', nome: 'Caminho da Misericórdia', livro: TASHA, sobre: 'Por trás da máscara, mãos que curam ou matam.',
@@ -717,7 +717,7 @@
       tracos: (x) => [
         [3, 'Educação de cavaleiro', 'Ganhe 1 idioma ou 1 perícia: Adestrar Animais, Atuação, História, Intuição ou Persuasão.'],
         [3, 'Nascido na sela', 'Vantagem para não cair da montaria. Montar e desmontar gasta só 1,5 m.'],
-        [3, 'Marca firme', `Quem você acerta de perto fica marcado até o fim do seu próximo turno, com desvantagem para atacar outra pessoa a até 1,5 m de você. Se ele ferir outro, ataque com a ação bônus no seu turno, com vantagem e mais ${Math.floor(Math.max(3, x.n) / 2)} de dano. ${vezes(x.m('str'))} por descanso longo.`],
+        [3, 'Marca firme', `Quem você acerta de perto fica marcado até o fim do seu próximo turno, com desvantagem para atacar outra pessoa a até 1,5 m de você. Se ele ferir outro, ataque com a ação bônus no seu turno, com vantagem e mais ${metade(Math.max(3, x.n))} de dano. ${vezes(x.m('str'))} por descanso longo.`],
         [7, 'Manobra de proteção', `Quando você ou alguém ao seu lado é acertado, use a reação: some 1d8 na CA. Se ainda acertar, o dano cai pela metade. ${vezes(x.m('con'))} por descanso longo.`],
         [10, 'Segurar a linha', 'Quem anda 1,5 m ou mais dentro do seu alcance provoca ataque de oportunidade. Se você acertar, a criatura para.'],
         [15, 'Carga feroz', `Uma vez por turno, depois de andar 3 m em linha reta, quem você acerta testa Força, CD ${x.cd('str')}, ou cai.`],
@@ -795,7 +795,7 @@
     { key: 'phantom', classe: 'Ladino', nome: 'Fantasma', livro: TASHA, sobre: 'Os mortos contam segredos e emprestam força.',
       tracos: (x) => [
         [3, 'Sussurros dos mortos', 'Depois de um descanso, ganhe 1 perícia ou ferramenta. Ela dura até você trocar por outra.'],
-        [3, 'Lamento da cova', `Depois de um Ataque Furtivo no seu turno, outra criatura a até 9 m do alvo sofre ${Math.ceil(Math.ceil(Math.max(3, x.n) / 2) / 2)}d6 necrótico. ${x.p} vezes por descanso longo.`],
+        [3, 'Lamento da cova', `Depois de um Ataque Furtivo no seu turno, outra criatura a até 9 m do alvo sofre ${metadeCima(metadeCima(Math.max(3, x.n)))}d6 necrótico. ${x.p} vezes por descanso longo.`],
         [9, 'Lembranças dos mortos', `Quando alguém morre a até 9 m, use a reação para guardar uma lembrança da alma, até ${x.p}. Com uma, você tem vantagem em Constituição e contra a morte. Quebre para usar o Lamento de graça ou fazer uma pergunta ao espírito.`],
         [13, 'Andar fantasma', 'Com a ação bônus, por 10 minutos, voe 3 m, atravesse objetos e faça ataques contra você terem desvantagem. 1 vez por descanso longo, ou quebre uma lembrança.'],
         [17, 'Amigo da morte', 'O Lamento fere também o primeiro alvo. Se você acorda sem nenhuma lembrança, ganha 1.']] },
@@ -811,7 +811,7 @@
       tracos: (x) => [
         [3, 'Presença conquistadora', `Canalizar Divindade: quem você escolher a até 9 m testa Sabedoria, CD ${x.cd('cha')}, ou fica com medo por 1 minuto. Repete no fim de cada turno.`],
         [3, 'Golpe guiado', 'Canalizar Divindade: some 10 em um ataque seu, depois de ver o dado e antes de saber se acertou.'],
-        [7, 'Aura de conquista', `Quem está com medo de você a até ${x.n >= 18 ? 9 : 3} m não anda e sofre ${Math.floor(Math.max(7, x.n) / 2)} psíquico no começo do turno. No nível 18 a aura chega a 9 m.`],
+        [7, 'Aura de conquista', `Quem está com medo de você a até ${x.n >= 18 ? 9 : 3} m não anda e sofre ${metade(Math.max(7, x.n))} psíquico no começo do turno. No nível 18 a aura chega a 9 m.`],
         [15, 'Repreensão', `Quem acerta você sofre ${Math.max(1, x.m('cha'))} psíquico.`],
         [20, 'Conquistador invencível', 'Com uma ação, por 1 minuto: metade de todo dano, mais um ataque na ação de Atacar e crítico de perto com 19 ou 20. 1 vez por descanso longo.']] },
     { key: 'crown', classe: 'Paladino', nome: 'Juramento da Coroa', livro: COSTA, sobre: 'Serve ao reino e fica na frente do povo.',
@@ -836,7 +836,7 @@
         [3, 'Emissário da paz', 'Canalizar Divindade: com a ação bônus, some 5 em Persuasão por 10 minutos.'],
         [3, 'Repreender o violento', `Canalizar Divindade: quando alguém a até 9 m fere outra pessoa, use a reação. Quem atacou sofre o mesmo dano, radiante, ou metade se passar em Sabedoria, CD ${x.cd('cha')}.`],
         [7, 'Aura do guardião', `Quando alguém a até ${x.n >= 18 ? 9 : 3} m sofre dano, use a reação para sofrer no lugar. Nada diminui esse dano.`],
-        [15, 'Espírito protetor', `No fim do seu turno em combate, com menos da metade da vida, recupere 1d6 + ${Math.floor(Math.max(15, x.n) / 2)}.`],
+        [15, 'Espírito protetor', `No fim do seu turno em combate, com menos da metade da vida, recupere 1d6 + ${metade(Math.max(15, x.n))}.`],
         [20, 'Emissário da redenção', 'Sofra metade do dano de outras criaturas, e quem acerta você sofre metade do que causou, radiante. Para de valer contra quem você ferir, até o descanso longo.']] },
     { key: 'glory', classe: 'Paladino', nome: 'Juramento da Glória', livro: TASHA, sobre: 'Quer virar lenda e leva o grupo junto.',
       magias: { 3: ['guiding-bolt', 'heroism'], 5: ['enhance-ability', 'magic-weapon'], 9: ['haste', 'protection-from-energy'], 13: ['compulsion', 'freedom-of-movement'], 17: ['commune', 'flame-strike'] },
@@ -913,7 +913,7 @@
   function daFicha(raw) {
     const R = window.MesaRegras; if (!raw?.abilities || raw.system === 'livre' || raw.livre || !raw.multi?.sub) return [];
     const f = R.completar(raw), S = R.sys(f), m = (k) => S.mod(f.abilities[k]), p = S.profBonus(f.level);
-    return R.classesOf(f).flatMap(({ name, level }) => { const s = em(f, name, level); return s ? [{ s, x: { n: level, p, m, cd: (k) => 8 + p + m(k) } }] : []; });
+    return R.classesOf(f).flatMap(({ name, level }) => { const s = em(f, name, level); return s ? [{ s, x: { n: level, p, m, cd: (k) => dificuldade(p, m(k)) } }] : []; });
   }
   /* mesmo formato de MesaHomebrew.tracos */
   const tracos = (raw) => daFicha(raw).map(({ s, x }) => { const l = s.tracos(x); return { key: s.key, classe: s.classe, nome: s.nome, sobre: s.sobre, nivel: x.n, tem: l.filter(([n]) => n <= x.n), depois: l.filter(([n]) => n > x.n) }; });

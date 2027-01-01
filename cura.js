@@ -14,12 +14,12 @@ function todos52(u) {
   const f = u?.team === 'herois' && !u.livre36 && sheetData30(u); if (!f?.abilities) return null;
   const s = MesaRegras.completar(f), { slots, pact, arcano } = MesaRegras.sys(s).spellSlots(s), g = u.gastos45 || {};
   return [...slots.map((n, k) => ({ v: String(k + 1), c: k + 1, n })), ...(pact ? [{ v: 'p', c: pact.circle, n: pact.n }] : []), ...arcano.map((c) => ({ v: 'a' + c, c, n: 1, arcano: true }))]
-    .map((e) => ({ ...e, tem: Math.max(0, e.n - (Number(g[e.v]) || 0)) }));
+    .map((e) => ({ ...e, tem: restante(e.n, Number(g[e.v]) || 0) }));
 }
 /* espaços que servem para a magia; null = não gasta (truque). O Arcano Místico só faz magia do próprio círculo.
    Quem não tem espaço nenhum (magia que veio da raça ou de um talento) usa cada magia uma vez por descanso longo. */
 function espacos45(u, m) {
-  if (m.usos) return [{ v: m.id, c: 0, n: m.usos, tem: Math.max(0, m.usos - (Number(u.gastos45?.[m.id]) || 0)) }]; // homebrew: usos por descanso longo
+  if (m.usos) return [{ v: m.id, c: 0, n: m.usos, tem: restante(m.usos, Number(u.gastos45?.[m.id]) || 0) }]; // homebrew: usos por descanso longo
   const todos = m.circulo ? todos52(u) : null; if (!todos) return null;
   if (!todos.length) { const v = 'u-' + m.id; return [{ v, c: m.circulo, n: 1, unico: true, tem: u.gastos45?.[v] ? 0 : 1 }]; }
   return todos.filter((e) => (e.arcano ? e.c === m.circulo : e.c >= m.circulo));
@@ -45,8 +45,8 @@ const semEspaco52 = (u, a) => { const l = opcoes52(u, a); return l && !l.length 
 /* o ataque com os dados do círculo escolhido */
 function noCirculo52(u, a) {
   if (!a?.esp?.c) return a;
-  const c = raio52(u, a) ? u.raios52.c : escolhido52(u, a)?.c || a.esp.c, x = /^\+(\d+)d(\d+)( 2)?$/.exec(a.esp.maior || ''), n = x ? Math.floor((c - a.esp.c) / (x[3] ? 2 : 1)) * x[1] : 0;
-  return n > 0 ? (+x[2] === a.sides ? { ...a, dice: a.dice + n } : { ...a, extraDice: [...(a.extraDice || []), { dice: n, sides: +x[2] }] }) : a;
+  const c = raio52(u, a) ? u.raios52.c : escolhido52(u, a)?.c || a.esp.c, { n, lados } = porCirculo(a.esp.maior, c - a.esp.c);
+  return n > 0 ? (lados === a.sides ? { ...a, dice: a.dice + n } : { ...a, extraDice: [...(a.extraDice || []), { dice: n, sides: lados }] }) : a;
 }
 /* gasta o espaço e abre os raios; devolve o que aconteceu em texto */
 function conjura52(u, a) {
@@ -108,7 +108,7 @@ function tabela52(u) {
 const fichas52 = (u) => (todos52(u) ? MesaMagias.daFicha(sheetData30(u)).filter((m) => (m.teste || m.key === CERTA52) && !m.cura) : []);
 /* Mísseis mágicos acertam sempre: 3 dardos de 1d4 + 1, e mais 1 por círculo */
 const CERTA52 = 'magic-missile';
-const dados52 = (u, m, c) => { const n = 3 + Math.max(0, c - 1); return m.key === CERTA52 ? n + 'd4+' + n : subir35(lerDano35(MesaMagias.conta(sheetData30(u), m).dano).conta, m.maior, c - m.circulo); };
+const dados52 = (u, m, c) => (m.key === CERTA52 ? misseis(c) : subirDados(lerDano35(MesaMagias.conta(sheetData30(u), m).dano).conta, m.maior, c - m.circulo));
 function campos52(u) {
   const l = fichas52(u);
   return (l.length ? '<label>Magia da ficha<select id="spell-ficha52" onchange="enche52()">' + opt18('', 'Outra (eu preencho)') + l.map((m) => opt18(m.id, m.nome + ' (' + (m.circulo ? m.circulo + 'º' : 'truque') + ')')).join('') + '</select></label>' : '');

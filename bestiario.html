@@ -122,6 +122,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="mar/icone-192.png">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
+<script src="calculadora.js?v=1"></script>
 <script src="ornamentos.js?v=2"></script>
 <script src="reportar.js"></script>
 </head>
@@ -154,8 +155,8 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 </main>
 <div id="toast" role="status" hidden></div>
 
-<script src="danos.js?v=1"></script>
-<script src="monstros.js?v=2"></script>
+<script src="danos.js?v=2"></script>
+<script src="monstros.js?v=3"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -276,7 +277,7 @@ const podeSair = () => !edicao?.mudou || confirm('Sair sem salvar este monstro?'
 const novoId = () => `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const op = (l, v) => l.map((x) => `<option${x === v ? ' selected' : ''}>${x}</option>`).join('');
 const NIVEIS = [['Fraco', '1/8'], ['Médio', '1/2'], ['Forte', '2'], ['Chefe', '5']];
-const pesM = (pes) => +(pes * 0.3).toFixed(1), mPes = (m) => Math.round(m / 1.5) * 5; // 1,5 m = 5 pés
+const { pesEmMetros: pesM, metrosEmPes: mPes } = window.MesaCalculadora; // 1,5 m = 5 pés
 
 function criar(base = null) {
   if (!user) { querCriar = () => criar(base); entrar(); return; }

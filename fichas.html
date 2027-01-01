@@ -361,8 +361,9 @@ img,svg{-webkit-user-drag:none}
 <script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
-<script src="ataques.js?v=7"></script>
-<script src="regras.js?v=5"></script>
+<script src="danos.js?v=1"></script>
+<script src="ataques.js?v=8"></script>
+<script src="regras.js?v=6"></script>
 <script src="magias.js?v=4"></script>
 <script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
@@ -819,6 +820,8 @@ function renderAttacks(sheet) {
         ${f('range', 'Alcance (metros)', 'type="number" min="1.5" max="100" step="0.5"')}
         ${f('hit', 'Bônus no acerto', 'type="number" min="-50" max="50"')}
         ${f('dmg', 'Bônus no dano', 'type="number" min="-50" max="50"')}
+        <div><label class="f" for="atk-tipo">Tipo de dano</label><select id="atk-tipo" data-af="tipo"><option value=""></option>${window.MesaDanos.TIPOS.map(t => `<option value="${t}">${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></div>
+        <div><label class="f" for="atk-mat">A arma é</label><select id="atk-mat" data-af="mat"><option value=""></option>${Object.entries(window.MesaDanos.MATERIAIS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
         <label class="marca"><input type="checkbox" data-af="prof">Sei usar (soma proficiência)</label>
         <label class="marca"><input type="checkbox" data-af="addMod">Somar atributo no dano</label>
         ${animBox()}
@@ -829,7 +832,7 @@ function renderAttacks(sheet) {
     const box = document.querySelector(`[data-atk="${a.id}"]`), c = A.conta(sheet, a);
     box.querySelector('.nome').textContent = a.name || 'Sem nome';
     const info = box.querySelector('[data-v="info"]');
-    if (info) info.textContent = `Alcance: ${a.range.toLocaleString('pt-BR')} m · Atributo: ${S.abilities.find(x => x.key === a.ability).full}`;
+    if (info) info.textContent = `Alcance: ${a.range.toLocaleString('pt-BR')} m · Atributo: ${S.abilities.find(x => x.key === a.ability).full}${A.tipoDe(a) ? ' · Dano ' + A.tipoDe(a) : ''}`;
     box.querySelector('[data-v="acerto"]').textContent = fmt(c.acerto);
     box.querySelector('[data-v="dano"]').textContent = c.dano || '—';
     box.querySelectorAll('.rolar').forEach(b => { b.disabled = !c.dados; });
@@ -838,7 +841,10 @@ function renderAttacks(sheet) {
       : c.repetido ? 'O número junto dos dados é igual ao do atributo e conta uma vez só. Se for bônus de arma mágica, escreva em Bônus no dano.' : '';
     warn.hidden = !warn.textContent;
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
-    box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af]); });
+    box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af] ?? ''); });
+    // sem escolha, a opção vazia diz o que a Arena vai usar
+    const auto = (k, v) => { const o = box.querySelector(`[data-af="${k}"] option[value=""]`); if (o) o.textContent = v[0].toUpperCase() + v.slice(1) + ' (automático)'; };
+    auto('tipo', A.tipoDe({ ...a, tipo: '' }) || 'nenhum'); auto('mat', window.MesaDanos.MATERIAIS[A.materialDe(sheet, { ...a, mat: '' })].toLowerCase());
     fillAnim(box, a);
   });
 }

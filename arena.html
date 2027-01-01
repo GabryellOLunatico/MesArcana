@@ -576,11 +576,12 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
 <script src="dados.js?v=6"></script>
-<script src="monstros.js?v=1"></script>
-<script src="ataques.js?v=7"></script>
+<script src="monstros.js?v=2"></script>
+<script src="danos.js?v=1"></script>
+<script src="ataques.js?v=8"></script>
 <script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=5"></script>
+<script src="regras.js?v=6"></script>
 <script src="magias.js?v=4"></script>
 <script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
@@ -739,13 +740,16 @@ const attackBonus=(u,a=currentAttack(u))=>attackMod(u,a)+effectTotal(u,'attack')
 const damageAttack=(u,a=currentAttack(u))=>({...a,bonus:a.bonus+(a.damageAttribute?(u.attributes[a.damageAttribute]??0):0)+effectTotal(u,'damage')});
 /* dados de dano de um ataque: o principal (dice/sides) e os extras, como 1d6 + 1d8 */
 const validDie=d=>!!d&&Number.isInteger(d.dice)&&d.dice>=1&&d.dice<=20&&Number.isInteger(d.sides)&&d.sides>=2&&d.sides<=1000;
-const extraDice=a=>Array.isArray(a.extraDice)?a.extraDice.filter(validDie).slice(0,5).map(({dice,sides})=>({dice,sides})):[];
+const extraDice=a=>Array.isArray(a.extraDice)?a.extraDice.filter(validDie).slice(0,5).map(({dice,sides,tipo,cd,teste,metade})=>({dice,sides,...(tipo&&{tipo:MesaDanos.tipo(tipo)}),...(cd>0&&Object.hasOwn(attributeNames,teste)&&{cd,teste,metade:!!metade})})):[];
 const damageDice=a=>[{dice:a.dice,sides:a.sides},...extraDice(a)];
 const diceText=list=>list.map(d=>d.dice+'d'+d.sides).join(' + ');
 /* lê "1d8 + 2d4"; vazio vira lista vazia, texto inválido vira null */
 function parseDice(raw){const t=String(raw).toLowerCase().replace(/\s/g,'').replace(/^\+/,'');if(!t)return [];
  const list=t.split('+').map(x=>{const m=/^(\d{0,2})d(\d{1,4})$/.exec(x);return m&&{dice:m[1]===''?1:+m[1],sides:+m[2]}});return list.length<=5&&list.every(validDie)?list:null}
-const damageLabel=a=>{const l=damageDice(a).filter(d=>d.sides>1),fixo=a.bonus+(a.sides===1?a.dice:0);return l.length?diceText(l)+(fixo?' '+signed(fixo):''):String(Math.max(0,fixo))};
+/* os dados extras em texto e de volta; vazio vira lista vazia, texto inválido vira null */
+const extraText50=a=>extraDice(a).map(d=>diceText([d])+(d.tipo?' '+d.tipo:'')+(d.cd?', '+attributeNames[d.teste].slice(0,3).toUpperCase()+' '+d.cd+(d.metade?', metade':''):'')).join(' + ');
+function parseExtra50(raw){const t=String(raw).trim().replace(/^\+/,'');if(!t)return [];const l=MesaDanos.extras(t).map(({fixo,...d})=>d);return l.length&&l.length===t.split('+').length&&l.every(validDie)?l:null}
+const damageLabel=a=>{const l=damageDice(a).filter(d=>d.sides>1&&!d.cd),fixo=a.bonus+(a.sides===1?a.dice:0);return (l.length?diceText(l)+(fixo?' '+signed(fixo):''):String(Math.max(0,fixo)))+extraDice(a).filter(d=>d.cd).map(d=>' + '+diceText([d])+(d.tipo?' '+d.tipo:'')+' ('+attributeNames[d.teste]+' '+d.cd+(d.metade?', metade':'')+')').join('')};
 const maxDamage=a=>Math.max(0,damageDice(a).reduce((n,d)=>n+d.dice*d.sides,0)+a.bonus);
 const distance=(a,b)=>(gridSquare?Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r)):Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r)))*METERS_PER_HEX;
 function validEnemy(i,j){return i!==null&&j!==null&&i!==j&&units[i]&&units[j]&&alive(units[j])&&units[i].team!==units[j].team}
@@ -764,7 +768,30 @@ function modifierTerms(raw){
 }
 function rollModifier(terms,trace){return terms.reduce((sum,{sign,a,b})=>sum+sign*(b===undefined?a:Array.from({length:a},()=>die(b,trace)).reduce((x,y)=>x+y,0)),0)}
 // dado de 1 face é dano fixo: não rola e não dobra no crítico
-function weaponDamage(a,trace,critical=false){let sum=a.bonus;for(const d of damageDice(a))if(d.sides===1)sum+=d.dice;else for(let k=d.dice*(critical?2:1);k>0;k--)sum+=die(d.sides,trace);return Math.max(0,sum)}
+function rollDice50(d,trace,critical=false){if(d.sides===1)return d.dice;let n=0;for(let k=d.dice*(critical?2:1);k>0;k--)n+=die(d.sides,trace);return n}
+/* ===== TIPOS DE DANO =====
+   danos.js sabe as regras; aqui fica de onde vem cada coisa. def50 = { rs, im, vu } é do bestiário ou do que o Mestre marcou;
+   a resistência da raça do herói sai da própria raça. Os jogadores não recebem def50 (v21Writes, em index.html). */
+function defesa50(u){const d=u.def50||{};return {rs:[...MesaDanos.limpar(d.rs),...(u.team==='herois'&&!u.livre36?MesaDanos.daRaca(u.race):[])],im:d.im,vu:d.vu}}
+// sem tipo guardado, vale o escrito no fim do nome ("Mordida · perfurante") ou o da arma com aquele nome
+function tipo50(a){return MesaDanos.tipo(a.tipo)||MesaDanos.tipo((/·([^·]+)$/.exec(a.name)||[])[1])||MesaAtaques.tipoDe({name:a.name})}
+/* Rola o dano de um ataque que acertou e aplica as defesas do alvo. a já vem de damageAttack.
+   Extra com CD pede um teste ao alvo e não dobra no crítico. Devolve { dmg, bruto, trace, notas, testes }; testes vai para registra50. */
+function golpe50(i,j,a,critical=false){
+ const u=units[i],v=units[j],trace=[],notas=[],testes=[],tipo=tipo50(a),partes=[{tipo,n:Math.max(0,a.bonus+rollDice50(a,trace,critical))}];
+ for(const e of extraDice(a)){
+  const t=e.tipo||tipo;
+  if(!e.cd){partes.push({tipo:t,n:rollDice50(e,trace,critical)});continue}
+  if(t&&!MesaDanos.aplicar([{n:2,tipo:t}],defesa50(v)).total){notas.push('imune a '+t);continue}
+  const r=resistir35(v,{teste:e.teste,cd:e.cd});testes.push({...r,cd:e.cd,teste:e.teste,tipo:t});
+  if(r.passou&&!e.metade)continue;
+  const n=rollDice50(e,trace);partes.push({tipo:t,n:r.passou?Math.floor(n/2):n});if(r.passou)notas.push('passou no teste (metade do '+t+')');
+ }
+ const r=MesaDanos.aplicar(partes,defesa50(v),{mat:a.mat,magia:!!a.magia,heroi:u.team==='herois'});
+ return {dmg:r.total,bruto:r.bruto,trace,notas:[...notas,...r.notas],testes};
+}
+const notas50=(g,nome)=>g.notas.length?' · '+nome+': '+g.notas.join(', '):'';
+function registra50(j,g,log=addRoll){for(const t of g.testes)log(j,'Teste de '+attributeNames[t.teste]+(t.tipo?' · '+t.tipo:''),t.t,t.total,'CD '+t.cd+' · '+(t.passou?'Passou':'Falhou'))}
 function counterDamage(a,natural){return Math.ceil(maxDamage(a)*Math.max(0,Math.min(5,6-natural))/5)}
 function applyDamage(u,n){const before=u.hp;u.hp=Math.max(0,u.hp-n);return before-u.hp}
 function msg(s){$('notice').textContent=s}
@@ -885,16 +912,30 @@ function attackEditor(u,i,j){
  const attrs=Object.entries(attributeNames).map(([k,v])=>'<option value="'+k+'"'+(a.attribute===k?' selected':'')+'>'+v+' '+signed(u.attributes[k]??0)+'</option>').join('');
  const damageAttrs='<option value="">Nenhum</option>'+Object.entries(attributeNames).map(([k,v])=>'<option value="'+k+'"'+(a.damageAttribute===k?' selected':'')+'>'+v+' '+signed(u.attributes[k]??0)+'</option>').join('');
  const [form,element]=MesaAnim.partes(a.anim);
- return '<h4>'+ (j<0?'Cadastrar ataque da ficha':'Editar '+esc(a.name))+'</h4><input type="hidden" id="attack-edit-index" value="'+j+'"><div class="field"><label for="preset-attack-name">Nome do ataque</label><input id="preset-attack-name" maxlength="60" value="'+esc(a.name)+'" placeholder="Ex.: Espada longa"></div><div class="field"><label for="preset-attribute">Atributo de acerto</label><select id="preset-attribute">'+attrs+'</select></div><div class="field"><label for="preset-hit">Bônus extra de acerto</label><input id="preset-hit" type="number" min="-50" max="50" step="1" value="'+(a.hitBonus||0)+'"></div><div class="field"><label for="preset-range">Alcance (m)</label><input id="preset-range" type="number" min="0.1" max="100" step="0.1" value="'+a.range+'"></div><div class="pair"><div class="field"><label for="preset-dice">Quantidade de dados</label><input id="preset-dice" type="number" min="1" max="20" step="1" value="'+a.dice+'"></div><div class="field"><label for="preset-sides">Faces do dado</label><input id="preset-sides" type="number" min="1" max="1000" step="1" value="'+a.sides+'"></div></div><div class="field"><label for="preset-extra-dice">Dados extras de dano (somados)</label><input id="preset-extra-dice" maxlength="40" value="'+esc(diceText(extraDice(a)))+'" placeholder="Ex.: 1d8"></div><div class="field"><label for="preset-damage">Bônus fixo de dano</label><input id="preset-damage" type="number" min="-50" max="50" step="1" value="'+a.bonus+'"></div><div class="field"><label for="preset-damage-attribute">Atributo do dano</label><select id="preset-damage-attribute">'+damageAttrs+'</select></div><div class="pair"><div class="field"><label for="preset-animation">Animação</label><select id="preset-animation">'+MesaAnim.opcoes('forma',form)+'</select></div><div class="field"><label for="preset-element">Elemento</label><select id="preset-element">'+MesaAnim.opcoes('elemento',element)+'</select></div></div>'+(a.onHit?'<p class="subtle">Efeito vinculado: '+esc(a.onHit.name)+' · '+effectLabel(a.onHit)+'</p>':'')+'<label><input type="checkbox" id="attack-prof18" '+(a.proficient!==false?'checked':'')+'> Arma proficiente</label><label><input type="checkbox" id="attack-hide18" '+(a.keepHidden16?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveAttack('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editAttack('+i+',-1)">Novo</button><button '+(u.attacks.length===1?'disabled':'')+' onclick="deleteAttack('+i+','+j+')">Remover</button></div>':'')
+ return '<h4>'+ (j<0?'Cadastrar ataque da ficha':'Editar '+esc(a.name))+'</h4><input type="hidden" id="attack-edit-index" value="'+j+'"><div class="field"><label for="preset-attack-name">Nome do ataque</label><input id="preset-attack-name" maxlength="60" value="'+esc(a.name)+'" placeholder="Ex.: Espada longa"></div><div class="field"><label for="preset-attribute">Atributo de acerto</label><select id="preset-attribute">'+attrs+'</select></div><div class="field"><label for="preset-hit">Bônus extra de acerto</label><input id="preset-hit" type="number" min="-50" max="50" step="1" value="'+(a.hitBonus||0)+'"></div><div class="field"><label for="preset-range">Alcance (m)</label><input id="preset-range" type="number" min="0.1" max="100" step="0.1" value="'+a.range+'"></div><div class="pair"><div class="field"><label for="preset-dice">Quantidade de dados</label><input id="preset-dice" type="number" min="1" max="20" step="1" value="'+a.dice+'"></div><div class="field"><label for="preset-sides">Faces do dado</label><input id="preset-sides" type="number" min="1" max="1000" step="1" value="'+a.sides+'"></div></div><div class="field"><label for="preset-extra-dice">Dados extras de dano (somados)</label><input id="preset-extra-dice" maxlength="80" value="'+esc(extraText50(a))+'" placeholder="Ex.: 1d8 fogo"></div><div class="pair"><div class="field"><label for="preset-tipo50">Tipo de dano</label><select id="preset-tipo50">'+[['','Pelo nome'],...MesaDanos.TIPOS.map(t=>[t,t[0].toUpperCase()+t.slice(1)])].map(([k,n])=>'<option value="'+k+'"'+(k===(a.tipo||'')?' selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="field"><label for="preset-mat50">A arma é</label><select id="preset-mat50">'+Object.entries(MesaDanos.MATERIAIS).map(([k,n])=>'<option value="'+k+'"'+(k===(a.mat||'comum')?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div><div class="field"><label for="preset-damage">Bônus fixo de dano</label><input id="preset-damage" type="number" min="-50" max="50" step="1" value="'+a.bonus+'"></div><div class="field"><label for="preset-damage-attribute">Atributo do dano</label><select id="preset-damage-attribute">'+damageAttrs+'</select></div><div class="pair"><div class="field"><label for="preset-animation">Animação</label><select id="preset-animation">'+MesaAnim.opcoes('forma',form)+'</select></div><div class="field"><label for="preset-element">Elemento</label><select id="preset-element">'+MesaAnim.opcoes('elemento',element)+'</select></div></div>'+(a.onHit?'<p class="subtle">Efeito vinculado: '+esc(a.onHit.name)+' · '+effectLabel(a.onHit)+'</p>':'')+'<label><input type="checkbox" id="attack-prof18" '+(a.proficient!==false?'checked':'')+'> Arma proficiente</label><label><input type="checkbox" id="attack-hide18" '+(a.keepHidden16?'checked':'')+'> Manter ocultação após o ataque</label><button onclick="saveAttack('+i+')">Salvar na ficha</button>'+(j>=0?'<div class="preset-row"><button onclick="editAttack('+i+',-1)">Novo</button><button '+(u.attacks.length===1?'disabled':'')+' onclick="deleteAttack('+i+','+j+')">Remover</button></div>':'')
 }
+/* quadro só do Mestre: o que a criatura resiste, em que é boa, e o botão para mudar. No herói, aparece o da raça e o que o Mestre pôs. */
+function defesaSheet50(u,i){
+ if(!master()||u.livre36)return '';
+ const d=defesa50(u),l=[['Sofre metade',MesaDanos.texto(d.rs)],['Não sofre',MesaDanos.texto(d.im)],['Sofre o dobro',MesaDanos.texto(d.vu)]];
+ if(u.team==='inimigos')l.push(['Resistências boas',(u.saves18||[]).map(k=>attributeNames[k]+' '+signed((u.attributes[k]??0)+prof18(u))).join(', ')],['Perícias',(u.trained18||[]).map(n=>n+' '+signed(skillMod18(u,n,skillsFor18(u)[n]))).join(', ')]);
+ const h=l.filter(([,t])=>t).map(([n,t])=>'<p><b>'+n+':</b> '+esc(t)+'</p>').join('');
+ return '<div class="block stack"><h4>Defesas</h4>'+(h||'<p class="subtle">Sofre todo dano normalmente.</p>')+'<button onclick="defesas50('+i+')">Mudar defesas</button></div>';
+}
+function defesas50(i){
+ const u=units[i];if(!master()||!u)return;
+ dialog18('Defesas de '+u.name,'<p>Quanto '+esc(u.name)+' sofre de cada tipo de dano.'+(u.team==='herois'?' O que vem da raça já conta sozinho.':'')+'</p><div id="defesas50" class="par35">'+MesaDanos.campos(u.def50)+'</div><button onclick="salvaDefesas50('+i+')">Salvar</button>');
+}
+function salvaDefesas50(i){const u=units[i];if(!master()||!u)return;u.def50=MesaDanos.lerCampos($('defesas50'));savePresets();close18();draw();msg('Defesas de '+u.name+' salvas.')}
 function editAttack(i,j){if(!canEdit30(units[i])||busy||!units[i]||j<-1||j>=units[i].attacks.length)return;$('attack-editor').innerHTML=attackEditor(units[i],i,j)}
 function saveAttack(i){
  if(!canEdit30(units[i])||busy||!units[i])return;
  const u=units[i],j=Number($('attack-edit-index').value),name=safeName($('preset-attack-name').value),attribute=$('preset-attribute').value,range=Number($('preset-range').value),dice=Number($('preset-dice').value),sides=Number($('preset-sides').value),bonus=Number($('preset-damage').value),hitBonus=Math.max(-50,Math.min(50,Math.trunc(Number($('preset-hit').value))||0));
  if(!name||!Object.hasOwn(attributeNames,attribute)||!Number.isFinite(range)||range<.1||range>100||!Number.isInteger(dice)||dice<1||dice>20||!Number.isInteger(sides)||sides<1||sides>1000||!Number.isInteger(bonus)||Math.abs(bonus)>50||!Number.isInteger(j)||j<-1||j>=u.attacks.length){msg('Preencha nome, alcance (0,1–100 m), dados e modificador válidos.');return}
  const damageAttribute=$('preset-damage-attribute').value||'',animation=u.attacks[j]?.animation??'auto',anim=MesaAtaques.limparAnim($('preset-animation').value+'.'+$('preset-element').value);if(damageAttribute&&!Object.hasOwn(attributeNames,damageAttribute)){msg('Atributo de dano inválido.');return}
- const more=parseDice($('preset-extra-dice').value);if(!more){msg('Dados extras inválidos. Escreva como 1d8 ou 1d8 + 2d4 (até 5 tipos).');return}
- const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,...(hitBonus?{hitBonus}:{}),damageAttribute,animation,...(anim&&{anim}),proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{}),...(u.attacks[j]?.sangue&&{sangue:true}),...(u.attacks[j]?.magia&&{magia:true})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
+ const more=parseExtra50($('preset-extra-dice').value);if(!more){msg('Dados extras inválidos. Escreva como 1d8, 1d8 fogo ou 2d8 veneno, CON 11, metade.');return}
+ const tipo=MesaDanos.tipo($('preset-tipo50').value),mat=$('preset-mat50').value;
+ const a={name,attribute,range,dice,sides,...(more.length?{extraDice:more}:{}),bonus,...(hitBonus?{hitBonus}:{}),damageAttribute,animation,...(anim&&{anim}),proficient:$('attack-prof18').checked,keepHidden16:$('attack-hide18').checked,...(j>=0&&u.attacks[j].onHit?{onHit:u.attacks[j].onHit}:{}),...(u.attacks[j]?.sangue&&{sangue:true}),...(u.attacks[j]?.magia&&{magia:true}),...(tipo&&{tipo}),...(mat!=='comum'&&Object.hasOwn(MesaDanos.MATERIAIS,mat)&&{mat})};if(j===-1)u.attacks.push(a);else u.attacks[j]=a;
  u.attack=u.attacks[u.defaultAttack];savePresets();resetAttackSelection();draw();msg(name+' salvo na ficha de '+u.name+'.')
 }
 function setDefaultAttack(i,j){if(!master()||busy||!units[i]?.attacks[j])return;const u=units[i];u.defaultAttack=j;u.attack=u.attacks[j];savePresets();resetAttackSelection();draw();msg('Ataque padrão: '+u.attack.name+'.')}
@@ -1005,7 +1046,7 @@ function renderContext(){
  // a ficha livre cabe numa aba só: somem as que são do D&D
  if(u.livre36&&[1,2,3,9,10].includes(tab))tab=0;
  $('tabs').querySelectorAll('button').forEach(b=>{b.hidden=!!u.livre36&&[1,2,3,9,10].includes(+b.dataset.tab);if(b.dataset.tab==='0')b.lastChild.data=u.livre36?'Ficha':'Classe'});
- switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):master()&&u.tracos46?'<div class="block text30"><h4>Habilidades</h4><p>'+esc(u.tracos46)+'</p></div>':'')+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i)+(u.team==='herois'&&(master()||isOwner30(u))&&String(sheetData30(u)?.buffs||'').trim()?sheetText30(u,'buffs','Anotações de buff'):'');break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
+ switch(tab){case 0:h=classSheet(u,i);break;case 1:h=raceSheet30(u);break;case 2:h=u.team==='herois'?sheetText30(u,'feats','Talentos'):'<p class="subtle">Só personagens têm talentos.</p>';break;case 3:h=(u.team==='herois'?sheetText30(u,'features','Habilidades'):master()&&u.tracos46?'<div class="block text30"><h4>Habilidades</h4><p>'+esc(u.tracos46)+'</p></div>':'')+defesaSheet50(u,i)+skillSheet(u,i);break;case 4:h=attackSheet(u,i);break;case 5:h=effectSheet(u,i)+(u.team==='herois'&&(master()||isOwner30(u))&&String(sheetData30(u)?.buffs||'').trim()?sheetText30(u,'buffs','Anotações de buff'):'');break;case 9:h=u.team==='herois'?spellSheet30(u):'<p class="subtle">As magias dos inimigos ficam nos ataques.</p>';break;case 10:h=u.team==='herois'?'<div class="stack">'+sheetText30(u,'inventory','Inventário')+sheetText30(u,'coins','Moedas')+sheetText30(u,'traits','Traços')+'</div>':'<p class="subtle">Só personagens têm mochila.</p>';break;case 6:h='<textarea aria-label="Notas da sessão" placeholder="Notas da sessão"></textarea><button onclick="saveNotes()">Salvar TXT</button>';break;case 7:h=configurationSheet();break;case 8:h=preparationSheet(u,i);break}
  $('context').innerHTML=h;
  if(tab===6){const ta=$('context').querySelector('textarea');if(ta){ta.value=notes;ta.addEventListener('input',()=>notes=ta.value)}}
  $('tabs').querySelectorAll('button').forEach(b=>{const on=+b.dataset.tab===tab;b.classList.toggle('tab-active',on);b.setAttribute('aria-pressed',on)});
@@ -1163,11 +1204,11 @@ function rollAttack(){
  let terms;try{terms=modifierTerms($('extra').value)}catch(e){msg(e.message);return}
  const trace=[],damageTrace=[],d20=rollAdv18(trace,...attackModes18(i,j),data.d20s),base=attackMod(a,data),cond=effectTotal(a,'attack'),extra=rollModifier(terms,trace),total=d20+base+cond+extra,ca=effectiveCA(b)+cover18(i,j),critical=d20===20;
  const calculation=d20+' (D20 natural) '+signed(base)+' ('+attackAttr(a,data)+') '+signed(cond)+' (condições) '+signed(extra)+' (extras) = '+total;
- let outcome,summary,dmgTotal=null,counterTotal=null,kind,rawDamage=null;
+ let outcome,summary,dmgTotal=null,counterTotal=null,kind,golpe=null;
  gastaAtaque47(a,data);a.help18=false;gasta41(a);let sugou=null;
  if(d20===1){summary='Falha crítica';kind='miss';outcome='1 natural: ataque errou.'}
  else if(critical||total>=ca){
-  const weapon=damageAttack(a,data);rawDamage=weaponDamage(weapon,damageTrace,critical);const dmg=rawDamage;applyDamage(b,dmg,critical);dmgTotal=dmg;summary=critical?'Acerto crítico ×2':'Acerto';kind=critical?'critical':'hit';outcome=summary+'! '+a.name+' causa '+dmg+' de dano. '+b.name+': '+b.hp+'/'+b.max+' PV.';
+  golpe=golpe50(i,j,damageAttack(a,data),critical);damageTrace.push(...golpe.trace);const dmg=golpe.dmg;applyDamage(b,dmg,critical);dmgTotal=dmg;summary=critical?'Acerto crítico ×2':'Acerto';kind=critical?'critical':'hit';outcome=summary+'! '+a.name+' causa '+dmg+' de dano'+(golpe.notas.length?' ('+golpe.notas.join(', ')+')':'')+'. '+b.name+': '+b.hp+'/'+b.max+' PV.';
   sugou=suga41(i,j,data,dmg);if(sugou)outcome+=' '+texto41(sugou);
   const linked=skill?{...skill.effect,name:skill.name}:data.onHit;
   if(linked&&alive(b)){addEffect(j,linked.name,linked);outcome+=' '+linked.name+': '+effectLabel(linked)+' por '+linked.duration+' turnos do alvo.'}
@@ -1175,9 +1216,10 @@ function rollAttack(){
  if(!alive(a))outcome+=' '+a.name+' foi derrotado.';if(!alive(b))outcome+=' '+b.name+(b.team==='herois'&&!b.dead18?' está inconsciente.':' foi derrotado.');
  ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,skill?.name??data.name,trace,total,calculation+' · CA '+ca+' · '+summary+(counterTotal!==null?' · '+counterTotal+' de dano sofrido':''));
  if(dmgTotal!==null){
- const damage=damageAttack(a,data),sum=damageTrace.map(d=>'D'+d.s+': '+d.n).join(' + '),attrDmg=data.damageAttribute?(a.attributes[data.damageAttribute]??0):0,conditionDmg=effectTotal(a,'damage');
- const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+(data.damageAttribute?signed(attrDmg)+' ('+attributeNames[data.damageAttribute]+') ':'')+signed(conditionDmg)+' (condições))'+' = '+dmgTotal;
- ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name)
+ registra50(j,golpe,a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos'?private18:addRoll);
+ const sum=damageTrace.map(d=>'D'+d.s+': '+d.n).join(' + '),attrDmg=data.damageAttribute?(a.attributes[data.damageAttribute]??0):0,conditionDmg=effectTotal(a,'damage');
+ const formula='('+sum+' '+signed(data.bonus)+' (fixo) '+(data.damageAttribute?signed(attrDmg)+' ('+attributeNames[data.damageAttribute]+') ':'')+signed(conditionDmg)+' (condições))'+' = '+golpe.bruto;
+ ((a.hidden16&&(skill?.keepHidden18??data.keepHidden16)&&a.team==='inimigos')?private18:addRoll)(i,critical?'Dano crítico':'Dano',damageTrace,dmgTotal,formula+' · Alvo: '+b.name+notas50(golpe,b.name)+(golpe.bruto!==dmgTotal?' · sofreu '+dmgTotal:''))
  }
  lastRoll30={i,who:a.name,target:b.name,name:skill?.name??data.name,total,kind:d20===1?'fumble':kind,dmg:dmgTotal,trace,dmgTrace:damageTrace,sangue:sugou};showRoll30(lastRoll30);
  $('attack-result').textContent=calculation+' · CA: '+ca+'\n'+outcome+'\nAtaques restantes: '+ataquesRestantes47(a);
@@ -1380,7 +1422,7 @@ function d20v16(t,m){const a=die(20,t);return Number(m)===0?a:Number(m)>0?Math.m
 function hide16(){const i=viewing(),u=units[i];if(!canControl(i)||busy)return;u.hidden16=!u.hidden16;draw();msg(u.hidden16?'Personagem oculto.':'Personagem revelado.');}
 function keep16(){const i=viewing(),u=units[i];if(!master()&&!canControl(i))return;const a=u.attacks[u.defaultAttack];a.keepHidden16=!a.keepHidden16;savePresets();msg(a.name+': manter ocultação '+(a.keepHidden16?'sim':'não'));}
 function finish16(){if(phase!=='combat'||!combatOver())return;phase='idle';units.forEach(u=>{u.attacksLeft=u.golpes47=0;u.left=u.speed;u.preparedNext=false});resetSelection();draw();playSound('turn');msg(units.some(u=>u.team==='herois'&&alive(u))?'Vitória! Exploração livre.':'Combate encerrado.');}
-function ambush16(){const i=viewing(),u=units[i];if(phase!=='combat'||busy||!canControl(i)||!u.hidden16||!alive(u))return msg('Emboscada exige personagem oculto em combate.');const a=u.attacks[u.defaultAttack],j=units.findIndex((v,k)=>validEnemy(i,k)&&visibleUnit(k)&&lineSight(u,v)&&distance(u,v)<=a.range);if(j<0)return msg('Nenhum alvo ao alcance.');const t=[],d=d20v16(t,1),v=d+attackBonus(u,a),b=units[j],ca=effectiveCA(b);addRoll(i,'Emboscada',t,v,'CA '+ca);if(d!==1&&(d===20||v>=ca)){const dt=[],w=damageAttack(u,a),damage=weaponDamage(w,dt,d===20);applyDamage(b,damage);addRoll(i,'Dano da emboscada',dt,damage);if(a.onHit&&alive(b))addEffect(j,a.onHit.name,a.onHit);}if(!a.keepHidden16)u.hidden16=false;if(!turnOrder.includes(i))turnOrder.push(i);draw();msg('Emboscada resolvida. Turno anterior preservado.');finish16();}
+function ambush16(){const i=viewing(),u=units[i];if(phase!=='combat'||busy||!canControl(i)||!u.hidden16||!alive(u))return msg('Emboscada exige personagem oculto em combate.');const a=u.attacks[u.defaultAttack],j=units.findIndex((v,k)=>validEnemy(i,k)&&visibleUnit(k)&&lineSight(u,v)&&distance(u,v)<=a.range);if(j<0)return msg('Nenhum alvo ao alcance.');const t=[],d=d20v16(t,1),v=d+attackBonus(u,a),b=units[j],ca=effectiveCA(b);addRoll(i,'Emboscada',t,v,'CA '+ca);if(d!==1&&(d===20||v>=ca)){const g=golpe50(i,j,damageAttack(u,a),d===20);applyDamage(b,g.dmg,d===20);registra50(j,g);addRoll(i,'Dano da emboscada',g.trace,g.dmg,'Alvo: '+b.name+notas50(g,b.name));if(a.onHit&&alive(b))addEffect(j,a.onHit.name,a.onHit);}if(!a.keepHidden16)u.hidden16=false;if(!turnOrder.includes(i))turnOrder.push(i);draw();msg('Emboscada resolvida. Turno anterior preservado.');finish16();}
 
 const ND18=MesaMonstros.ND;
 /* Arena V17 revisada: regras e estado locais. A V16 continua intacta. */
@@ -1391,7 +1433,7 @@ const has18=(a,k)=>Array.isArray(a)&&a.includes(k);
 const int18=(x,min,max)=>Number.isInteger(+x)&&+x>=min&&+x<=max;
 function prof18(u){return u.livre36?0:u.team==='herois'?2+Math.floor(((u.level18||1)-1)/4):(u.proficiency??2)}
 function tier18(u,label){return has18(u.expertise18,label)?2:has18(u.trained18,label)?1:u.half18 ? .5 : 0}
-function skillMod18(u,label,attr,tier=tier18(u,label)){if(u.livre36)return u.livre36.t.find(t=>t.n.toLowerCase()===label.toLowerCase())?.b??0;return (u.attributes[attr]??0)+Math.floor(tier*prof18(u))}
+function skillMod18(u,label,attr,tier=tier18(u,label)){if(u.livre36)return u.livre36.t.find(t=>t.n.toLowerCase()===label.toLowerCase())?.b??0;if(Number.isInteger(u.extra50?.[label]))return u.extra50[label];return (u.attributes[attr]??0)+Math.floor(tier*prof18(u))}
 /* atributo de conjuração: o escolhido na ficha; na criatura sem escolha, o maior entre INT, SAB e CAR */
 function conjura47(u){return u.spell18??(u.team==='inimigos'?['inteligencia','sabedoria','carisma'].reduce((a,b)=>(u.attributes[b]??0)>(u.attributes[a]??0)?b:a):'inteligencia')}
 function spellDC18(u){
@@ -1546,8 +1588,8 @@ function direct18(i,j,a,opts={}){
  const secret=u.hidden16&&(opts.keep??a.keepHidden16)&&u.team==='inimigos';
  const log=secret?private18:addRoll,hit=n!==1&&(n===20||total>=ca);
  log(i,opts.label??a.name,t,total,'CA '+ca+' · '+(hit?'Acerto':'Erro'));
- let dmg=0;const dt=[];
- if(hit){const w=damageAttack(u,a);dmg=weaponDamage(w,dt,n===20);applyDamage(v,dmg,n===20);sugou=suga41(i,j,a,dmg);log(i,'Dano',dt,dmg,'Alvo: '+v.name+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
+ let dmg=0;
+ if(hit){const g=golpe50(i,j,damageAttack(u,a),n===20);dmg=g.dmg;applyDamage(v,dmg,n===20);registra50(j,g,log);sugou=suga41(i,j,a,dmg);log(i,'Dano',g.trace,dmg,'Alvo: '+v.name+notas50(g,v.name)+(sugou?' · '+texto41(sugou):''));if(a.onHit&&alive(v))addEffect(j,a.onHit.name,a.onHit)}
  if(!(opts.keep??a.keepHidden16))reveal18(i);
  showRoll30({i,who:u.name,target:v.name,name:opts.label??a.name,total,kind:n===1?'fumble':n===20?'critical':hit?'hit':'miss',dmg:hit?dmg:null,sangue:sugou});
  if(!secret){playSound(hit?'hit':'miss');feedback(hit?n===20?'critical':'hit':'miss',i,j,dmg,a)}
@@ -1643,7 +1685,7 @@ function resolveReady18(i){const j=+$('ready-target18').value,u=units[i],a=u.att
 function spell18(i){
  const u=units[i];if(u.equipOK18===false)return msg('Sem proficiência na armadura/escudo, não pode conjurar.');
  const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99);
- dialog18('Conjurar magia','<label>Nome<input id="spell-name18" maxlength="60"></label><label>Resolução<select id="spell-type18" onchange="resolucao47()"><option value="attack">Ataque mágico</option>'+Object.entries(attributeNames).map(([k,n])=>opt18(k,'Teste de resistência de '+n)).join('')+'</select></label><label id="spell-half-row47" style="display:none"><input type="checkbox" id="spell-half47" checked> Quem passa no teste sofre metade do dano</label><label>Alvo<select id="spell-target18">'+unitOpt18(targets)+'</select></label><label>Alcance (m)<input id="spell-range18" type="number" value="18" min="1" max="200"></label><label>Dano (ex.: 2d6+3)<input id="spell-dmg18" value="1d8"></label><label>Recurso<select id="spell-cost18"><option value="action">Ação</option><option value="bonus">Ação bônus</option></select></label>'+(u.livre36?'':'<label>Atributo de conjuração<select id="spell-attr47" onchange="atributo47('+i+')">'+attrs18()+'</select></label>')+'<label>CD do teste<input id="spell-cd47" type="number" min="1" max="50" step="1" value="'+spellDC18(u)+'" oninput="resolucao47()"></label><p id="spell-sum47"></p><button onclick="cast18('+i+')">Conjurar</button>');
+ dialog18('Conjurar magia','<label>Nome<input id="spell-name18" maxlength="60"></label><label>Resolução<select id="spell-type18" onchange="resolucao47()"><option value="attack">Ataque mágico</option>'+Object.entries(attributeNames).map(([k,n])=>opt18(k,'Teste de resistência de '+n)).join('')+'</select></label><label id="spell-half-row47" style="display:none"><input type="checkbox" id="spell-half47" checked> Quem passa no teste sofre metade do dano</label><label>Alvo<select id="spell-target18">'+unitOpt18(targets)+'</select></label><label>Alcance (m)<input id="spell-range18" type="number" value="18" min="1" max="200"></label><label>Dano (ex.: 2d6+3)<input id="spell-dmg18" value="1d8"></label><label>Tipo do dano<select id="spell-tipo50">'+opt18('','Sem tipo')+MesaDanos.TIPOS.map(t=>opt18(t,t[0].toUpperCase()+t.slice(1))).join('')+'</select></label><label>Recurso<select id="spell-cost18"><option value="action">Ação</option><option value="bonus">Ação bônus</option></select></label>'+(u.livre36?'':'<label>Atributo de conjuração<select id="spell-attr47" onchange="atributo47('+i+')">'+attrs18()+'</select></label>')+'<label>CD do teste<input id="spell-cd47" type="number" min="1" max="50" step="1" value="'+spellDC18(u)+'" oninput="resolucao47()"></label><p id="spell-sum47"></p><button onclick="cast18('+i+')">Conjurar</button>');
  if($('spell-attr47'))$('spell-attr47').value=conjura47(u);$('dialog18').dataset.livre47=u.livre36?'1':'';resolucao47();
 }
 function atributo47(i){$('spell-cd47').value=8+prof18(units[i])+(units[i].attributes[$('spell-attr47').value]??0);resolucao47()}
@@ -1666,7 +1708,7 @@ function cast18(i){
  let dmg=hit||!ataque&&metade?rollModifier(terms,d):0;if(ataque&&n===20)for(const t of terms.filter(x=>x.b!==undefined))dmg+=rollModifier([t],d);
  if(!ataque&&!hit)dmg=Math.floor(dmg/2);
  addRoll(ataque?i:j,ataque?name:name+' · '+attributeNames[type],t,total,(ataque?'CA ':'CD ')+cd+' · '+(hit?ataque?'Acerto':'Falhou':ataque?'Errou':'Passou'));
- dmg=Math.max(0,dmg);if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name);applyDamage(b,dmg,ataque&&n===20);reveal18(i);if(ataque)u.help18=false;
+ const g=MesaDanos.aplicar([{n:dmg,tipo:$('spell-tipo50')?.value||''}],defesa50(b),{magia:true,mat:'magica',heroi:u.team==='herois'});dmg=g.total;if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name+notas50(g,b.name));applyDamage(b,dmg,ataque&&n===20);reveal18(i);if(ataque)u.help18=false;
  draw();playSound(hit?'hit':'miss');feedback(hit?'hit':'miss',i,j,dmg,{name,range,animation:'ranged'});msg(name+(ataque?'':hit?' · '+b.name+' falhou no teste':' · '+b.name+' passou no teste')+' · '+dmg+' de dano.');finish16();
 }
 const bestiary18=[
@@ -1781,6 +1823,7 @@ function saveEnemy18(i){
  if(!prev||u.max!==v.hp)u.hp=!prev?v.hp:!wasAlive?0:phase==='idle'?v.hp:Math.min(u.hp,v.hp);
  u.attributes=mods;u.mods41=true;u.name=name;u.nd18=nd;u.ndStats18=[v.prof,v.ca,v.hp,v.hit,v.min===v.max?String(v.min):v.min+'–'+v.max,v.cd,v.xp];u.proficiency=v.prof;u.ca=v.ca;u.max=v.hp;u.hidden16=$('enemy-hide18').checked;
  if(img21(enemyImg24))u.img21=enemyImg24;else delete u.img21;
+ if(f)for(const k of ['saves18','trained18','expertise18','extra50','def50'])if(f.t[k])u[k]=f.t[k];else delete u[k];
  if(inteira){u.attacks=f.t.attacks;u.defaultAttack=0;u.attack=u.attacks[0];u.multi21=f.t.multi21;u.srd21=f.t.srd21;if(f.t.tracos46)u.tracos46=f.t.tracos46;else delete u.tracos46;u.weaponND18=false}
  else if(!keepAttack){
   const base=f?.t.attacks[0],a={name:base?.name??m?.weapon??u.attack?.name??'Ataque da criatura',attribute:base?.attribute??'forca',range:base?.range??u.attack?.range??1.5,dice:1,sides:v.max-v.min+1,bonus:v.min-1,fixedAttack:v.hit,animation:base?.animation??u.attack?.animation??'melee'};
@@ -2516,9 +2559,19 @@ function arruma41(){
  for(const u of units)if(u.team==='inimigos'&&u.nd18&&!u.srd21&&!u.mods41&&!u.owner18&&!u.livre36&&Object.values(u.attributes||{}).every(v=>!v)){u.attributes=modsDe41(u.name,u.nd18);u.mods41=mudou=true}
  // dano fixo das criaturas do SRD era guardado como 1 dado de 2 faces
  for(const u of units){const m=u.srd21&&SRD21.find(x=>x.n===u.srd21);if(m)(u.attacks||[]).forEach((a,k)=>{if(m.a[k]?.[3]===0&&a.dice===1&&a.sides===2){a.sides=1;mudou=true}})}
+ // criaturas salvas antes dos tipos de dano: recebem defesas e, nos ataques que ninguém mexeu, o dano extra que rola de verdade
+ for(const u of units){
+  const m=u.srd21&&!u.def50&&criaturaDe50(u);if(!m)continue;mudou=true;
+  const t={},velho=b=>b[5]+MesaMonstros.mediaExtra(b[8])-(b[3]===0?1:0);srdApply21(t,m);defesasDe50(u,m);
+  (u.attacks||[]).forEach((a,k)=>{const b=m.a[k],n=t.attacks[k];if(!b||!a.name.startsWith(b[0])||a.dice!==n.dice||a.sides!==n.sides||extraDice(a).length)return;
+   if(a.bonus===velho(b))Object.assign(a,{name:n.name,bonus:n.bonus,extraDice:n.extraDice||[]});else if(a.bonus!==b[5])return;
+   else if(n.extraDice?.some(d=>d.cd))Object.assign(a,{name:n.name,extraDice:n.extraDice});
+   if(n.tipo)a.tipo=n.tipo;if(n.mat)a.mat=n.mat;if(u.srd21==='Kraken'&&a.fixedAttack===7)a.fixedAttack=17});
+ }
  return mudou;
 }
 if(arruma41())savePresets();
+function criaturaDe50(u){return SRD21.find(x=>x.n===u.srd21)||meus46.find(x=>x.n===u.srd21)}
 function img21(u){return typeof u==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<200000}
 let srdTarget21=-1;
 const lista46=()=>[...meus46,...SRD21];
@@ -2532,6 +2585,13 @@ function srd21(i=-1){
  dialog18(u?'Usar ficha do bestiário em '+u.name:'Bestiário','<p style="margin:0 0 8px">'+(u?'O token recebe CA, PV, deslocamento, atributos e ataques da criatura. A posição continua a mesma.':'A criatura entra no mapa como inimigo.')+' Busque em português ou em inglês. Os monstros que você cria na página Bestiário aparecem primeiro.</p><input id="srdq21" placeholder="Buscar: zumbi, goblin, ND 1/4…" autocomplete="off" style="width:100%;margin:0 0 8px" oninput="srdList21(this.value)"><div id="srdlist21" style="max-height:50vh;overflow:auto"></div><p class="subtle" style="font-size:10px">Conteúdo do SRD 5.1, licença CC-BY-4.0, Wizards of the Coast.</p><div style="text-align:right"><button type="button" onclick="close18()">Cancelar</button></div>');
  srdList21('');setTimeout(()=>{try{$('srdq21').focus()}catch(e){}},50);
 }
+/* salvaguardas, perícias e defesas da criatura. Perícia fora da conta do livro (Lich, +18 em Arcanismo) guarda o total em extra50 */
+function defesasDe50(u,m){
+ const pe=m.pe||[],conta=(n,x)=>Math.floor((m.ab[MesaMonstros.PERICIAS[n]]-10)/2)+x*m.pb;
+ u.saves18=(m.sv||[]).map(k=>MesaMonstros.ATRIBUTOS[k]);u.trained18=pe.map(([n])=>n);u.expertise18=pe.filter(([n,v])=>v===conta(n,2)).map(([n])=>n);
+ const fora=pe.filter(([n,v])=>v!==conta(n,1)&&v!==conta(n,2));if(fora.length)u.extra50=Object.fromEntries(fora);else delete u.extra50;
+ u.def50={rs:m.rs||[],im:m.im||[],vu:m.vu||[]};
+}
 function srdApply21(u,m){
  const md=v=>Math.floor((v-10)/2),keys=['forca','destreza','constituicao','inteligencia','sabedoria','carisma'];
  const walk=m.sp[0]||Math.max(5,...m.sp.slice(1).map(x=>x[1])),spd=Math.max(1,Math.round(walk/5));
@@ -2541,10 +2601,11 @@ function srdApply21(u,m){
  if(m.tx)u.tracos46=m.tx;else delete u.tracos46;
  u.ca=m.ca;u.max=m.pv;u.hp=m.pv;u.speed=spd;u.left=phase==='combat'?Math.min(u.left??spd,spd):spd;u.proficiency=m.pb;u.multi21=m.mu;
  u.attributes={};keys.forEach((k,j)=>u.attributes[k]=md(m.ab[j]));
- const atk=m.a.map(b=>{const a=[...b],fixed=a[3]===0;a[5]+=MesaMonstros.mediaExtra(a[8]);return {name:safeName(a[0]+(a[8]?' (+'+a[8]+')':'')+(a[6]?' · '+a[6]:'')),attribute:a[7]?'destreza':'forca',range:Math.min(100,Math.max(1.5,Math.round(a[2]/5)*1.5)),dice:fixed?1:Math.min(20,a[3]),sides:fixed?1:Math.max(2,a[4]),bonus:Math.max(-50,Math.min(50,fixed?a[5]-1:a[5])),fixedAttack:a[1],proficient:true,damageAttribute:'',animation:a[7]?'ranged':'melee'}});
+ defesasDe50(u,m);
+ const atk=m.a.map(b=>{const a=[...b],fixed=a[3]===0,mais=MesaDanos.extras(a[8]);a[5]+=mais.reduce((n,d)=>n+(d.cd?0:d.fixo||0),0);return {name:safeName(a[0]+(a[8]?' (+'+a[8].split(',')[0]+')':'')+(a[6]?' · '+a[6]:'')),...(a[6]&&{tipo:a[6]}),...((m.mg||a[9])&&{mat:'magica'}),...(mais.length&&{extraDice:mais.map(({fixo,...d})=>d)}),attribute:a[7]?'destreza':'forca',range:Math.min(100,Math.max(1.5,Math.round(a[2]/5)*1.5)),dice:fixed?1:Math.min(20,a[3]),sides:fixed?1:Math.max(2,a[4]),bonus:Math.max(-50,Math.min(50,fixed?a[5]-1:a[5])),fixedAttack:a[1],proficient:true,damageAttribute:'',animation:a[7]?'ranged':'melee'}});
  u.attacks=atk.length?atk:[{name:'Ataque básico',attribute:'forca',range:1.5,dice:1,sides:4,bonus:Math.max(0,md(m.ab[0])),fixedAttack:md(m.ab[0])+m.pb,proficient:true,damageAttribute:'',animation:'melee'}];
  u.defaultAttack=0;u.attack=u.attacks[0];u.weaponND18=false;
- const best=Math.max(...m.ab.slice(3).map(md)),dmg=u.attacks.slice(0,1).map(a=>{const lo=a.dice+a.bonus,hi=a.dice*a.sides+a.bonus;return (lo*m.mu)+'–'+(hi*m.mu)})[0];
+ const best=Math.max(...m.ab.slice(3).map(md)),dmg=u.attacks.slice(0,1).map(a=>{const l=[a,...(a.extraDice||[]).filter(d=>!d.cd)],lo=l.reduce((n,d)=>n+d.dice,a.bonus),hi=l.reduce((n,d)=>n+d.dice*d.sides,a.bonus);return (lo*m.mu)+'–'+(hi*m.mu)})[0];
  u.ndStats18=[m.pb,m.ca,m.pv,u.attack.fixedAttack,dmg,8+m.pb+best,m.xp];
 }
 function srdPick21(j){
@@ -2660,7 +2721,7 @@ syncRm21();
    numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','golpes47','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18','sugou41');
    if(u.color!=null&&!/^#[0-9a-f]{3,8}$/i.test(u.color))u.color='#51406f';
    if(u.attributes)numeros40(u.attributes,...Object.keys(u.attributes));
-   for(const a of lista40(u.attacks)){numeros40(a,'range','dice','sides','bonus','hitBonus','fixedAttack','d20s');for(const k of ['attribute','damageAttribute'])if(a[k]&&!/^[a-z]+$/i.test(a[k]))a[k]='forca';for(const x of lista40(a.extraDice))numeros40(x,'dice','sides')}
+   for(const a of lista40(u.attacks)){numeros40(a,'range','dice','sides','bonus','hitBonus','fixedAttack','d20s');for(const k of ['attribute','damageAttribute'])if(a[k]&&!/^[a-z]+$/i.test(a[k]))a[k]='forca';for(const x of lista40(a.extraDice))numeros40(x,'dice','sides','cd')}
    if(u.livre36){numeros40(u.livre36,'cd');for(const t of [u.livre36.ini,...Object.values(u.livre36.r||{})])numeros40(t,'b','d');for(const t of lista40(u.livre36.t))numeros40(t,'b','d')}
    for(const b of lista40(u.buffs))numeros40(b,'value','duration','range');
    for(const e of lista40(u.effects))numeros40(e,'id','value','remaining')}
@@ -3354,7 +3415,7 @@ syncRm21();
   else if(d.t==='host:fichaTexto')msg(d.ok?'Salvo na sua ficha.':'Não foi possível salvar na ficha.');
   else if(d.t==='host:reject'&&role!=='Mestre'){pending21=false;clearTimeout(pendT21);msg('A jogada não foi enviada. Confira a conexão e tente de novo.');draw()}
   else if(d.t==='host:addSheet')addSheet(d.sheet,'',d.face);
-  else if(d.t==='host:bestiario'&&role==='Mestre'){meus46=(Array.isArray(d.lista)?d.lista:[]).slice(0,500).map(m=>MesaMonstros.conferir(m)).filter(Boolean);if($('srdq21'))srdList21($('srdq21').value)}
+  else if(d.t==='host:bestiario'&&role==='Mestre'){meus46=(Array.isArray(d.lista)?d.lista:[]).slice(0,500).map(m=>MesaMonstros.conferir(m)).filter(Boolean);if(arruma41()){savePresets();draw()}if($('srdq21'))srdList21($('srdq21').value)}
   else if(d.t==='host:addMonsters'&&role==='Mestre')addMonsters21(d);
   else if(d.t==='host:flush'){last='';flush();}
   else if(d.t==='host:atos'){const w=wait26.get(d.req);wait26.delete(d.req);if(w)d.ok?w.ok(d):w.no(Error('nuvem'))}
@@ -3637,7 +3698,7 @@ mais34(false);
  addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
-<script src="combate.js?v=3"></script>
+<script src="combate.js?v=4"></script>
 <script src="cura.js?v=1"></script>
 <script src="guia.js?v=1"></script>
 </body>

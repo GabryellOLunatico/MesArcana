@@ -287,8 +287,13 @@ await passo('Mestre cria um monstro no bestiário e erro de preenchimento aponta
   await b.setInputFiles('#arquivo', 'mar/icone-192.png'); await b.waitForSelector('#foto.tem');
   await b.click('#form [type=submit]');
   if (!(await b.textContent('#erro')).includes('Dano') || [...dados.keys()].some((k) => k.includes('/bestiario/'))) throw Error('salvou com dano errado');
-  await ult.locator('[data-a=dano]').fill('2d8+4'); await b.click('#form [type=submit]');
+  await ult.locator('[data-a=dano]').fill('2d8+4'); await ult.locator('[data-a=extra]').fill('1d6 fogo, DES 12, metade');
+  await b.fill('[name=pe]', 'voar 3'); await b.click('#form [type=submit]');
+  if (!(await b.textContent('#erro')).includes('Perícias')) throw Error('aceitou perícia que não existe');
+  await b.fill('[name=pe]', 'furtividade +5'); await b.selectOption('[data-defesa=frio]', 'rs'); await b.click('#form [type=submit]');
   await b.waitForSelector('.topo h2:text("Zumbi do pântano")');
+  const texto = await b.textContent('#ficha');
+  for (const t of ['Furtividade +5', 'Sabedoria +0', 'frio', 'veneno', '1d6 fogo, com teste de Destreza CD 12 (quem passa sofre metade)']) if (!texto.includes(t)) throw Error('a ficha não mostra: ' + t);
   await b.close(); return [...dados.keys()].some((k) => k.includes('users/mestre/bestiario/'));
 });
 await passo('O monstro do bestiário entra na arena com modificadores, ataques e imagem, e o jogador não vê os números', async () => {
@@ -301,7 +306,31 @@ await passo('O monstro do bestiário entra na arena com modificadores, ataques e
   const p = await ficha(am, 'Zumbi do pântano');
   if (!p || p.ataques.join() !== u.ataques.join() || p.mods !== u.mods || p.pv !== 40 || !p.img || !p.texto) throw Error('painel: ' + JSON.stringify(p));
   await am.evaluate(() => { tab = 3; player18 = selected = units.findIndex((x) => x.name === 'Zumbi do pântano'); });
-  if (!await ate(() => acha(`${mid}/arenaV21/public`).json.includes('Zumbi do pântano')) || /Fede|Mordida/.test(acha(`${mid}/arenaV21/public`).json)) throw Error('o jogador recebeu o segredo');
+  const d = await am.evaluate(() => { const x = units.find((u) => u.name === 'Zumbi do pântano' && !u.removed18); return [x.def50, x.attacks[1].extraDice, skillMod18(x, 'Furtividade', 'destreza'), x.saves18]; });
+  if (JSON.stringify(d) !== JSON.stringify([{ rs: ['frio'], im: ['veneno'], vu: [] }, [{ dice: 1, sides: 6, tipo: 'fogo', teste: 'destreza', cd: 12, metade: true }], 5, ['sabedoria']])) throw Error('defesas: ' + JSON.stringify(d));
+  if (!await ate(() => acha(`${mid}/arenaV21/public`).json.includes('Zumbi do pântano')) || /Fede|Mordida|def50|extra50/.test(acha(`${mid}/arenaV21/public`).json)) throw Error('o jogador recebeu o segredo');
+});
+await passo('Tipo de dano: o golpe rola o extra com teste, e a defesa do alvo muda o dano', async () => {
+  const d = await am.evaluate(() => {
+    const sorte = Math.random, h = units.find((u) => u.owner18 === 'jogador'), i = units.indexOf(h), j = units.findIndex((u) => u.name === 'Zumbi do pântano' && !u.removed18), m = units[j], antes = JSON.stringify(m.def50), raca = h.race, con = h.attributes.constituicao;
+    const arma = { name: 'Espada longa', dice: 1, sides: 8, bonus: 3 }, r = {}; Math.random = () => 0.5; // todo dado cai no meio: d8 = 5, d20 = 11
+    const bate = (def, a = {}) => { m.def50 = def; return golpe50(i, j, { ...arma, ...a }).dmg; };
+    r.defesas = [bate({}), bate({ rs: ['comum'] }), bate({ rs: ['comum'] }, { mat: 'magica' }), bate({ im: ['comum-prata'] }), bate({ im: ['comum-prata'] }, { mat: 'prata' }), bate({ vu: ['cortante'] })];
+    const ferrao = { name: 'Ferrão · perfurante', dice: 1, sides: 8, bonus: 3, extraDice: [{ dice: 2, sides: 8, tipo: 'veneno', cd: 11, teste: 'constituicao', metade: true }] };
+    const pica = (raca, con, crit, metade = true) => { h.race = raca; h.attributes.constituicao = con; h.saves18 = []; return golpe50(j, i, { ...ferrao, extraDice: [{ ...ferrao.extraDice[0], metade }] }, crit).dmg; };
+    const saves = h.saves18; r.ferrao = [pica('Humano', 0), pica('Humano', -1), pica('Anão', -1), pica('Humano', -1, true), pica('Humano', 0, false, false)];
+    h.race = raca; h.attributes.constituicao = con; h.saves18 = saves; m.def50 = JSON.parse(antes); Math.random = sorte; return r;
+  });
+  // 1d8+3 = 8; veneno 10: passou 5, falhou 10, anão 5; no crítico o dado do ataque dobra e o do teste não
+  return JSON.stringify(d) === JSON.stringify({ defesas: [8, 4, 8, 0, 8, 16], ferrao: [13, 18, 13, 23, 8] }) || Promise.reject(Error(JSON.stringify(d)));
+});
+await passo('Criatura salva antes dos tipos de dano recebe defesas e o dano extra de verdade, e o ataque mudado fica', async () => {
+  const d = await am.evaluate(() => {
+    const c = spawnCell18('inimigos'), u = newUnit18('Dragão velho', 'inimigos', c); srdApply21(u, SRD21.find((m) => m.n === 'Adult Red Dragon')); units.push(u);
+    delete u.def50; delete u.saves18; u.attacks = [{ name: 'Mordida (+2d6 fogo) · perfurante', dice: 2, sides: 10, bonus: 15, fixedAttack: 14 }, { name: 'Garra · cortante', dice: 2, sides: 6, bonus: 20, fixedAttack: 14 }];
+    const r = [arruma41(), u.def50.im, u.saves18.length, ...u.attacks.map((a) => [a.bonus, a.extraDice?.length || 0, a.tipo || '']), arruma41()]; units.splice(units.indexOf(u), 1); return r;
+  });
+  return JSON.stringify(d) === JSON.stringify([true, ['fogo'], 4, [8, 1, 'perfurante'], [20, 0, ''], false]) || Promise.reject(Error(JSON.stringify(d)));
 });
 await passo('Pelo roteiro, os monstros do SRD e os do Mestre entram com os ataques próprios', async () => {
   await am.evaluate(() => { units.forEach((u) => { if (/^Zumbi/.test(u.name)) u.removed18 = true; }); });

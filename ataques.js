@@ -5,6 +5,8 @@
      ability: atributo do ataque (str, dex, …)     prof:   soma a proficiência no acerto
      dice:    dados do dano, como "1d8 + 1d6"      addMod: soma o atributo no dano
      hit/dmg: bônus extra no acerto e no dano      range:  alcance em metros
+     tipo:    tipo de dano que a pessoa escolheu; sem ele, vale o escrito nos dados ou o da arma com aquele nome (tipoDe)
+     mat:     'comum', 'magica', 'prata' ou 'adamante'; sem ele, o nome e os bônus decidem (materialDe)
      anim:    animação que o jogador escolheu (animacoes.js); sem ela, o nome do ataque decide
    Ficha antiga não tem attackList: os ataques saem do texto livre (sheet.attacks), que continua guardado. */
 (() => {
@@ -64,6 +66,15 @@
     garra: 'Garras', 'eldritch blast': 'Rajada mística', 'fire bolt': 'Raio de fogo', 'explosao mistica': 'Rajada mística' };
   const todas = Object.values(ARMAS).flat();
 
+  /* tipo de dano de cada arma e magia da lista. Orbe cromático fica de fora: quem conjura escolhe. */
+  const TIPO_DANO = Object.fromEntries(Object.entries({
+    concussão: 'Bordão|Bordão (2 mãos)|Clava|Clava grande|Maça|Malho|Mangual|Martelo de guerra|Martelo leve|Funda|Golpe de monge',
+    cortante: 'Alabarda|Chicote|Cimitarra|Espada grande|Espada longa|Espada longa (2 mãos)|Foice curta|Glaive|Machadinha|Machado de batalha|Machado de batalha (2 mãos)|Machado grande|Garras',
+    perfurante: 'Adaga|Azagaia|Espada curta|Lança|Lança de montaria|Lança longa|Maça estrela|Picareta de guerra|Rapieira|Tridente|Arco curto|Arco longo|Besta de mão|Besta leve|Besta pesada|Dardo|Mordida|Mordida de vampiro|Chicote de espinhos',
+    energia: 'Arma espiritual|Rajada mística', ácido: 'Flecha ácida', necrótico: 'Infligir ferimentos|Toque arrepiante|Toque vampírico', fogo: 'Lâmina de chamas|Produzir chama|Raio ardente|Raio de fogo',
+    veneno: 'Raio adoecente', elétrico: 'Raio de bruxa|Toque chocante', frio: 'Raio de gelo', radiante: 'Raio guia'
+  }).flatMap(([t, l]) => l.split('|').map((n) => [n, t])));
+
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const mod = (sheet, k) => Math.floor(((Number(sheet.abilities?.[k]) || 10) - 10) / 2);
   const prof = (sheet) => Math.ceil(Math.max(1, Math.min(20, Number(sheet.level) || 1)) / 4) + 1;
@@ -105,6 +116,7 @@
         id, name: String(a.name ?? '').slice(0, 40), ability: ATRIBUTOS[a.ability] ? a.ability : 'str', prof: a.prof !== false,
         dice: String(a.dice ?? '').slice(0, 40), addMod: a.addMod !== false, hit: inteiro(a.hit, 50), dmg: inteiro(a.dmg, 50),
         range: Number.isFinite(alcance) && alcance > 0 ? Math.max(1.5, Math.min(100, alcance)) : 1.5,
+        ...(window.MesaDanos?.TIPOS.includes(a.tipo) && { tipo: a.tipo }), ...(Object.hasOwn(window.MesaDanos?.MATERIAIS || {}, a.mat || '') && { mat: a.mat }),
         ...(limparAnim(a.anim) && { anim: a.anim })
       };
     });
@@ -122,7 +134,7 @@
      prontos() anota quais eram antes da mudança, e acompanhar() refaz os que a pessoa não mexeu */
   const prontos = (sheet) => new Map((sheet.attackList || []).filter((a) => pronto(sheet, a)).map((a) => [a.id, JSON.stringify(a)]));
   const acompanhar = (sheet, antes) => { sheet.attackList = (sheet.attackList || []).map((a) => (antes.get(a.id) === JSON.stringify(a) && !pronto(sheet, a) ? { ...a, ...arma(sheet, a.name) } : a)); };
-  const pronto = (sheet, a) => { const p = arma(sheet, a.name); return !!p && Object.keys(p).every((k) => p[k] === a[k]); };
+  const pronto = (sheet, a) => { const p = arma(sheet, a.name); return !!p && !a.tipo && !a.mat && Object.keys(p).every((k) => p[k] === a[k]); };
   /* a arma de nome mais longo que aparece no texto: "Espada longa +1" é a Espada longa. Sem ela, vale o apelido ("Faca"),
      só em linha curta, para não pegar anotação como "treinar com o arco do meu pai" */
   const chave = (txt) => ' ' + simples(txt).split(' ').map((p) => (p.length > 3 ? p.replace(/s$/, '') : p)).join(' ') + ' ';
@@ -133,6 +145,17 @@
     const nomes = simples(txt).split(' ').filter((p) => p && !/\d/.test(p));
     const ap = nomes.length <= 5 && maior(Object.entries(APELIDOS).filter(([x]) => k.includes(chave(x))));
     return ap ? todas.find((x) => x[0] === ap[1]) : undefined;
+  }
+
+  /* O tipo do dano principal: o escolhido, o escrito depois do primeiro dado ("2d6 fogo") ou o da arma ou magia com esse nome */
+  const tiposDosDados = (txt) => [...String(txt ?? '').split(/\/|\bou\b/i)[0].matchAll(/\d*d\d+((?:(?!\d*d\d).)*)/gi)].map((m) => window.MesaDanos.tipo(m[1]));
+  function tipoDe(a) { const x = a.tipo || tiposDosDados(a.dice)[0]; return x || TIPO_DANO[reconhecer(a.name)?.[0]] || ''; }
+  /* Arma mágica, de prata ou de adamante. Bônus no acerto e no dano juntos é arma +1, +2 ou +3. */
+  function materialDe(sheet, a) {
+    const n = simples(a.name);
+    if (a.mat) return a.mat;
+    if (/\+\s*[1-3]\b/.test(a.name) || a.hit > 0 && a.dmg > 0 || /\b(magic|encantad)/.test(n) || /golpe de monge/.test(n) && window.MesaRegras?.nivelDe(sheet, 'Monge') >= 6) return 'magica';
+    return /\bprata\b|\bpratead/.test(n) ? 'prata' : /\badamant/.test(n) ? 'adamante' : 'comum';
   }
 
   /* Lê o texto livre das fichas antigas, um ataque por linha: "Espada longa +5, 1d8+3 cortante".
@@ -216,12 +239,12 @@
     return [...lista, ...daRaca, ...magias].flatMap((a) => {
       const d = dano(a.dice);
       if (!d) return []; // sem dado de dano não dá para rolar; a ficha avisa
-      const l = d.dados, base = a.name.trim() || 'Ataque';
+      const l = d.dados, base = a.name.trim() || 'Ataque', tipo = tipoDe(a), porDado = tiposDosDados(a.dice), mat = materialDe(sheet, a);
       let name = base; // a jogada é achada pelo nome, então dois ataques não podem ter o mesmo
       for (let i = 2; usados.has(simples(name)); i++) name = base + ' ' + i;
       usados.add(simples(name));
-      return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
-        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), ...(morde(sheet, a) && { sangue: true }), ...(ehMagia(a) && { magia: true }), proficient: a.prof, ficha: true }];
+      return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1).map((x, i) => ({ ...x, ...(porDado[i + 1] && { tipo: porDado[i + 1] }) })) }),
+        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), ...(morde(sheet, a) && { sangue: true }), ...(ehMagia(a) && { magia: true }), ...(tipo && { tipo }), ...(mat !== 'comum' && { mat }), proficient: a.prof, ficha: true }];
     });
   }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });
@@ -238,5 +261,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, tipoDe, materialDe, paraArena, juntar, comSinal };
 })();

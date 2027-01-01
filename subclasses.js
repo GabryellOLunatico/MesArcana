@@ -899,7 +899,47 @@
         [3, 'Companheiro dragonete', `Com uma ação, chame o dragonete a até 9 m: CA ${14 + x.p}, ${5 + 5 * Math.max(3, x.n)} de vida e 12 m. Mande com a ação bônus: a mordida acerta com +${3 + x.p} e causa 1d6 + ${x.p}. Com a reação, ele soma 1d6 no acerto de um aliado a até 9 m. 1 vez por descanso longo, ou gaste um espaço.`],
         [7, 'Laço de presa e escama', 'Ele fica Médio, voa e pode levar você pelo chão. A mordida causa mais 1d6 do elemento dele, e você sofre metade desse dano.'],
         [11, 'Sopro do dragonete', `Com uma ação, um cone de 9 m causa ${x.n >= 15 ? 10 : 8}d6, ou metade se passar em Destreza, CD ${x.cd('wis')}. 1 vez por descanso longo, ou gaste um espaço de 3º círculo.`],
-        [15, 'Laço perfeito', `Ele fica Grande, voa com você, e a mordida causa 2d6 a mais. Com a reação, você ou ele sofre metade de um dano, a até 9 m um do outro. ${x.p} vezes por descanso longo.`]] }
+        [15, 'Laço perfeito', `Ele fica Grande, voa com você, e a mordida causa 2d6 a mais. Com a reação, você ou ele sofre metade de um dano, a até 9 m um do outro. ${x.p} vezes por descanso longo.`]] },
+    { key: 'alchemist', classe: 'Artífice', nome: 'Alquimista', livro: TASHA, sobre: 'Mistura reagentes e faz elixires que curam e reforçam o grupo.',
+      magias: { 3: ['healing-word', 'ray-of-sickness'], 5: ['flaming-sphere', 'acid-arrow'], 9: ['gaseous-form', 'mass-healing-word'], 13: ['blight', 'death-ward'], 17: ['cloudkill', 'raise-dead'] },
+      curas: (x) => (x.n >= 15 ? [{ key: 'quimica-cura', nome: 'Cura completa (Mestre da química)', dano: '70', alvos: 1, alcance: 18, bonus: false, usos: 1 }] : []),
+      tracos: (x) => [
+        [3, 'Material de alquimia', 'Você sabe usar Suprimentos de Alquimista. Se já sabia, escolha outra ferramenta de artesão.'],
+        [3, 'Elixir experimental', `Depois do descanso longo, faça ${x.n >= 15 ? '3 elixires' : x.n >= 6 ? '2 elixires' : '1 elixir'} e role 1d6 para cada um. Com uma ação e um espaço de magia, faça mais um e escolha o efeito. Beber ou dar a alguém incapacitado gasta uma ação. Eles somem no próximo descanso longo.`],
+        [3, 'O que o elixir faz', `1: cura 2d4${sinal(x.m('int'))}. 2: anda mais 3 m por 1 hora. 3: +1 na CA por 10 minutos. 4: soma 1d4 em ataques e testes de resistência por 1 minuto. 5: voa 3 m por turno, por 10 minutos. 6: muda de corpo como na magia Alterar-se, por 10 minutos.`],
+        [5, 'Sábio da alquimia', `Ao conjurar com os Suprimentos de Alquimista, some ${Math.max(1, x.m('int'))} em uma rolagem de cura ou de dano ácido, de fogo, necrótico ou de veneno.`],
+        [9, 'Reagentes que restauram', `Quem bebe seu elixir ganha 2d6${sinal(x.m('int'))} de vida temporária. Você também lança Restauração menor sem gastar espaço, ${vezes(Math.max(1, x.m('int')))} por descanso longo.`],
+        [15, 'Mestre da química', 'Você sofre metade do dano ácido e de veneno e não fica envenenado. Lance Restauração maior e Cura completa sem gastar espaço, 1 vez cada por descanso longo. A Cura completa aparece nas curas da Arena.']] },
+    { key: 'armorer', classe: 'Artífice', nome: 'Armeiro', livro: TASHA, sobre: 'A armadura vira arma, escudo e segunda pele.', golpes: [5],
+      magias: { 3: ['magic-missile', 'thunderwave'], 5: ['mirror-image', 'shatter'], 9: ['hypnotic-pattern', 'lightning-bolt'], 13: ['fire-shield', 'greater-invisibility'], 17: ['passwall', 'wall-of-force'] },
+      tracos: (x) => [
+        [3, 'Ofício de armeiro', 'Você sabe usar armadura pesada e Ferramentas de Ferreiro. Se já sabia usar as ferramentas, escolha outra de artesão.'],
+        [3, 'Armadura arcana', 'Com uma ação e as ferramentas na mão, ligue a armadura que você veste ao seu corpo. Ela deixa de pedir Força, serve de foco para as magias e ninguém a tira à força. Vestir ou tirar passa a gastar só uma ação.'],
+        [3, 'Modelo Guardião', `Os punhos acertam com ${sinal(x.m('int') + x.p)} e causam 1d8${sinal(x.m('int'))} de trovão. Até o seu próximo turno, o alvo tem desvantagem para atacar outra pessoa. Com a ação bônus, ganhe ${Math.max(3, x.n)} de vida temporária, ${vezes(x.p)} por descanso longo.`],
+        [3, 'Modelo Infiltrador', `O lançador acerta com ${sinal(x.m('int') + x.p)} a até 27 m, ou 90 m com desvantagem. Causa 1d6${sinal(x.m('int'))} elétrico, e mais 1d6 uma vez por turno. Você anda mais 1,5 m e tem vantagem em Furtividade. Troque de modelo em um descanso curto ou longo.`],
+        [5, 'Ataque Extra', 'Ataque 2 vezes com a ação de atacar. A ficha já conta.'],
+        [9, 'Armadura modificada', 'Armadura, botas, elmo e a arma do modelo contam como itens separados para as infusões. Você pode infundir 2 itens a mais, se eles forem partes da armadura.'],
+        [15, 'Guardião perfeito', `Quando alguém até o tamanho Enorme termina o turno a até 9 m, use a reação. Se falhar em Força, CD ${x.cd('int')}, a criatura é puxada até 7,5 m. Se parar a 1,5 m de você, ataque de perto na mesma reação. ${x.p} vezes por descanso longo.`],
+        [15, 'Infiltrador perfeito', 'Quem leva um tiro do lançador brilha até o seu próximo turno e tem desvantagem para atacar você. O próximo ataque contra esse alvo tem vantagem e causa mais 1d6 elétrico.']] },
+    { key: 'artillerist', classe: 'Artífice', nome: 'Artilheiro', livro: TASHA, sobre: 'Monta canhões mágicos e cuida das explosões.',
+      magias: { 3: ['shield', 'thunderwave'], 5: ['scorching-ray', 'shatter'], 9: ['fireball', 'wind-wall'], 13: ['ice-storm', 'wall-of-fire'], 17: ['cone-of-cold', 'wall-of-force'] },
+      tracos: (x) => { const d = x.n >= 9 ? 3 : 2; return [
+        [3, 'Ofício de entalhador', 'Você sabe usar Ferramentas de Entalhador. Se já sabia, escolha outra ferramenta de artesão.'],
+        [3, 'Canhão místico', `Com uma ação, monte um canhão a até 1,5 m: CA 18 e ${5 * Math.max(3, x.n)} de vida. Dura 1 hora. 1 vez por descanso longo, ou gaste um espaço de magia. Com a ação bônus, a até 18 m dele, mova o canhão 4,5 m e dispare.`],
+        [3, 'Tipos de canhão', `Lança-chamas: cone de 4,5 m, ${d}d8 de fogo, ou metade se passar em Destreza, CD ${x.cd('int')}. Balista: acerta com ${sinal(x.m('int') + x.p)} a até 36 m, ${d}d8 de força e empurra 1,5 m. Protetor: você e quem escolher, a até 3 m dele, ganham 1d8 + ${Math.max(1, x.m('int'))} de vida temporária.`],
+        [5, 'Arma de fogo arcana', 'Depois do descanso longo, entalhe uma varinha, um cajado ou um bastão. Ao conjurar magia de Artífice com ele, some 1d8 em uma rolagem de dano.'],
+        [9, 'Canhão explosivo', `O dano do canhão sobe 1d8, já somado acima. Com uma ação, a até 18 m, exploda o canhão: quem está a até 6 m dele sofre 3d8 de força, ou metade se passar em Destreza, CD ${x.cd('int')}.`],
+        [15, 'Posição fortificada', 'Você e seus aliados têm meia cobertura a até 3 m do canhão. Você pode ter 2 canhões: monte os dois com uma ação, cada um com o seu custo, e dispare os dois com uma ação bônus.']]; } },
+    { key: 'battle-smith', classe: 'Artífice', nome: 'Ferreiro de Batalha', livro: TASHA, sobre: 'Luta ao lado de um defensor de aço que ele mesmo fez.', marciais: true, golpes: [5],
+      magias: { 3: ['heroism', 'shield'], 5: ['branding-smite', 'warding-bond'], 13: ['fire-shield'], 17: ['mass-cure-wounds'] },
+      fora: { 9: ['Aura de vitalidade', 'Conjurar barragem'], 13: ['Aura de pureza'], 17: ['Destruição do banimento'] },
+      tracos: (x) => [
+        [3, 'Pronto para a batalha', 'Você sabe usar armas marciais e Ferramentas de Ferreiro. Com arma mágica, pode trocar Força ou Destreza por Inteligência no acerto e no dano.'],
+        [3, 'Defensor de aço', `Depois do descanso longo, monte um defensor: CA ${x.n >= 15 ? 17 : 15}, ${2 + x.m('int') + 5 * Math.max(3, x.n)} de vida e 12 m. Ele age logo depois de você. Mande com a ação bônus: o golpe acerta com ${sinal(x.m('int') + x.p)} e causa 1d8 + ${x.p} de força.`],
+        [3, 'O defensor protege', `Com a reação dele, um ataque contra outra pessoa a até 1,5 m dele tem desvantagem. Ele também se conserta, ou conserta um objeto ou constructo ao lado: 2d8 + ${x.p} de vida, 3 vezes por dia.`],
+        [5, 'Ataque Extra', 'Ataque 2 vezes com a ação de atacar. A ficha já conta.'],
+        [9, 'Choque arcano', `Quando sua arma mágica ou o defensor acerta, cause mais ${x.n >= 15 ? 4 : 2}d6 de força, ou cure esse tanto em alguém a até 9 m do alvo. Uma vez por turno, ${vezes(Math.max(1, x.m('int')))} por descanso longo.`],
+        [15, 'Defensor melhorado', `O choque arcano sobe para 4d6, e o defensor ganha 2 de CA. Quando ele atrapalha um ataque, o atacante sofre 1d4${sinal(x.m('int'))} de força.`]] }
   ];
 
   const porKey = new Map(LISTA.map((s) => [s.key, s]));

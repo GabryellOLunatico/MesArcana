@@ -365,7 +365,7 @@ const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Pala
 const ataquesPorAcao = (raw) => {
   if (!raw || raw.system === 'livre' || raw.livre) return 1;
   const s = completar(raw);
-  return 1 + Math.max(0, ...classesOf(s).map(c => (ATAQUE_EXTRA[c.name] || subDe(s, c.name)?.golpes || []).filter(n => c.level >= n).length));
+  return 1 + Math.max(0, ...classesOf(s).map(c => [...ATAQUE_EXTRA[c.name] || [], ...subDe(s, c.name)?.golpes || []].filter(n => c.level >= n).length));
 };
 /* o nome que aparece na tela. 'Guardiao (Ranger)' sem acento é a chave gravada nas fichas desde o começo; trocar a chave quebraria as antigas */
 const nomeClasse = (n) => String(n ?? '').replace('Guardiao (Ranger)', 'Guardião (Ranger)');

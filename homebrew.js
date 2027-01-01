@@ -96,7 +96,7 @@
         [1, 'Mexer com magia', `Toque um objeto minúsculo com uma ferramenta na mão. Ele passa a brilhar, tocar um som, soltar um cheiro, repetir um recado curto ou mostrar uma imagem. Você mantém até ${Math.max(1, mod)} ao mesmo tempo.`],
         [1, 'Conjuração', `Saiba ${n >= 14 ? 4 : n >= 10 ? 3 : 2} truques. Depois do descanso longo, prepare até ${Math.max(1, mod + Math.floor(n / 2))} magias de Artífice. Você precisa de uma ferramenta na mão para conjurar.`],
         [2, 'Infundir itens', `Conheça ${n >= 18 ? 12 : n >= 14 ? 10 : n >= 10 ? 8 : n >= 6 ? 6 : 4} infusões. Depois do descanso longo, ponha em até ${n >= 18 ? 6 : n >= 14 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : 2} itens sem magia, uma em cada. As que mudam ataque e CA estão nos buffs e valem +${infusao(n)}.`],
-        [3, 'Especialidade', 'Escolha a sua área de invento. Combine com o Mestre o que ela dá nos níveis 3, 5, 9 e 15.'],
+        [3, 'Especialidade', 'Escolha a sua área de invento no campo Subclasse. Ela dá algo novo nos níveis 3, 5, 9 e 15.'],
         [3, 'A ferramenta certa', 'Com 1 hora de trabalho, que pode ser em um descanso, crie um jogo de ferramentas de artesão.'],
         [4, 'Melhoria de atributo', 'Some 2 em um atributo ou 1 em dois. De novo nos níveis 8, 12, 16 e 19.'],
         [6, 'Perito em ferramentas', 'Sua proficiência conta em dobro nas ferramentas que você sabe usar. A ficha já soma.'],

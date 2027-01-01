@@ -345,6 +345,8 @@ Em `fichas.html`, o campo **Homebrew** fica separado do campo **Classe** e lista
 
 A lista fica em `homebrew.js`, que precisa ir junto na raiz do `main`. Cada homebrew é uma entrada só, com contas, armas, buffs, curas e o texto de cada nível. Só entra conteúdo próprio do MesArcana.
 
+O **Artífice** também é uma entrada de `homebrew.js`, com `livro: true`: aparece no campo **Classe**, junto das outras classes de livro. Ele não está no SRD 5.1, então os textos são resumos próprios, e as magias dele são só as que já existem em `magias.js` (letra `a`).
+
 O **Cozinheiro** é o primeiro: cura com Petisco e Panelada (usos por descanso longo, contados na Arena), dá buffs com os pratos e tem Ataque Extra no nível 5. O que a Arena não faz sozinha diz "Avise o Mestre" ou "Anote na ficha".
 
 ## Ataques, habilidades e talentos

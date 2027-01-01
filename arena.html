@@ -580,15 +580,15 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="dados.js?v=8"></script>
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="homebrew.js?v=1"></script>
-<script src="subclasses.js?v=3"></script>
+<script src="homebrew.js?v=2"></script>
+<script src="subclasses.js?v=4"></script>
 <script src="ataques.js?v=14"></script>
 <script src="racas.js?v=4"></script>
-<script src="ferramentas.js?v=3"></script>
-<script src="regras.js?v=15"></script>
-<script src="magias.js?v=5"></script>
-<script src="condicoes.js?v=3"></script>
-<script src="buffs.js?v=5"></script>
+<script src="ferramentas.js?v=4"></script>
+<script src="regras.js?v=16"></script>
+<script src="magias.js?v=6"></script>
+<script src="condicoes.js?v=4"></script>
+<script src="buffs.js?v=6"></script>
 <script src="livre.js?v=1"></script>
 </head>
 <body class="arena-orn">
@@ -907,7 +907,7 @@ function classData30(u){
  const s=sheetData30(u);if(u.team!=='herois'||!s?.abilities||!s.className)return '';
  const n=MesaRegras.numeros(s),row=(a,b)=>b?'<p><b>'+a+':</b> '+esc(b)+'</p>':'';
  return '<div class="block text30"><h4>Da ficha</h4>'+row('Classe',n.classe)+row('Dado de vida',n.vida)+row('Vida extra',s.hpTemp>0?String(s.hpTemp):'')+row('Espaços de magia',n.magia)+row('Antecedente',s.background)+row('Alinhamento',s.alignment)+row('Jogador',s.playerName)+'</div>'
-  +MesaSubclasses.tracos(s).concat(MesaHomebrew.tracos(s)).map(h=>'<div class="block text30"><h4>'+(h.key?'Subclasse: ':'Homebrew: ')+esc(h.nome)+'</h4>'+h.tem.map(([,a,b])=>'<p><b>'+esc(a)+':</b> '+esc(b)+'</p>').join('')+'</div>').join('')
+  +MesaSubclasses.tracos(s).concat(MesaHomebrew.tracos(s)).map(h=>'<div class="block text30"><h4>'+(h.key?'Subclasse: ':h.livro?'Classe: ':'Homebrew: ')+esc(h.nome)+'</h4>'+h.tem.map(([,a,b])=>'<p><b>'+esc(a)+':</b> '+esc(b)+'</p>').join('')+'</div>').join('')
   +'<div class="block"><h4>Salvaguardas</h4>'+lines30(n.salvaguardas)+'</div><div class="block"><h4>Perícias</h4>'+lines30(n.pericias)+'</div>'
   +(n.kits.length?'<div class="block"><h4>Kits e ferramentas</h4>'+lines30(n.kits)+'</div>':'')+'<p class="subtle">Em destaque: o que o personagem sabe fazer melhor.</p>'
 }
@@ -1609,7 +1609,7 @@ function santuario51(i,j){
  if(r.passou)return '';e.barrados={...e.barrados,[de]:vez};return a.name+' não conseguiu atacar '+b.name+', por causa do Santuário. Escolha outro alvo.';
 }
 /* teste de atributo do próprio personagem (esconder, procurar) */
-function testa51(u,attr,t){const c=MesaCondicoes.teste(u,attr),n=rollAdv18(t,c.bom.length||u.help18,c.ruim.length)+dados51(c.dados,t);u.help18=false;MesaCondicoes.tira(u,'gasta');return n}
+function testa51(u,attr,t){const c=MesaCondicoes.teste(u,attr),n=rollAdv18(t,c.bom.length||u.help18,c.ruim.length)+c.soma+dados51(c.dados,t);u.help18=false;MesaCondicoes.tira(u,'gasta');MesaCondicoes.tira(u,'lampejo');return n}
 /* ===== SUGAR SANGUE (Dhampir) =====
    Vale para o ataque com "sangue" (ataques.js marca as mordidas da ficha). Quem joga escolhe antes de morder: curar o dano
    causado ou somá-lo no próximo ataque ou teste. Usos = proficiência; voltam no descanso longo. Morto-vivo e constructo não têm sangue. */
@@ -2104,7 +2104,7 @@ function openTest18(){
 function resolveTest33(r,{mod,prof,adv,dis,extra,marcou}){
  const u=units[r.i],sangue=r.label.startsWith('Resistência de ')?0:bonus41(u); // o sangue sugado soma em teste, não em resistência
  const resiste=r.label.startsWith('Resistência de '),c=resiste?MesaCondicoes.salva(u,r.attr):MesaCondicoes.teste(u,r.attr),porque=[c.falha&&c.falha+': falha sozinho',MesaCondicoes.motivo(c.bom,c.ruim),marcou].filter(Boolean).join(' · ');
- const t=[],n=rollAdv18(t,!!adv||c.bom.length||!resiste&&u.help18,!!dis||c.ruim.length,r.d36)+(c.soma||0)+dados51(c.dados,t)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);if(!resiste){u.help18=false;MesaCondicoes.tira(u,'gasta')}else MesaCondicoes.tira(u,'inspira');
+ const t=[],n=rollAdv18(t,!!adv||c.bom.length||!resiste&&u.help18,!!dis||c.ruim.length,r.d36)+(c.soma||0)+dados51(c.dados,t)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);if(!resiste){u.help18=false;MesaCondicoes.tira(u,'gasta')}else MesaCondicoes.tira(u,'inspira');MesaCondicoes.tira(u,'lampejo');
  r.result=n;r.porque=porque;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.'+(porque&&' '+porque[0].toUpperCase()+porque.slice(1)+'.'));savePresets();draw();return n;
 }
 /* devolve o que foi preenchido, já conferido, ou o texto do erro */
@@ -3862,7 +3862,7 @@ mais34(false);
  addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
-<script src="combate.js?v=8"></script>
+<script src="combate.js?v=9"></script>
 <script src="cura.js?v=6"></script>
 <script src="campo.js?v=1"></script>
 <script src="jogador.js?v=2"></script>

@@ -90,6 +90,7 @@
   const HB = window.MesaHomebrew?.campo('kits') || {}; // homebrews oficiais (homebrew.js)
   const classes = {
     ...HB,
+    'Artífice': ['thieves', ...ARTESAO],
     'Bardo': INSTRUMENTOS,
     'Druida': ['herbalism'],
     'Ladino': ['thieves'],

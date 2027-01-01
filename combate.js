@@ -188,7 +188,7 @@ function resistir35(u, a) {
   const c = MesaCondicoes.salva(u, a.teste), esquiva = a.teste === 'destreza' && u.dodge18 && !MesaCondicoes.trava(u) && !MesaCondicoes.parado(u);
   if (!alive(u) && corpo || c.falha) return { t, total: null, passou: false, nota: c.falha ? ' · ' + c.falha + ': falha sozinho' : '' };
   const n = rollAdv18(t, esquiva || c.bom.length, u.equipOK18 === false && corpo || c.ruim.length, u.livre36?.r[MesaLivre.RESISTE[a.teste]].d);
-  const mais = c.soma + dados51(c.dados, t), motivo = MesaCondicoes.motivo([...(esquiva ? ['esquivando'] : []), ...c.bom], c.ruim); MesaCondicoes.tira(u, 'inspira');
+  const mais = c.soma + dados51(c.dados, t), motivo = MesaCondicoes.motivo([...(esquiva ? ['esquivando'] : []), ...c.bom], c.ruim); MesaCondicoes.tira(u, 'inspira'); MesaCondicoes.tira(u, 'lampejo');
   const total = n + mais + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
   return { t, total, passou: total >= a.cd, nota: motivo && ' · ' + motivo };
 }

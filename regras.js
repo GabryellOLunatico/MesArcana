@@ -73,7 +73,7 @@ SYSTEMS['dnd5e-2014'] = {
      req, ganha, magia e pacto só servem para multiclasse (Livro do Jogador 2014):
      req   = atributos que precisam de 13 (lista dentro da lista = basta um deles)
      ganha = o que a classe dá quando não é a primeira
-     magia = quanto do nível conta para os espaços de magia; com "sub", só vale para essa subclasse */
+     magia = quanto do nível conta para os espaços de magia; com "sub", só vale para essa subclasse; cima = a metade arredonda para cima, também em multiclasse */
   classes: [
     { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], armadura: ['cota de malha', 16, 0],
       req: [['str', 'dex']], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 3, sub: 'Cavaleiro Arcano' },
@@ -99,8 +99,8 @@ SYSTEMS['dnd5e-2014'] = {
       req: ['dex', 'wis'], ganha: 'armadura leve e média, escudo, armas simples e marciais, 1 perícia de Ranger', magia: 1 / 2 },
     { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], semArmadura: 'wis',
       req: ['dex', 'wis'], ganha: 'armas simples e espada curta' },
-    // homebrews oficiais (homebrew.js); homebrew: true separa das 12 do livro na tela
-    ...(window.MesaHomebrew?.classes || []).map(c => ({ name: c.nome, homebrew: true, ...c.classe }))
+    // homebrews oficiais (homebrew.js); homebrew: true separa das do livro na tela
+    ...(window.MesaHomebrew?.classes || []).map(c => ({ name: c.nome, homebrew: !c.livro, ...c.classe }))
   ],
   // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
   // Valores da versão mais recente de cada raça para as regras de 2014.
@@ -257,9 +257,9 @@ SYSTEMS['dnd5e-2014'] = {
      duas ou mais somam os níveis (arredonda para baixo). O pacto do Bruxo é sempre à parte. */
   spellSlots(sheet) {
     const all = classesOf(sheet).map(c => ({ ...c, def: this.classes.find(x => x.name === c.name) || {} }));
-    const casters = all.filter(({ def, name, level }) => def.magia && (!def.sub || sheet.multi.arcane.includes(name)) && level >= Math.round(1 / def.magia));
+    const casters = all.filter(({ def, name, level }) => def.magia && (!def.sub || sheet.multi.arcane.includes(name)) && (def.cima || level >= Math.round(1 / def.magia)));
     const share = ({ level, def }) => level / Math.round(1 / def.magia);
-    const lv = casters.length === 1 ? Math.ceil(share(casters[0])) : casters.reduce((n, c) => n + Math.floor(share(c)), 0);
+    const lv = casters.length === 1 ? Math.ceil(share(casters[0])) : casters.reduce((n, c) => n + (c.def.cima ? Math.ceil(share(c)) : Math.floor(share(c))), 0);
     const w = all.find(c => c.def.pacto)?.level || 0;
     return {
       slots: this.slotTable[lv - 1] || [],
@@ -291,7 +291,7 @@ SYSTEMS['dnd5e-2014'] = {
   },
   levelForXp(xp) { let lv = 1; this.xpTable.forEach((t, i) => { if ((Number(xp) || 0) >= t) lv = i + 1; }); return lv; },
   toolTotal(sheet, tool) {
-    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) * (dobra(sheet, tool.key) ? 2 : 1) : meiaProf(sheet));
+    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) * (dobraKit(sheet, tool.key) ? 2 : 1) : meiaProf(sheet));
   },
   passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
 };
@@ -330,6 +330,7 @@ const nivelDe = (raw, name) => { const s = completar(raw || {}); return classesO
    sheet.expertise = perícias (e 'thieves', as Ferramentas de Ladrão) com a proficiência em dobro. Só vale no que a pessoa sabe usar. */
 const classeNivel = (sheet, name) => classesOf(sheet.multi ? sheet : completar(sheet)).find(c => c.name === name)?.level || 0;
 const dobra = (sheet, key) => Array.isArray(sheet.expertise) && sheet.expertise.includes(key);
+const dobraKit = (sheet, key) => dobra(sheet, key) || sheet.system !== 'livre' && classeNivel(sheet, 'Artífice') >= 6; // Perito em ferramentas
 const meiaProf = (sheet) => (sheet.system !== 'livre' && classeNivel(sheet, 'Bardo') >= 2 ? Math.floor(sys(sheet).profBonus(sheet.level) / 2) : 0);
 /* quantas a classe deixa escolher */
 const especializacoes = (sheet) => { const l = classeNivel(sheet, 'Ladino'), b = classeNivel(sheet, 'Bardo'); return (l >= 6 ? 4 : l ? 2 : 0) + (b >= 10 ? 4 : b >= 3 ? 2 : 0); };
@@ -492,7 +493,7 @@ function completar(raw) {
   return { ...raw, level, abilities, multi: cleanMulti(raw.multi, S, raw.className, level), tools: cleanTools(raw.tools, S),
     saveProfs: raw.saveProfs || [], skillProfs: raw.skillProfs || [] };
 }
-const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha' }; // atributo das magias de cada classe
+const CONJURA = { Mago: 'int', Clérigo: 'wis', Druida: 'wis', 'Guardiao (Ranger)': 'wis', Guerreiro: 'int', Ladino: 'int', Bardo: 'cha', Bruxo: 'cha', Feiticeiro: 'cha', Paladino: 'cha', 'Artífice': 'int' }; // atributo das magias de cada classe
 /* os números da ficha, prontos para a Arena mostrar e usar nos testes */
 function numeros(raw) {
   const s = completar(raw), S = sys(s), { slots, pact, arcano } = S.spellSlots(s);
@@ -505,7 +506,7 @@ function numeros(raw) {
     salvaguardas: S.abilities.map(a => ({ key: a.key, nome: a.full, total: S.saveTotal(s, a.key), sabe: s.saveProfs.includes(a.key) })),
     meia: meiaProf(s) > 0,
     pericias: S.skills.map(k => ({ nome: k.label, total: S.skillTotal(s, k), sabe: s.skillProfs.includes(k.key), dobra: s.skillProfs.includes(k.key) && dobra(s, k.key) })),
-    kits: toolsOf(s).map(t => ({ nome: t.nome + (toolAccess(s, t) ? '' : ' (bloqueado)'), livre: !!t.livre || !toolAccess(s, t), total: S.toolTotal(s, t), sabe: knowsTool(s, t.key), dobra: knowsTool(s, t.key) && dobra(s, t.key), atributo: toolAbility(s, t) }))
+    kits: toolsOf(s).map(t => ({ nome: t.nome + (toolAccess(s, t) ? '' : ' (bloqueado)'), livre: !!t.livre || !toolAccess(s, t), total: S.toolTotal(s, t), sabe: knowsTool(s, t.key), dobra: knowsTool(s, t.key) && dobraKit(s, t.key), atributo: toolAbility(s, t) }))
   };
 }
 /* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */

@@ -889,6 +889,47 @@ if (process.env.FOTO36) { await pl.screenshot({ path: process.env.FOTO36 }); }
 await pl?.close();
 for (const k of [...dados.keys()]) if (/\/livre(\/|$)/.test(k)) dados.delete(k);
 
+/* ── homebrews oficiais ── */
+await passo('Ficha: o campo Homebrew é separado da Classe, e Nenhum devolve a classe do livro', async () => {
+  const f = await M.abrir('fichas.html'); await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');
+  await f.click('#btn-new'); await f.fill('#f-name', 'Chef'); await f.selectOption('#f-class', 'Ladino');
+  const ve = () => f.evaluate(() => [document.querySelector('#f-class').value, document.querySelector('#f-homebrew').value, !document.querySelector('#hb-card').hidden, document.querySelector('#v-hd').textContent, [...document.querySelectorAll('[data-save]:checked')].map((e) => e.dataset.save).join()].join('|'));
+  const opcoes = await f.evaluate(() => [...document.querySelectorAll('#f-class option')].some((o) => o.textContent.includes('Cozinheiro')));
+  const antes = await ve(); await f.selectOption('#f-homebrew', 'Cozinheiro'); const com = await ve();
+  await f.fill('#f-level', '6'); await f.click('[data-pronto=Cutelo]'); await f.click('[data-tt=buffs]');
+  const buffs = await f.evaluate(() => document.querySelector('#buff-classe').textContent), card = await f.evaluate(() => document.querySelector('#hb-card').textContent);
+  await f.selectOption('#f-homebrew', ''); const depois = await ve();
+  await f.selectOption('#multi-add', 'Cozinheiro'); const multi = await ve();
+  await f.close();
+  const r = { opcoes, antes, com, buffs: buffs.includes('Prato forte') && buffs.includes('Tempero ardido'), card: card.includes('Panelada') && card.includes('próximos níveis (9)'), depois, multi };
+  return JSON.stringify(r) === JSON.stringify({ opcoes: false, antes: 'Ladino||false|1d8|dex,int', com: '|Cozinheiro|true|1d8|con,wis', buffs: true, card: true, depois: 'Ladino||false|6d8|dex,int', multi: 'Ladino||true|7d8|dex,int' }) || Promise.reject(Error(JSON.stringify(r)));
+});
+await passo('Cozinheiro na Arena: Petisco gasta uso e volta no descanso longo, e um prato tira o outro', async () => {
+  const ficha = { id: 'cz', name: 'Chef', race: 'Humano', className: 'Cozinheiro', level: 6, hpMax: 40, ac: 13, speed: '9m', abilities: { str: 10, dex: 14, con: 14, int: 10, wis: 16, cha: 10 }, attackList: [], buffList: [{ key: 'prato-forte' }, { key: 'prato-leve' }, { key: 'tempero-ardido' }] };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'chef1', type: 'ficha', unit: (await unidade(am)).id, sheet: ficha }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(() => am.evaluate(() => curas45(units.find((x) => x.owner18 === 'jogador' && !x.removed18)).length === 2))) throw Error('a ficha não chegou');
+  const r = await am.evaluate(() => {
+    const volta = foto35(), u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), o = {}; u.hp = u.max;
+    const livre = () => [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const a = newUnit18('Faminto', 'herois', livre()); Object.assign(a, { hp: 1, max: 99 }); units.push(a);
+    const z = newUnit18('Azedo', 'inimigos', livre()); Object.assign(z, { hp: 99, max: 99, effects: [] }); z.attributes.constituicao = -9; units.push(z);
+    turnOrder = [i, units.indexOf(a), units.indexOf(z)]; phase = 'combat'; round = 1; init18(); active = i; beginTurn(i); remote21 = i; draw();
+    o.curas = curas45(u).map((m) => m.nome + ' ' + espacos45(u, m)[0].tem); o.golpes = golpesPorAcao47(u);
+    const come = () => { a.hp = 1; u.bonusLeft18 = 1; return curar45(i, { magia: 'hb-petisco', espaco: 'hb-petisco', alvos: [a.id18] }); };
+    const janela = () => { a.hp = 1; u.bonusLeft18 = 1; abrirCura45(i, 'hb-petisco'); document.querySelector('[data-a45="' + a.id18 + '"][aria-pressed=false]')?.click(); document.querySelector('#c45-ir').click(); return !document.querySelector('#dialog18').open; };
+    o.ok = janela() && a.hp >= 6 && a.hp <= 12 && u.bonusLeft18 === 0; come(); come(); o.acabou = come().erro;
+    descansa45([u], 'short'); o.curto = espacos45(u, curas45(u)[0])[0].tem; descansa45([u], 'long'); o.longo = espacos45(u, curas45(u)[0])[0].tem;
+    const usa = (n, j) => { beginTurn(i); useBuff(i, u.buffs.findIndex((b) => b.name === n), j); };
+    const ja = units.indexOf(a), jz = units.indexOf(z), limpa = a.ca;
+    usa('Prato forte', ja); o.forte = MesaCondicoes.dano(a); usa('Prato leve', ja); o.leve = [MesaCondicoes.dano(a), effectiveCA(a) - limpa, a.effects.length];
+    usa('Tempero ardido', jz); o.tempero = MesaCondicoes.acerto(z);
+    remote21 = null; o.aba = classData30(u).includes('Homebrew: Cozinheiro');
+    irPara35(volta); units.forEach((x) => { if (['Faminto', 'Azedo'].includes(x.name)) x.removed18 = true; }); resetSelection(); savePresets(); draw(); return o;
+  });
+  const certo = { curas: ['Petisco 3', 'Panelada 1'], golpes: 2, ok: true, acabou: 'Acabou. Volta no descanso longo.', curto: 0, longo: 3, forte: 2, leve: [0, 1, 1], tempero: -2, aba: true };
+  return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
+});
+
 /* ── magias de cura ── */
 await passo('Jogador cura com magia na mesa online: espaço, alcance, quem caiu, ação bônus e descanso', async () => {
   const cla = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), v = units.find((x) => x.name === 'Ferido' && !x.removed18); return { hp: v?.hp, gastos: u.gastos45 || {}, acao: u.attacksLeft, bonus: u.bonusLeft18, magias: curas45(u).map((m) => m.id) }; });

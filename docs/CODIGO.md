@@ -40,6 +40,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e o pulso da pedra no topo do hub |
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
+| `homebrew.js` | `MesaHomebrew` | ✓ | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
 | `ferramentas.js` | `MesaFerramentas` | | ✓ | ✓ | Kits e ferramentas |
 | `danos.js` | `MesaDanos` | | ✓ | ✓ | Tipos de dano, resistência, imunidade e vulnerabilidade. Também em `bestiario.html` |
@@ -51,7 +52,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `livre.js` | `MesaLivre` | | ✓ | ✓ | Ficha livre, para outros sistemas |
 | `livre-editor.js` | `MesaLivreEditor` | | | ✓ | Tela da ficha livre |
 | `combate.js` | usa as funções da arena | | ✓ | | Magia em área, desfazer, régua e sinal. Carrega depois da arena |
-| `cura.js` | usa as funções da arena | | ✓ | | Magias de cura. Carrega depois de `combate.js` |
+| `cura.js` | usa as funções da arena | | ✓ | | Magias de cura e curas de homebrew. Carrega depois de `combate.js` |
 | `guia.js` | nenhum | | ✓ | | Guia da primeira sessão |
 | `pistas.js` | `MesaPistas` | ✓ | | | Pistas e quadro de investigação |
 | `discord.js` | `MesaDiscord` | ✓ | | | Avisos no Discord |

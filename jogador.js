@@ -51,7 +51,8 @@ function mesa53(i, a) {
   }
   if (a.type === 'disparar') {
     const j = acha(a.target), p = u.attacks[u.prepared18?.a]; if (phase !== 'combat' || !p || !u.react18) return nao('Nenhuma reação preparada.');
-    if (j < 0 || !validEnemy(i, j) || cover18(i, j) === 99 || distance(u, units[j]) > alcance51(p)) return nao('Esse alvo está fora do alcance.');
+    if (j >= 0 && validEnemy(i, j) && cover18(i, j) === 99) return nao('Não dá para acertar esse alvo daqui: ele tem cobertura total.');
+    if (j < 0 || !validEnemy(i, j) || distance(u, units[j]) > alcance51(p)) return nao('Esse alvo está fora do alcance.');
     resolveReady18(i, j); return { texto: u.name + ' usou a reação preparada em ' + units[j].name + '.' };
   }
   const nome = commandsList18.find(([k]) => k === a.k)?.[1];
@@ -93,7 +94,8 @@ function magiaNaMesa53(i, a) {
   }
   if (tipo === 'alvo') {
     const j = units.findIndex((x) => x.id18 === a.alvo && !x.removed18), c = MesaMagias.conta(sheetData30(u), m), longe = alcance53(m);
-    if (j < 0 || !validEnemy(i, j) || cover18(i, j) === 99 || distance(u, units[j]) > longe) return nao('Esse alvo está fora do alcance.');
+    if (j >= 0 && validEnemy(i, j) && cover18(i, j) === 99) return nao('Não dá para acertar esse alvo daqui: ele tem cobertura total.');
+    if (j < 0 || !validEnemy(i, j) || distance(u, units[j]) > longe) return nao('Esse alvo está fora do alcance.');
     let terms; try { terms = modifierTerms(dados52(u, m, e ? e.c : m.circulo) || '0'); } catch (_e) { return nao('O dano desta magia está escrito de um jeito que não dá para rolar.'); }
     if (!paga()) return nao('Você já gastou ' + GASTA53[custo53(m)] + '.');
     if (e) gasta52(u, e);

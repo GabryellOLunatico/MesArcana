@@ -145,9 +145,14 @@ function casasArea35(a) {
     return lado <= meia + 1 && lineSight(de, c);
   }).map(([k]) => k);
 }
+/* cobertura do mapa contra a área: do centro do raio e do quadrado, ou de quem usa o cone, a linha e o cubo */
+function coberto35(a, u) {
+  const de = LONGE35.includes(a.forma) ? a.forma !== 'muro' && cells.get(a.at) : units[porId35(a.quem)];
+  return de ? cobertura37(de, u) : 0;
+}
 function naArea35(a, ks = casasArea35(a)) {
   const set = new Set(ks);
-  return units.map((_, i) => i).filter((i) => { const u = units[i]; return !u.removed18 && (master() || visibleUnit(i)) && (alive(u) || playerStanding18(u)) && u.cover18 !== 99 && set.has(key(u.q, u.r)) && !(a.deSi && u.id18 === a.quem); });
+  return units.map((_, i) => i).filter((i) => { const u = units[i]; return !u.removed18 && (master() || visibleUnit(i)) && (alive(u) || playerStanding18(u)) && u.cover18 !== 99 && set.has(key(u.q, u.r)) && !(a.deSi && u.id18 === a.quem) && coberto35(a, u) !== 99; });
 }
 const faixa35 = tela35('', 'faixa35', 'faixa35'), desenho35 = camada35('area35', true);
 function pintarArea35() {
@@ -204,7 +209,7 @@ function rolarArea35(a = area35, paga = false) {
   if (a.pouco) for (const j of [...alvos].sort((x, y) => units[x].hp - units[y].hp)) { const u = units[j]; if (u.hp <= 0 || MesaCondicoes.chaves(u).includes('inconsciente')) continue; if (u.hp > resta) break; resta -= u.hp; pegos.add(j); }
   nuvem35()?.juntos(true);
   for (const j of alvos) {
-    const u = units[j], r = a.pouco ? { t: [], total: null, passou: !pegos.has(j), nota: '' } : resistir35(u, a), antes = u.hp,
+    const u = units[j], r = a.pouco ? { t: [], total: null, passou: !pegos.has(j), nota: '' } : resistir35({ ...u, cover18: Math.max(u.cover18 || 0, coberto35(a, u)) }, a), antes = u.hp,
       sofre = a.pouco ? 0 : r.passou ? (a.metade ? Math.floor(cheio / 2) : 0) : cheio, { total: dano, notas } = MesaDanos.aplicar(MesaDanos.divide(partes, sofre), defesa50(u), a.daMagia ? { magia: true, mat: 'magica' } : {});
     if (dano) applyDamage(u, dano);
     const cond = !r.passou && a.cond && alive(u); if (cond) addEffect(j, a.cond, { kind: 'condition', value: 0, duration: a.dur });

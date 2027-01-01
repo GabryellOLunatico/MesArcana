@@ -944,8 +944,11 @@ await passo('Ficha: a subclasse abre no nível certo, muda as contas e põe as m
   await f.selectOption('#f-class', 'Druida'); await f.selectOption('[data-sub]', 'land'); await f.selectOption('#sub-terreno', 'Floresta');
   r.terra = await f.evaluate(() => document.querySelector('[data-submag]').textContent);
   await f.selectOption('#multi-add', 'Guerreiro'); r.multi = await campo();
-  await f.selectOption('#f-homebrew', 'Cozinheiro'); r.homebrew = await campo(); await f.close();
-  const certo = { clerigo1: 'Clérigo:', carta: true, magias: [6, true], terra: 'Pôr na ficha as magias que faltam (4)', multi: 'Druida:land,Guerreiro:fechado', homebrew: 'Guerreiro:fechado' };
+  await f.fill('[data-mlevel="0"]', '3'); await f.selectOption('[data-sub=Guerreiro]', 'eldritch-knight'); const espacos = () => f.evaluate(() => document.querySelector('#multi-info').textContent), comMagia = await espacos();
+  await f.selectOption('[data-sub=Guerreiro]', 'champion'); r.arcano = comMagia.includes('Espaços de magia') && comMagia !== await espacos();
+  await f.fill('[data-mlevel="0"]', '1'); await f.selectOption('#f-homebrew', 'Cozinheiro'); r.homebrew = await campo();
+  await f.selectOption('#f-class', 'Bruxo'); await f.selectOption('[data-sub=Bruxo]', 'great-old-one'); r.fora = await f.evaluate(() => document.querySelector('#sub-card').textContent.includes('O livro também dá: Sussurros dissonantes')); await f.close();
+  const certo = { clerigo1: 'Clérigo:', carta: true, magias: [6, true], terra: 'Pôr na ficha as magias que faltam (4)', multi: 'Druida:land,Guerreiro:fechado', arcano: true, homebrew: 'Guerreiro:fechado', fora: true };
   return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
 });
 await passo('Subclasses na Arena: crítico do Campeão, só com arma, e cura a mais do Domínio da Vida', async () => {

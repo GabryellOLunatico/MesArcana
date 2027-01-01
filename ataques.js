@@ -139,6 +139,7 @@
     const n = String(nome).replace(' (2 mãos)', ''); if (!DE_ARMA.has(n)) return true;
     const treino = [TREINO[sheet.className]?.[0], ...(sheet.multi?.list || []).map((c) => TREINO[c.name]?.[1])].filter(Boolean);
     if (!TREINO[sheet.className] || treino.some((l) => l.includes(n) || l.includes('m') || l.includes('s') && SIMPLES.includes(n))) return true;
+    if (window.MesaSubclasses?.marciais(sheet)) return true;
     const raca = (window.MesaRacas?.[sheet.race] || []).flatMap(([, t]) => /Sabe usar ([^.]*)/.exec(t)?.[1].split(/, | e /) || []);
     return raca.some((x) => simples(x) === simples(n));
   }

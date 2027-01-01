@@ -20,9 +20,10 @@
   'use strict';
   /* nível em que cada classe escolhe a subclasse */
   const ESCOLHE = { 'Bárbaro': 3, Bardo: 3, Bruxo: 1, 'Clérigo': 1, Druida: 2, Feiticeiro: 1, Guerreiro: 3, Ladino: 3, Mago: 2, Monge: 3, Paladino: 3, 'Guardiao (Ranger)': 3 };
-  const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador';
+  const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador', XANATHAR = 'Guia de Xanathar', TASHA = 'Caldeirão de Tasha', COSTA = 'Guia da Costa da Espada', MESTRE = 'Guia do Mestre', RICHTEN = 'Guia de Van Richten', BIGBY = 'Glória dos Gigantes';
   const sinal = (n) => (n < 0 ? '-' : '+') + Math.abs(n);
   const vezes = (m) => (m > 1 ? m + ' vezes' : '1 vez');
+  const dadoBardo = (n) => (n >= 15 ? 12 : n >= 10 ? 10 : n >= 5 ? 8 : 6); // dado de Inspiração
   const copia = (escola) => `Copiar magias de ${escola} para o grimório custa metade do ouro e do tempo.`;
   const LISTA = [
     { key: 'berserker', classe: 'Bárbaro', nome: 'Caminho do Furioso', livro: SRD, sobre: 'Luta sem freio: bate mais vezes e não recua.',
@@ -328,7 +329,194 @@
         [2, 'Alquimia menor', 'Troque por um tempo o material de um objeto: madeira, pedra, ferro, cobre ou prata. São 10 minutos para cada cubo de 30 cm, e dura até 1 hora, com concentração.'],
         [6, 'Pedra do transmutador', 'Em 8 horas, crie uma pedra que dá 1 benefício a quem a carrega: enxergar no escuro a 18 m; mais 3 m de deslocamento sem carga pesada; proficiência para resistir com Constituição; ou metade do dano de ácido, frio, fogo, raio ou trovão.'],
         [10, 'Mudar de forma', 'Metamorfose entra no seu grimório. Uma vez por descanso curto ou longo, conjure em você sem gastar espaço, para virar um animal de ND até 1.'],
-        [14, 'Mestre transmutador', 'Com uma ação, gaste a pedra até o descanso longo para: trocar um objeto de até 1,5 m por outro de mesmo valor ou menor; curar tudo e tirar doença e veneno; trazer alguém de volta à vida; ou deixar alguém até 3d10 anos mais jovem.']] }
+        [14, 'Mestre transmutador', 'Com uma ação, gaste a pedra até o descanso longo para: trocar um objeto de até 1,5 m por outro de mesmo valor ou menor; curar tudo e tirar doença e veneno; trazer alguém de volta à vida; ou deixar alguém até 3d10 anos mais jovem.']] },
+
+    /* ── suplementos: resumos do MesArcana, sem nada copiado ── */
+    { key: 'ancestral-guardian', classe: 'Bárbaro', nome: 'Caminho do Guardião Ancestral', livro: XANATHAR, sobre: 'Os espíritos da família lutam do seu lado.',
+      tracos: (x) => [
+        [3, 'Protetores ancestrais', 'Na Fúria, a primeira criatura que você acerta no turno fica marcada até o seu próximo turno. Ela tem desvantagem para atacar outra pessoa, e quem ela acerta sofre metade do dano.'],
+        [6, 'Escudo espiritual', `Na Fúria, use a reação para tirar ${x.n >= 14 ? 4 : x.n >= 10 ? 3 : 2}d6 do dano de alguém a até 9 m.`],
+        [10, 'Consultar os espíritos', 'Conjure Augúrio ou Clarividência sem gastar espaço, com Sabedoria. 1 vez por descanso curto ou longo.'],
+        [14, 'Ancestrais vingativos', 'O dano que o Escudo espiritual tira volta para quem atacou, como dano de energia.']] },
+    { key: 'battlerager', classe: 'Bárbaro', nome: 'Caminho do Furioso de Batalha', livro: COSTA, sobre: 'Um anão coberto de espinhos. Pelo livro, só anões podem escolher.',
+      tracos: (x) => [
+        [3, 'Armadura de espinhos', `Na Fúria, com armadura de espinhos, ataque com ela usando a ação bônus: 1d4 ${sinal(x.m('str'))} perfurante. Quem você agarra sofre 3 perfurante.`],
+        [6, 'Abandono imprudente', `Ao usar Ataque Imprudente na Fúria, ganhe ${Math.max(1, x.m('con'))} de vida temporária. Ela some quando a Fúria acaba.`],
+        [10, 'Investida furiosa', 'Na Fúria, use Disparada com a ação bônus.'],
+        [14, 'Troco de espinhos', 'Na Fúria, com a armadura de espinhos, quem acerta você de perto sofre 3 perfurante.']] },
+    { key: 'storm-herald', classe: 'Bárbaro', nome: 'Caminho do Arauto da Tempestade', livro: XANATHAR, sobre: 'A Fúria vira uma tempestade em volta de você.',
+      tracos: (x) => { const d = 2 + (x.n >= 5) + (x.n >= 10) + (x.n >= 15) + (x.n >= 20), r = 1 + (x.n >= 10) + (x.n >= 15) + (x.n >= 20); return [
+        [3, 'Aura da tempestade', `Ao entrar em Fúria, e depois com a ação bônus, sua aura de 3 m age. Deserto: ${d} de fogo em todos os outros. Mar: ${r}d6 de raio em um alvo, metade se passar em Destreza, CD ${x.cd('con')}. Tundra: ${d} de vida temporária para quem você escolher.`],
+        [6, 'Alma da tempestade', 'Sofra metade do dano do seu ambiente e viva bem nele. Deserto: fogo e calor. Mar: raio, respirar na água e nadar 9 m. Tundra: frio.'],
+        [10, 'Tempestade protetora', 'Quem você escolhe na aura também sofre metade do dano do seu ambiente.'],
+        [14, 'Tempestade violenta', `CD ${x.cd('con')}. Deserto: com a reação, quem acerta você na aura testa Destreza ou sofre ${Math.floor(Math.max(14, x.n) / 2)} de fogo. Mar: com a reação, quem você acerta na aura testa Força ou cai. Tundra: quando a aura age, alguém nela testa Força ou não anda até o seu próximo turno.`]]; } },
+    { key: 'zealot', classe: 'Bárbaro', nome: 'Caminho do Zelote', livro: XANATHAR, sobre: 'Luta por um deus que não deixa você morrer.',
+      tracos: (x) => [
+        [3, 'Fúria divina', `Na Fúria, a primeira criatura que você acerta com arma em cada turno sofre mais 1d6 + ${Math.floor(Math.max(3, x.n) / 2)}, necrótico ou radiante. Escolha o tipo ao ganhar o poder.`],
+        [3, 'Guerreiro dos deuses', 'Magia que só traz você de volta à vida não gasta material.'],
+        [6, 'Foco fanático', 'Uma vez por Fúria, role de novo uma resistência em que falhou.'],
+        [10, 'Presença zelosa', 'Com a ação bônus, até 10 pessoas a até 18 m têm vantagem em ataques e resistências até o seu próximo turno. 1 vez por descanso longo.'],
+        [14, 'Fúria além da morte', 'Na Fúria, você não desmaia com 0 de vida. Você ainda testa contra a morte, mas só morre quando a Fúria acaba, se continuar com 0.']] },
+    { key: 'beast', classe: 'Bárbaro', nome: 'Caminho da Fera', livro: TASHA, sobre: 'A Fúria faz crescer presas, garras ou cauda.',
+      tracos: (x) => [
+        [3, 'Forma da fera', `Ao entrar em Fúria, escolha. Mordida: 1d8 e, 1 vez por turno, com menos da metade da vida, recupere ${x.p}. Garras: 1d6 e mais um ataque de garra na ação de Atacar. Cauda: 1d8, alcance de 3 m e, com a reação, some 1d8 na CA contra um ataque.`],
+        [6, 'Alma bestial', 'Suas armas naturais contam como mágicas. Depois de um descanso, escolha: nadar e respirar na água, escalar até no teto, ou saltar mais longe com Atletismo.'],
+        [10, 'Fúria contagiosa', `Quem você acerta com arma natural testa Sabedoria, CD ${x.cd('con')}. Se falhar, ataca com a reação quem você escolher ou sofre 2d12 psíquico. ${x.p} vezes por descanso longo.`],
+        [14, 'Chamado da caça', `Ao entrar em Fúria, até ${Math.max(1, x.m('con'))} aliados a até 9 m causam mais 1d6 uma vez por turno, e você ganha 5 de vida temporária por aliado. ${x.p} vezes por descanso longo.`]] },
+    { key: 'wild-magic-barbarian', classe: 'Bárbaro', nome: 'Caminho da Magia Selvagem', livro: TASHA, sobre: 'Cada Fúria solta um efeito mágico diferente.',
+      tracos: (x) => [
+        [3, 'Sentir magia', `Com uma ação, perceba magias e itens mágicos a até 18 m, e a escola de cada magia. ${x.p} vezes por descanso longo.`],
+        [3, 'Surto selvagem', `Ao entrar em Fúria, role 1d8 na tabela do livro. O efeito pode ser dano em volta, teletransporte, arma de energia ou +1 na CA, entre outros. CD ${x.cd('con')}.`],
+        [6, 'Magia de apoio', `Com uma ação, toque alguém: por 10 minutos, some 1d3 em ataques e testes, ou devolva um espaço de magia de até 3º círculo, conforme 1d3. ${x.p} vezes por descanso longo.`],
+        [10, 'Reação instável', 'Na Fúria, ao sofrer dano ou falhar em uma resistência, use a reação para trocar o efeito do Surto.'],
+        [14, 'Surto controlado', 'No Surto selvagem, role 2 vezes e escolha. Se os números forem iguais, escolha qualquer efeito.']] },
+    { key: 'giant', classe: 'Bárbaro', nome: 'Caminho do Gigante', livro: BIGBY, sobre: 'Na Fúria, você cresce e arremessa até inimigos.',
+      tracos: (x) => [
+        [3, 'Poder do gigante', 'Aprenda o idioma Gigante e um truque: Arte druídica ou Taumaturgia.'],
+        [3, 'Força destruidora', 'Na Fúria, o bônus de dano também vale para arma arremessada com Força. Você fica Grande, e seu alcance aumenta 1,5 m.'],
+        [6, 'Arma elemental', 'Na Fúria, a arma na sua mão causa mais 1d6 de ácido, frio, fogo, raio ou trovão, e o dano dela passa a ser desse tipo. Dá para arremessar a 6 m, e ela volta. Troque o tipo com a ação bônus.'],
+        [10, 'Arremesso poderoso', `Na Fúria, com a ação bônus, jogue alguém Médio ou menor do seu alcance para um ponto a até 9 m. Quem não quer testa Força, CD ${x.cd('str')}.`],
+        [14, 'Colosso', 'Na Fúria, seu alcance aumenta 3 m, e você pode ficar Enorme. O Arremesso vale para criaturas Grandes, e a Arma elemental causa 2d6 a mais.']] },
+    { key: 'glamour', classe: 'Bardo', nome: 'Colégio do Glamour', livro: XANATHAR, sobre: 'A beleza das fadas: ninguém consegue olhar para outro lado.',
+      tracos: (x) => [
+        [3, 'Manto de inspiração', `Com a ação bônus e um uso de Inspiração, até ${Math.max(1, x.m('cha'))} pessoas a até 18 m ganham ${x.n >= 15 ? 14 : x.n >= 10 ? 11 : x.n >= 5 ? 8 : 5} de vida temporária e podem andar com a reação, sem provocar ataques.`],
+        [3, 'Show hipnotizante', `Depois de 1 minuto de apresentação, até ${Math.max(1, x.m('cha'))} humanoides testam Sabedoria, CD ${x.cd('cha')}, ou ficam encantados por 1 hora. 1 vez por descanso curto ou longo.`],
+        [6, 'Manto de majestade', 'Por 1 minuto, com concentração, conjure Comando com a ação bônus em cada turno, sem gastar espaço. Quem você encantou falha sozinho. 1 vez por descanso longo.'],
+        [14, 'Majestade inabalável', `Com a ação bônus, por 1 minuto, quem ataca você testa Carisma, CD ${x.cd('cha')}, ou precisa escolher outro alvo. Se passar, tem desvantagem contra suas magias no seu próximo turno. 1 vez por descanso curto ou longo.`]] },
+    { key: 'swords', classe: 'Bardo', nome: 'Colégio das Espadas', livro: XANATHAR, sobre: 'Um artista da lâmina, com floreios no meio da luta.', golpes: [6],
+      tracos: (x) => [
+        [3, 'Treino com lâminas', 'Você sabe usar armadura média e cimitarra, e sua arma serve de foco para magia.'],
+        [3, 'Estilo de Luta', 'Escolha Duelo ou Luta com Duas Armas.'],
+        [3, 'Floreio', `Ao usar a ação de Atacar, ande mais 3 m no turno. Uma vez por turno, ao acertar, gaste 1 Inspiração e some d${dadoBardo(x.n)} ao dano. Escolha: somar o dado na CA, causar o mesmo dano em quem está ao lado, ou empurrar o alvo e ir atrás com a reação.`],
+        [6, 'Ataque Extra', 'Ataque 2 vezes quando usar a ação de Atacar. A Arena já conta.'],
+        [14, 'Floreio de mestre', 'No Floreio, use 1d6 em vez de gastar Inspiração.']] },
+    { key: 'whispers', classe: 'Bardo', nome: 'Colégio dos Sussurros', livro: XANATHAR, sobre: 'Espalha medo e rouba o rosto dos mortos.',
+      tracos: (x) => [
+        [3, 'Lâminas psíquicas', `Uma vez por rodada, ao acertar com arma no seu turno, gaste 1 Inspiração e cause mais ${x.n >= 15 ? 8 : x.n >= 10 ? 5 : x.n >= 5 ? 3 : 2}d6 psíquico.`],
+        [3, 'Palavras de terror', `Depois de 1 minuto de conversa a sós, um humanoide testa Sabedoria, CD ${x.cd('cha')}, ou fica com medo de quem você escolher por 1 hora. 1 vez por descanso curto ou longo.`],
+        [6, 'Manto de sussurros', 'Quando um humanoide morre a até 9 m, use a reação para pegar a sombra dele. Com uma ação, tome a aparência dele por 1 hora. 1 vez por descanso curto ou longo.'],
+        [14, 'Saber das sombras', `Com uma ação, sussurre para alguém a até 9 m. A criatura testa Sabedoria, CD ${x.cd('cha')}, ou obedece a você por 8 horas, por medo. 1 vez por descanso longo.`]] },
+    { key: 'creation', classe: 'Bardo', nome: 'Colégio da Criação', livro: TASHA, sobre: 'A canção que criou o mundo ainda faz coisas surgirem.',
+      tracos: (x) => [
+        [3, 'Nota de potencial', `Seu dado de Inspiração faz mais. Em teste: role de novo o dado e escolha. Em ataque: o alvo e quem está ao lado testam Constituição, CD ${x.cd('cha')}, ou sofrem o dado em trovão. Em resistência: ganhe o dado ${sinal(x.m('cha'))} de vida temporária, no mínimo 1.`],
+        [3, 'Obra de criação', `Com uma ação, crie um objeto sem magia, ${x.n >= 14 ? 'Enorme' : x.n >= 6 ? 'Grande' : 'Médio'} ou menor${x.n >= 14 ? '' : `, de até ${20 * Math.max(3, x.n)} po`}, por ${x.p} horas. 1 vez por descanso longo, ou gaste um espaço de 2º círculo.`],
+        [6, 'Objeto dançante', `Com uma ação, anime um objeto Grande ou menor por 1 hora: CA 16 e ${10 + 5 * Math.max(6, x.n)} de vida. Mande com a ação bônus: ele causa 1d10 + ${x.p} de energia. 1 vez por descanso longo, ou gaste um espaço de 3º círculo.`],
+        [14, 'Crescendo criativo', `A Obra de criação faz até ${Math.max(2, x.m('cha'))} objetos de uma vez, sem limite de preço. Só 1 pode ter o tamanho máximo; os outros são Pequenos ou menores.`]] },
+    { key: 'eloquence', classe: 'Bardo', nome: 'Colégio da Eloquência', livro: TASHA, sobre: 'Fala tão bem que ninguém discorda.',
+      tracos: (x) => [
+        [3, 'Língua de prata', 'Em Persuasão e Enganação, dado de 9 ou menos vale 10.'],
+        [3, 'Palavras que abalam', `Com a ação bônus e 1 Inspiração, alguém a até 18 m tira d${dadoBardo(x.n)} da próxima resistência, até o seu próximo turno.`],
+        [6, 'Inspiração infalível', 'Se a pessoa falha mesmo com o seu dado de Inspiração, ela não perde o dado.'],
+        [6, 'Fala universal', `Com uma ação, até ${Math.max(1, x.m('cha'))} criaturas a até 18 m entendem você por 1 hora, em qualquer idioma. 1 vez por descanso longo, ou gaste um espaço.`],
+        [14, 'Inspiração contagiosa', `Quando alguém a até 18 m consegue algo com o seu dado, use a reação para dar outro a mais alguém, sem gastar. ${vezes(x.m('cha'))} por descanso longo.`]] },
+    { key: 'spirits', classe: 'Bardo', nome: 'Colégio dos Espíritos', livro: RICHTEN, sobre: 'Conta histórias dos mortos, e elas acontecem.',
+      magias: { 3: ['guidance'] },
+      tracos: (x) => [
+        [3, 'Sussurros do além', 'Você aprende Orientação, com alcance de 18 m. Vela, bola de cristal, caveira, tabuleiro de espíritos ou baralho tarokka servem de foco.'],
+        [3, 'Contos do além', `Com a ação bônus, gaste 1 Inspiração e role d${dadoBardo(x.n)} na tabela do livro. Depois, com uma ação, dê o efeito do conto a alguém a até 9 m. CD ${x.cd('cha')}. Guarde 1 conto por vez, até descansar.`],
+        [6, 'Foco espiritual', 'Magia de Bardo feita com o foco soma 1d6 em uma rolagem de dano ou de cura.'],
+        [6, 'Sessão espírita', `Em um ritual de 1 hora com até ${x.p} pessoas, aprenda uma magia de adivinhação ou necromancia de qualquer classe, até o próximo descanso longo. O círculo vai até o número de pessoas. 1 vez por descanso longo.`],
+        [14, 'Conexão mística', 'Nos Contos do além, role 2 vezes e escolha. Se os números forem iguais, escolha qualquer conto.']] },
+    { key: 'arcana', classe: 'Clérigo', nome: 'Domínio Arcano', livro: COSTA, sobre: 'A fé que estuda a própria magia.',
+      magias: { 1: ['detect-magic', 'magic-missile'], 3: ['magic-weapon', 'arcanists-magic-aura'], 5: ['dispel-magic', 'magic-circle'], 7: ['arcane-eye', 'secret-chest'], 9: ['planar-binding', 'teleportation-circle'] },
+      tracos: (x) => [
+        [1, 'Iniciado arcano', 'Ganhe a perícia Arcanismo e 2 truques de Mago, que valem como seus.'],
+        [2, 'Abjuração arcana', `Canalizar Divindade: um celestial, demônio, elemental ou fada a até 9 m testa Sabedoria, CD ${x.cd('wis')}, ou foge por 1 minuto.${x.n >= 5 ? ` Se vem de outro plano e tem ND até ${x.n >= 17 ? 4 : x.n >= 14 ? 3 : x.n >= 11 ? 2 : x.n >= 8 ? 1 : '1/2'}, some por 1 minuto.` : ' A partir do nível 5, pode ser banido.'}`],
+        [6, 'Quebrar magia', 'Ao curar alguém com magia, acabe com uma magia na pessoa, de círculo até o do espaço gasto.'],
+        [8, 'Truque forte', `Some ${sinal(x.m('wis'))} ao dano dos seus truques de Clérigo.`],
+        [17, 'Mestre arcano', 'Escolha 4 magias de Mago, uma de cada círculo do 6º ao 9º. Elas ficam sempre preparadas.']] },
+    { key: 'death', classe: 'Clérigo', nome: 'Domínio da Morte', livro: MESTRE, sobre: 'Serve a um deus da morte. Peça a permissão do Mestre.', marciais: true,
+      magias: { 1: ['false-life', 'ray-of-sickness'], 3: ['blindness-deafness', 'ray-of-enfeeblement'], 5: ['animate-dead', 'vampiric-touch'], 7: ['blight', 'death-ward'], 9: ['antilife-shell', 'cloudkill'] },
+      tracos: (x) => [
+        [1, 'Treino de guerra', 'Você sabe usar armas marciais. A ficha já conta.'],
+        [1, 'Ceifador', 'Aprenda um truque de necromancia de qualquer classe. Truque de necromancia que pega 1 alvo pode pegar 2, se estiverem a até 1,5 m um do outro.'],
+        [2, 'Toque da morte', `Canalizar Divindade: ao acertar de perto, cause mais ${5 + 2 * Math.max(2, x.n)} necrótico.`],
+        [6, 'Destruição inevitável', 'Seu dano necrótico de magia e de Canalizar Divindade ignora resistência.'],
+        [8, 'Golpe divino', `Uma vez por turno, sua arma causa mais ${x.n >= 14 ? 2 : 1}d8 necrótico. No nível 14 são 2d8.`],
+        [17, 'Ceifador maior', 'Magia de necromancia de até 5º círculo que pega 1 alvo pode pegar 2, se estiverem a até 1,5 m um do outro.']] },
+    { key: 'forge', classe: 'Clérigo', nome: 'Domínio da Forja', livro: XANATHAR, sobre: 'Abençoa aço e não teme o fogo.',
+      magias: { 1: ['identify'], 3: ['heat-metal', 'magic-weapon'], 5: ['protection-from-energy'], 7: ['fabricate', 'wall-of-fire'], 9: ['animate-objects', 'creation'] }, fora: { 1: ['Destruição abrasadora'], 5: ['Arma elemental'] },
+      tracos: (x) => [
+        [1, 'Treino de ferreiro', 'Você sabe usar armadura pesada e Ferramentas de Ferreiro.'],
+        [1, 'Bênção da forja', 'No fim do descanso longo, toque uma armadura ou arma sem magia. Até o próximo, a armadura dá +1 na CA, ou a arma tem +1 para acertar e no dano.'],
+        [2, 'Bênção do artesão', 'Canalizar Divindade: em 1 hora, transforme metal em um objeto de metal do mesmo valor, até 100 po.'],
+        [6, 'Alma da forja', 'Você sofre metade do dano de fogo. Com armadura pesada, some 1 na CA.'],
+        [8, 'Golpe divino', `Uma vez por turno, sua arma causa mais ${x.n >= 14 ? 2 : 1}d8 de fogo. No nível 14 são 2d8.`],
+        [17, 'Santo do fogo', 'Fogo não machuca você. Com armadura pesada, sofra metade do dano de corte, perfuração e concussão de ataques sem magia.']] },
+    { key: 'grave', classe: 'Clérigo', nome: 'Domínio da Sepultura', livro: XANATHAR, sobre: 'Guarda a linha entre a vida e a morte.',
+      magias: { 1: ['bane', 'false-life'], 3: ['gentle-repose', 'ray-of-enfeeblement'], 5: ['revivify', 'vampiric-touch'], 7: ['blight', 'death-ward'], 9: ['antilife-shell', 'raise-dead'] },
+      tracos: (x) => [
+        [1, 'Círculo da mortalidade', 'Sua cura em quem está com 0 de vida vale o máximo dos dados. Você também aprende Poupar os moribundos, a 9 m e com a ação bônus.'],
+        [1, 'Olhos da sepultura', `Com uma ação, sinta mortos-vivos a até 18 m até o fim do próximo turno. ${vezes(x.m('wis'))} por descanso longo.`],
+        [2, 'Caminho da cova', 'Canalizar Divindade: com uma ação, amaldiçoe alguém a até 9 m até o fim do seu próximo turno. O próximo ataque que acertar causa o dobro do dano.'],
+        [6, 'Sentinela da porta', `Quando você ou alguém a até 9 m sofre um crítico, use a reação para ele virar acerto comum. ${vezes(x.m('wis'))} por descanso longo.`],
+        [8, 'Truque forte', `Some ${sinal(x.m('wis'))} ao dano dos seus truques de Clérigo.`],
+        [17, 'Guardião das almas', 'Uma vez por rodada, quando um inimigo morre a até 9 m, você ou um aliado recupera vida igual ao número de Dados de Vida dele.']] },
+    { key: 'order', classe: 'Clérigo', nome: 'Domínio da Ordem', livro: TASHA, sobre: 'A lei dos deuses, dita em voz alta.',
+      magias: { 1: ['command', 'heroism'], 3: ['hold-person', 'zone-of-truth'], 5: ['mass-healing-word', 'slow'], 7: ['compulsion', 'locate-creature'], 9: ['commune', 'dominate-person'] },
+      tracos: (x) => [
+        [1, 'Voz da lei', 'Você sabe usar armadura pesada e ganha a perícia Intimidação ou Persuasão.'],
+        [1, 'Voz de autoridade', 'Ao conjurar em um aliado gastando espaço, ele pode usar a reação para atacar com arma quem você escolher.'],
+        [2, 'Exigência da ordem', `Canalizar Divindade: quem você escolher a até 9 m testa Sabedoria, CD ${x.cd('wis')}, ou fica encantado até o fim do seu próximo turno ou até sofrer dano. Também pode ter de largar o que segura.`],
+        [6, 'A lei em pessoa', `Conjure um encantamento de 1 ação com a ação bônus. ${vezes(x.m('wis'))} por descanso longo.`],
+        [8, 'Golpe divino', `Uma vez por turno, sua arma causa mais ${x.n >= 14 ? 2 : 1}d8 psíquico. No nível 14 são 2d8.`],
+        [17, 'Ira da ordem', 'Quem sofre o seu Golpe divino fica amaldiçoado até o seu próximo turno. O próximo aliado que acertar causa mais 2d8 psíquico.']] },
+    { key: 'peace', classe: 'Clérigo', nome: 'Domínio da Paz', livro: TASHA, sobre: 'Liga o grupo para um proteger o outro.',
+      magias: { 1: ['heroism', 'sanctuary'], 3: ['aid', 'warding-bond'], 5: ['beacon-of-hope', 'sending'], 7: ['resilient-sphere'], 9: ['greater-restoration', 'telepathic-bond'] }, fora: { 7: ['Aura de pureza'] },
+      tracos: (x) => [
+        [1, 'Instrumento da paz', 'Ganhe 1 perícia: Intuição, Atuação ou Persuasão.'],
+        [1, 'Laço encorajador', `Com uma ação, ligue até ${x.p} pessoas a até 9 m por 10 minutos. Perto de outra pessoa ligada, a até 9 m, cada uma soma 1d4 em um ataque, teste ou resistência por turno. ${x.p} vezes por descanso longo.`],
+        [2, 'Bálsamo da paz', `Canalizar Divindade: com uma ação, ande sem provocar ataques e cure 2d6 ${sinal(x.m('wis'))} de quem ficar a até 1,5 m. Cada pessoa recebe 1 vez.`],
+        [6, 'Laço protetor', 'Quando alguém ligado vai sofrer dano, outra pessoa ligada a até 9 m pode usar a reação para se teletransportar até lá e sofrer no lugar.'],
+        [8, 'Truque forte', `Some ${sinal(x.m('wis'))} ao dano dos seus truques de Clérigo.`],
+        [17, 'Laço maior', 'Os laços funcionam a até 18 m, e quem sofre o dano no lugar do outro sofre metade.']] },
+    { key: 'twilight', classe: 'Clérigo', nome: 'Domínio do Crepúsculo', livro: TASHA, sobre: 'Um abrigo seguro no meio da noite.', marciais: true,
+      magias: { 1: ['faerie-fire', 'sleep'], 3: ['moonbeam', 'see-invisibility'], 5: ['tiny-hut'], 7: ['greater-invisibility'], 9: ['mislead'] }, fora: { 5: ['Aura de vitalidade'], 7: ['Aura de vida'], 9: ['Círculo de poder'] },
+      tracos: (x) => [
+        [1, 'Treino de guerra', 'Você sabe usar armas marciais e armadura pesada. A ficha já conta as armas.'],
+        [1, 'Olhos da noite', `Enxergue no escuro a até 90 m. Com uma ação, divida essa visão com até ${Math.max(1, x.m('wis'))} pessoas a até 3 m, por 1 hora. 1 vez por descanso longo, ou gaste um espaço.`],
+        [1, 'Bênção vigilante', 'Com uma ação, toque alguém: a pessoa tem vantagem na próxima iniciativa.'],
+        [2, 'Santuário do crepúsculo', `Canalizar Divindade: por 1 minuto, uma penumbra de 9 m segue você. Quem termina o turno nela ganha 1d6 + ${Math.max(2, x.n)} de vida temporária ou deixa de estar encantado ou com medo.`],
+        [6, 'Passos da noite', `Na penumbra ou no escuro, use a ação bônus para voar com o seu deslocamento por 1 minuto. ${x.p} vezes por descanso longo.`],
+        [8, 'Golpe divino', `Uma vez por turno, sua arma causa mais ${x.n >= 14 ? 2 : 1}d8 radiante. No nível 14 são 2d8.`],
+        [17, 'Manto do crepúsculo', 'Você e aliados têm meia cobertura dentro do Santuário.']] },
+    { key: 'dreams', classe: 'Druida', nome: 'Círculo dos Sonhos', livro: XANATHAR, sobre: 'Cura e descanso das cortes das fadas.',
+      curas: (x) => [{ key: 'balsamo', nome: 'Bálsamo do verão', dano: Math.floor(x.n / 2) + 'd6', alvos: 1, alcance: 36, bonus: true, usos: 2 }],
+      tracos: (x) => [
+        [2, 'Bálsamo do verão', `Você tem ${Math.max(2, x.n)}d6 de cura por descanso longo. Com a ação bônus, gaste até ${Math.floor(Math.max(2, x.n) / 2)} deles em alguém a até 36 m, que também ganha 1 de vida temporária por dado. Nas curas da Arena são 2 usos com o máximo de dados.`],
+        [6, 'Abrigo do luar', 'Durante um descanso, crie uma área de 9 m. Dentro dela, o grupo soma 5 em Furtividade e Percepção, e a luz não aparece de fora.'],
+        [10, 'Caminhos ocultos', `Com a ação bônus, teletransporte-se até 18 m. Ou, com uma ação, mande alguém que você toca até 9 m. ${vezes(x.m('wis'))} por descanso longo.`],
+        [14, 'Andar nos sonhos', 'Depois de um descanso curto, conjure Sonho, Vidência ou Círculo de teletransporte, que leva ao lugar do seu último descanso longo. 1 vez por descanso longo, sem gastar espaço.']] },
+    { key: 'shepherd', classe: 'Druida', nome: 'Círculo do Pastor', livro: XANATHAR, sobre: 'Cuida dos animais e chama espíritos para o grupo.',
+      tracos: (x) => [
+        [2, 'Fala da mata', 'Você sabe Silvestre, e os animais entendem você.'],
+        [2, 'Totem espiritual', `Com a ação bônus, chame um espírito a até 18 m, com aura de 9 m, por 1 minuto. Urso: ${5 + Math.max(2, x.n)} de vida temporária e vantagem com Força. Falcão: com a reação, vantagem em um ataque. Unicórnio: suas magias de cura curam mais ${Math.max(2, x.n)} na aura. 1 vez por descanso curto ou longo.`],
+        [6, 'Invocador poderoso', 'Animais e fadas que você invoca têm mais 2 de vida por Dado de Vida, e os golpes naturais contam como mágicos.'],
+        [10, 'Espírito guardião', `Animais e fadas que você invocou recuperam ${Math.floor(Math.max(10, x.n) / 2)} de vida quando terminam o turno na aura do totem.`],
+        [14, 'Invocação fiel', 'Ao cair a 0 de vida ou ficar incapacitado, 4 animais de ND até 2 aparecem e protegem você por 1 hora. 1 vez por descanso longo.']] },
+    { key: 'spores', classe: 'Druida', nome: 'Círculo dos Esporos', livro: TASHA, sobre: 'Vida e morte no mesmo mofo.',
+      magias: { 2: ['chill-touch'], 3: ['blindness-deafness', 'gentle-repose'], 5: ['animate-dead', 'gaseous-form'], 7: ['blight', 'confusion'], 9: ['cloudkill', 'contagion'] },
+      tracos: (x) => [
+        [2, 'Halo de esporos', `Quando alguém entra ou começa o turno a até 3 m, use a reação: 1d${x.n >= 14 ? 10 : x.n >= 10 ? 8 : x.n >= 6 ? 6 : 4} necrótico, ou nada se passar em Constituição, CD ${x.cd('wis')}.`],
+        [2, 'Corpo simbiótico', `Com uma ação e um uso de Forma Selvagem, ganhe ${4 * Math.max(2, x.n)} de vida temporária por 10 minutos. Enquanto ela durar, o Halo rola 2 dados, e sua arma de perto causa mais 1d6 necrótico.`],
+        [6, 'Infestação', `Quando um animal ou humanoide Pequeno ou Médio morre a até 3 m, use a reação: ele volta como zumbi com 1 de vida, por 1 hora, e obedece a você. ${vezes(x.m('wis'))} por descanso longo.`],
+        [10, 'Espalhar esporos', 'Com o Corpo simbiótico, use a ação bônus para pôr o Halo em um cubo de 3 m a até 9 m, por 1 minuto.'],
+        [14, 'Corpo de fungo', 'Você não fica cego, surdo, com medo nem envenenado. Crítico contra você é acerto comum, se você não estiver incapacitado.']] },
+    { key: 'stars', classe: 'Druida', nome: 'Círculo das Estrelas', livro: TASHA, sobre: 'Lê o céu e veste uma constelação.',
+      magias: { 2: ['guidance', 'guiding-bolt'] },
+      tracos: (x) => [
+        [2, 'Mapa estelar', `Você tem Orientação e Raio guia sempre prontos. Conjure Raio guia sem gastar espaço, ${x.p} vezes por descanso longo.`],
+        [2, 'Forma estelar', `Com a ação bônus e um uso de Forma Selvagem, brilhe por 10 minutos. Arqueiro: com a ação bônus, ataque a 18 m, ${x.n >= 10 ? 2 : 1}d8 ${sinal(x.m('wis'))} radiante. Cálice: sua magia de cura cura mais ${x.n >= 10 ? 2 : 1}d8 ${sinal(x.m('wis'))} em alguém a até 9 m. Dragão: 9 ou menos vale 10 em Inteligência, Sabedoria e concentração.`],
+        [6, 'Presságio cósmico', `Depois do descanso longo, role um dado. Par: com a reação, some 1d6 na rolagem de alguém a até 9 m. Ímpar: tire 1d6. ${x.p} vezes por descanso longo.`],
+        [10, 'Constelações vivas', 'Arqueiro e Cálice usam 2d8. Dragão faz você voar 6 m. Troque de constelação no começo de cada turno.'],
+        [14, 'Cheio de estrelas', 'Na Forma estelar, sofra metade do dano de corte, perfuração e concussão.']] },
+    { key: 'wildfire', classe: 'Druida', nome: 'Círculo do Fogo Selvagem', livro: TASHA, sobre: 'O incêndio que limpa a mata para ela nascer de novo.',
+      magias: { 2: ['burning-hands', 'cure-wounds'], 3: ['flaming-sphere', 'scorching-ray'], 5: ['plant-growth', 'revivify'], 7: ['fire-shield'], 9: ['flame-strike', 'mass-cure-wounds'] }, fora: { 7: ['Aura de vida'] },
+      tracos: (x) => [
+        [2, 'Espírito do fogo', `Com uma ação e um uso de Forma Selvagem, chame um espírito a até 9 m, por 1 hora: CA 13 e ${5 + 5 * Math.max(2, x.n)} de vida. Quem está a até 3 m dele testa Destreza, CD ${x.cd('wis')}, ou sofre 2d6 de fogo. Mande com a ação bônus: 1d6 + ${x.p} de fogo a 18 m, ou teletransporte de 4,5 m para quem está ao lado.`],
+        [6, 'Laço com o fogo', 'Com o espírito por perto, sua magia de fogo ou de cura soma 1d8 em uma rolagem e pode sair dele.'],
+        [10, 'Chamas que fecham feridas', `Quando alguém morre a até 9 m de você ou do espírito, fica uma chama por 1 minuto. Quando uma criatura entra nela, use a reação para curar ou queimar com 2d10 ${sinal(x.m('wis'))}. ${x.p} vezes por descanso longo.`],
+        [14, 'Renascer das cinzas', 'Com o espírito a até 36 m, ao cair a 0 de vida, ele se apaga no seu lugar. Você recupera metade da vida e se levanta. 1 vez por descanso longo.']] }
   ];
 
   const porKey = new Map(LISTA.map((s) => [s.key, s]));

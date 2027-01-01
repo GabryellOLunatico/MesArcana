@@ -334,10 +334,10 @@ Na ficha gravada, `className` é a primeira classe, `level` é o nível **total*
 Em `fichas.html`, o campo **Subclasse** abre no nível em que a classe escolhe a dela, e cada classe da multiclasse tem o seu. Um cartão mostra o que a pessoa já faz, o que vem depois e as magias da subclasse, com um botão para pôr na ficha.
 
 - A lista fica em `subclasses.js`, que precisa ir junto na raiz do `main`. A escolha é gravada em `multi.sub`, pelo código, que não pode mudar.
-- São as 40 do Livro do Jogador de 2014. As 12 do grupo **Livres** vêm do SRD 5.1: mantenha o crédito. As outras 28 não são conteúdo livre, e o dono do projeto decidiu usar nome e regra com resumo próprio. Não copie frase de livro. Se a Wizards pedir a retirada, apague as entradas do grupo: a ficha que usava uma delas continua abrindo.
+- São as 40 do Livro do Jogador de 2014 e as dos suplementos, que entram em etapas: já tem Bárbaro, Bardo, Clérigo e Druida. O livro de cada uma aparece no título do grupo. As 12 do grupo **Livres** vêm do SRD 5.1: mantenha o crédito. As outras não são conteúdo livre, e o dono do projeto decidiu usar nome e regra com resumo próprio. Não copie frase de livro. Se a Wizards pedir a retirada, apague as entradas do grupo: a ficha que usava uma delas continua abrindo.
 - Magia que a subclasse dá e que não está no SRD fica só no nome, em `fora`.
 - Cavaleiro Arcano e Trapaceiro Arcano ligam os espaços de magia (`multi.arcane`). A ficha antiga que marcava **Sou Cavaleiro Arcano** já abre com a subclasse escolhida.
-- A ficha e a Arena já contam o crítico do Campeão, a vida e a CA da Linhagem Dracônica, a cura a mais do Domínio da Vida, a cura da Mão Aberta, o Ataque Extra da Bravura e as armas marciais de Bravura, Guerra e Tempestade. O resto é texto, para combinar com o Mestre.
+- A ficha e a Arena já contam o crítico do Campeão, a vida e a CA da Linhagem Dracônica, a cura a mais do Domínio da Vida, as curas da Mão Aberta e do Círculo dos Sonhos, o Ataque Extra da Bravura e das Espadas, e as armas marciais de Bravura, Guerra, Tempestade, Morte e Crepúsculo. O resto é texto, para combinar com o Mestre.
 
 ## Homebrews oficiais
 

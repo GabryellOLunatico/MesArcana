@@ -306,7 +306,7 @@ const fmt = (n) => (n >= 0 ? '+' + n : '' + n);
    sheet.className é a primeira classe e sheet.level é o nível TOTAL (é o que a Arena e o hub leem).
    sheet.multi = { list, arcane, sub }
      list:   as outras classes: [{ name, level }]; o nível da primeira é o que sobra do total
-     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano)
+     arcane: classes cuja subclasse faz magia (Cavaleiro Arcano, Trapaceiro Arcano); sai de sub, e a ficha antiga, que só tem arcane, ganha o sub
      sub:    a subclasse de cada classe, { Guerreiro: 'champion' } (subclasses.js); falta em ficha antiga */
 function cleanMulti(raw, S, className, total) {
   const list = [];
@@ -316,8 +316,9 @@ function cleanMulti(raw, S, className, total) {
     if (level < 1 || c.name === className || list.some(x => x.name === c.name) || !S.classes.some(x => x.name === c.name)) return;
     list.push({ name: c.name, level }); left -= level;
   });
-  const sub = window.MesaSubclasses?.limpar(raw?.sub) || {};
-  return { ...(Object.keys(sub).length && { sub }), list, arcane: S.classes.filter(c => c.sub && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)).map(c => c.name) };
+  const B = window.MesaSubclasses, sub = B.limpar(raw?.sub);
+  for (const c of S.classes) if (c.sub && !sub[c.name] && Array.isArray(raw?.arcane) && raw.arcane.includes(c.name)) sub[c.name] = B.arcana(c.name);
+  return { ...(Object.keys(sub).length && { sub }), list, arcane: S.classes.filter(c => B.porKey.get(sub[c.name])?.arcano).map(c => c.name) };
 }
 /* a subclasse que já vale em uma classe da ficha, ou undefined */
 const subDe = (sheet, name) => (sheet.multi?.sub && window.MesaSubclasses?.em(sheet, name, classesOf(sheet).find(c => c.name === name)?.level || 0)) || undefined;
@@ -362,7 +363,8 @@ function ajudaPericias(sheet) {
 const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Paladino: [5], 'Guardiao (Ranger)': [5], ...window.MesaHomebrew?.campo('golpes') };
 const ataquesPorAcao = (raw) => {
   if (!raw || raw.system === 'livre' || raw.livre) return 1;
-  return 1 + Math.max(0, ...classesOf(completar(raw)).map(c => (ATAQUE_EXTRA[c.name] || []).filter(n => c.level >= n).length));
+  const s = completar(raw);
+  return 1 + Math.max(0, ...classesOf(s).map(c => (ATAQUE_EXTRA[c.name] || subDe(s, c.name)?.golpes || []).filter(n => c.level >= n).length));
 };
 const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
 

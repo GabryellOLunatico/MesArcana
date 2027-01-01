@@ -372,14 +372,14 @@ img,svg{-webkit-user-drag:none}
 </main>
 <div id="toast"></div>
 
-<script src="racas.js?v=3"></script>
+<script src="racas.js?v=4"></script>
 <script src="homebrew.js?v=1"></script>
 <script src="ferramentas.js?v=3"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=11"></script>
-<script src="regras.js?v=9"></script>
-<script src="magias.js?v=4"></script>
+<script src="ataques.js?v=12"></script>
+<script src="regras.js?v=10"></script>
+<script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=2"></script>
 <script src="buffs.js?v=4"></script>
 <script src="livre.js?v=1"></script>
@@ -1079,7 +1079,7 @@ function renderMulti(sheet) {
   const opts = free.map(c => [c.name, S.missingFor(sheet, c.name), c.homebrew]), rotulo = ([n, , h]) => n + (h ? ' · homebrew' : '');
   fillSelect(add, [['', '+ Outra classe'], ...opts.filter(o => !o[1]).map(o => [o[0], rotulo(o), 'Pode escolher']),
     ...opts.filter(o => o[1]).map(o => [o[0], `${rotulo(o)} (precisa de ${o[1]})`, 'Falta atributo'])], '');
-  const { slots, pact } = S.spellSlots(sheet);
+  const { slots, pact, arcano } = S.spellSlots(sheet);
   const subs = all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3);
   // com uma classe só, a caixa aparece para os espaços de magia e para marcar a subclasse que faz magia
   box.hidden = !multi && !slots.length && !pact && !subs.length;
@@ -1105,7 +1105,8 @@ function renderMulti(sheet) {
     + (multi ? missing : []).map(([n, m]) => `<p class="aviso">${esc(n)} precisa de ${m}. Fale com o Mestre.</p>`).join('')
     + subs.map(([c, sub]) => `<label><input type="checkbox" id="multi-sub-${esc(c.name)}" data-msub="${esc(c.name)}" ${sheet.multi.arcane.includes(c.name) ? 'checked' : ''}>Sou ${sub} (faço magia)</label>`).join('')
     + (slots.length ? `<p><b>Espaços de magia:</b> ${slots.map((n, i) => `${n} de ${i + 1}º círculo`).join(', ')}.</p>` : '')
-    + (pact ? `<p><b>Magia de Bruxo:</b> ${pact.n} de ${pact.circle}º círculo. Volta no descanso curto.</p>` : '');
+    + (pact ? `<p><b>Magia de Bruxo:</b> ${pact.n} de ${pact.circle}º círculo. Volta no descanso curto.</p>` : '')
+    + (arcano.length ? `<p><b>Arcano Místico:</b> 1 magia de ${arcano.map(c => c + 'º').join(', ')} círculo. Volta no descanso longo.</p>` : '');
 }
 
 function renderTools(sheet) {

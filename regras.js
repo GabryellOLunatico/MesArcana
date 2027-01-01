@@ -299,6 +299,12 @@ const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0)
 const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
 /* nível em uma classe, que pode ser menor que o total; quem não tem a classe usa o total */
 const nivelDe = (raw, name) => { const s = completar(raw || {}); return classesOf(s).find(c => c.name === name)?.level || s.level; };
+/* quantos ataques cabem em uma ação de Atacar. O Ataque Extra não soma entre classes: vale o maior */
+const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Paladino: [5], 'Guardiao (Ranger)': [5] };
+const ataquesPorAcao = (raw) => {
+  if (!raw || raw.system === 'livre' || raw.livre) return 1;
+  return 1 + Math.max(0, ...classesOf(completar(raw)).map(c => (ATAQUE_EXTRA[c.name] || []).filter(n => c.level >= n).length));
+};
 const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
 
 const raceOf = (sheet) => sys(sheet).races.find(r => r.name === sheet.race) || null;
@@ -409,7 +415,7 @@ function resumo(s) {
   return r;
 }
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
-const LEITURA = 4;
+const LEITURA = 5;
 function assinatura(sheet) {
   const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -440,6 +446,6 @@ function numeros(raw) {
 /* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */
 const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
 
-window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, classLabel, raceOf, INICIATIVA_RACA,
+window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, ataquesPorAcao, classLabel, raceOf, INICIATIVA_RACA,
   TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
 })();

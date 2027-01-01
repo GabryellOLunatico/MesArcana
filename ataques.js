@@ -203,12 +203,15 @@
   const morde = (sheet, a) => sheet.race === 'Dhampir' && /\b(mordidas?|presas?)\b/.test(simples(a.name));
 
   /* ===== Arena ===== */
+  const MAGICOS = new Set(ARMAS['Magias de ataque'].map(([n]) => chave(n)));
   function paraArena(sheet) {
     if (window.MesaLivre?.daFicha(sheet)) return window.MesaLivre.ataques(sheet);
     const usados = new Set();
     // magia em que se rola ataque entra sozinha; se o mesmo nome já está nos ataques, vale o de lá
     const lista = daFicha(sheet), nomes = new Set(lista.map((a) => chave(a.name)));
-    const magias = (window.MesaMagias && sheet.className ? window.MesaMagias.ataques(sheet) : []).filter((a) => !nomes.has(chave(a.name)));
+    const daLista = window.MesaMagias && sheet.className ? window.MesaMagias.ataques(sheet) : [], magias = daLista.filter((a) => !nomes.has(chave(a.name)));
+    // conjurar gasta a ação toda: a Arena não deixa usar magia nos golpes do Ataque Extra
+    const ehMagia = (a) => MAGICOS.has(chave(a.name)) || daLista.some((m) => chave(m.name) === chave(a.name));
     const daRaca = (DA_RACA[sheet.race] || []).filter(() => !lista.some((a) => morde(sheet, a) && dano(a.dice))).map((n) => arma(sheet, n));
     return [...lista, ...daRaca, ...magias].flatMap((a) => {
       const d = dano(a.dice);
@@ -218,7 +221,7 @@
       for (let i = 2; usados.has(simples(name)); i++) name = base + ' ' + i;
       usados.add(simples(name));
       return [{ name, attribute: ATRIBUTOS[a.ability], range: a.range, dice: l[0].dice, sides: l[0].sides, ...(l.length > 1 && { extraDice: l.slice(1) }),
-        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), ...(morde(sheet, a) && { sangue: true }), proficient: a.prof, ficha: true }];
+        bonus: inteiro(fixo(sheet, a, d.soma), 50), ...(a.hit && { hitBonus: a.hit }), damageAttribute: a.addMod ? ATRIBUTOS[a.ability] : '', animation: 'auto', ...(limparAnim(a.anim) && { anim: a.anim }), ...(morde(sheet, a) && { sangue: true }), ...(ehMagia(a) && { magia: true }), proficient: a.prof, ficha: true }];
     });
   }
   const basico = () => ({ name: 'Ataque básico', attribute: 'forca', range: 1.5, dice: 1, sides: 6, bonus: 0 });

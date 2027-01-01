@@ -10,6 +10,14 @@ const DEFAULT_SYSTEM = 'dnd5e-2014';
    fórmulas. Outro sistema = nova entrada em SYSTEMS, mesmo formato.
    ============================================================ */
 const SYSTEMS = {};
+/* o que a raça muda nas contas. CA: base + atributo (mod), um número fixo que não deixa usar armadura, ou um bônus (mais) */
+const CA_RACA = {
+  'Tortle': { fixa: 17 }, 'Loxodonte': { base: 12, mod: 'con' }, 'Locathah': { base: 12, mod: 'dex' },
+  'Povo-Lagarto': { base: 13, mod: 'dex' }, 'Autognomo': { base: 13, mod: 'dex' }, 'Thri-kreen': { base: 13, mod: 'dex' },
+  'Forjado Bélico (Warforged)': { mais: 1 }
+};
+const PV_RACA = { 'Anão da Colina': 1 }; // PV a mais por nível
+const INICIATIVA_RACA = ['Harengon']; // somam a proficiência na iniciativa
 SYSTEMS['dnd5e-2014'] = {
   id: 'dnd5e-2014',
   label: 'D&D 5e (2014)',
@@ -43,34 +51,36 @@ SYSTEMS['dnd5e-2014'] = {
     { key: 'religion', label: 'Religião', ability: 'int' },
     { key: 'survival', label: 'Sobrevivência', ability: 'wis' }
   ],
-  /* req, ganha, magia e pacto só servem para multiclasse (Livro do Jogador 2014):
+  /* armadura    = a que a classe ganha no começo: [nome, CA, quanto da DES soma no máximo]; sem o 3º número, soma toda
+     semArmadura = atributo que soma na CA, além da DES, para quem luta sem armadura
+     req, ganha, magia e pacto só servem para multiclasse (Livro do Jogador 2014):
      req   = atributos que precisam de 13 (lista dentro da lista = basta um deles)
      ganha = o que a classe dá quando não é a primeira
      magia = quanto do nível conta para os espaços de magia; com "sub", só vale para essa subclasse */
   classes: [
-    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16,
+    { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], armadura: ['cota de malha', 16, 0],
       req: [['str', 'dex']], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 3, sub: 'Cavaleiro Arcano' },
-    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13,
+    { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], armadura: ['couro', 11],
       req: ['dex'], ganha: 'armadura leve, 1 perícia de Ladino e Ferramentas de Ladrão', magia: 1 / 3, sub: 'Trapaceiro Arcano' },
-    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11,
+    { name: 'Mago', hitDie: 6, saves: ['int', 'wis'],
       req: ['int'], ganha: '', magia: 1 },
-    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15,
+    { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], armadura: ['cota de escamas', 14, 2],
       req: ['wis'], ganha: 'armadura leve e média, escudo', magia: 1 },
-    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16,
+    { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], armadura: ['cota de malha', 16, 0],
       req: ['str', 'cha'], ganha: 'armadura leve e média, escudo, armas simples e marciais', magia: 1 / 2 },
-    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13,
+    { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], semArmadura: 'con',
       req: ['str'], ganha: 'escudo, armas simples e marciais' },
-    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13,
+    { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], armadura: ['couro', 11],
       req: ['cha'], ganha: 'armadura leve, 1 perícia e 1 instrumento musical', magia: 1 },
-    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12,
+    { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], armadura: ['couro', 11],
       req: ['cha'], ganha: 'armadura leve, armas simples', pacto: true },
-    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13,
+    { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], armadura: ['couro', 11],
       req: ['wis'], ganha: 'armadura leve e média, escudo (nada de metal)', magia: 1 },
-    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11,
+    { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'],
       req: ['cha'], ganha: '', magia: 1 },
-    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14,
+    { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], armadura: ['cota de escamas', 14, 2],
       req: ['dex', 'wis'], ganha: 'armadura leve e média, escudo, armas simples e marciais, 1 perícia de Ranger', magia: 1 / 2 },
-    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13,
+    { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], semArmadura: 'wis',
       req: ['dex', 'wis'], ganha: 'armas simples e espada curta' }
   ],
   // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
@@ -197,15 +207,15 @@ SYSTEMS['dnd5e-2014'] = {
   /* --- fórmulas (idênticas às do index.html) --- */
   mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
   profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
-  initiative(sheet) { return this.mod(sheet.abilities.dex); },
+  initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : 0); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
-  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con); },
+  startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con) + (PV_RACA[sheet.race] || 0); },
   // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
   levelHp(sheet) {
     const con = this.mod(sheet.abilities.con);
     return Math.max(1, classesOf(sheet).reduce((hp, c, i) => {
       const d = this.hitDieOf({ className: c.name });
-      return hp + (c.level - (i ? 0 : 1)) * Math.max(1, Math.floor(d / 2) + 1 + con);
+      return hp + (c.level - (i ? 0 : 1)) * (Math.max(1, Math.floor(d / 2) + 1 + con) + (PV_RACA[sheet.race] || 0));
     }, this.startHp(sheet)));
   },
   // "3d10 + 2d6"; classes com o mesmo dado somam juntas
@@ -236,10 +246,21 @@ SYSTEMS['dnd5e-2014'] = {
       pact: w ? { n: w >= 17 ? 4 : w >= 11 ? 3 : w >= 2 ? 2 : 1, circle: Math.min(5, Math.ceil(w / 2)) } : null
     };
   },
-  startAc(sheet) {
-    const cls = this.classes.find(c => c.name === sheet.className) || this.classes[1];
-    return Math.max(10 + this.mod(sheet.abilities.dex), cls.baseAc);
+  /* CA sem escudo nem item mágico: { total, de }. Vale a melhor conta entre não usar nada, a armadura que a primeira
+     classe ganha no começo, a defesa sem armadura de Bárbaro ou Monge (só a que veio primeiro) e a pele da raça. */
+  caInicial(sheet) {
+    const m = (k) => this.mod(sheet.abilities[k]), nome = (k) => this.abilities.find(a => a.key === k).label, raca = CA_RACA[sheet.race] || {};
+    const def = (n) => this.classes.find(c => c.name === n) || {}, arm = def(sheet.className).armadura;
+    const sem = classesOf(sheet).map(c => def(c.name).semArmadura).find(Boolean);
+    const contas = [[10 + m('dex'), '10 + DES']];
+    if (arm && !raca.fixa) contas.push([arm[1] + (arm[2] === 0 ? 0 : Math.min(m('dex'), arm[2] ?? 99)), arm[0] + (arm[2] === 0 ? '' : ' + DES')]);
+    if (sem) contas.push([10 + m('dex') + m(sem), '10 + DES + ' + nome(sem)]);
+    if (raca.base) contas.push([raca.base + m(raca.mod), `${raca.base} + ${nome(raca.mod)}, da raça`]);
+    if (raca.fixa) contas.push([raca.fixa, 'casco da raça']);
+    const [total, de] = contas.reduce((a, b) => (b[0] > a[0] ? b : a));
+    return { total: Math.max(1, total + (raca.mais || 0)), de: de + (raca.mais ? ` + ${raca.mais} da raça` : '') };
   },
+  startAc(sheet) { return this.caInicial(sheet).total; },
   saveTotal(sheet, key) {
     return this.mod(sheet.abilities[key]) + ((sheet.saveProfs || []).includes(key) ? this.profBonus(sheet.level) : 0);
   },
@@ -276,6 +297,8 @@ function cleanMulti(raw, S, className, total) {
 }
 const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0);
 const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
+/* nível em uma classe, que pode ser menor que o total; quem não tem a classe usa o total */
+const nivelDe = (raw, name) => { const s = completar(raw || {}); return classesOf(s).find(c => c.name === name)?.level || s.level; };
 const classLabel = (sheet) => (sheet.multi.list.length ? classesOf(sheet).map(c => `${c.name} ${c.level}`).join(' / ') : sheet.className);
 
 const raceOf = (sheet) => sys(sheet).races.find(r => r.name === sheet.race) || null;
@@ -386,7 +409,7 @@ function resumo(s) {
   return r;
 }
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
-const LEITURA = 3;
+const LEITURA = 4;
 function assinatura(sheet) {
   const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -417,6 +440,6 @@ function numeros(raw) {
 /* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */
 const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
 
-window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, classLabel, raceOf,
+window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, classLabel, raceOf, INICIATIVA_RACA,
   TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
 })();

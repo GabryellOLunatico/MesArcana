@@ -577,12 +577,12 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="reportar.js"></script>
 <script src="dados.js?v=5"></script>
 <script src="monstros.js?v=1"></script>
-<script src="ataques.js?v=5"></script>
-<script src="racas.js?v=2"></script>
+<script src="ataques.js?v=6"></script>
+<script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=3"></script>
-<script src="magias.js?v=3"></script>
-<script src="buffs.js?v=1"></script>
+<script src="regras.js?v=4"></script>
+<script src="magias.js?v=4"></script>
+<script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
 </head>
 <body class="arena-orn">
@@ -963,21 +963,21 @@ function configurationSheet(){
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
 function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+nome40(i)+'.')}
-const iniMod36=u=>u.livre36?u.livre36.ini.b:u.attributes.destreza??0;
+const iniProf18=u=>!u.livre36&&MesaRegras.INICIATIVA_RACA.includes(u.race)?prof18(u):0,iniMod36=u=>u.livre36?u.livre36.ini.b:(u.attributes.destreza??0)+iniProf18(u),iniDe18=u=>iniProf18(u)?' (DES + proficiência)':' (DES)';
 function startCombat(){if(!master()||busy||phase!=='idle'||!canStart18())return;editorMode=false;resetSelection();initiativeResults={};phase='initiative';draw();msg('Aguardando iniciativas.')}
 function renderInitiative(){
  const visible=phase==='initiative';$('initiative-overlay').classList.toggle('hidden',!visible);if(!visible)return;
  const participants=units.map((u,i)=>({u,i})).filter(({u})=>alive(u)&&!u.hidden16&&!u.removed18);
  $('initiative-list').innerHTML=participants.map(({u,i})=>{
  const n=initiativeResults[i],ok=n!==undefined,can=canControl(i)&&!ok;
- return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>'+(u.livre36?MesaLivre.dadosTexto(u.livre36.ini.d)+' '+signed(iniMod36(u)):'D20 '+signed(iniMod36(u))+' (DES)')+' · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
+ return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>'+(u.livre36?MesaLivre.dadosTexto(u.livre36.ini.d)+' '+signed(iniMod36(u)):'D20 '+signed(iniMod36(u))+iniDe18(u))+' · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
  }).join('');
  $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. '+(window.HOSTED18?'O combate começa quando todos rolarem.':'Neste protótipo local, alterne Jogador/Mestre no topo para testar cada participante.');
  $('initiative-cancel').classList.toggle('hidden',!master())
 }
 function rollParticipantInitiative(i){
  if(phase!=='initiative'||!canControl(i)||!alive(units[i])||initiativeResults[i]!==undefined)return;
- const trace=[],base=rollAdv18(trace,false,false,units[i].livre36?.ini.d),mod=iniMod36(units[i]),n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+(units[i].livre36?'':' (DES)')+' = '+n);playSound('roll');
+ const trace=[],base=rollAdv18(trace,false,false,units[i].livre36?.ini.d),mod=iniMod36(units[i]),n=base+mod;initiativeResults[i]=n;addRoll(i,'Iniciativa',trace,n,base+' (D20) '+signed(mod)+(units[i].livre36?'':iniDe18(units[i]))+' = '+n);playSound('roll');
  const living=units.map((u,j)=>j).filter(j=>alive(units[j])&&!units[j].hidden16&&!units[j].removed18);
  if(living.every(j=>initiativeResults[j]!==undefined)){
   turnOrder=[...living.sort((a,b)=>initiativeResults[b]-initiativeResults[a]||iniMod36(units[b])-iniMod36(units[a])||a-b),...[]];

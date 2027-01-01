@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Conferir as contas da ficha
+        run: node .github/check-contas.mjs
       - name: Instalar Playwright e Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1

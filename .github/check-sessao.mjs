@@ -734,6 +734,16 @@ await passo('Com muitas mesas, carrega as recentes, as próprias e as em que ent
   if (!await ate(async () => (await nomes(p)).includes('cheia3'))) throw Error('mostrar mais');
   await p.evaluate(() => document.querySelector('[data-start-mesa="cheia3"],[data-ask-mesa="cheia3"],[data-request-mesa="cheia3"],[data-enter-arena="cheia3"]')?.click());
   if (!await ate(() => lista().m.cheia3)) throw Error('pedido novo não entrou na lista');
+  // filtros e busca: data vencida não é agendada, e busca vazia não diz que o site está vazio
+  const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10), hoje = await p.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); });
+  dados.set(raiz + 'minha-velha', { ...dados.get(raiz + 'minha-velha'), date: hoje }); dados.set(raiz + 'cheia59', { ...dados.get(raiz + 'cheia59'), date: hoje }); dados.set(raiz + 'cheia58', { ...dados.get(raiz + 'cheia58'), date: ontem });
+  await p.close(); p = await V.abrir(); if (!await ate(async () => (await nomes(p)).includes('cheia58'))) throw Error('as mesas não voltaram');
+  await p.evaluate(() => document.querySelector('[data-mesa-filter=scheduled]').click());
+  if (!await ate(async () => { const n = await nomes(p); return n.includes('cheia57') && !n.includes('cheia58'); })) throw Error('Agendadas mostra a data vencida');
+  const alerta = await p.evaluate(() => document.querySelector('#today-gm-alerts-container').textContent);
+  if (!alerta.includes('minha-velha') || alerta.includes('cheia59')) throw Error('sessão de hoje: ' + alerta.trim().slice(0, 200));
+  const busca = await p.evaluate(() => { const b = document.querySelector('#mesa-search-input'); b.value = 'zzz'; b.dispatchEvent(new Event('input')); const t = document.querySelector('#mesas-grid').textContent; document.querySelector('#empty-ver-todas-btn').click(); return [t, b.value, document.querySelector('[data-mesa-filter].active').textContent]; });
+  if (!busca[0].includes('Nenhuma mesa com esse nome') || busca[1] || busca[2] !== 'Todas' || !(await nomes(p)).includes('cheia58')) throw Error('busca: ' + JSON.stringify(busca));
   await p.close(); for (const k of [...dados.keys()]) if (/mesas\/(cheia|minha-velha|entrei-velha|convite-velha)|users\/visita/.test(k)) dados.delete(k);
 });
 /* ── outro sistema: um combate inteiro com a ficha livre ── */

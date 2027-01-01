@@ -118,12 +118,6 @@
       .mesa-card.in-session { border-color: #1f5c45; }
       .mesa-schedule-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 0.7rem 0.8rem; background-color: var(--bg-void); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 
-      .skill-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.42rem 0.6rem; border-radius: var(--radius-sm); background-color: var(--bg-void); border: 1px solid var(--border-subtle); font-size: 0.82rem; }
-      .r20-sheet-paper { background-color: #131318; border: 2px solid var(--border-gold); border-radius: var(--radius-lg); padding: 1.25rem; }
-      .r20-header-banner { background-color: #1a1a22; border: 1px solid var(--border-muted); border-left: 4px solid var(--accent-gold); border-radius: var(--radius-md); padding: 0.9rem 1rem; }
-      .r20-attr-box { background-color: var(--bg-void); border: 1px solid var(--border-muted); border-radius: var(--radius-md); padding: 0.65rem 0.5rem; text-align: center; }
-      .r20-mod-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; height: 30px; padding: 0 0.5rem; border-radius: 999px; background-color: #241e0d; border: 1px solid var(--accent-gold); color: var(--accent-gold); font-family: var(--font-mono); font-weight: 700; font-size: 0.95rem; }
-      .r20-combat-shield { background-color: var(--bg-void); border: 1px solid var(--border-gold); border-radius: var(--radius-md); padding: 0.65rem; text-align: center; }
       .jpeg-preview-frame { background-color: var(--bg-void); border: 1px solid var(--border-muted); border-radius: var(--radius-md); padding: 0.65rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
       .jpeg-preview-img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-gold); background-color: #09090b; }
 
@@ -319,7 +313,7 @@ img,svg{-webkit-user-drag:none}
 <script src="reportar.js"></script>
 <script src="instalar.js?v=1"></script>
 <script src="consulta.js"></script>
-<script src="dados.js?v=7"></script>
+<script src="dados.js?v=8"></script>
 <script src="homebrew.js?v=1"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
@@ -1302,8 +1296,6 @@ img,svg{-webkit-user-drag:none}
         }
 
         function refreshPersonalUI() {
-          const ae = document.activeElement;
-          const typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
           const run = (f) => {
             try {
               f();
@@ -1311,7 +1303,6 @@ img,svg{-webkit-user-drag:none}
               // Ignore
             }
           };
-          if (!typing) run(renderFichasTab);
           run(renderChronicles);
           run(sendFaces); // imagem trocada na ficha com a arena aberta
           run(renderArchiveTab);
@@ -2159,19 +2150,19 @@ img,svg{-webkit-user-drag:none}
         ];
 
         const CLASSES = [
-          { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'], baseAc: 16 },
-          { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'], baseAc: 13 },
-          { name: 'Mago', hitDie: 6, saves: ['int', 'wis'], baseAc: 11 },
-          { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 15 },
-          { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'], baseAc: 16 },
-          { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'], baseAc: 13 },
-          { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'], baseAc: 13 },
-          { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'], baseAc: 12 },
-          { name: 'Druida', hitDie: 8, saves: ['int', 'wis'], baseAc: 13 },
-          { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'], baseAc: 11 },
-          { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], baseAc: 14 },
-          { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], baseAc: 13 },
-          ...(window.MesaHomebrew?.classes || []).map((c) => ({ name: c.nome, hitDie: c.classe.hitDie, saves: c.classe.saves, baseAc: c.baseAc }))
+          { name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'] },
+          { name: 'Ladino', hitDie: 8, saves: ['dex', 'int'] },
+          { name: 'Mago', hitDie: 6, saves: ['int', 'wis'] },
+          { name: 'Clérigo', hitDie: 8, saves: ['wis', 'cha'] },
+          { name: 'Paladino', hitDie: 10, saves: ['wis', 'cha'] },
+          { name: 'Bárbaro', hitDie: 12, saves: ['str', 'con'] },
+          { name: 'Bardo', hitDie: 8, saves: ['dex', 'cha'] },
+          { name: 'Bruxo', hitDie: 8, saves: ['wis', 'cha'] },
+          { name: 'Druida', hitDie: 8, saves: ['int', 'wis'] },
+          { name: 'Feiticeiro', hitDie: 6, saves: ['con', 'cha'] },
+          { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'] },
+          { name: 'Monge', hitDie: 8, saves: ['str', 'dex'] },
+          ...(window.MesaHomebrew?.classes || []).map((c) => ({ name: c.nome, hitDie: c.classe.hitDie, saves: c.classe.saves }))
         ];
 
         const ABILITIES = [
@@ -2281,15 +2272,6 @@ img,svg{-webkit-user-drag:none}
           return Math.floor((n - 10) / 2);
         }
 
-        function formatMod(mod) {
-          return mod >= 0 ? `+${mod}` : `${mod}`;
-        }
-
-        function calcProfBonus(level) {
-          const lv = Math.max(1, Math.min(20, Number(level) || 1));
-          return Math.ceil(lv / 4) + 1;
-        }
-
         function createDefaultSheet(name = 'Vespera Nocturne', raceName = 'Elfo', className = 'Ladino') {
           const cls = CLASSES.find((c) => c.name === className) || CLASSES[1];
           const race = RACES.find((r) => r.name === raceName) || RACES[1];
@@ -2309,7 +2291,7 @@ img,svg{-webkit-user-drag:none}
             avatarDataUrl: '',
             abilities: baseAbilities,
             raceBonus: { spread: false, picks: [], applied: {} },
-            ac: Math.max(10 + dexMod, cls.baseAc),
+            ac: 10 + dexMod,
             speed: race.speed,
             hpMax: hp,
             hpCurr: hp,
@@ -2323,7 +2305,6 @@ img,svg{-webkit-user-drag:none}
 
         let state = {
           activeTab: 'mesas',
-          activeSheetView: 'sheet',
           mesaFilter: 'all',
           mesaSearch: '',
           activeSessionMesaId: null,
@@ -2354,7 +2335,6 @@ img,svg{-webkit-user-drag:none}
         function buildPersistedSnapshot() {
           return {
             activeTab: state.activeTab,
-            activeSheetView: state.activeSheetView,
             mesaFilter: state.mesaFilter,
             mesaSearch: state.mesaSearch,
             registration: state.registration,
@@ -2529,33 +2509,6 @@ img,svg{-webkit-user-drag:none}
         function loadState() {
           // Antes da confirmação do Firebase Auth, inicia sempre no isolamento de visitante (sessionStorage)
           loadGuestStateFromSession();
-        }
-
-        // Entrada de imagens compartilhada: arquivo, colagem e arrastar/soltar.
-        async function readImage(file, max) {
-          if (!file || !/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(file.type) || file.size > 20*1024*1024) return '';
-          const objectUrl=URL.createObjectURL(file);
-          try {
-            const img=new Image(); img.src=objectUrl; await img.decode();
-            const k=Math.min(1,max/Math.max(img.width,img.height));
-            const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
-            c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-            return c.toDataURL('image/webp',0.82);
-          } catch(e) { return ''; } finally { URL.revokeObjectURL(objectUrl); }
-        }
-        function bindImagePaste(id, handler) {
-          const input=$(id); if(!input || input.dataset.pasteBound)return;
-          input.dataset.pasteBound='1';
-          const area=document.createElement('div'); area.className='surface-elevated p-2 text-xs'; area.tabIndex=0;
-          area.textContent='Clique aqui e cole (Ctrl+V) ou arraste uma imagem. ';
-          const btn=document.createElement('button'); btn.type='button'; btn.className='btn btn-sm'; btn.textContent='Colar imagem'; area.append(btn);
-          (input.closest('label')||input).after(area);
-          const use=async file=>{if(!file)return showToast('Nenhuma imagem encontrada.'); try{await handler({target:{files:[file]}});}catch(e){showToast('Não foi possível carregar a imagem.');}};
-          area.addEventListener('paste',e=>{const f=Array.from(e.clipboardData?.files||[]).find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();use(f);}});
-          area.addEventListener('dragover',e=>e.preventDefault());
-          area.addEventListener('drop',e=>{e.preventDefault();use(Array.from(e.dataTransfer.files).find(x=>x.type.startsWith('image/')));});
-          btn.onclick=async()=>{try{const items=await navigator.clipboard.read();for(const item of items){const type=item.types.find(t=>t.startsWith('image/'));if(type){await use(await item.getType(type));return;}}showToast('Nenhuma imagem na área de transferência.');}catch(e){area.focus();showToast('Use Ctrl+V nesta área ou selecione um arquivo.');}};
-          input.addEventListener('change',e=>{use(e.target.files?.[0]);input.value='';});
         }
 
         // Troca o conteúdo só se ele mudou: a abertura do site e a nuvem pedem o mesmo desenho várias vezes.
@@ -2775,7 +2728,8 @@ img,svg{-webkit-user-drag:none}
           const heroDate = $('hero-date-badge');
           if (heroDate) heroDate.textContent = `Data: ${formatDateBr(today)}`;
 
-          const todayMesas = state.mesas.filter((m) => m.date === today && !archivedMesa(m));
+          // só as mesas da pessoa: as que ela mestra e as em que joga
+          const todayMesas = state.mesas.filter((m) => m.date === today && !archivedMesa(m) && (isOwnerOf(m.id) || myReq()[m.id] === 'aprovado'));
           const pill = $('nav-alert-count');
           if (pill) {
             pill.textContent = String(todayMesas.length);
@@ -2936,33 +2890,6 @@ img,svg{-webkit-user-drag:none}
           });
 
           ctx.restore();
-        }
-
-        function spawnMonsterTokenOnArena(preset) {
-          if (!requireGoogleLogin('alterar a arena multiplayer')) return;
-          const activeMesaId = state.activeSessionMesaId;
-          if (!activeMesaId || !isOwnerOf(activeMesaId)) {
-            return showToast('Apenas o Mestre proprietário da mesa pode lançar monstros na arena.');
-          }
-          const crRow = DMG_CR_TABLE.find((r) => r.cr === preset.cr) || DMG_CR_TABLE[2];
-          const newTok = {
-            id: `tok-mon-${Date.now()}`,
-            name: preset.name,
-            isMonster: true,
-            cr: crRow.cr,
-            hpLabel: `${preset.hp}/${preset.hp}`,
-            ac: preset.ac,
-            nx: Number((0.45 + Math.random() * 0.35).toFixed(3)),
-            ny: Number((0.25 + Math.random() * 0.5).toFixed(3)),
-            sigil: preset.sigil,
-            accentColor: preset.color,
-            avatarUrl: ''
-          };
-          state.arena.tokens.push(newTok);
-          state.arena.selectedTokenId = newTok.id;
-          saveState();
-          renderSessionLaunchBox();
-          showToast(`${newTok.name} (ND ${newTok.cr}) lançado na arena!`);
         }
 
         /* Arena aberta nesta aba. Fica guardada para reabrir sozinha se a página recarregar
@@ -3460,22 +3387,20 @@ img,svg{-webkit-user-drag:none}
           }else if(d.t==='v18:scene'&&db){const json=JSON.stringify(d.scene);if(new TextEncoder().encode(json).length<950000)setDoc(doc(db,...mesaPath(mid,'arenaV21','scene')),{json,id:String(d.scene.id),at:serverTimestamp()}).catch(err=>reportCloudError(err,'salvar cena'));else showToast('Cena grande demais para compartilhar.');}
         });
 
-        function expiredMesa(m) { return false; }
         // Arquivamento visual, sem exclusão nem novos campos no Firestore.
         function archivedMesa(m, now = Date.now()) {
           if (!m || m.started) return false;
-          const scheduled = Date.parse(`${m.date}T${m.time}:00-03:00`);
+          const scheduled = Date.parse(`${m.date}T${m.time}:00`);
           const activity = m.activityAt?.toMillis?.() || (m.activityAt?.seconds ? m.activityAt.seconds * 1000 : 0);
           const dates = [scheduled, activity, Number(m.updatedAt)].filter(v => Number.isFinite(v) && v > 0);
           return dates.length > 0 && now - Math.max(...dates) >= 30 * 86400000;
         }
-        async function cleanupExpired() { }
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
           const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
           const date=await arcPrompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
-          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00-03:00`)<Date.now()) throw Error('Agendamento inválido');
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00`)<Date.now()) throw Error('Agendamento inválido');
           const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
           if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)a.mapa=pic;}
           if(typeof a.mapa?.id==='string'&&typeof a.mapa.src==='string')batch.set(mapPicRefs(id)[0],{id:a.mapa.id,src:a.mapa.src});
@@ -3532,7 +3457,7 @@ img,svg{-webkit-user-drag:none}
           const filtered = state.mesas.filter((m) => {
             if (archivedMesa(m)) return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
-            if (state.mesaFilter === 'scheduled' && (m.started || m.sessionStatus === 'ended')) return false;
+            if (state.mesaFilter === 'scheduled' && (m.started || m.sessionStatus === 'ended' || !(m.date >= today))) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
             if (state.mesaFilter === 'ended' && (m.started || m.sessionStatus !== 'ended')) return false;
             if (q) {
@@ -3542,15 +3467,17 @@ img,svg{-webkit-user-drag:none}
             return true;
           });
 
+          const filtrou = q || state.mesaFilter !== 'all';
           if (filtered.length === 0) {
             grid.feito = '';
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center space-y-2">
-                <p class="text-sm text-[#b4b4be]">Nenhuma mesa cadastrada no momento.</p>
-                <button type="button" class="btn btn-primary btn-sm" id="empty-create-mesa-btn">+ Criar Nova Mesa</button>
+                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa cadastrada no momento.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
+                ${filtrou ? '<button type="button" class="btn btn-primary btn-sm" id="empty-ver-todas-btn">Ver todas as mesas</button>' : '<button type="button" class="btn btn-primary btn-sm" id="empty-create-mesa-btn">+ Criar Nova Mesa</button>'}
               </div>
             `;
             on('empty-create-mesa-btn', 'click', () => openMesaModal(null));
+            on('empty-ver-todas-btn', 'click', () => { state.mesaSearch = ''; $('mesa-search-input').value = ''; document.querySelector('[data-mesa-filter="all"]').click(); });
             return;
           }
 
@@ -3612,208 +3539,6 @@ img,svg{-webkit-user-drag:none}
           $('mesa-form-notes').value = notes;
           if (title) title.textContent = existing ? 'Editar Mesa' : 'Criar Nova Mesa';
           modal?.classList.add('open');
-        }
-
-        /* ── D&D 5e CHARACTER SHEET (AUTO-CALCULATION + PERSUASÃO + JPEG EXPORT) ── */
-        function renderFichasTab() {
-          if (!$('panel-fichas')) return;
-          const switcher = $('sheet-switcher-select');
-          if (switcher) {
-            switcher.innerHTML = state.sheets
-              .map((s) => `<option value="${s.id}" ${s.id === state.activeSheetId ? 'selected' : ''}>${escapeHtml(s.name)} (Nv ${s.level} ${escapeHtml(s.className)})</option>`)
-              .join('');
-          }
-
-          $('sheet-subview-sheet').style.display = state.activeSheetView === 'sheet' ? 'grid' : 'none';
-          $('sheet-subview-roster').style.display = state.activeSheetView === 'roster' ? 'block' : 'none';
-          $('sheet-subview-roller').style.display = state.activeSheetView === 'roller' ? 'block' : 'none';
-
-          const sheet = getCurrentSheet();
-          if (!sheet) return;
-
-          const raceSelect = $('cs-race');
-          if (raceSelect && raceSelect.options.length === 0) {
-            raceSelect.innerHTML = RACES.map((r) => `<option value="${r.name}">${r.name}</option>`).join('');
-          }
-          const classSelect = $('cs-class');
-          if (classSelect && classSelect.options.length === 0) {
-            classSelect.innerHTML = CLASSES.map((c) => `<option value="${c.name}">${c.name}</option>`).join('');
-          }
-
-          $('sheet-header-title').textContent = sheet.name || 'Sem Nome';
-          $('sheet-header-subtitle').textContent = `${sheet.race} • ${sheet.className} • Nível ${sheet.level}${
-            isGoogleAuthenticated() ? ' • Salva na Conta Google' : ' • Ficha Temporária (Sessão Atual)'
-          }`;
-          $('cs-name').value = sheet.name || '';
-          $('cs-race').value = sheet.race || RACES[0].name;
-          $('cs-class').value = sheet.className || CLASSES[0].name;
-          $('cs-level').value = sheet.level || 1;
-          $('cs-background').value = sheet.background || '';
-          $('cs-alignment').value = sheet.alignment || '';
-          $('cs-player').value = sheet.playerName || '';
-          $('cs-ac').value = sheet.ac || 10;
-          $('cs-speed').value = sheet.speed || '9m (30 pés)';
-          $('cs-hp-max').value = sheet.hpMax || 10;
-          $('cs-hp-curr').value = sheet.hpCurr ?? 10;
-          $('cs-hp-temp').value = sheet.hpTemp || 0;
-          $('cs-attacks').value = sheet.attacks || '';
-          $('cs-features').value = sheet.features || '';
-          for (const k of ['traits','inventory','coins']) $('cs-'+k).value = sheet[k] || '';
-
-          const thumb = $('cs-avatar-thumb');
-          if (thumb) {
-            if (sheet.avatarDataUrl) {
-              thumb.src = sheet.avatarDataUrl;
-              thumb.style.display = 'block';
-            } else {
-              thumb.style.display = 'none';
-            }
-          }
-
-          updateCalculatedSheetFields(sheet);
-          renderSheetRoster();
-          renderQuickRoller();
-        }
-
-        function updateCalculatedSheetFields(sheet) {
-          if (!$('panel-fichas')) return;
-          if (!sheet) return;
-          const prof = calcProfBonus(sheet.level);
-          const dexMod = calcMod(sheet.abilities.dex);
-          const cls = CLASSES.find((c) => c.name === sheet.className) || CLASSES[0];
-
-          $('cs-prof-badge').textContent = `Proficiência: +${prof}`;
-          $('cs-initiative-val').textContent = formatMod(dexMod);
-          $('cs-hitdie-val').textContent = `${sheet.level}d${cls.hitDie}`;
-
-          const abilGrid = $('cs-abilities-grid');
-          abilGrid.innerHTML = ABILITIES.map((ab) => {
-            const val = Number(sheet.abilities[ab.key]) || 10;
-            const mod = calcMod(val);
-            return `
-              <div class="r20-attr-box">
-                <div class="text-[11px] font-bold text-[#b4b4be]">${ab.label}</div>
-                <div class="my-1"><span class="r20-mod-pill">${formatMod(mod)}</span></div>
-                <input type="number" class="input mono text-center text-xs py-1" min="1" max="30" data-ability-input="${ab.key}" value="${val}" />
-              </div>
-            `;
-          }).join('');
-
-          const savesList = $('cs-saves-list');
-          savesList.innerHTML = ABILITIES.map((ab) => {
-            const isProf = (sheet.saveProfs || []).includes(ab.key);
-            const total = calcMod(sheet.abilities[ab.key]) + (isProf ? prof : 0);
-            return `
-              <label class="skill-row cursor-pointer">
-                <span class="flex items-center gap-2">
-                  <input type="checkbox" data-save-prof="${ab.key}" ${isProf ? 'checked' : ''} />
-                  <span>${ab.full}</span>
-                </span>
-                <span class="mono font-bold text-[#d4af37]">${formatMod(total)}</span>
-              </label>
-            `;
-          }).join('');
-
-          const skillsList = $('cs-skills-list');
-          skillsList.innerHTML = SKILLS.map((sk) => {
-            const isProf = (sheet.skillProfs || []).includes(sk.key);
-            const total = calcMod(sheet.abilities[sk.ability]) + (isProf ? prof : 0);
-            const abShort = ABILITIES.find((a) => a.key === sk.ability)?.label || '';
-            return `
-              <div class="skill-row">
-                <label class="flex items-center gap-1.5 cursor-pointer truncate">
-                  <input type="checkbox" data-skill-prof="${sk.key}" ${isProf ? 'checked' : ''} />
-                  <span class="truncate">${sk.label} <span class="text-[10px] text-[#7a7a86]">(${abShort})</span></span>
-                </label>
-                <button type="button" class="btn btn-sm py-0.5 px-2 mono text-xs" data-roll-skill="${sk.key}" title="Rolar ${sk.label}">
-                  ${formatMod(total)}
-                </button>
-              </div>
-            `;
-          }).join('');
-
-          invalidateSheetJpegs();
-        }
-
-        function invalidateSheetJpegs() {
-          for (const id of ['card','sheet','inventory']) $('preview-'+id+'-jpeg')?.removeAttribute('src');
-        }
-        async function generateSheetJpegs(sheet, only = null) {
-          if (!$('panel-fichas')) return;
-          if (!sheet) return;
-          const prof = calcProfBonus(sheet.level), mod = k => calcMod(sheet.abilities[k]);
-          const canvas = document.createElement('canvas'); canvas.width = 820;
-          let ctx = canvas.getContext('2d');
-          const wrap = (value, width) => {
-            ctx.font = '18px Arial'; const out = [];
-            for (const paragraph of String(value || '').split('\n')) {
-              let line = ''; for (const ch of paragraph) { if (ctx.measureText(line+ch).width > width && line) { out.push(line); line=''; } line+=ch; } out.push(line);
-            } return out;
-          };
-          const text = (v,x,y,color='#f4f4f6',font='18px Arial',max=750) => {ctx.fillStyle=color;ctx.font=font;ctx.fillText(String(v),x,y,max);};
-          const begin = (h,title) => {canvas.height=h;ctx=canvas.getContext('2d');ctx.fillStyle='#111115';ctx.fillRect(0,0,820,h);ctx.strokeStyle='#d4af37';ctx.lineWidth=3;ctx.strokeRect(12,12,796,h-24);text(title,32,48,'#d4af37','bold 25px Georgia');text(sheet.name||'Personagem',32,80,'#f4f4f6','bold 22px Arial');};
-          const section = (title,lines,y) => {text(title,32,y,'#d4af37','bold 21px Georgia');lines.forEach((line,i)=>text(line,32,y+30+i*25));return y+lines.length*25+65;};
-          const save = id => {if(getCurrentSheet()?.id===sheet.id) $('preview-'+id+'-jpeg').src=canvas.toDataURL('image/jpeg',0.85);};
-          if (!only || only==='card') {
-            begin(400,'Carta base');text(`${sheet.race} • ${sheet.className} • Nível ${sheet.level}`,32,110,'#b4b4be');
-            if(sheet.avatarDataUrl){try{const im=new Image();im.src=sheet.avatarDataUrl;await im.decode();const d=Math.min(im.width,im.height);ctx.drawImage(im,(im.width-d)/2,(im.height-d)/2,d,d,680,28,100,100);}catch(e){}}
-            text(`CA ${sheet.ac}   PV ${sheet.hpCurr}/${sheet.hpMax}   Temp. ${sheet.hpTemp||0}`,32,160);
-            text(`Iniciativa ${formatMod(mod('dex'))}   Proficiência +${prof}`,32,190);
-            text(`Deslocamento: ${sheet.speed}   Dados de vida: ${sheet.level}d${(CLASSES.find(c=>c.name===sheet.className)||CLASSES[0]).hitDie}`,32,220);
-            ABILITIES.forEach((ab,i)=>{const x=32+i*126;ctx.fillStyle='#23232a';ctx.fillRect(x,250,116,108);text(ab.label,x+12,275,'#b4b4be');text(formatMod(mod(ab.key)),x+12,310,'#d4af37','bold 28px Arial');text(sheet.abilities[ab.key],x+12,340);});save('card');
-          }
-          if (!only || only==='sheet') {
-            const traits=wrap(sheet.traits,750);begin(750+traits.length*25,'Perícias e salvaguardas');
-            text('Salvaguardas',32,125,'#d4af37','bold 21px Georgia');
-            ABILITIES.forEach((ab,i)=>{const p=(sheet.saveProfs||[]).includes(ab.key);text(`${p?'●':'○'} ${ab.full}: ${formatMod(mod(ab.key)+(p?prof:0))}`,32+(i%2)*390,160+Math.floor(i/2)*32);});
-            text('Perícias',32,280,'#d4af37','bold 21px Georgia');
-            SKILLS.forEach((sk,i)=>{const p=(sheet.skillProfs||[]).includes(sk.key);text(`${p?'●':'○'} ${sk.label}`,32+(i%2)*390,315+Math.floor(i/2)*34);text(formatMod(mod(sk.ability)+(p?prof:0)),340+(i%2)*390,315+Math.floor(i/2)*34,'#d4af37');});
-            text(`Percepção passiva: ${10+mod('wis')+((sheet.skillProfs||[]).includes('perception')?prof:0)}`,32,640);section('Traços de personalidade',traits,700);save('sheet');
-          }
-          if (!only || only==='inventory') {
-            const groups=[['Características, talentos e habilidades',wrap(sheet.features,750)],['Inventário e equipamentos',wrap(sheet.inventory,750)],['Moedas',wrap(sheet.coins,750)],['Ataques e conjuração',wrap(sheet.attacks,750)]];
-            begin(150+groups.reduce((n,g)=>n+65+g[1].length*25,0),'Características e inventário');let y=130;for(const [title,lines] of groups)y=section(title,lines,y);save('inventory');
-          }
-        }
-
-        function renderSheetRoster() {
-          if (!$('panel-fichas')) return;
-          const grid = $('sheets-roster-grid');
-          if (!grid) return;
-          grid.innerHTML = state.sheets
-            .map(
-              (s) => `
-              <div class="surface-card p-4 space-y-2 ${s.id === state.activeSheetId ? 'border-[#d4af37]' : ''}">
-                <div class="flex items-center justify-between">
-                  <span class="badge badge-violet">Nível ${s.level}</span>
-                  <span class="mono text-xs text-[#d4af37]">PV ${s.hpCurr}/${s.hpMax} • CA ${s.ac}</span>
-                </div>
-                <h3 class="text-base font-bold">${escapeHtml(s.name)}</h3>
-                <p class="text-xs text-[#b4b4be]">${escapeHtml(s.race)} • ${escapeHtml(s.className)}</p>
-                <button type="button" class="btn btn-primary btn-sm w-full" data-select-sheet="${escapeHtml(s.id)}">Abrir Ficha</button>
-              </div>
-            `
-            )
-            .join('');
-        }
-
-        function renderQuickRoller() {
-          if (!$('panel-fichas')) return;
-          const btns = $('quick-roller-buttons');
-          const sheet = getCurrentSheet();
-          if (!btns || !sheet) return;
-          btns.innerHTML = ABILITIES.map((ab) => {
-            const mod = calcMod(sheet.abilities[ab.key]);
-            return `<button type="button" class="btn btn-sm" data-quick-roll-attr="${ab.key}">d20 ${ab.label} (${formatMod(mod)})</button>`;
-          }).join('');
-
-          const hist = $('quick-roller-history');
-          if (hist) {
-            hist.innerHTML = window.MesaDados.estado().historico
-              .slice(0, 6)
-              .map((e) => `<div class="text-xs mono text-[#b4b4be]">• ${escapeHtml(window.MesaDados.texto(e))}</div>`)
-              .join('');
-          }
         }
 
         /* ── FLOATING COLLAPSIBLE DICE CARD (MOBILE FRIENDLY, DISPONÍVEL PARA VISITANTES) ── */
@@ -4062,7 +3787,7 @@ async function buyArcaneSkin(id){
  checkoutBusy=true;
  try{
  const p=cleanSkin(item.skin);
- if(!await arcConfirm('Comprar '+p.name+' por R$ '+p.price.toFixed(2)+'? Você será direcionado ao Mercado Pago.'))return;
+ if(!await arcConfirm('Comprar '+p.name+' por R$ '+p.price.toFixed(2).replace('.',',')+'? Você será direcionado ao Mercado Pago.'))return;
  if(auth?.currentUser?.uid!==user.uid)throw Error('Sua sessão mudou.');
  const token=await user.getIdToken();
  const res=await fetch('https://mesarcana.gabryellpvp.workers.dev/checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({skinId:id})});
@@ -4074,7 +3799,7 @@ async function buyArcaneSkin(id){
 // Ações de um dado que têm desenho; as de edição continuam só com o nome.
 const ACAO_ICONE={'Testar D20':'mesas',Comprar:'comprar',Equipar:'equipar',Equipado:'equipado',Resgatar:'presente'};
 function renderSkinList(){const box=$('skin-list');box.replaceChildren();$('skin-modal').classList.toggle('store-page',skinTab==='loja');mostraPainel();$('skin-admin').hidden=!(canBuild()&&skinTab==='builder'&&painelAba==='dados');$('skin-title').textContent=skinTab==='builder'?(elite()?'Painel do site':'Publicar dados'):skinTab==='loja'?'Loja Arcana':'Minhas skins';$('skin-shop').hidden=skinTab!=='skins';$('skin-mine').hidden=skinTab!=='loja';$('presente-form').hidden=skinTab==='builder';$('skin-account').textContent=elite()?'Elite Builder':skinUid?'Seu inventário • UID: '+skinUid:'Entre com Google para equipar skins.';const add=(title,desc,actions,p)=>{const row=document.createElement('div');row.className='surface-card p-3 space-y-2';row.dataset.skin=p?p.slug:'padrao';const t=document.createElement('strong');t.textContent=title;const d=document.createElement('p');d.className='text-xs';d.textContent=desc;let price=null;if(skinTab==='loja'){price=document.createElement('div');price.className='arcana-store-price';price.style.setProperty('color','#EAC779','important');price.style.setProperty('font-size','15.6px','important');price.style.setProperty('font-weight','700','important');price.textContent=p?('R$ '+p.price.toFixed(2).replace('.',',')):desc;d.textContent=p?p.rarity+desc.slice((p.rarity+' • R$ '+p.price.toFixed(2)).length):'';}if(skinTab==='loja'){const art=document.createElement('div');art.className='store-die';art.style.cssText='display:flex;flex-direction:column;align-items:center;height:auto';const cv=document.createElement('canvas');cv.width=640;cv.height=460;cv.style.cssText='width:100%;height:auto;max-width:300px';const select=document.createElement('select');select.className='input';select.setAttribute('aria-label','Tipo de dado de '+title);for(const n of [4,6,8,10,12,20,100])select.add(new Option('D'+n,String(n)));select.value='20';const preview=()=>{const next=document.createElement('canvas');next.width=640;next.height=460;next.style.cssText=cv.style.cssText;art.querySelector('canvas')?.replaceWith(next);const n=Number(select.value);renderMarSkin(next,p||{...skinDefaults,texture:''},n,n,true);};art.append(cv,select);row.append(art);select.onchange=preview;requestAnimationFrame(()=>{if(art.isConnected)preview();});}row.append(t);if(price)row.append(price);if(d.textContent)row.append(d);const acoes=document.createElement('div');acoes.className='loja-acoes';for(const [label,fn] of actions){const b=document.createElement('button'),icone=ACAO_ICONE[label];b.className='btn btn-sm';b.textContent=label;if(icone){b.classList.add('acao-dado');b.dataset.acao=icone;b.insertAdjacentHTML('afterbegin','<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-'+icone+'"/></svg>');}b.onclick=()=>Promise.resolve().then(fn).catch(skinError);acoes.append(b);}row.append(acoes);box.append(row);};
-const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(skinTab!=='skins'&&canEdit(item))actions.push(['Editar nome e preço',()=>editaSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2)+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
+const equip=async id=>{if(!skinUid)throw Error('Entre com Google.');await setDoc(doc(db,...skinUser(skinUid,'skinSettings','current')),{skinId:id});};if(skinTab!=='builder')add('Padrão','Gratuito',[[equippedSkin==='padrao'?'Equipado':'Equipar',()=>equip('padrao')]]);for(const [id,item] of skinCatalog){const owned=skinOwned.has(id);if(skinTab==='skins'&&!owned)continue;if(!item.active&&(skinTab==='loja'||(!owned&&skinTab!=='builder')))continue;if(skinTab==='builder'&&!canEdit(item))continue;let p;try{p=cleanSkin(item.skin);}catch{continue;}const actions=[['Testar D20',()=>animateArcaneDice(p.name,20,1+Math.floor(Math.random()*20),0,id)]];if(owned&&skinTab!=='builder')actions.push([equippedSkin===id?'Equipado':'Equipar',()=>equip(id)]);else if(skinTab==='loja'&&item.active&&p.price===0&&skinUid)actions.push(['Resgatar',()=>setDoc(doc(db,...skinUser(skinUid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()})]);else if(skinTab==='loja'&&item.active&&p.price>0)actions.push(['Comprar',()=>buyArcaneSkin(id)]);if(skinTab!=='skins'&&canEdit(item))actions.push(['Editar nome e preço',()=>editaSkin(id)]);if(canBuild()&&skinTab==='builder'){actions.push(['Editar coleção',()=>{editingSkin=id;$('skin-json').value=JSON.stringify(p,null,2);skinPreview=p;$('skin-json').focus();}],[item.active?'Ocultar':'Republicar',async()=>{if(await arcConfirm((item.active?'Ocultar ':'Republicar ')+p.name+'?'))await updateDoc(doc(db,...skinRoot(),id),{active:!item.active});}],...(elite()?[['Conceder licença',async()=>{const uid=await arcPrompt('UID do jogador (exibido em Meus Dados)');if(uid&&/^[A-Za-z0-9_-]{1,128}$/.test(uid))await setDoc(doc(db,...skinUser(uid,'skinLicenses',id)),{skinId:id,grantedAt:serverTimestamp()});}]]:[]));}add(p.name,p.rarity+' • R$ '+p.price.toFixed(2).replace('.',',')+' • '+p.description+(!item.active?' • Oculta':'')+(item.creatorUid===skinUid&&skinUid?' • Criação própria':''),actions,p);}}
 function initSkinUI(){const modal=document.createElement('div');modal.id='skin-modal';modal.className='modal-overlay';modal.innerHTML=`<div class="modal-panel space-y-3"><div class="flex justify-between items-center"><h2 id="skin-title">Minhas skins</h2><button id="skin-close" class="btn">Fechar</button></div><div id="painel-abas" class="painel-abas" role="group" aria-label="Partes do painel" hidden></div><p id="skin-account" class="text-xs" style="overflow-wrap:anywhere"></p><div class="flex flex-wrap gap-2"><button id="skin-mine" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-colecao"/></svg>Minhas skins</button><button id="skin-shop" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-loja"/></svg>Loja</button></div><form id="presente-form" class="presente-form surface-card p-3"><label>Tem um código de presente?<input id="presente-codigo" class="input" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Digite ou cole aqui"></label><button id="presente-enviar" class="btn btn-emblema"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-presente"/></svg>Resgatar</button><p id="presente-aviso" role="status"></p></form><div id="skin-admin" hidden class="surface-card p-3 space-y-2"><h3>Elite Builder</h3><input id="skin-file" type="file" accept=".json,application/json"><textarea id="skin-json" class="textarea" placeholder="Cole o JSON do MAR"></textarea><button id="skin-new" class="btn">Nova coleção</button> <button id="skin-test" class="btn">Testar importação</button> <button id="skin-publish" class="btn btn-primary">Publicar / atualizar</button><p class="text-xs">Compras pagas pelo Mercado Pago. Licenças liberadas após confirmação do pagamento.</p></div><div id="painel-corpo"></div><div class="store-hero"><img id="store-banner" alt="MesArcana"><p>Forje sua identidade. Descubra dados arcanos e personalize suas rolagens.</p></div><div id="skin-list" class="space-y-2"></div></div>`;document.body.append(modal);const banner=document.querySelector('.hero-banner');if(banner)$('store-banner').src=banner.src;on('skin-close','click',()=>{modal.classList.remove('open');fechaPainel();});for(const [aba,[nome]] of Object.entries(PAINEL)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.dataset.aba=aba;b.textContent=nome;b.onclick=()=>{painelAba=aba;renderSkinList();};$('painel-abas').append(b);}for(const [id,tab] of [['skin-mine','skins'],['skin-shop','loja']])on(id,'click',()=>{skinTab=tab;renderSkinList();});on('skin-file','change',async()=>{try{const f=$('skin-file').files[0];if(f&&f.size<800000)$('skin-json').value=await f.text();else throw Error('Arquivo muito grande.');}catch(e){skinError(e);}});on('skin-new','click',()=>{editingSkin=null;skinPreview=null;$('skin-json').value='';});on('skin-test','click',()=>{try{if(!canBuild())return;skinPreview=cleanSkin(JSON.parse($('skin-json').value));animateArcaneDice(skinPreview.name,20,20,0,'preview');}catch(e){skinError(e);}});on('skin-publish','click',async()=>{try{if(!canBuild())return;const p=cleanSkin(JSON.parse($('skin-json').value));const uid=skinUid;if(!uid||uid!==currentUserUid())throw Error('Sessão inválida.');if(editingSkin&&editingSkin!==p.slug)throw Error('O identificador da coleção não pode mudar.');const ref=doc(db,...skinRoot(),p.slug),lic=doc(db,...skinUser(uid,'skinLicenses',p.slug));await runTransaction(db,async tx=>{const old=await tx.get(ref);const own=await tx.get(lic);if(old.exists()){const item=old.data();if(!canEdit(item))throw Error('Coleção de outro criador.');tx.update(ref,{skin:p});if(item.creatorUid===uid&&!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}else{tx.set(ref,{skin:p,active:true,creatorUid:uid});if(!own.exists())tx.set(lic,{skinId:p.slug,grantedAt:serverTimestamp()});}});editingSkin=null;showToast('Coleção salva.');}catch(e){skinError(e);}});const nav=document.querySelector('.nav-cluster');if(nav){const b=document.createElement('button');b.className='nav-tab-btn';b.title='Loja Arcana';b.innerHTML='<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-loja"/></svg><span>Loja<span class="sr-only"> Arcana</span></span>';b.onclick=()=>openSkinPanel('loja');nav.append(b);const publish=document.createElement('button');publish.id='painel-nav';publish.className='nav-tab-btn';publish.title='Painel do site';publish.innerHTML='<svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-painel"/></svg><span>Painel<span class="sr-only"> do site</span></span>';publish.style.display='none';publish.onclick=()=>{if(canBuild())openSkinPanel('builder');};nav.append(publish);}iniciaVitrine();iniciaPresente();iniciaPresenca();on('vitrine-loja','click',()=>openSkinPanel('loja'));setInterval(skinSync,1500);}
 function sendSkinRoll(entry){const mid=state.activeSessionMesaId,uid=currentUserUid();if(mid&&mid===prepArenaMesaId)return;if(!db||!uid||!mid||!isGoogleAuthenticated()||!(isOwnerOf(mid)||myReq()[mid]==='aprovado')||!entry?.trace.length)return;
  discord.rolagem(mid,entry);
@@ -4095,10 +3820,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         function showMyRoll(entry) {
           sendSkinRoll(entry);
           window.MesaDados.mostrar(entry, arenaSkin(equippedSkinId()));
-        }
-
-        function rollDice(label, sides, mod) {
-          showMyRoll(window.MesaDados.teste({ titulo: label, lados: sides, mod }));
         }
 
         function renderFloatingDiceCard() {
@@ -5000,193 +4721,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             renderMesas();
           });
 
-          // Sheet inputs auto-calculation (visitante -> sessionStorage; Google -> localStorage[uid] + Firestore)
-          const sheetFields = [
-            ['cs-name', 'name'],
-            ['cs-background', 'background'],
-            ['cs-alignment', 'alignment'],
-            ['cs-player', 'playerName'],
-            ['cs-speed', 'speed'],
-            ['cs-attacks', 'attacks'],
-            ['cs-features', 'features'], ['cs-traits','traits'], ['cs-inventory','inventory'], ['cs-coins','coins']
-          ];
-          sheetFields.forEach(([elId, prop]) => {
-            $(elId)?.addEventListener('input', (ev) => {
-              const sheet = getCurrentSheet();
-              if (!sheet) return;
-              sheet[prop] = ev.target.value;
-              if (prop === 'name') {
-                $('sheet-header-title').textContent = sheet.name || 'Sem Nome';
-              }
-              saveState();
-              invalidateSheetJpegs();
-            });
-          });
-
-          ['cs-level', 'cs-ac', 'cs-hp-max', 'cs-hp-curr', 'cs-hp-temp'].forEach((elId) => {
-            $(elId)?.addEventListener('input', (ev) => {
-              const sheet = getCurrentSheet();
-              if (!sheet) return;
-              const val = Number(ev.target.value) || 0;
-              if (elId === 'cs-level') sheet.level = Math.max(1, Math.min(20, val || 1));
-              if (elId === 'cs-ac') sheet.ac = val;
-              if (elId === 'cs-hp-max') sheet.hpMax = Math.max(1, val);
-              if (elId === 'cs-hp-curr') sheet.hpCurr = val;
-              if (elId === 'cs-hp-temp') sheet.hpTemp = Math.max(0, val);
-              saveState();
-              updateCalculatedSheetFields(sheet);
-            });
-          });
-
-          on('cs-race', 'change', (ev) => {
-            const sheet = getCurrentSheet();
-            if (!sheet) return;
-            sheet.race = ev.target.value;
-            const raceObj = RACES.find((r) => r.name === sheet.race);
-            if (raceObj) sheet.speed = raceObj.speed;
-            saveState();
-            renderFichasTab();
-          });
-
-          on('cs-class', 'change', (ev) => {
-            const sheet = getCurrentSheet();
-            if (!sheet) return;
-            sheet.className = ev.target.value;
-            const cls = CLASSES.find((c) => c.name === sheet.className);
-            if (cls) {
-              sheet.saveProfs = [...cls.saves];
-              const conMod = calcMod(sheet.abilities.con);
-              const dexMod = calcMod(sheet.abilities.dex);
-              sheet.hpMax = cls.hitDie + conMod + (sheet.level - 1) * (Math.floor(cls.hitDie / 2) + 1 + conMod);
-              sheet.hpCurr = sheet.hpMax;
-              sheet.ac = Math.max(10 + dexMod, cls.baseAc);
-            }
-            saveState();
-            renderFichasTab();
-          });
-
-          on('recalc-sheet-stats-btn', 'click', () => {
-            const sheet = getCurrentSheet();
-            if (!sheet) return;
-            const cls = CLASSES.find((c) => c.name === sheet.className) || CLASSES[0];
-            const conMod = calcMod(sheet.abilities.con);
-            const dexMod = calcMod(sheet.abilities.dex);
-            sheet.hpMax = Math.max(1, cls.hitDie + conMod + (sheet.level - 1) * (Math.floor(cls.hitDie / 2) + 1 + conMod));
-            sheet.hpCurr = sheet.hpMax;
-            sheet.ac = Math.max(10 + dexMod, cls.baseAc);
-            saveState();
-            renderFichasTab();
-            showToast('PV Máximos e CA recalculados pela Classe e Constituição!');
-          });
-
-          bindImagePaste('cs-avatar-file-input', async (ev) => {
-            const sheet = getCurrentSheet();
-            const url = await readImage(ev.target.files?.[0], 320);
-            if (!url || !sheet) return showToast('Imagem inválida ou muito grande.');
-            sheet.avatarDataUrl = url;
-            if(isOwnerOf(state.activeSessionMesaId)){const tok=state.arena.tokens.find(t=>t.id==='hero-'+sheet.id && !t.isMonster);if(tok)tok.avatarUrl=url;}
-            saveState();
-            renderFichasTab();
-          });
-
-          on('sheet-switcher-select', 'change', (ev) => {
-            state.activeSheetId = ev.target.value;
-            persistLocal();
-            renderFichasTab();
-            renderFloatingDiceCard();
-          });
-
-          document.querySelectorAll('[data-sheet-view]').forEach((chip) => {
-            chip.addEventListener('click', () => {
-              state.activeSheetView = chip.getAttribute('data-sheet-view');
-              document.querySelectorAll('[data-sheet-view]').forEach((c) => c.classList.remove('active'));
-              chip.classList.add('active');
-              renderFichasTab();
-            });
-          });
-
-          on('new-sheet-btn', 'click', () => {
-            const s = createDefaultSheet(`Novo Herói ${state.sheets.length + 1}`, 'Humano', 'Guerreiro');
-            state.sheets.unshift(s);
-            state.activeSheetId = s.id;
-            saveState();
-            renderFichasTab();
-            showToast(
-              isGoogleAuthenticated()
-                ? 'Nova ficha criada e salva na sua conta Google!'
-                : 'Nova ficha temporária criada (salva nesta sessão). Entre com o Google para salvar permanentemente.'
-            );
-          });
-
-          on('duplicate-sheet-btn', 'click', () => {
-            const cur = getCurrentSheet();
-            if (!cur) return;
-            const copy = JSON.parse(JSON.stringify(cur));
-            copy.id = `sheet-${Date.now()}`;
-            copy.name = `${cur.name} (Cópia)`;
-            state.sheets.unshift(copy);
-            state.activeSheetId = copy.id;
-            saveState();
-            renderFichasTab();
-            showToast('Ficha duplicada!');
-          });
-
-          on('delete-sheet-btn', 'click', () => {
-            if (state.sheets.length <= 1) {
-              showToast('Mantenha pelo menos uma ficha ativa.');
-              return;
-            }
-            state.sheets = state.sheets.filter((s) => s.id !== state.activeSheetId);
-            state.activeSheetId = state.sheets[0].id;
-            saveState();
-            renderFichasTab();
-          });
-
-          on('refresh-jpegs-btn', 'click', async () => {
-            await generateSheetJpegs(getCurrentSheet());
-            showToast('Imagens JPEG atualizadas!');
-          });
-
-          for (const kind of ['card','sheet','inventory']) {
-            on('download-'+kind+'-jpeg-btn','click',async()=>{
-              const sheet=getCurrentSheet(); if(!sheet)return;
-              await generateSheetJpegs(sheet,kind);
-              if(getCurrentSheet()?.id!==sheet.id)return;
-              const img=$('preview-'+kind+'-jpeg'); if(!img?.getAttribute('src'))return;
-              const a=document.createElement('a');a.href=img.src;a.download=(sheet.name||'personagem')+'-'+kind+'.jpg';a.click();
-            });
-          }
-
-          on('export-sheet-json-btn', 'click', () => {
-            const sheet = getCurrentSheet();
-            if (!sheet) return;
-            const blob = new Blob([JSON.stringify(sheet, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `${sheet.name.toLowerCase().replace(/\s+/g, '-')}.json`;
-            a.click();
-          });
-
-          on('import-sheet-json-input', 'change', (ev) => {
-            const file = ev.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-              try {
-                const imported = JSON.parse(String(reader.result || '{}'));
-                imported.id = `sheet-${Date.now()}`;
-                state.sheets.unshift(imported);
-                state.activeSheetId = imported.id;
-                saveState();
-                renderFichasTab();
-                showToast(`Ficha "${imported.name}" importada!`);
-              } catch (_e) {
-                showToast('Arquivo JSON inválido.');
-              }
-            };
-            reader.readAsText(file);
-          });
-
           // Chronicles (somente usuários autenticados gravam no Firestore)
           on('new-chronicle-btn', 'click', () => openChronicleEditor());
           on('chronicles-grid', 'click', async (ev) => {
@@ -5286,7 +4820,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
                 return;
               }
               if (targetMesa) {
-                if (expiredMesa(targetMesa)) return showToast("Mesa expirada.");
                 if (isOwnerOf(mesaId)) {
                   if (prepArenaMesaId === mesaId) {
                     try { await flushV21(); } catch (err) { showToast('Falha ao salvar a arena. A sessão não foi iniciada.'); return; }
@@ -5362,80 +4895,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               return;
             }
 
-            const rollSkillBtn = e.target.closest('[data-roll-skill]');
-            if (rollSkillBtn) {
-              const sheet = getCurrentSheet();
-              const skKey = rollSkillBtn.getAttribute('data-roll-skill');
-              const sk = SKILLS.find((s) => s.key === skKey);
-              if (sheet && sk) {
-                const prof = (sheet.skillProfs || []).includes(sk.key) ? calcProfBonus(sheet.level) : 0;
-                const mod = calcMod(sheet.abilities[sk.ability]) + prof;
-                rollDice(`${sheet.name} — ${sk.label}`, 20, mod);
-              }
-              return;
-            }
-
-            const quickAttrBtn = e.target.closest('[data-quick-roll-attr]');
-            if (quickAttrBtn) {
-              const sheet = getCurrentSheet();
-              const abKey = quickAttrBtn.getAttribute('data-quick-roll-attr');
-              const ab = ABILITIES.find((a) => a.key === abKey);
-              if (sheet && ab) {
-                rollDice(`${sheet.name} — ${ab.full}`, 20, calcMod(sheet.abilities[ab.key]));
-              }
-              return;
-            }
-
-            const selSheetBtn = e.target.closest('[data-select-sheet]');
-            if (selSheetBtn) {
-              state.activeSheetId = selSheetBtn.getAttribute('data-select-sheet');
-              state.activeSheetView = 'sheet';
-              persistLocal();
-              renderFichasTab();
-              renderFloatingDiceCard();
-            }
-          });
-
-          document.addEventListener('input', (e) => {
-            const abInput = e.target.closest('[data-ability-input]');
-            if (abInput) {
-              const sheet = getCurrentSheet();
-              if (!sheet) return;
-              const key = abInput.getAttribute('data-ability-input');
-              sheet.abilities[key] = Math.max(1, Math.min(30, Number(abInput.value) || 10));
-              saveState();
-              updateCalculatedSheetFields(sheet);
-              renderFloatingDiceCard();
-            }
-          });
-
-          document.addEventListener('change', (e) => {
-            const saveChk = e.target.closest('[data-save-prof]');
-            if (saveChk) {
-              const sheet = getCurrentSheet();
-              if (!sheet) return;
-              const key = saveChk.getAttribute('data-save-prof');
-              const set = new Set(sheet.saveProfs || []);
-              if (saveChk.checked) set.add(key);
-              else set.delete(key);
-              sheet.saveProfs = Array.from(set);
-              saveState();
-              updateCalculatedSheetFields(sheet);
-              return;
-            }
-
-            const skillChk = e.target.closest('[data-skill-prof]');
-            if (skillChk) {
-              const sheet = getCurrentSheet();
-              if (!sheet) return;
-              const key = skillChk.getAttribute('data-skill-prof');
-              const set = new Set(sheet.skillProfs || []);
-              if (skillChk.checked) set.add(key);
-              else set.delete(key);
-              sheet.skillProfs = Array.from(set);
-              saveState();
-              updateCalculatedSheetFields(sheet);
-            }
           });
 
           // Proteção de progresso, aba ativa e posição de rolagem em dispositivos móveis (Android e iOS)
@@ -5498,7 +4957,6 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           renderRegistrationHeaderBadge();
           renderAlerts();
           renderMesas();
-          renderFichasTab();
           renderGmProfileTab();
           renderArchiveTab();
           renderChronicles();

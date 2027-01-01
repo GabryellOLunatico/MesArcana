@@ -577,15 +577,15 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ornamentos.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=7"></script>
+<script src="dados.js?v=8"></script>
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="homebrew.js?v=1"></script>
 <script src="subclasses.js?v=3"></script>
-<script src="ataques.js?v=13"></script>
+<script src="ataques.js?v=14"></script>
 <script src="racas.js?v=4"></script>
 <script src="ferramentas.js?v=3"></script>
-<script src="regras.js?v=14"></script>
+<script src="regras.js?v=15"></script>
 <script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>
 <script src="buffs.js?v=5"></script>
@@ -1089,7 +1089,7 @@ function configurationSheet(){
  if(!master())return '<div class="stack">'+speed+audiovisual+'<button onclick="full()">Tela cheia</button><p class="subtle">O Mestre inicia o combate e controla os monstros.</p></div>';
  const list=phase==='combat'?turnOrder.map((i,pos)=>{const u=units[i];return '<div class="order-row '+(i===active?'current':'')+'"><span class="order-name">'+(pos+1)+'. '+esc(u.name)+(i===active?' · vez':'')+(!alive(u)?' · derrotado':'')+(initiativeResults[i]!==undefined?' · '+initiativeResults[i]:'')+'</span><button '+(pos===0?'disabled':'')+' onclick="shiftTurn('+i+',-1)" title="Subir">↑</button><button '+(pos===turnOrder.length-1?'disabled':'')+' onclick="shiftTurn('+i+',1)" title="Descer">↓</button><button '+(!alive(u)?'disabled':'')+' onclick="setTurn('+i+')" title="Dar o turno a '+esc(u.name)+'">▶</button></div>'}).join(''):'';
  const battle=phase==='idle'?'<button '+(!canStart18()?'disabled':'')+' onclick="startCombat()">Iniciar combate</button>':phase==='initiative'?'<p class="subtle">Aguardando as iniciativas dos participantes.</p><button onclick="cancelInitiative()">Cancelar início</button>':'<p class="subtle">Rodada '+round+' · '+esc(units[active].name)+'</p>'+list+'<button '+(combatOver()?'disabled':'')+' onclick="next()">Avançar turno</button><button onclick="endCombat()">Encerrar combate</button>';
- return '<div class="stack"><div class="block stack"><h4>Controle do mestre</h4>'+battle+'</div><div class="block stack"><h4>Editor do mapa</h4><button '+(phase==='initiative'?'disabled':'')+' onclick="toggleEditor()">'+(editorMode?'Sair do editor':'Modo editor: barreiras')+'</button><p class="subtle">Clique em uma casa vazia para alternar a barreira.</p></div><div class="block stack"><h4>Preferências da arena</h4>'+speed+audiovisual+'<button onclick="full()">Tela cheia</button></div><p class="subtle">Protótipo local: o seletor de modo simula as permissões, sem sincronização online.</p></div>'
+ return '<div class="stack"><div class="block stack"><h4>Controle do mestre</h4>'+battle+'</div><div class="block stack"><h4>Editor do mapa</h4><button '+(phase==='initiative'?'disabled':'')+' onclick="toggleEditor()">'+(editorMode?'Sair do editor':'Modo editor: barreiras')+'</button><p class="subtle">Clique em uma casa vazia para alternar a barreira.</p></div><div class="block stack"><h4>Preferências da arena</h4>'+speed+audiovisual+'<button onclick="full()">Tela cheia</button></div>'+(window.HOSTED18?'':'<p class="subtle">Esta arena está aberta fora de uma mesa: o que você faz fica só neste aparelho. Para jogar online, abra a arena por uma mesa na página inicial.</p>')+'</div>'
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
 function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+nome40(i)+'.')}
@@ -1102,7 +1102,7 @@ function renderInitiative(){
  const n=initiativeResults[i],ok=n!==undefined,can=canControl(i)&&!ok;
  return '<div class="init-row"><span class="init-token" style="background:'+u.color+'">'+esc(u.name[0])+'</span><span class="init-label"><b>'+esc(u.name)+'</b><small>'+(u.livre36?MesaLivre.dadosTexto(u.livre36.ini.d)+' '+signed(iniMod36(u)):'D20 '+signed(iniMod36(u))+iniDe18(u))+' · '+(ok?'Pronto':can?'Sua rolagem':'Aguardando '+(u.team==='herois'?'jogador':'mestre'))+'</small></span><span class="init-score">'+(ok?n:'—')+'</span><button '+(!can?'disabled':'')+' onclick="rollParticipantInitiative('+i+')">'+(ok?'Rolado':'Rolar D20')+'</button></div>'
  }).join('');
- $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. '+(window.HOSTED18?'O combate começa quando todos rolarem.':'Neste protótipo local, alterne Jogador/Mestre no topo para testar cada participante.');
+ $('initiative-status').textContent=participants.filter(({i})=>initiativeResults[i]!==undefined).length+' de '+participants.length+' rolagens. '+(window.HOSTED18?'O combate começa quando todos rolarem.':'Fora de uma mesa, troque entre Jogador e Mestre no topo para rolar por cada participante.');
  $('initiative-cancel').classList.toggle('hidden',!master())
 }
 function rollParticipantInitiative(i){
@@ -2892,7 +2892,7 @@ syncRm21();
   turnOrder=Array.isArray(d.turnOrder)?d.turnOrder:units.map((_,i)=>i);active=d.active??0;phase=d.phase||'idle';round=d.round||1;initiativeResults={};units.forEach((u,i)=>{const n=d.init21?.[u.id18];if(Number.isFinite(n))initiativeResults[i]=n});player18=(()=>{const m=myUid21?units.findIndex(u=>u.owner18===myUid21&&!u.removed18):-1;return m>=0?m:Math.max(0,units.findIndex(u=>u.team==='herois'))})();last=zeradas?'':snap();applying=false;try{resetSelection()}catch(e){}if(role==='Mestre')window.zerar35?.();draw()};
  // className é a primeira classe e level é o total; as outras classes vêm em multi.list (fichas.html)
  const classText21=(name,level,multi)=>{const l=(Array.isArray(multi?.list)?multi.list:[]).slice(0,11).filter(c=>c&&+c.level>0);
-  return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>String(c.name).slice(0,50)+' '+ +c.level).join(' / '):name||''};
+  return l.length?[{name,level:(level||1)-l.reduce((n,c)=>n+ +c.level,0)},...l].map(c=>MesaRegras.nomeClasse(c.name).slice(0,50)+' '+ +c.level).join(' / '):MesaRegras.nomeClasse(name)};
  /* deslocamento da ficha ("9m (30 pés)") em casas */
  const speedOf30=v=>{const s=String(v??'');let m=s.match(/(\d+(?:[.,]\d+)?)\s*p[ée]s/i),ft;if(m)ft=parseFloat(m[1].replace(',','.'));else if(m=s.match(/(\d+(?:[.,]\d+)?)\s*m/i))ft=parseFloat(m[1].replace(',','.'))/0.3;else{const n=parseFloat(s);ft=Number.isFinite(n)?n:30}return Math.max(1,Math.round(ft/5))};
  const statsOf30=sh=>{

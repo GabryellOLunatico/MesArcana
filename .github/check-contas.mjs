@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import vm from 'node:vm';
 
 const window = {}, ctx = vm.createContext({ window, console, structuredClone });
-for (const f of ['homebrew', 'racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
+for (const f of ['homebrew', 'subclasses', 'racas', 'ferramentas', 'danos', 'condicoes', 'ataques', 'regras', 'magias', 'buffs', 'livre', 'monstros']) {
   vm.runInContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf8'), ctx, { filename: f + '.js' });
 }
 const { MesaRegras: R, MesaAtaques: A, MesaMagias: M, MesaBuffs: B, MesaDanos: D, MesaMonstros: Mo } = window, S = R.sys({});
@@ -18,7 +18,7 @@ const confere = (nome, deu, esperado) => {
 /* ficha('Monge 1 / Guerreiro 4', { dex: 16 }, 'Tortle'): atributo que não aparece vale 10 */
 const ficha = (classes, abilities = {}, race = 'Humano', mais = {}) => {
   const l = classes.split(' / ').map((c) => { const [, name, level] = /^(.+) (\d+)$/.exec(c); return { name, level: Number(level) }; });
-  return R.completar({ race, className: l[0].name, level: l.reduce((n, c) => n + c.level, 0), abilities, multi: { list: l.slice(1), arcane: mais.arcane || [] }, ...mais });
+  return R.completar({ race, className: l[0].name, level: l.reduce((n, c) => n + c.level, 0), abilities, multi: { list: l.slice(1), arcane: mais.arcane || [], sub: mais.sub }, ...mais });
 };
 const ca = (...a) => S.startAc(ficha(...a)), pv = (...a) => S.levelHp(ficha(...a));
 
@@ -132,5 +132,14 @@ confere('Homebrew: Prato forte cresce e não ajuda magia', [1, 9, 17].map((n) =>
 confere('Homebrew: armas da cozinha', [['Cozinheiro 1', 'Cutelo'], ['Mago 1', 'Cutelo'], ['Guerreiro 1', 'Cutelo'], ['Clérigo 1', 'Frigideira'], ['Cozinheiro 1', 'Espada grande']].map(([c, n]) => A.sabeUsar(ficha(c), n)), [true, false, true, true, false]);
 confere('Homebrew: o sorteio só usa as classes do livro', Array.from({ length: 200 }, () => { const s = { abilities: {}, multi: { list: [], arcane: [] } }; S.randomize(s); return s.className; }).filter((n) => H.achar(n)), []);
 confere('Homebrew: buffs, regras, kits e ataques da lista existem', H.classes.flatMap((c) => [...c.buffs.filter(([k]) => !C.REGRAS[k]).map(([k]) => k), ...c.ataques.filter((n) => !A.arma(ficha(c.nome + ' 1'), n)), ...c.kits.filter((k) => !R.toolOf(k))]), []);
+
+/* ── subclasses ── */
+const U = window.MesaSubclasses, comSub = (c, sub, ab = {}) => ficha(c, ab, 'Humano', { sub });
+confere('Subclasse: Linhagem Dracônica muda PV e CA, e só nos níveis de Feiticeiro', [[S.levelHp(comSub('Feiticeiro 5', { Feiticeiro: 'draconic' })), S.levelHp(comSub('Feiticeiro 5'))], S.startAc(comSub('Feiticeiro 1', { Feiticeiro: 'draconic' }, { dex: 14 })), S.levelHp(comSub('Mago 2 / Feiticeiro 3', { Feiticeiro: 'draconic' })) - S.levelHp(comSub('Mago 2 / Feiticeiro 3'))], [[27, 22], 15, 3]);
+confere('Subclasse: crítico do Campeão por nível de Guerreiro', ['Guerreiro 2', 'Guerreiro 3', 'Guerreiro 15', 'Mago 15 / Guerreiro 3', 'Mago 18 / Guerreiro 2'].map((c) => U.critico(comSub(c, { Guerreiro: 'champion' }))), [20, 19, 18, 19, 20]);
+confere('Subclasse: cura da Vida e da Mão Aberta', [U.curaMais(comSub('Clérigo 1', { 'Clérigo': 'life' }), 1), U.curaMais(comSub('Clérigo 5', { 'Clérigo': 'life' }), 3), U.curaMais(comSub('Clérigo 5'), 3), U.curas(comSub('Monge 8', { Monge: 'open-hand' })).map((c) => c.dano), U.curas(comSub('Monge 5', { Monge: 'open-hand' }))], [3, 5, 0, ['24'], []]);
+confere('Subclasse: código errado ou de outra classe não entra', R.cleanMulti({ list: [], sub: { Guerreiro: 'life', Mago: 'evocation', Ladino: 'x' } }, S, 'Mago', 3).sub, { Mago: 'evocation' });
+confere('Subclasse: ficha sem subclasse continua igual', 'sub' in R.cleanMulti({ list: [] }, S, 'Mago', 3), false);
+confere('Subclasse: textos, níveis e magias conferem', U.lista.flatMap((s) => { const x = { n: 20, p: 6, m: () => 3, cd: () => 17 }, t = s.tracos(x), ks = Object.values(s.terrenos || { a: s.magias || {} }).flatMap((o) => Object.values(o).flat()); return [!S.classes.some((c) => c.name === s.classe) && 'classe', t[0][0] !== U.nivelDe(s.classe) && 'nível', t.some(([n, a, b], i) => !a || b.length > 330 || i && n < t[i - 1][0]) && 'texto', ...ks.filter((k) => !M.prontas.some((m) => m.key === k))].filter(Boolean).map((e) => s.key + ': ' + e); }), []);
 
 if (falhas) { console.log(`${falhas} conta(s) errada(s).`); process.exit(1); }

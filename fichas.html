@@ -80,9 +80,9 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 #multi-card input[type=checkbox]{flex:none}
 #multi-card .aviso{color:var(--warn)}
 .mclasse{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
-#hb-card{grid-column:1/-1;background:var(--abyss);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px}
-#hb-card[hidden]{display:none}#hb-card p{margin:0;font-size:15px}#hb-card .dica{margin:6px 0 0;font-size:14px}
-#hb-card summary{cursor:pointer;color:var(--gold2);font-weight:700;padding:8px 0 4px}
+#hb-card,#sub-card{grid-column:1/-1;background:var(--abyss);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:8px 10px}
+#hb-card[hidden],#sub-card[hidden],#sub-field[hidden]{display:none}#hb-card p,#sub-card p{margin:0;font-size:15px}#sub-field{grid-column:span 2}#sub-card .row{margin-top:6px}#sub-card .row select{width:auto}#sub-card .row button{white-space:normal;text-align:left}#sub-field select+label{margin-top:6px}#hb-card .dica,#sub-card .dica{margin:6px 0 0;font-size:14px}
+#hb-card summary,#sub-card summary{cursor:pointer;color:var(--gold2);font-weight:700;padding:8px 0 4px}
 #race-about{margin:0;font-size:15px}
 #race-more summary{cursor:pointer;color:var(--gold2);font-weight:700;padding:8px 0 4px}
 .tracos{display:grid;gap:6px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:0}
@@ -186,7 +186,7 @@ img,svg{-webkit-user-drag:none}
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="ornamentos.js?v=2"></script>
 <script src="reportar.js"></script>
-<script src="dados.js?v=6"></script>
+<script src="dados.js?v=7"></script>
 </head>
 <body class="fichas-orn">
 <header>
@@ -234,6 +234,8 @@ img,svg{-webkit-user-drag:none}
             <details id="race-more"><summary></summary><dl id="race-traits" class="tracos"></dl></details>
           </div>
           <div><label class="f" for="f-class">Classe</label><select id="f-class"></select><select id="multi-add" aria-label="Adicionar outra classe, opcional"></select><small id="multi-hint" class="small">Opcional</small></div>
+          <div id="sub-field"></div>
+          <div id="sub-card" hidden></div>
           <div><label class="f" for="f-level" id="f-level-label">Nível</label><input id="f-level" type="number" min="1" max="20"></div>
           <div id="multi-card" hidden></div>
           <div><label class="f" for="f-homebrew">Homebrew</label><select id="f-homebrew"></select><small class="small">Do MesArcana</small></div>
@@ -374,11 +376,12 @@ img,svg{-webkit-user-drag:none}
 
 <script src="racas.js?v=3"></script>
 <script src="homebrew.js?v=1"></script>
+<script src="subclasses.js?v=1"></script>
 <script src="ferramentas.js?v=3"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="ataques.js?v=11"></script>
-<script src="regras.js?v=9"></script>
+<script src="regras.js?v=10"></script>
 <script src="magias.js?v=4"></script>
 <script src="condicoes.js?v=2"></script>
 <script src="buffs.js?v=4"></script>
@@ -1019,12 +1022,12 @@ function addSpells(l, open) {
 }
 function rollAttack(sheet, a, soDano, cura) {
   const c = window.MesaAtaques.conta(sheet, a); if (!c.dados) return;
-  const r = MesaDados.ataque({ quem: sheet.name, titulo: a.name || 'Ataque', acerto: c.acerto, dados: c.dados, bonus: c.bonus, soDano });
+  const r = MesaDados.ataque({ quem: sheet.name, titulo: a.name || 'Ataque', acerto: c.acerto, dados: c.dados, bonus: c.bonus, soDano, critico: window.MesaMagias.daFicha(sheet).some(m => m.id === a.id) ? 20 : window.MesaSubclasses.critico(sheet) });
   const itens = [], big = (n) => `<b>${n}</b>`;
   if (r.acerto) itens.push(['Para acertar', r.acerto.total]);
   if (r.dano) itens.push([cura || 'Dano', r.dano.total]);
-  const aviso = r.natural === 20 ? 'Tirou 20! Acertou com dano crítico.' : r.natural === 1 ? 'Tirou 1. Errou.' : r.acerto ? 'Se acertar, o dano é este.' : '';
-  lastRolls.set(rollKey(sheet, a.id), itens.map(([l, n]) => `${l}: ${big(n)}`).join(' · ') + (r.natural === 20 || r.natural === 1 ? ' · ' + aviso : ''));
+  const aviso = r.critico ? `Tirou ${r.natural}! ${r.natural === 20 ? 'Acertou com dano crítico.' : 'Se acertar, o dano já é crítico.'}` : r.natural === 1 ? 'Tirou 1. Errou.' : r.acerto ? 'Se acertar, o dano é este.' : '';
+  lastRolls.set(rollKey(sheet, a.id), itens.map(([l, n]) => `${l}: ${big(n)}`).join(' · ') + (r.critico || r.natural === 1 ? ' · ' + aviso : ''));
   renderAttacks(sheet); renderSpells(sheet);
   showRoll({ ...(r.acerto || r.dano), trace: [...(r.acerto?.trace || []), ...(r.dano?.trace || [])] }, { titulo: [sheet.name, a.name].filter(Boolean).join(' · '), itens, aviso });
 }
@@ -1051,13 +1054,35 @@ function toolRow(t, { cls = '', lado = '', corpo }) {
 
 /* o que o homebrew faz: o que já tem e o que vem depois. Só remonta quando muda, para não fechar o que a pessoa abriu */
 function renderHomebrew(sheet) {
-  const l = window.MesaHomebrew.tracos(sheet), box = $('hb-card'), dl = (t) => `<dl class="tracos">${t.map(([n, a, b]) => `<div><dt>${esc(a)} <small class="small">nível ${n}</small></dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+  cartaTracos($('hb-card'), window.MesaHomebrew.tracos(sheet), () => '', '<p class="dica">Os ataques e buffs desta classe estão nas abas Ataques e Buffs. As curas aparecem sozinhas na Arena.</p>');
+}
+function cartaTracos(box, l, mais, fim) {
+  const dl = (t) => `<dl class="tracos">${t.map(([n, a, b]) => `<div><dt>${esc(a)} <small class="small">nível ${n}</small></dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
   const abertas = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.hb)), novo = !box.querySelector('details');
   box.hidden = !l.length;
   putHtml(box, l.map(h => `<p><b>${esc(h.nome)}.</b> ${esc(h.sobre)}</p>
     <details data-hb="${esc(h.nome)}-tem" ${novo && matchMedia('(min-width: 700px)').matches || abertas.has(h.nome + '-tem') ? 'open' : ''}><summary>O que você já faz (${h.tem.length})</summary>${dl(h.tem)}</details>
-    ${h.depois.length ? `<details data-hb="${esc(h.nome)}-depois" ${abertas.has(h.nome + '-depois') ? 'open' : ''}><summary>O que vem nos próximos níveis (${h.depois.length})</summary>${dl(h.depois)}</details>` : ''}`).join('')
-    + (l.length ? '<p class="dica">Os ataques e buffs desta classe estão nas abas Ataques e Buffs. As curas aparecem sozinhas na Arena.</p>' : ''));
+    ${h.depois.length ? `<details data-hb="${esc(h.nome)}-depois" ${abertas.has(h.nome + '-depois') ? 'open' : ''}><summary>O que vem nos próximos níveis (${h.depois.length})</summary>${dl(h.depois)}</details>` : ''}${mais(h)}`).join('')
+    + (l.length ? fim : ''));
+}
+/* a subclasse de cada classe da ficha (subclasses.js). Antes do nível certo, o campo só diz quando abre */
+let terreno = '';
+function renderSub(sheet) {
+  const B = window.MesaSubclasses, M = window.MesaMagias, all = classesOf(sheet).filter(c => B.nivelDe(c.name)), varias = classesOf(sheet).length > 1;
+  $('sub-field').hidden = !all.length;
+  putHtml($('sub-field'), all.map((c, i) => {
+    const pode = c.level >= B.nivelDe(c.name), cur = pode ? sheet.multi.sub?.[c.name] || '' : '', grupos = Map.groupBy ? [...Map.groupBy(B.da(c.name), s => s.livro)] : [['Subclasses', B.da(c.name)]];
+    return `<label class="f" for="f-sub-${i}">Subclasse${varias ? ' de ' + esc(c.name) : ''}</label><select id="f-sub-${i}" data-sub="${esc(c.name)}" ${pode ? '' : 'disabled'}><option value="">${pode ? 'Escolher…' : `No nível ${B.nivelDe(c.name)}`}</option>${grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(s => `<option value="${s.key}" ${s.key === cur ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  }).join(''));
+  document.querySelectorAll('[data-sub]').forEach(el => { if (!el.disabled) el.value = sheet.multi.sub?.[el.dataset.sub] || ''; });
+  cartaTracos($('sub-card'), B.tracos(sheet), (h) => {
+    const s = B.porKey.get(h.key), lugares = Object.keys(s.terrenos || {}); if (!s.magias && !lugares.length) return '';
+    if (!lugares.includes(terreno)) terreno = '';
+    const l = B.magias(h.key, h.nivel, terreno).map(k => M.prontas.find(m => m.key === k)), faltam = l.filter(m => !sheet.spellList.some(x => x.key === m.key));
+    const nomes = l.length ? `<p class="dica"><b>${s.aprende ? 'Magias que você pode aprender' : 'Magias sempre preparadas'}:</b> ${l.map(m => esc(m.nome)).join(', ')}.</p>` : '';
+    const lugar = lugares.length && h.nivel >= 3 ? `<select id="sub-terreno" aria-label="Terreno do círculo"><option value="">Escolher terreno…</option>${lugares.map(t => `<option ${t === terreno ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
+    return nomes + `<div class="row">${lugar}${!s.aprende && faltam.length ? `<button type="button" data-submag="${esc(h.key)}">Pôr na ficha as magias que faltam (${faltam.length})</button>` : ''}</div>`;
+  }, '<p class="dica">O que a ficha e a Arena não fazem sozinhas, combine com o Mestre.</p><p class="small" style="margin-top:6px;font-size:11px">Subclasses livres: <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener">SRD 5.1</a>, de Wizards of the Coast LLC, licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, traduzidas e resumidas.</p>');
 }
 /* classe, nível e as classes extras. Com uma classe só, aparecem "+ Outra classe" e os espaços de magia */
 let multiBuilt = '';
@@ -1068,7 +1093,7 @@ function renderMulti(sheet) {
   const livres = S.classes.filter(c => !extra.some(x => x.name === c.name)), hb = !!S.classes.find(c => c.name === sheet.className)?.homebrew;
   fillSelect($('f-class'), [...(hb ? [['', 'Homebrew']] : []), ...livres.filter(c => !c.homebrew).map(c => [c.name, c.name])], hb ? '' : sheet.className);
   fillSelect($('f-homebrew'), [['', 'Nenhum'], ...livres.filter(c => c.homebrew).map(c => [c.name, c.name, 'Homebrews oficiais'])], hb ? sheet.className : '');
-  renderHomebrew(sheet);
+  renderHomebrew(sheet); renderSub(sheet);
   $('f-level').min = S.levelMin; $('f-level').max = S.levelMax - extraLevels(sheet);
   setVal($('f-level'), all[0].level);
   $('f-level-label').textContent = multi ? 'Nível de ' + sheet.className : 'Nível';
@@ -1080,7 +1105,7 @@ function renderMulti(sheet) {
   fillSelect(add, [['', '+ Outra classe'], ...opts.filter(o => !o[1]).map(o => [o[0], rotulo(o), 'Pode escolher']),
     ...opts.filter(o => o[1]).map(o => [o[0], `${rotulo(o)} (precisa de ${o[1]})`, 'Falta atributo'])], '');
   const { slots, pact } = S.spellSlots(sheet);
-  const subs = all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3);
+  const subs = all.map(c => [c, S.classes.find(x => x.name === c.name)?.sub]).filter(([c, sub]) => sub && c.level >= 3 && !sheet.multi.sub?.[c.name]); // quem escolheu outra subclasse não é arcano
   // com uma classe só, a caixa aparece para os espaços de magia e para marcar a subclasse que faz magia
   box.hidden = !multi && !slots.length && !pact && !subs.length;
   if (box.hidden) { box.innerHTML = multiBuilt = ''; return; }
@@ -1419,6 +1444,22 @@ $('f-level').addEventListener('input', (e) => edit(s => {
 $('multi-add').addEventListener('change', (e) => {
   const name = e.target.value; if (!name) return;
   edit(s => { s.multi.list.push({ name, level: 1 }); s.level = Math.min(sys(s).levelMax, s.level + 1); });
+});
+$('sub-field').addEventListener('change', (e) => {
+  const c = e.target.dataset.sub, k = e.target.value; if (!c) return;
+  edit(s => {
+    const { [c]: _, ...resto } = s.multi.sub || {}; s.multi.sub = k ? { ...resto, [c]: k } : resto;
+    if (k) s.multi.arcane = s.multi.arcane.filter(n => n !== c);
+  });
+  document.querySelector(`[data-sub="${CSS.escape(c)}"]`)?.focus();
+});
+$('sub-card').addEventListener('change', (e) => { if (e.target.id === 'sub-terreno') { terreno = e.target.value; renderSub(current()); $('sub-terreno').focus(); } });
+$('sub-card').addEventListener('click', (e) => {
+  const k = e.target.dataset.submag, s = current(); if (!k || !s) return;
+  const h = window.MesaSubclasses.tracos(s).find(x => x.key === k), cabe = window.MesaMagias.max - s.spellList.length;
+  const l = window.MesaSubclasses.magias(k, h.nivel, terreno).filter(m => !s.spellList.some(x => x.key === m)).slice(0, Math.max(0, cabe));
+  if (!l.length) return toast('Não cabem mais magias na ficha.');
+  addSpells(l.map(key => ({ key })), false); toast(l.length === 1 ? '1 magia entrou na ficha.' : `${l.length} magias entraram na ficha.`);
 });
 $('multi-card').addEventListener('input', (e) => {
   const i = e.target.dataset.mlevel; if (i === undefined) return;

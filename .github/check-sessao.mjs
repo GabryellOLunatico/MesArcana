@@ -924,10 +924,43 @@ await passo('Cozinheiro na Arena: Petisco gasta uso e volta no descanso longo, e
     usa('Prato forte', ja); o.forte = MesaCondicoes.dano(a); usa('Prato leve', ja); o.leve = [MesaCondicoes.dano(a), effectiveCA(a) - limpa, a.effects.length];
     usa('Tempero ardido', jz); o.tempero = MesaCondicoes.acerto(z);
     remote21 = null; o.aba = classData30(u).includes('Homebrew: Cozinheiro');
-    irPara35(volta); units.forEach((x) => { if (['Faminto', 'Azedo'].includes(x.name)) x.removed18 = true; }); resetSelection(); savePresets(); draw(); return o;
+    irPara35(volta); rollLog = rollLog.filter((e) => e.i === undefined || units[e.i]); units.forEach((x) => { if (['Faminto', 'Azedo'].includes(x.name)) x.removed18 = true; }); resetSelection(); savePresets(); draw(); return o;
   });
   const certo = { curas: ['Petisco 3', 'Panelada 1'], golpes: 2, ok: true, acabou: 'Acabou. Volta no descanso longo.', curto: 0, longo: 3, forte: 2, leve: [0, 1, 1], tempero: -2, aba: true };
   return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
+});
+
+/* ── subclasses ── */
+await passo('Ficha: a subclasse abre no nível certo, muda as contas e põe as magias na lista', async () => {
+  const f = await M.abrir('fichas.html'); await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');
+  await f.click('#btn-new'); await f.fill('#f-name', 'Devota'); await f.selectOption('#f-class', 'Clérigo');
+  const campo = () => f.evaluate(() => [...document.querySelectorAll('[data-sub]')].map((e) => `${e.dataset.sub}:${e.disabled ? 'fechado' : e.value}`).join());
+  const r = { clerigo1: await campo() };
+  await f.selectOption('[data-sub]', 'life'); await f.fill('#f-level', '5');
+  r.carta = await f.evaluate(() => document.querySelector('#sub-card').textContent.includes('divida 25 de cura'));
+  await f.click('[data-submag=life]'); r.magias = await f.evaluate(() => [document.querySelectorAll('#mags [data-mag], #mags .atk').length, !document.querySelector('[data-submag]')]);
+  await f.selectOption('#f-class', 'Druida'); await f.selectOption('[data-sub]', 'land'); await f.selectOption('#sub-terreno', 'Floresta');
+  r.terra = await f.evaluate(() => document.querySelector('[data-submag]').textContent);
+  await f.selectOption('#multi-add', 'Guerreiro'); r.multi = await campo();
+  await f.selectOption('#f-homebrew', 'Cozinheiro'); r.homebrew = await campo(); await f.close();
+  const certo = { clerigo1: 'Clérigo:', carta: true, magias: [6, true], terra: 'Pôr na ficha as magias que faltam (4)', multi: 'Druida:land,Guerreiro:fechado', homebrew: 'Guerreiro:fechado' };
+  return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
+});
+await passo('Subclasses na Arena: crítico do Campeão, só com arma, e cura a mais do Domínio da Vida', async () => {
+  const manda = async (jid, x) => nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid, type: 'ficha', unit: (await unidade(am)).id, sheet: { id: 'sb', name: 'Sub', race: 'Humano', level: 3, hpMax: 30, ac: 16, speed: '9m', abilities: { str: 16, dex: 10, con: 10, int: 10, wis: 16, cha: 10 }, attackList: [], ...x } }), seq: Date.now(), at: HORA }]]]));
+  const limiar = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return [critico52(u, {}), critico52(u, { magia: true })].join(); });
+  await manda('camp1', { className: 'Guerreiro', multi: { list: [], arcane: [], sub: { Guerreiro: 'champion' } } });
+  if (!await ate(async () => await limiar() === '19,20')) throw Error('crítico: ' + await limiar());
+  const bate = await am.evaluate(() => {
+    const volta = foto35(), sorte = Math.random, u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), c = [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const z = newUnit18('Saco', 'inimigos', c); Object.assign(z, { hp: 500, max: 500, ca: 5, effects: [] }); units.push(z); u.hp = u.max; u.effects = [];
+    const arma = { name: 'Espada', attribute: 'forca', range: 1.5, dice: 1, sides: 8, bonus: 0 }; Math.random = () => 0.92; // d20: 19
+    const golpe = (ca) => { z.ca = ca; const antes = z.hp; direct18(units.indexOf(u), units.indexOf(z), arma); return antes - z.hp; };
+    const r = [golpe(5), golpe(60)]; Math.random = sorte; irPara35(volta); rollLog = rollLog.filter((e) => e.i === undefined || units[e.i]); units.forEach((x) => { if (x.name === 'Saco') x.removed18 = true; }); savePresets(); draw(); return r;
+  });
+  if (bate.join() !== '16,0') throw Error('golpe: ' + bate); // 2d8 de 8; com CA 60, o 19 não acerta sozinho
+  await manda('vida1', { className: 'Clérigo', spellList: [{ id: 'cf', key: 'cure-wounds' }], multi: { list: [], arcane: [], sub: { 'Clérigo': 'life' } } });
+  return ate(() => am.evaluate(() => MesaSubclasses.curaMais(sheetData30(units.find((x) => x.owner18 === 'jogador' && !x.removed18)), 2) === 4));
 });
 
 /* ── magias de cura ── */

@@ -359,16 +359,16 @@ function limparSkin(x){if(!x||x.schema!=='mesarcana.dice-skin'||x.version!==1)th
     const trace = [], n = d === 1 ? lancar(lados, trace) : lancarD20(d, trace);
     return registrar(criar({ quem, titulo, trace, total: n + mod, detalhe: (d === 1 ? '1D' + lados + '=' : trace.length + 'D20 (' + trace.map((x) => x.n).join(', ') + '), fica ') + n + ' ' + sinal(mod) + ' = ' + (n + mod) }));
   }
-  /* Ataque completo: D20 para acertar e dano. 20 natural dobra os dados do dano; 1 natural erra.
-     Com "soDano", rola só o dano. Devolve { acerto, dano, natural } com as rolagens já registradas. */
-  function ataque({ quem = '', titulo, acerto = 0, dados: grupos = [], bonus = 0, soDano = false, d = 1 }) {
-    const r = { acerto: null, dano: null, natural: 0 };
+  /* Ataque completo: D20 para acertar e dano. 20 natural (ou de "critico" para cima) dobra os dados do dano; 1 natural erra.
+     Com "soDano", rola só o dano. Devolve { acerto, dano, natural, critico } com as rolagens já registradas. */
+  function ataque({ quem = '', titulo, acerto = 0, dados: grupos = [], bonus = 0, soDano = false, d = 1, critico = 20 }) {
+    const r = { acerto: null, dano: null, natural: 0, critico: false };
     if (!soDano) {
       r.acerto = teste({ quem, titulo: titulo + ' · acertar', mod: acerto, d });
-      r.natural = r.acerto.total - acerto;
+      r.natural = r.acerto.total - acerto; r.critico = r.natural >= critico;
     }
     if (r.natural !== 1 && grupos.length) {
-      const trace = [], vezes = r.natural === 20 ? 2 : 1;
+      const trace = [], vezes = r.critico ? 2 : 1;
       let soma = bonus;
       for (const { dice, sides } of grupos) for (let k = 0; k < dice * vezes; k++) soma += lancar(sides, trace);
       const total = Math.max(0, soma);

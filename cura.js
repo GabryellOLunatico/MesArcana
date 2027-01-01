@@ -4,7 +4,7 @@
    Espaços gastos em cura ficam no personagem, em gastos45 = { círculo: quantos, p: pacto do Bruxo, 'hb-…': usos do homebrew }, e voltam no descanso.
    Carrega depois da arena e de combate.js e usa as funções dos dois. */
 'use strict';
-const curas45 = (u) => { const s = u?.team === 'herois' && sheetData30(u); return s?.abilities ? [...MesaHomebrew.curas(s), ...MesaMagias.curas(s)] : []; };
+const curas45 = (u) => { const s = u?.team === 'herois' && sheetData30(u); return s?.abilities ? [...MesaHomebrew.curas(s), ...MesaSubclasses.curas(s), ...MesaMagias.curas(s)] : []; };
 /* a arena só dá ação bônus a quem tem o que fazer com ela */
 window.bonus45 = (u) => curas45(u).some((m) => m.bonus);
 
@@ -56,7 +56,7 @@ function curar45(i, { magia, espaco, alvos }) {
   if (e) u.gastos45 = { ...u.gastos45, [e.v]: (Number(u.gastos45?.[e.v]) || 0) + 1 };
   if (u.hidden16) reveal18(i);
   if (!m.usos) MesaCondicoes.tira(u, 'conjurou');
-  const dados = [], total = Math.max(1, rollModifier(termos, dados)), nomes = js.map((j) => units[j].name).join(', ');
+  const dados = [], total = Math.max(1, rollModifier(termos, dados) + (m.usos ? 0 : MesaSubclasses.curaMais(sheetData30(u), e ? e.c : m.circulo))), nomes = js.map((j) => units[j].name).join(', ');
   addRoll(i, 'Cura: ' + m.nome, dados, total, 'Para ' + nomes);
   let resta = total; const voltou = [];
   nuvem35()?.juntos(true);
@@ -78,7 +78,8 @@ function abrirCura45(i, id) {
     + '</div><button type="button" class="ir45" id="c45-ir">Curar</button></div>');
   const mostra = () => {
     const e = esp?.find((x) => x.v === $('c45-esp').value);
-    $('c45-resumo').textContent = (m.divide ? 'Divide ' : 'Devolve ') + MesaMagias.subir(m.dano, m.maior, e ? e.c - m.circulo : 0) + ' de vida' + (m.alvos > 1 && !m.divide ? ' a cada um' : '') + (phase === 'combat' ? ' · gasta 1 ' + (m.bonus ? 'ação bônus' : 'ação') : '');
+    const mais = m.usos ? 0 : MesaSubclasses.curaMais(sheetData30(u), e ? e.c : m.circulo);
+    $('c45-resumo').textContent = (m.divide ? 'Divide ' : 'Devolve ') + MesaMagias.subir(m.dano, m.maior, e ? e.c - m.circulo : 0) + (mais ? ' + ' + mais : '') + ' de vida' + (m.alvos > 1 && !m.divide ? ' a cada um' : '') + (phase === 'combat' ? ' · gasta 1 ' + (m.bonus ? 'ação bônus' : 'ação') : '');
     document.querySelectorAll('[data-a45]').forEach((b) => b.setAttribute('aria-pressed', marcados.has(b.dataset.a45)));
     $('c45-ir').disabled = !marcados.size;
   };

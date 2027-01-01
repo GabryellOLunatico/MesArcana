@@ -947,8 +947,9 @@ await passo('Ficha: a subclasse abre no nível certo, muda as contas e põe as m
   await f.fill('[data-mlevel="0"]', '3'); await f.selectOption('[data-sub=Guerreiro]', 'eldritch-knight'); const espacos = () => f.evaluate(() => document.querySelector('#multi-info').textContent), comMagia = await espacos();
   await f.selectOption('[data-sub=Guerreiro]', 'champion'); r.arcano = comMagia.includes('Espaços de magia') && comMagia !== await espacos();
   await f.fill('[data-mlevel="0"]', '1'); await f.selectOption('#f-homebrew', 'Cozinheiro'); r.homebrew = await campo();
-  await f.selectOption('#f-class', 'Bruxo'); await f.selectOption('[data-sub=Bruxo]', 'great-old-one'); r.fora = await f.evaluate(() => document.querySelector('#sub-card').textContent.includes('O livro também dá: Sussurros dissonantes')); await f.close();
-  const certo = { clerigo1: 'Clérigo:', carta: true, magias: [6, true], terra: 'Pôr na ficha as magias que faltam (4)', multi: 'Druida:land,Guerreiro:fechado', arcano: true, homebrew: 'Guerreiro:fechado', fora: true };
+  await f.selectOption('#f-class', 'Bruxo'); await f.selectOption('[data-sub=Bruxo]', 'great-old-one'); r.fora = await f.evaluate(() => document.querySelector('#sub-card').textContent.includes('O livro também dá: Sussurros dissonantes'));
+  await f.selectOption('[data-sub=Bruxo]', 'genie'); await f.selectOption('#sub-terreno', 'Marid (água)'); r.genio = await f.evaluate(() => document.querySelector('#sub-card').textContent.includes('Névoa')); await f.close();
+  const certo = { clerigo1: 'Clérigo:', carta: true, magias: [6, true], terra: 'Pôr na ficha as magias que faltam (4)', multi: 'Druida:land,Guerreiro:fechado', arcano: true, homebrew: 'Guerreiro:fechado', fora: true, genio: true };
   return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
 });
 await passo('Subclasses na Arena: crítico do Campeão, só com arma, e cura a mais do Domínio da Vida', async () => {
@@ -965,7 +966,9 @@ await passo('Subclasses na Arena: crítico do Campeão, só com arma, e cura a m
   });
   if (bate.join() !== '16,0') throw Error('golpe: ' + bate); // 2d8 de 8; com CA 60, o 19 não acerta sozinho
   await manda('vida1', { className: 'Clérigo', spellList: [{ id: 'cf', key: 'cure-wounds' }], multi: { list: [], arcane: [], sub: { 'Clérigo': 'life' } } });
-  return ate(() => am.evaluate(() => MesaSubclasses.curaMais(sheetData30(units.find((x) => x.owner18 === 'jogador' && !x.removed18)), 2) === 4));
+  if (!await ate(() => am.evaluate(() => MesaSubclasses.curaMais(sheetData30(units.find((x) => x.owner18 === 'jogador' && !x.removed18)), 2) === 4))) throw Error('cura da Vida');
+  await manda('tempo1', { className: 'Mago', abilities: { str: 10, dex: 12, con: 10, int: 16, wis: 10, cha: 10 }, multi: { list: [], arcane: [], sub: { Mago: 'chronurgy' } } });
+  return ate(() => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return iniMod36(u) === 4 && iniDe18(u) === ' (DES + subclasse)'; }));
 });
 
 /* ── magias de cura ── */

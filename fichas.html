@@ -376,12 +376,12 @@ img,svg{-webkit-user-drag:none}
 
 <script src="racas.js?v=4"></script>
 <script src="homebrew.js?v=1"></script>
-<script src="subclasses.js?v=2"></script>
+<script src="subclasses.js?v=3"></script>
 <script src="ferramentas.js?v=3"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="ataques.js?v=13"></script>
-<script src="regras.js?v=13"></script>
+<script src="regras.js?v=14"></script>
 <script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>
 <script src="buffs.js?v=5"></script>
@@ -1079,8 +1079,8 @@ function renderSub(sheet) {
     const s = B.porKey.get(h.key), lugares = Object.keys(s.terrenos || {}); if (!s.magias && !lugares.length) return '';
     if (!lugares.includes(terreno)) terreno = '';
     const l = B.magias(h.key, h.nivel, terreno).map(k => M.prontas.find(m => m.key === k)), faltam = l.filter(m => !sheet.spellList.some(x => x.key === m.key));
-    const nomes = l.length ? `<p class="dica"><b>${s.aprende ? 'Magias que você pode aprender' : 'Magias sempre preparadas'}:</b> ${l.map(m => esc(m.nome)).join(', ')}.</p>` : '', fora = B.fora(h.key, h.nivel);
-    const lugar = lugares.length && h.nivel >= 3 ? `<select id="sub-terreno" aria-label="Terreno do círculo"><option value="">Escolher terreno…</option>${lugares.map(t => `<option ${t === terreno ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
+    const nomes = l.length ? `<p class="dica"><b>${s.aprende ? 'Magias que você pode aprender' : 'Magias sempre prontas'}:</b> ${l.map(m => esc(m.nome)).join(', ')}.</p>` : '', fora = B.fora(h.key, h.nivel);
+    const lugar = lugares.length && h.nivel >= Math.min(...lugares.flatMap(t => Object.keys(s.terrenos[t]))) ? `<select id="sub-terreno" aria-label="${esc(s.qual || 'terreno')}"><option value="">Escolher ${esc(s.qual || 'terreno')}…</option>${lugares.map(t => `<option ${t === terreno ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
     return nomes + (fora.length ? `<p class="dica"><b>O livro também dá:</b> ${esc(fora.join(', '))}. O site não tem ${fora.length > 1 ? 'essas magias' : 'essa magia'}; crie na ficha com o texto do seu livro.</p>` : '') + `<div class="row">${lugar}${!s.aprende && faltam.length ? `<button type="button" data-submag="${esc(h.key)}">Pôr na ficha as magias que faltam (${faltam.length})</button>` : ''}</div>`;
   }, '<p class="dica">O que a ficha e a Arena não fazem sozinhas, combine com o Mestre.</p><p class="small" style="margin-top:6px;font-size:11px">Subclasses livres: <a href="https://dnd.wizards.com/resources/systems-reference-document" target="_blank" rel="noopener">SRD 5.1</a>, de Wizards of the Coast LLC, licença <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC BY 4.0</a>, traduzidas e resumidas. As outras são resumos do MesArcana; o texto completo está no livro.</p>');
 }

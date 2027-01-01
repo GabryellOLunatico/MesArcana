@@ -225,7 +225,7 @@ SYSTEMS['dnd5e-2014'] = {
   /* --- fórmulas (idênticas às do index.html) --- */
   mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
   profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
-  initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : meiaProf(sheet)); },
+  initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : meiaProf(sheet)) + window.MesaSubclasses.iniciativa(sheet); },
   // teste de atributo sem perícia: o Bardo soma metade da proficiência (Pau pra Toda Obra)
   abilityTotal(sheet, key) { return this.mod(sheet.abilities[key]) + meiaProf(sheet); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },

@@ -581,11 +581,11 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="homebrew.js?v=1"></script>
-<script src="subclasses.js?v=2"></script>
+<script src="subclasses.js?v=3"></script>
 <script src="ataques.js?v=13"></script>
 <script src="racas.js?v=4"></script>
 <script src="ferramentas.js?v=3"></script>
-<script src="regras.js?v=13"></script>
+<script src="regras.js?v=14"></script>
 <script src="magias.js?v=5"></script>
 <script src="condicoes.js?v=3"></script>
 <script src="buffs.js?v=5"></script>
@@ -1093,7 +1093,7 @@ function configurationSheet(){
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
 function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+nome40(i)+'.')}
-const iniProf18=u=>u.livre36?0:MesaRegras.INICIATIVA_RACA.includes(u.race)?prof18(u):u.half18?Math.floor(prof18(u)/2):0,iniMod36=u=>u.livre36?u.livre36.ini.b:(u.attributes.destreza??0)+iniProf18(u),iniDe18=u=>!iniProf18(u)?' (DES)':MesaRegras.INICIATIVA_RACA.includes(u.race)?' (DES + proficiência)':' (DES + metade da proficiência)';
+const iniProf18=u=>u.livre36?0:MesaRegras.INICIATIVA_RACA.includes(u.race)?prof18(u):u.half18?Math.floor(prof18(u)/2):0,iniSub52=u=>u.team==='herois'&&!u.livre36?MesaSubclasses.iniciativa(sheetData30(u)):0,iniMod36=u=>u.livre36?u.livre36.ini.b:(u.attributes.destreza??0)+iniProf18(u)+iniSub52(u),iniDe18=u=>' (DES'+(!iniProf18(u)?'':MesaRegras.INICIATIVA_RACA.includes(u.race)?' + proficiência':' + metade da proficiência')+(iniSub52(u)?' + subclasse':'')+')';
 function startCombat(){if(!master()||busy||phase!=='idle'||!canStart18())return;editorMode=false;resetSelection();initiativeResults={};phase='initiative';draw();msg('Aguardando iniciativas.')}
 function renderInitiative(){
  const visible=phase==='initiative';$('initiative-overlay').classList.toggle('hidden',!visible);if(!visible)return;

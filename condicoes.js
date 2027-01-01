@@ -45,7 +45,7 @@
     furia: { nome: 'Fúria', valor: true, furia: true, rs: ARMA, salva: { forca: 1 }, testaCom: { forca: 1 } },
     'ataque-descuidado': { nome: 'Ataque descuidado', ataca: 1, forca: true, contra: 1, ateVez: true, texto: 'Vantagem, sua e de quem ataca você' },
     inspiracao: { nome: 'Inspiração', inspira: true, gasta: true },
-    heroismo: { nome: 'Heroísmo', semMedo: true, texto: 'Sem medo' },
+    heroismo: { nome: 'Heroísmo', semMedo: true, temp: true, texto: 'Sem medo e vida temporária todo turno' },
     bencao: { nome: 'Bênção', dado: 4, texto: '+1d4 no acerto e nas resistências' },
     perdicao: { nome: 'Perdição', dado: -4, teste: 'carisma', texto: '-1d4 no acerto e nas resistências' },
     santuario: { nome: 'Santuário', santuario: true, atacou: true, texto: 'Protege de ataques' },

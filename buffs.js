@@ -27,7 +27,7 @@
     ['furia', 'Fúria', ['Bárbaro'], 'damage', (s) => (nivel(s, 'Bárbaro') >= 16 ? 4 : nivel(s, 'Bárbaro') >= 9 ? 3 : 2), 10, 'self', 0, 'Mais dano com arma de perto usando Força, metade do dano de armas e vantagem em testes de Força.', 'bonus'],
     ['ataque-descuidado', 'Ataque descuidado', ['Bárbaro'], 'condition', 0, 2, 'self', 0, 'Nesta vez, você ataca de perto com Força rolando 2 dados e fica com o maior. Quem ataca você também, até a sua próxima vez.', 'free'],
     ['inspiracao', 'Inspiração de bardo', ['Bardo'], 'attack', (s) => 3 + [5, 10, 15].filter((n) => nivel(s, 'Bardo') >= n).length, 20, 'ally', 18, 'O aliado soma um dado no próximo ataque ou teste.', 'bonus'],
-    ['heroismo', 'Heroísmo', ['Bardo', 'Paladino'], 'condition', 0, 10, 'ally', 1.5, 'O aliado não fica com medo. A vida extra de cada turno fica com o Mestre.', 'action'],
+    ['heroismo', 'Heroísmo', ['Bardo', 'Paladino'], 'condition', 0, 10, 'ally', 1.5, 'O aliado não fica com medo. No começo de cada turno, ganha vida temporária igual ao atributo de magia de quem usou.', 'action'],
     ['bencao', 'Bênção', ['Clérigo', 'Paladino'], 'attack', 2, 10, 'ally', 9, 'Soma 1d4 nos ataques e nos testes de resistência.', 'action'],
     ['escudo-da-fe', 'Escudo da fé', ['Clérigo', 'Paladino'], 'ca', 2, 20, 'ally', 18, 'Uma luz protege o aliado e fica mais difícil acertar nele.', 'bonus'],
     ['santuario', 'Santuário', ['Clérigo'], 'condition', 0, 10, 'ally', 9, 'Quem quiser atacar o protegido precisa passar em um teste de Sabedoria. Acaba se o protegido atacar.', 'bonus'],

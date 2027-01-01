@@ -584,10 +584,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="ataques.js?v=12"></script>
 <script src="racas.js?v=4"></script>
 <script src="ferramentas.js?v=3"></script>
-<script src="regras.js?v=10"></script>
+<script src="regras.js?v=11"></script>
 <script src="magias.js?v=5"></script>
-<script src="condicoes.js?v=2"></script>
-<script src="buffs.js?v=4"></script>
+<script src="condicoes.js?v=3"></script>
+<script src="buffs.js?v=5"></script>
 <script src="livre.js?v=1"></script>
 </head>
 <body class="arena-orn">
@@ -835,13 +835,19 @@ function levanta51(u,custo){u.effects=u.effects.filter(e=>!MesaCondicoes.regraDe
 function levantar51(i){if(!podeLevantar51(i))return msg('Para levantar, é preciso ter metade do movimento, na sua vez.');const u=units[i];levanta51(u,passos51(u).custo);draw();playSound('step');msg(u.name+' levantou.')}
 function paths(){
  const out=new Map();if(selected===null||actionMode!=='move'||attackMode||!canAct(selected))return out;
- const u=units[selected],start=key(u.q,u.r),queue=[start],casas=passos51(u).casas;out.set(start,[]);
- for(let i=0;i<queue.length;i++){const k=queue[i],c=cells.get(k),p=out.get(k);if(phase==='combat'&&p.length>=casas)continue;
+ const u=units[selected],start=key(u.q,u.r),casas=phase==='combat'?passos51(u).casas:Infinity,cheias=new Map(),custo=new Map([[start,0]]),veio=new Map(),filas=[[start]];
+ units.forEach((t,j)=>{if(t!==u&&!t.removed18&&(alive(t)||t.team==='herois'&&!t.dead18)&&visibleUnit(j))cheias.set(key(t.q,t.r),t.team===u.team)});
+ // por custo: a casa difícil e a do aliado valem mais. Dá para passar por aliado, mas não para parar em cima dele.
+ for(let d=0;d<filas.length;d++)for(const k of filas[d]||[]){if(custo.get(k)!==d)continue;const c=cells.get(k);
  for(const [dq,dr] of gridSquare?dirsSquare:dirs){const n=key(c.q+dq,c.r+dr),v=cells.get(n);
- if(!v||v.wall||out.has(n)||cutsCorner(c,dq,dr)||units.some((t,j)=>!t.removed18&&(alive(t)||t.team==='herois'&&!t.dead18)&&key(t.q,t.r)===n&&visibleUnit(j)))continue;
- out.set(n,[...p,n]);queue.push(n)}}
+ if(!v||v.wall||cheias.get(n)===false||cutsCorner(c,dq,dr))continue;
+ const soma=d+custo37(v,cheias.has(n));if(soma>casas||soma>=(custo.get(n)??Infinity))continue;custo.set(n,soma);veio.set(n,k);(filas[soma]||=[]).push(n)}}
+ out.set(start,[]);
+ for(const [n,total] of custo){if(n===start||cheias.has(n))continue;const rota=[];for(let k=n;k!==start;k=veio.get(k))rota.unshift(k);rota.custo=total;out.set(n,rota)}
  return out
 }
+/* quantas casas de movimento custa entrar nesta: o mapa importado traz o custo do material, e o espaço de um aliado é terreno difícil */
+const custo37=(c,aliado)=>Math.max(1,Math.round(c.mat&&mats21[c.mat]?.cost||1),aliado?2:1);
 /* [número da aba, nome, desenho]; o número é o que showTab recebe e a ordem aqui é a da tela */
 const tabs=[[0,'Classe','equipar'],[1,'Raça','raca'],[2,'Talentos','talentos'],[3,'Habilidades','habilidades'],[9,'Magias','magias'],[4,'Ataques','atacar'],[5,'Buffs','buffs'],[10,'Mochila','colecao'],[6,'Notas','cronicas'],[7,'Config.','painel']];
 const effectOptions=(kind)=>Object.entries(effectKinds).map(([k,v])=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+v+'</option>').join('');
@@ -1140,7 +1146,7 @@ function updateAttackDice(){
  for(const [id,mode] of [['move-command','move'],['attack-command','attack'],['buff-command','buff'],['prepare-command','prepare']])$(''+id).classList.toggle('tab-active',actionMode===mode);
  $('move-command').disabled=phase==='idle'?busy||editorMode:!canAct(active)||units[active].left<=0;
  $('attack-command').disabled=!canAttack(active);
- {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||window.HOSTED18&&!master()||!(temAcao47(active)||rd)}
+ {const v=viewing(),rd=v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]);$('prepare-command').disabled=phase!=='combat'||!(temAcao47(active)&&canControl(active)||rd&&canControl(v))}
  $('buff-command').disabled=busy;
  if(attackMode&&a){
  const data=currentAttack(a),label=skillIndex===null?data.name:a.skills[skillIndex].name;
@@ -1195,8 +1201,8 @@ function draw(){
   atr36(el,'transform','translate('+c.x+','+c.y+')')});
  marcas40(vistos);const ordem=ordem40();
  $('turn').textContent=phase==='idle'?'Fora de combate':phase==='initiative'?'Rolando iniciativa':combatOver()?'Combate encerrado':'Rodada '+round+' · '+nome40(active);
- $('stats').innerHTML='<div class="charline"><span class="portrait"'+(img21(u.img21)?' style="background:center/cover url('+u.img21+')"':'')+'>'+(img21(u.img21)?'':esc(u.name[0]))+'</span><div><b class="charname">'+esc(u.name)+'</b><span class="charclass">'+esc(u.className)+'</span></div></div><div class="statline"><span class="stat"><em>PV</em><b>'+u.hp+'/'+u.max+'</b></span><span class="stat"><em>CA</em><b>'+effectiveCA(u)+'</b></span><span class="stat"><b>'+u.left*METERS_PER_HEX+'/'+u.speed*METERS_PER_HEX+'</b><em>m</em></span></div>';
- $('moveinfo').textContent=attackMode?'Alcance: '+textoAlcance51(currentAttack(u))+(attackTarget!==null?' · Alvo: '+units[attackTarget].name+motivo51(viewing(),attackTarget,currentAttack(u)):''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(phase==='combat'&&passos51(u).levanta?' · levantar gasta '+meter(passos51(u).custo*METERS_PER_HEX):'')+(target?' · trajeto '+meter(route.length*METERS_PER_HEX):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
+ $('stats').innerHTML='<div class="charline"><span class="portrait"'+(img21(u.img21)?' style="background:center/cover url('+u.img21+')"':'')+'>'+(img21(u.img21)?'':esc(u.name[0]))+'</span><div><b class="charname">'+esc(u.name)+'</b><span class="charclass">'+esc(u.className)+'</span></div></div><div class="statline"><span class="stat"><em>PV</em><b>'+u.hp+'/'+u.max+(u.temp38>0?' <i title="Vida temporária">+'+u.temp38+'</i>':'')+'</b></span><span class="stat"><em>CA</em><b>'+effectiveCA(u)+'</b></span><span class="stat"><b>'+u.left*METERS_PER_HEX+'/'+u.speed*METERS_PER_HEX+'</b><em>m</em></span></div>';
+ $('moveinfo').textContent=attackMode?'Alcance: '+textoAlcance51(currentAttack(u))+(attackTarget!==null?' · Alvo: '+units[attackTarget].name+motivo51(viewing(),attackTarget,currentAttack(u)):''):attackTarget!==null?'Alvo: '+units[attackTarget].name+' · '+meter(distance(u,units[attackTarget])):'Restam '+meter(u.left*METERS_PER_HEX)+(phase==='combat'&&passos51(u).levanta?' · levantar gasta '+meter(passos51(u).custo*METERS_PER_HEX):'')+(target?' · trajeto '+meter((route.custo??route.length)*METERS_PER_HEX)+(route.custo>route.length?' com terreno difícil':''):'')+(u.effects.length?' · '+u.effects.length+' condição(ões)':'');
  $('confirm').disabled=!canAct(selected)||actionMode!=='move'||!route.length||attackMode;
  $('action-budget').textContent=phase==='combat'?'Ataques restantes: '+u.attacksLeft+(u.preparedNext?' · +1 no próximo turno':''):'Aguardando início do combate';
  if(editorMode)$('moveinfo').textContent='Editor de barreiras ativo.';
@@ -1518,7 +1524,7 @@ function eligible18(i){const u=units[i];return !!u&&!u.removed18&&(alive(u)||pla
 function canStart18(){return units.some(u=>u.team==='herois'&&!u.removed18&&alive(u))&&units.some(u=>u.team==='inimigos'&&!u.removed18&&alive(u)&&!u.hidden16)}
 function reveals18(i){return encounter18?.members.includes(i)}
 function join18(i){if(phase!=='combat'||!alive(units[i])||units[i].removed18||units[i].hidden16)return;if(!turnOrder.includes(i))turnOrder.push(i);if(encounter18&&!encounter18.members.includes(i))encounter18.members.push(i)}
-function reveal18(i){const u=units[i];if(!u)return;u.hidden16=false;u.detect18=[];join18(i)}
+function reveal18(i){const u=units[i];if(!u)return;u.hidden16=false;delete u.hideTotal18;u.detect18=[];join18(i)}
 function init18(){
  encounter18={members:[...turnOrder],awarded:false};
  for(const [i,u] of units.entries()){
@@ -1538,13 +1544,18 @@ function tickDeath18(i,n=die(20)){
 beginTurn=function(i){
  const u=units[i];MesaCondicoes.tira(u,'ateVez');const preso=MesaCondicoes.trava(u);u.skip18=!!u.surprised18;u.surprised18=false;u.disengage18=false;u.dodge18=false;u.object18=false;u.prepared18=null;
  u.blocked18=!alive(u);delete u.raios52;let detail='';
+ for(const e of u.effects){const r=MesaCondicoes.regraDe(e),v=r?.temp&&units.find(x=>x.id18===e.de);if(v&&alive(u))temp38(u,Math.max(0,v.attributes[conjura47(v)]??0))}
  if(!alive(u)&&playerStanding18(u)&&!u.stable18){const t=[],n=die(20,t);detail=tickDeath18(i,n);addRoll(i,'Teste contra a morte',t,n,detail);u.blocked18=!alive(u)}
  if(alive(u)&&preso)detail=MesaCondicoes.ativas(u).filter(x=>x.r.trava).map(x=>x.nome).join(', ')+': não pode agir neste turno.';
  u.left=u.skip18||u.blocked18?0:MesaCondicoes.velocidade(u);u.attacksLeft=u.skip18||u.blocked18||preso?0:1;u.golpes47=u.attacksLeft&&!MesaCondicoes.tem(u,'umGolpe')&&MesaCondicoes.tem(u,'golpe')?1:0;u.bonusLeft18=hasBonus18(u)&&u.attacksLeft?1:0;
  u.react18=u.skip18||u.blocked18||preso||MesaCondicoes.tem(u,'semReacao')?0:1;u.preparedNext=false;u.savedMove=u.savedAction=0;u.turnNote18=detail;
 };
+/* vida temporária não soma: fica a maior */
+function temp38(u,n){if(n>(u.temp38||0))u.temp38=Math.min(9999,n);return u.temp38||0}
 const baseDamage18=applyDamage;
 applyDamage=function(u,n,crit=false){
+ // a vida temporária vai primeiro, e cura não devolve
+ if(u.temp38>0&&n>0){const t=Math.min(u.temp38,n);u.temp38-=t;n-=t;if(!u.temp38)delete u.temp38}
  const was=u.hp, done=baseDamage18(u,n);
  if(u.team==='herois'&&n>0&&!u.dead18&&u.hp===0){
   u.stable18=false;u.react18=0;
@@ -1632,8 +1643,16 @@ function cover18(i,j){
  let bonus=b.cover18??0;
  const near=units.some((u,k)=>k!==i&&k!==j&&alive(u)&&!u.removed18&&(gridSquare?squareLine(a,b).some(g=>g.some(([q,r])=>q===u.q&&r===u.r)):distance(a,u)+distance(u,b)===distance(a,b)));
  if(near)bonus=Math.max(2,bonus);
- return bonus;
+ return Math.max(bonus,cobertura37(a,b));
 }
+/* cobertura do mapa importado: a do material das casas entre os dois e da casa do alvo. 2 meia, 5 três quartos, 99 total. */
+const valor37=c=>{const t=c?.mat&&!c.wall?String(mats21[c.mat]?.cover||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase():'';return !t?0:/total|full|complet|^99$/.test(t)?99:/3\/4|three|quart|tres|^5$|^0?\.75$/.test(t)?5:/half|meia|metade|1\/2|^2$|^0?\.5$/.test(t)?2:0};
+function cobertura37(a,b){
+ if(!Object.values(mats21).some(m=>m.cover))return 0;
+ const de=space18(a),ate=space18(b);if(!de||!ate||de===ate)return 0;
+ const dx=ate.x-de.x,dy=ate.y-de.y,n=Math.hypot(dx,dy),meia=(gridSquare?SQ:S*Math.sqrt(3))*.45;let bonus=valor37(ate)===99?5:valor37(ate);
+ for(const c of cells.values()){if(c===de||c===ate)continue;const v=valor37(c);if(v<=bonus)continue;const x=c.x-de.x,y=c.y-de.y,reto=(x*dx+y*dy)/n;if(reto>0&&reto<n&&Math.abs(y*dx-x*dy)/n<=meia)bonus=v}
+ return bonus}
 validEnemy=function(i,j){
  const a=units[i],b=units[j];return i!==j&&!!a&&!!b&&!a.removed18&&!b.removed18&&(alive(b)||playerStanding18(b))&&a.team!==b.team&&visibleUnit(j)
 };
@@ -1665,7 +1684,7 @@ renderHistory=function(){
 function hideRoll18(i){
  const u=units[i];if(!canControl(i)||!alive(u)||busy)return;
  const spotted=units.some((v,j)=>v.team!==u.team&&alive(v)&&!v.removed18&&lineSight(v,u)&&distance(v,u)<=9);
- if(spotted&&u.cover18<2&&!master())return msg('Você está à vista. Procure cobertura ou peça ao mestre para definir a visibilidade.');
+ if(spotted&&u.cover18<2&&(!master()||remote21!==null))return msg('Você está à vista. Procure cobertura ou peça ao mestre para definir a visibilidade.');
  if(!take18(i))return msg('Esconder-se exige ação disponível.');
  const t=[],n=testa51(u,'destreza',t)+skillMod18(u,'Furtividade','destreza');u.hidden16=true;u.hideTotal18=n;u.detect18=[];
  const secret=master()&&u.team==='inimigos';(secret?private18:addRoll)(i,'Furtividade',t,n,'Teste de Furtividade');draw();msg(secret?'Furtividade secreta registrada.':u.name+' tentou se esconder.');
@@ -1712,6 +1731,7 @@ function applyAmb18(i){
 }
 function msgDialog18(text){let n=$('dialog-message18');if(!n){n=document.createElement('p');n.id='dialog-message18';n.setAttribute('role','status');$('form18').append(n)}n.textContent=text}
 const baseDraw18=draw,baseContext18=renderContext,basePick18=pick;
+const passa49=(i,c)=>!units.some((u,j)=>j!==i&&!u.removed18&&(alive(u)||playerStanding18(u))&&u.q===c.q&&u.r===c.r&&u.team!==units[i].team);
 const legalMove18=(i,c)=>!units.some((u,j)=>j!==i&&!u.removed18&&(alive(u)||playerStanding18(u))&&u.q===c.q&&u.r===c.r);
 function reactionAsk18(i,j,a,c){
  return new Promise(resolve=>{
@@ -1723,9 +1743,10 @@ move=async function(){
  if(!canAct(selected)||actionMode!=='move'||attackMode)return;
  const route=paths().get(target);if(!route?.length)return;
  const i=selected,u=units[i],combat=phase==='combat',{levanta,gasto:passo,custo}=passos51(u);if(levanta||!combat)levanta51(u,combat?custo:0);busy=true;target=null;attackTarget=null;draw();
- try{for(const k of route){
-  const c=cells.get(k);
-  if(!legalMove18(i,c)){msg('Caminho bloqueado.');break}
+ let livre=space18(u);
+ try{for(const [n,k] of route.entries()){
+  const c=cells.get(k),fim=n===route.length-1,porAliado=!legalMove18(i,c);
+  if(porAliado&&(fim||!passa49(i,c))){msg('Caminho bloqueado.');break}
   if(combat&&!u.disengage18){
    for(const [j,v] of units.entries()){
     if(v.team===u.team||!alive(v)||!v.react18||v.removed18||unseen18(i,j)||MesaCondicoes.trava(v))continue;
@@ -1734,8 +1755,10 @@ move=async function(){
    }
   }
   if(!alive(u))break;
-  await animateToken(i,space18(u),c,moveDelay);u.q=c.q;u.r=c.r;if(combat)u.left-=passo;playSound('step');draw();
+  await animateToken(i,space18(u),c,moveDelay);u.q=c.q;u.r=c.r;if(combat)u.left-=passo*custo37(c,porAliado);if(!porAliado)livre=c;playSound('step');draw();
  }
+ // parou no meio, em cima de um aliado: volta para a última casa livre
+ if(livre&&!legalMove18(i,space18(u))){u.q=livre.q;u.r=livre.r}
  }finally{busy=false;draw();finish16()}
 };
 const commandsList18=[['dash','Disparada (correr)'],['disengage','Desengajar'],['dodge','Esquivar'],['help','Ajudar'],['hide','Esconder-se / revelar'],['search','Procurar'],['ambush','Emboscada'],['spell','Conjurar magia'],['object','Interagir'],['use','Usar objeto'],['extra','Ação adicional'],['next','Passar turno']];
@@ -1760,60 +1783,69 @@ function action18(k){
   return dialog18(k==='object'?'Interagir com objeto':'Usar objeto','<label>Objeto ou efeito narrado pelo mestre<input id="obj18" maxlength="100"></label><button onclick="object18('+i+','+(k==='object')+')">Confirmar</button>');
  }
  if(phase!=='combat'||!take18(i))return msg('Essa ação exige seu turno e uma ação disponível.');
+ faz53(i,k);draw();msg(u.name+' · '+commandsList18.find(x=>x[0]===k)[1]+'.');
+}
+function faz53(i,k){
+ const u=units[i];
  if(k==='dash')u.left+=MesaCondicoes.velocidade(u);
  if(k==='dodge')u.dodge18=true;
  if(k==='disengage')u.disengage18=true;
- draw();msg(u.name+' · '+commandsList18.find(x=>x[0]===k)[1]+'.');
 }
-function help18(i){const j=+$('help18').value;if(!take18(i))return msgDialog18('Sem ação disponível.');if(!units[j].effects.some(e=>e.regra==='ajudar'))addEffect(j,'Ajuda',{kind:'condition',value:0,duration:1,regra:'ajudar'});close18();draw();msg(units[j].name+' tem vantagem no próximo ataque ou teste.')}
-function object18(i,free){const name=safeName($('obj18').value);if(!name)return msgDialog18('Informe o objeto.');if(!take18(i,free?'object':'action'))return msgDialog18('Sem ação disponível.');close18();draw();msg(units[i].name+' interagiu com '+name+'.');}
+function help18(i){const j=+$('help18').value;if(online53())return manda53({k:'help',alvo:units[j]?.id18});if(!take18(i))return msgDialog18('Sem ação disponível.');if(!units[j].effects.some(e=>e.regra==='ajudar'))addEffect(j,'Ajuda',{kind:'condition',value:0,duration:1,regra:'ajudar'});close18();draw();msg(units[j].name+' tem vantagem no próximo ataque ou teste.')}
+function object18(i,free){const name=safeName($('obj18').value);if(!name)return msgDialog18('Informe o objeto.');if(online53())return manda53({k:free?'object':'use',texto:name});if(!take18(i,free?'object':'action'))return msgDialog18('Sem ação disponível.');close18();draw();msg(units[i].name+' interagiu com '+name+'.');}
 prepareAttack=function(i){
  if(phase!=='combat'||!canAct(i)||!units[i].attacksLeft)return msg('Preparar exige uma ação no seu turno.');
  dialog18('Preparar ação','<p>Você ataca depois, fora da sua vez. Gasta 1 ação.</p><label>Quando vai atacar?<input id="trigger18" maxlength="100" value="Quando o inimigo chegar perto"></label><label>Ataque<select id="ready18">'+units[i].attacks.map((a,j)=>opt18(j,a.name)).join('')+'</select></label><button onclick="confirmReady18('+i+')">Preparar</button>');
 };
 preparationSheet=function(u,i){return '<h4>Preparar</h4><p>Gaste uma ação agora e use sua reação quando o gatilho acontecer.</p><button onclick="prepareAttack('+i+')">Preparar ataque</button>'+(u.prepared18?'<button onclick="fireReady18('+i+')">Disparar reação preparada</button>':'')};
-function confirmReady18(i){const a=+$('ready18').value,t=safeName($('trigger18').value);const atk=units[i].attacks[a];esp52=null;if(atk?.esp&&opcoes52(units[i],atk)&&!escolhido52(units[i],atk))return msgDialog18('Sem espaço para '+atk.name+'.');if(!t||!take18(i))return msgDialog18(t?'Você não tem mais ação.':'Escreva quando vai atacar.');const pronto=atk?.esp&&noCirculo52(units[i],atk);conjura52(units[i],atk);const raios=(units[i].raios52?.n||0)+1;delete units[i].raios52;units[i].prepared18={t,a,...(pronto&&{pronto}),...(raios>1&&{raios})};close18();selectMode(units[i].left>0?'move':'idle',i);draw();msg('Ataque preparado. Agora ande ou encerre o turno.');}
+function confirmReady18(i,pede={a:+$('ready18').value,t:safeName($('trigger18').value)}){const {a,t}=pede;if(online53()){if(!t)return msgDialog18('Escreva quando vai atacar.');$('dialog18').close();return window.mesa45.envia({type:'preparar',unit:units[i].id18,name:units[i].attacks[a]?.name,t})}const atk=units[i].attacks[a];esp52=null;if(atk?.esp&&opcoes52(units[i],atk)&&!escolhido52(units[i],atk))return msgDialog18('Sem espaço para '+atk.name+'.');if(!t||!take18(i))return msgDialog18(t?'Você não tem mais ação.':'Escreva quando vai atacar.');const pronto=atk?.esp&&noCirculo52(units[i],atk);conjura52(units[i],atk);const raios=(units[i].raios52?.n||0)+1;delete units[i].raios52;units[i].prepared18={t,a,...(pronto&&{pronto}),...(raios>1&&{raios})};if(remote21===null)close18();selectMode(units[i].left>0?'move':'idle',i);draw();msg('Ataque preparado. Agora ande ou encerre o turno.');}
 function fireReady18(i){
  const u=units[i],a=u.attacks[u.prepared18?.a];if(!canControl(i)||!a||!u.react18||!alive(u))return msg('Nenhuma reação preparada.');
  const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99&&distance(u,units[j])<=alcance51(a));
  if(!targets.length)return msg('Nenhum alvo alcançável agora.');
  dialog18('Reação preparada','<p>'+esc(u.prepared18.t)+'</p><label>Alvo<select id="ready-target18">'+unitOpt18(targets)+'</select></label><button onclick="resolveReady18('+i+')">Resolver reação</button>');
 }
-function resolveReady18(i){const j=+$('ready-target18').value,u=units[i],a=u.attacks[u.prepared18?.a];if(!a||!u.react18)return;const raios=u.prepared18.raios||1,pronto=u.prepared18.pronto||a;u.react18=0;u.prepared18=null;close18();for(let k=0;k<raios&&alive(units[j]);k++)direct18(i,j,pronto,{label:'Ataque preparado',pago52:true});draw();finish16()}
+function resolveReady18(i,j=+$('ready-target18').value){if(online53()){$('dialog18').close();return window.mesa45.envia({type:'disparar',unit:units[i].id18,target:units[j]?.id18})}const u=units[i],a=u.attacks[u.prepared18?.a];if(!a||!u.react18)return;const raios=u.prepared18.raios||1,pronto=u.prepared18.pronto||a;u.react18=0;u.prepared18=null;if(remote21===null)close18();for(let k=0;k<raios&&alive(units[j]);k++)direct18(i,j,pronto,{label:'Ataque preparado',pago52:true});draw();finish16()}
 function spell18(i){
  const u=units[i];if(u.equipOK18===false)return msg('Sem proficiência na armadura/escudo, não pode conjurar.');
  const targets=units.map((_,j)=>j).filter(j=>validEnemy(i,j)&&cover18(i,j)!==99);
- quem52=u;dialog18('Conjurar magia',campos52(u)+'<label>Nome<input id="spell-name18" maxlength="60"></label><label>Resolução<select id="spell-type18" onchange="resolucao47()"><option value="attack">Ataque mágico</option>'+Object.entries(attributeNames).map(([k,n])=>opt18(k,'Teste de resistência de '+n)).join('')+'</select></label><label id="spell-half-row47" style="display:none">Quem passa no teste<select id="spell-half47">'+opt18('metade','Sofre metade do dano')+opt18('nada','Não sofre dano')+opt18('tudo','Sofre o dano todo')+'</select></label>'+campoEsp52(u)+'<label>Alvo<select id="spell-target18">'+unitOpt18(targets)+'</select></label><label>Alcance (m)<input id="spell-range18" type="number" value="18" min="1" max="200"></label><label>Dano (ex.: 2d6+3)<input id="spell-dmg18" value="1d8"></label><label>Tipo do dano<select id="spell-tipo50">'+opt18('','Sem tipo')+MesaDanos.TIPOS.map(t=>opt18(t,t[0].toUpperCase()+t.slice(1))).join('')+'</select></label><label>Recurso<select id="spell-cost18"><option value="action">Ação</option><option value="bonus">Ação bônus</option></select></label>'+(u.livre36?'':'<label>Atributo de conjuração<select id="spell-attr47" onchange="atributo47('+i+')">'+attrs18()+'</select></label>')+'<label>CD do teste<input id="spell-cd47" type="number" min="1" max="50" step="1" value="'+spellDC18(u)+'" oninput="resolucao47()"></label><p id="spell-sum47"></p><button onclick="cast18('+i+')">Conjurar</button>');
+ quem52=u;dialog18('Conjurar magia',campos52(u)+'<label>Nome<input id="spell-name18" maxlength="60"></label><label>Resolução<select id="spell-type18" onchange="resolucao47()"><option value="attack">Ataque mágico</option><option value="certa">Acerta sempre</option>'+Object.entries(attributeNames).map(([k,n])=>opt18(k,'Teste de resistência de '+n)).join('')+'</select></label><label id="spell-half-row47" style="display:none">Quem passa no teste<select id="spell-half47">'+opt18('metade','Sofre metade do dano')+opt18('nada','Não sofre dano')+opt18('tudo','Sofre o dano todo')+'</select></label>'+campoEsp52(u)+'<label>Alvo<select id="spell-target18">'+unitOpt18(targets)+'</select></label><label>Alcance (m)<input id="spell-range18" type="number" value="18" min="1" max="200"></label><label>Dano (ex.: 2d6+3)<input id="spell-dmg18" value="1d8"></label><label>Tipo do dano<select id="spell-tipo50">'+opt18('','Sem tipo')+MesaDanos.TIPOS.map(t=>opt18(t,t[0].toUpperCase()+t.slice(1))).join('')+'</select></label><label>Recurso<select id="spell-cost18"><option value="action">Ação</option><option value="bonus">Ação bônus</option></select></label>'+(u.livre36?'':'<label>Atributo de conjuração<select id="spell-attr47" onchange="atributo47('+i+')">'+attrs18()+'</select></label>')+'<label>CD do teste<input id="spell-cd47" type="number" min="1" max="50" step="1" value="'+spellDC18(u)+'" oninput="resolucao47()"></label><p id="spell-sum47"></p><button onclick="cast18('+i+')">Conjurar</button>');
  if($('spell-attr47'))$('spell-attr47').value=conjura47(u);$('dialog18').dataset.livre47=u.livre36?'1':'';enche52();resolucao47();
 }
 function atributo47(i){$('spell-cd47').value=8+prof18(units[i])+(units[i].attributes[$('spell-attr47').value]??0);resolucao47()}
 function resolucao47(){
- const ataque=$('spell-type18').value==='attack',cd=+$('spell-cd47').value;$('spell-half-row47').style.display=ataque?'none':'';
+ const certa=$('spell-type18').value==='certa',ataque=$('spell-type18').value==='attack',cd=+$('spell-cd47').value;$('spell-half-row47').style.display=ataque||certa?'none':'';
  // no D&D, o acerto da magia é sempre a CD menos 8
- $('spell-sum47').textContent=(ataque?$('dialog18').dataset.livre47?'':'Acerto '+signed(cd-8)+' · ':'CD '+cd+' · ')+'alcance e efeitos conforme a magia da sua mesa.';
+ $('spell-sum47').textContent=(certa?'Acerta sozinha · ':ataque?$('dialog18').dataset.livre47?'':'Acerto '+signed(cd-8)+' · ':'CD '+cd+' · ')+'alcance e efeitos conforme a magia da sua mesa.';
 }
 function cast18(i){
  const u=units[i],j=+$('spell-target18').value,b=units[j],name=safeName($('spell-name18').value),range=+$('spell-range18').value,type=$('spell-type18').value,raw=$('spell-dmg18').value,cv=cover18(i,j),cost=$('spell-cost18').value,cdMagia=+$('spell-cd47').value,passou=$('spell-half47').value,metade=passou!=='nada',daFicha=magia52(),vEsp=$('spell-esp52')?.value??'livre',espaco=vEsp==='livre'?null:todos52(u)?.find(e=>e.v===vEsp&&e.tem)||(daFicha&&espacos45(u,daFicha)?.find(e=>e.v===vEsp&&e.tem)),ataque=type==='attack';
  let terms;try{terms=modifierTerms(raw)}catch(e){return msgDialog18(e.message)}
  if(!name||!validEnemy(i,j)||cv===99||distance(u,b)>range||!int18(range,1,200))return msgDialog18('Confira nome, alvo e alcance.');
- if(!int18(cdMagia,1,50)||!ataque&&!Object.hasOwn(attributeNames,type))return msgDialog18('Confira a resolução e a CD.');
+ if(!int18(cdMagia,1,50)||!ataque&&type!=='certa'&&!Object.hasOwn(attributeNames,type))return msgDialog18('Confira a resolução e a CD.');
  if(MesaCondicoes.tem(u,'furia'))return msgDialog18('Em fúria não dá para conjurar.');
  if(vEsp!=='livre'&&!espaco)return msgDialog18('Sem espaço de magia. Escolha outro ou use Não gastar.');
  if(!take18(i,cost))return msgDialog18('Recurso indisponível.');
  if(espaco)gasta52(u,espaco);
- close18();const barrou=santuario51(i,j);if(barrou){draw();return msg(barrou)}
+ close18();lanca53(i,j,{name,range,type,terms,tipo:$('spell-tipo50')?.value||'',cdMagia,passou,daFicha});
+}
+/* resolve uma magia de um alvo só, já paga e conferida; type 'certa' acerta sempre. Devolve o que aconteceu. */
+function lanca53(i,j,{name,range,type,terms,tipo,cdMagia,passou,daFicha}){
+ const u=units[i],b=units[j],cv=cover18(i,j),certa=type==='certa',ataque=type==='attack',metade=passou!=='nada';
+ const barrou=santuario51(i,j);if(barrou){draw();msg(barrou);return barrou}
  const t=[],d=[],mais=[];let n=0,total,hit,cd,crit=false;
  if(ataque){
   const m=modos51(i,j,{name:'',range,attribute:'',magia:true,animation:range>3?'ranged':'melee'});mais.push(...MesaCondicoes.extras(u,b,false));
   n=rollAdv18(t,m.bom,m.ruim);total=n+(u.livre36?u.attributes[conjura47(u)]??0:cdMagia-8)+MesaCondicoes.acerto(u,false)+dados51(MesaCondicoes.dadosAtaque(u),t);gasta41(u);
   cd=effectiveCA(b)+cv;hit=n!==1&&(n===20||total>=cd);crit=hit&&(n===20||m.critico);
- }else{const r=resistir35({...b,cover18:cv},{teste:type,cd:cdMagia});t.push(...r.t);total=r.total;cd=cdMagia;hit=!r.passou}
+ }else if(certa)hit=true;
+ else{const r=resistir35({...b,cover18:cv},{teste:type,cd:cdMagia});t.push(...r.t);total=r.total;cd=cdMagia;hit=!r.passou}
  let dmg=hit||!ataque&&metade?rollModifier(terms,d):0;if(crit)for(const t of terms.filter(x=>x.b!==undefined))dmg+=rollModifier([t],d);
  if(!ataque&&!hit&&passou==='metade')dmg=Math.floor(dmg/2);
- addRoll(ataque?i:j,ataque?name:name+' · '+attributeNames[type],t,total,(ataque?'CA ':'CD ')+cd+' · '+(hit?ataque?'Acerto':'Falhou':ataque?'Errou':'Passou'));
- const g=MesaDanos.aplicar([{n:dmg,tipo:$('spell-tipo50')?.value||''},...(hit?mais:[]).map(x=>({n:rollDice50(x,d,crit),tipo:x.tipo}))],defesa50(b),{magia:true,mat:'magica',heroi:u.team==='herois'});dmg=g.total;if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name+notas50(g,b.name));applyDamage(b,dmg,crit);
- const fica=daFicha&&hit&&!ataque&&alive(b)&&(MesaMagias.FICA[daFicha.key]||(!daFicha.dano&&[daFicha.nome,10]));if(fica)addEffect(j,fica[0],{kind:'condition',value:0,duration:fica[1]});reveal18(i);if(ataque)atacou51(u);else MesaCondicoes.tira(u,'atacou');
- draw();playSound(hit?'hit':'miss');feedback(hit?'hit':'miss',i,j,dmg,{name,range,animation:'ranged'});msg(name+(ataque?'':hit?' · '+b.name+' falhou no teste':' · '+b.name+' passou no teste')+' · '+dmg+' de dano.');finish16();
+ if(!certa)addRoll(ataque?i:j,ataque?name:name+' · '+attributeNames[type],t,total,(ataque?'CA ':'CD ')+cd+' · '+(hit?ataque?'Acerto':'Falhou':ataque?'Errou':'Passou'));
+ const g=MesaDanos.aplicar([{n:dmg,tipo},...(hit?mais:[]).map(x=>({n:rollDice50(x,d,crit),tipo:x.tipo}))],defesa50(b),{magia:true,mat:'magica',heroi:u.team==='herois'});dmg=g.total;if(d.length)addRoll(i,'Dano de '+name,d,dmg,'Alvo: '+b.name+notas50(g,b.name));applyDamage(b,dmg,crit);
+ const fica=daFicha&&hit&&!ataque&&!certa&&alive(b)&&(MesaMagias.FICA[daFicha.key]||(!daFicha.dano&&[daFicha.nome,10]));if(fica)addEffect(j,fica[0],{kind:'condition',value:0,duration:fica[1]});reveal18(i);if(ataque)atacou51(u);else MesaCondicoes.tira(u,'atacou');
+ draw();playSound(hit?'hit':'miss');feedback(hit?'hit':'miss',i,j,dmg,{name,range,animation:'ranged'});const disse=u.name+' usou '+name+(ataque||certa?' em '+b.name+(hit?': acertou':': errou'):hit?': '+b.name+' falhou no teste':': '+b.name+' passou no teste')+(d.length?', '+dmg+' de dano':'')+(fica?', ficou '+fica[0]:'')+'.';msg(disse);finish16();return disse
 }
 const bestiary18=[
  {name:'Goblin',nd:'1/4',speed:6,race:'Humanoide',weapon:'Cimitarra'},
@@ -2056,26 +2088,29 @@ function sendTest18(i){
 }
 function pending18(){return requests18.find(r=>r.i===player18&&r.result===null)}
 function openTest18(){
- if(master()||!pending18())return;const r=pending18(),u=units[r.i];
- dialog18('Teste solicitado: '+r.label,'<label>'+(r.d36===undefined?'Modificador de '+esc(attributeNames[r.attr]):'Bônus da ficha ('+MesaLivre.dadosTexto(r.d36)+')')+'<input id="req-mod18" type="number" value="'+(r.b36??u.attributes[r.attr]??0)+'"></label><label'+(r.d36===undefined?'':' hidden')+'>Proficiência<select id="req-prof18">'+opt18(0,'Nenhuma')+opt18(.5,'Versatilidade')+opt18(1,'Proficiente')+opt18(2,'Especialização')+'</select></label><label><input type="checkbox" id="req-adv18"> Vantagem</label><label><input type="checkbox" id="req-dis18"> Desvantagem</label><label>Modificador adicional<input id="req-extra18" value="0"></label><button onclick="rollTest18()">Lançar</button>');
- $('req-prof18').value=r.tier;$('req-dis18').checked=u.equipOK18===false&&['forca','destreza'].includes(r.attr);
+ if(master()||!pending18())return;const r=pending18(),u=units[r.i],mod=r.b36??u.attributes[r.attr]??0,prof=Math.floor((r.tier||0)*prof18(u));
+ dialog18('Teste solicitado: '+r.label,'<p>Seu bônus: <b>'+signed(mod+prof)+'</b>'+(r.d36===undefined?' ('+esc(attributeNames[r.attr])+' '+signed(mod)+(prof?', '+({.5:'metade da proficiência',2:'especialização'}[r.tier]||'proficiência')+' '+signed(prof):'')+')':' da ficha ('+MesaLivre.dadosTexto(r.d36)+')')+'</p><label><input type="checkbox" id="req-adv18"> Vantagem</label><label><input type="checkbox" id="req-dis18"> Desvantagem</label><label>Bônus a mais, de magia ou item (ex.: 1d4)<input id="req-extra18" value="0" maxlength="60"></label><button onclick="rollTest18()">Lançar</button>');
+ $('req-dis18').checked=u.equipOK18===false&&['forca','destreza'].includes(r.attr);
 }
-function resolveTest33(r,{mod,prof,adv,dis,extra}){
+function resolveTest33(r,{mod,prof,adv,dis,extra,marcou}){
  const u=units[r.i],sangue=r.label.startsWith('Resistência de ')?0:bonus41(u); // o sangue sugado soma em teste, não em resistência
- const resiste=r.label.startsWith('Resistência de '),c=resiste?MesaCondicoes.salva(u,r.attr):MesaCondicoes.teste(u,r.attr),porque=[c.falha&&c.falha+': falha sozinho',MesaCondicoes.motivo(c.bom,c.ruim)].filter(Boolean).join(' · ');
+ const resiste=r.label.startsWith('Resistência de '),c=resiste?MesaCondicoes.salva(u,r.attr):MesaCondicoes.teste(u,r.attr),porque=[c.falha&&c.falha+': falha sozinho',MesaCondicoes.motivo(c.bom,c.ruim),marcou].filter(Boolean).join(' · ');
  const t=[],n=rollAdv18(t,!!adv||c.bom.length||!resiste&&u.help18,!!dis||c.ruim.length,r.d36)+(c.soma||0)+dados51(c.dados,t)+mod+Math.floor(prof*prof18(u))+(extra?rollModifier(extra,t):0)+sangue;if(sangue)gasta41(u);if(!resiste){u.help18=false;MesaCondicoes.tira(u,'gasta')}else MesaCondicoes.tira(u,'inspira');
  r.result=n;r.porque=porque;addRoll(r.i,r.label,t,n,'Teste solicitado pelo mestre.'+(porque&&' '+porque[0].toUpperCase()+porque.slice(1)+'.'));savePresets();draw();return n;
 }
 /* devolve o que foi preenchido, já conferido, ou o texto do erro */
-function readTest33(v){
- if(!int18(v.mod,-50,50))return 'Informe um modificador inteiro entre −50 e 50.';
- if(![0,.5,1,2].includes(+v.prof))return 'Confira a proficiência.';
- try{return {...v,mod:+v.mod,prof:+v.prof,extra:modifierTerms(String(v.extra??'').slice(0,60))}}catch(e){return e.message}
+function readTest33(v,r){
+ const u=units[r.i],texto=String(v.extra??'').replace(/\s/g,'').slice(0,60)||'0';let extra;
+ try{extra=modifierTerms(texto)}catch(e){return e.message}
+ if(extra.reduce((n,t)=>n+Math.abs(t.a)*(t.b??1),0)>20)return 'O bônus a mais vai até 20.';
+ // o modificador e a proficiência são os da mesa; o que a pessoa marcou aparece para o Mestre
+ const adv=!!v.adv,dis=!!v.dis,somou=extra.some(t=>t.a)?'somou '+texto:'';
+ return {mod:r.b36??u.attributes[r.attr]??0,prof:r.tier||0,adv,dis,extra,marcou:[adv&&'marcou vantagem',dis&&'marcou desvantagem',somou].filter(Boolean).join(', ')}
 }
 let sendTest33=null; // na mesa online, manda a resposta do jogador para a mesa rolar
 function rollTest18(){
  const r=pending18();if(master()||!r)return;
- const raw={mod:+$('req-mod18').value,prof:+$('req-prof18').value,adv:$('req-adv18').checked,dis:$('req-dis18').checked,extra:$('req-extra18').value},v=readTest33(raw);
+ const raw={adv:$('req-adv18').checked,dis:$('req-dis18').checked,extra:$('req-extra18').value},v=readTest33(raw,r);
  if(typeof v==='string')return msgDialog18(v);
  $('dialog18').close();if(sendTest33)return sendTest33(r,raw);
  msg('Resultado '+resolveTest33(r,v)+' · aguardando decisão do mestre.');
@@ -2389,7 +2424,7 @@ visibleUnit=function(i){const u=units[i];if(master()||u.team==='herois')return v
 (function(){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='fog18';g.setAttribute('pointer-events','none');$('layer18').after(g);
  const r=document.createElementNS('http://www.w3.org/2000/svg','g');r.id='rings18';r.setAttribute('pointer-events','none');g.after(r)})();
 function renderVision18(){const fog=$('fog18'),rg=$('rings18');if(!fog)return;
- if(master()){fog.innerHTML='';rg.innerHTML=heroes18().map(i=>{const u=units[i],c=cells.get(key(u.q,u.r)),side=(2*Math.floor((u.vision18||VISION18)/METERS_PER_HEX)+1)*SQ;return c&&gridSquare?'<rect x="'+(c.x-side/2)+'" y="'+(c.y-side/2)+'" width="'+side+'" height="'+side+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':c?'<circle cx="'+c.x+'" cy="'+c.y+'" r="'+((u.vision18||VISION18)*Math.sqrt(3)*S)+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':''}).join('');return}
+ if(master()){fog.innerHTML='';rg.innerHTML=heroes18().map(i=>{const u=units[i],c=cells.get(key(u.q,u.r)),side=(2*Math.floor((u.vision18||VISION18)/METERS_PER_HEX)+1)*SQ;return c&&gridSquare?'<rect x="'+(c.x-side/2)+'" y="'+(c.y-side/2)+'" width="'+side+'" height="'+side+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':c?'<circle cx="'+c.x+'" cy="'+c.y+'" r="'+((u.vision18||VISION18)/METERS_PER_HEX*Math.sqrt(3)*S)+'" fill="none" stroke="#e6c486" stroke-opacity=".35" stroke-dasharray="6 6"/>':''}).join('');return}
  // claro: o Mestre abriu o mapa, ou ninguém do grupo entrou ainda e o mapa não foi marcado como escondido
  $('map').classList.toggle('claro38',verTudo38||(!visao38().length&&map25?.all!==false));
  rg.innerHTML='';const vis=visCells18(),polys=document.querySelectorAll('#board polygon');let h='',n=0;
@@ -2438,7 +2473,7 @@ function syncTexSelect21(){const s=$('tex18');if(!s)return;[...s.querySelectorAl
 function loadBoard21(board,mats,matMap){
  const okBoard=normBoard21(board);
  const bs=JSON.stringify(okBoard);if(bs!==boardSig21){boardSig21=bs;board21=okBoard;gridSquare=okBoard?.grid==='square';syncGrid21();okBoard?.cols?buildGridCells21(okBoard.cols,okBoard.rows):buildDefaultCells21();setTimeout(fitBoard21,0)}
- const ms=JSON.stringify(Object.entries(mats||{}).map(([k,v])=>[k,(v?.frames||[]).map(f=>String(f).length)]));if(ms!==matsSig21){matsSig21=ms;mats21=cleanMats21(mats);renderMats21()}
+ const ms=JSON.stringify(Object.entries(mats||{}).map(([k,v])=>[k,(v?.frames||[]).map(f=>String(f).length),v?.cost,v?.cover]));if(ms!==matsSig21){matsSig21=ms;mats21=cleanMats21(mats);renderMats21()}
  for(const [k,c] of cells){const n=matMap&&matMap[k];if(n&&mats21[n])c.mat=n;else delete c.mat}}
 const rowCol21=(col,row)=>key(gridSquare?col:col-Math.floor(row/2),row);
 function syncGrid21(){const s=$('grid21');if(s)s.value=gridSquare?'square':'hex'}
@@ -2824,7 +2859,7 @@ syncRm21();
  const limpa40=d=>{
   for(const u of lista40(d.units)){
    if(u.raios52)numeros40(u.raios52,'n','c');if(u.ativa52)numeros40(u.ativa52,'c');if(u.gastos45)numeros40(u.gastos45,...Object.keys(u.gastos45));
-   numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','golpes47','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18','sugou41');
+   numeros40(u,'q','r','hp','max','ca','speed','left','attacksLeft','golpes47','react18','bonusLeft18','xp18','level18','defaultAttack','deathOK18','deathFail18','vision18','sugou41','temp38');
    if(u.color!=null&&!/^#[0-9a-f]{3,8}$/i.test(u.color))u.color='#51406f';
    if(u.attributes)numeros40(u.attributes,...Object.keys(u.attributes));
    for(const a of lista40(u.attacks)){numeros40(a,'range','dice','sides','bonus','hitBonus','fixedAttack','d20s');for(const k of ['attribute','damageAttribute'])if(a[k]&&!/^[a-z]+$/i.test(a[k]))a[k]='forca';if(a.esp)numeros40(a.esp,'c','raios');for(const x of lista40(a.extraDice))numeros40(x,'dice','sides','cd')}
@@ -2927,10 +2962,10 @@ syncRm21();
   s.n++;s.at=auto30=Date.now();post({t:'v18:action',a:{type:'retrato',unit:u.id18,face:f}})};
  const addSheet=(sh,owner,face)=>{if(role!=='Mestre'||!sh)return;const id='sheet-'+sh.id;
   let u=units.find(x=>x.id18===id&&!x.removed18)||(owner?units.find(x=>x.owner18===owner&&!x.removed18):null);
-  const st=statsOf30(sh),pv=Math.trunc(+(sh.hpCurr??sh.hpMax)),base={name:sh.name,...st,hp:Number.isFinite(pv)?Math.max(0,Math.min(5000,pv)):st.max,left:st.speed,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{})};
+  const st=statsOf30(sh),pv=Math.trunc(+(sh.hpCurr??sh.hpMax)),base={name:sh.name,...st,hp:Number.isFinite(pv)?Math.max(0,Math.min(5000,pv)):st.max,left:st.speed,...(sh.xp!==undefined?{xp18:Math.max(0,+sh.xp||0)}:{}),...(sh.hpTemp>0?{temp38:Math.min(9999,Math.trunc(+sh.hpTemp))}:{})};
   if(owner)base.owner18=owner;base.sheet31=String(sh.id);
   if(u?.face31!==undefined&&u.sheet31!==base.sheet31&&!face){delete u.img21;delete u.face31} // outra ficha, sem imagem
-  if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.left}Object.assign(u,base);applySheet30(u,sh);msg('Ficha de '+sh.name+' atualizada na arena.')}
+  if(u){if(owner&&u.owner18===owner){delete base.hp;delete base.temp38;delete base.left}Object.assign(u,base);applySheet30(u,sh);msg('Ficha de '+sh.name+' atualizada na arena.')}
   else{const c=spawnCell18('herois');if(!c){msg('Sem espaço livre para o token.');return}
    units.push({...base,team:'herois',q:c.q,r:c.r,color:'#51406f',skills:[],prepared:null,attacks:[],defaultAttack:0,buffs:[],classInfo:{description:'',features:'',proficiencies:''},id18:id,xp18:base.xp18??0,cover18:0,attack:null,effects:[],attacksLeft:0,react18:0,bonusLeft18:0});
    applySheet30(units[units.length-1],sh);msg(sh.name+' entrou na arena.')}
@@ -3123,18 +3158,19 @@ syncRm21();
   if(cmd==='rest'){
    if(phase!=='idle')return msg('Termine o combate primeiro.');
    const says=n=>n>=100?'Volta toda a vida':'Volta '+n+'% da vida que falta';
-   return dialog18('Descanso do grupo','<div class="acts26"><p>As condições também passam. Quem morreu não volta.</p><button type="button" class="main26" onclick="cura27(\'short\')">Descanso curto<small>'+says(rest27.short)+'</small></button><button type="button" class="main26" onclick="cura27(\'long\')">Descanso longo<small>'+says(rest27.long)+'</small></button></div>')}
+   return dialog18('Descanso do grupo','<div class="acts26"><p>As condições também passam. Quem morreu não volta.</p><button type="button" class="main26" onclick="abre60()">Descanso curto<small>Cada um gasta Dados de Vida, como no livro</small></button><button type="button" class="main26" onclick="cura27(\'short\')">Descanso curto rápido<small>'+says(rest27.short)+', sem rolar</small></button><button type="button" class="main26" onclick="cura27(\'long\')">Descanso longo<small>'+says(rest27.long)+'</small></button></div>')}
   if(cmd==='short'||cmd==='long'){
    if(phase!=='idle')return;
-   descansa45(units.filter(u=>u.team==='herois'),cmd);
+   descansa45(units.filter(u=>u.team==='herois'),cmd);descansa60(units.filter(u=>u.team==='herois'),cmd);
    for(const i of heroes27()){const u=units[i];heal27(u,Math.ceil((u.max-u.hp)*rest27[cmd]/100));u.effects=[];if(cmd==='long')delete u.sugou41}
    return back27('O grupo fez um descanso '+(cmd==='short'?'curto':'longo')+'.')}
   const u=units.find(u=>u.id18===arg&&u.team==='herois'&&!u.removed18&&!u.dead18);if(!u)return;
   if(cmd==='open'){
-   dialog18('Curar '+u.name,'<div class="acts26"><p>Vida: '+u.hp+'/'+u.max+'</p><label>Quanto volta<input id="pv27" type="number" inputmode="numeric" min="1" max="999" value="5"></label><div class="three27">'+[1,5,10].map(n=>'<button type="button" data-n27="'+n+'">+'+n+'</button>').join('')+'</div><button type="button" class="main26" id="ok27">Curar</button><button type="button" id="full27">Vida cheia</button><button type="button" onclick="cura27(\'list\')">Voltar</button></div>');
+   dialog18('Curar '+u.name,'<div class="acts26"><p>Vida: '+u.hp+'/'+u.max+'</p><label>Quanto volta<input id="pv27" type="number" inputmode="numeric" min="1" max="999" value="5"></label><div class="three27">'+[1,5,10].map(n=>'<button type="button" data-n27="'+n+'">+'+n+'</button>').join('')+'</div><button type="button" class="main26" id="ok27">Curar</button><button type="button" id="full27">Vida cheia</button><button type="button" id="temp27">Dar como vida temporária</button><button type="button" onclick="cura27(\'list\')">Voltar</button></div>');
    const give=n=>{if(!canHeal27())return;const got=heal27(u,n);back27(u.name+' recuperou '+got+' PV.')};
    document.querySelectorAll('[data-n27]').forEach(b=>b.onclick=()=>{$('pv27').value=(Math.max(0,Math.trunc(+$('pv27').value))||0)+ +b.dataset.n27});
    $('ok27').onclick=()=>{const n=+$('pv27').value;if(!int18(n,1,999))return msgDialog18('Use um número de 1 a 999.');give(n)};
+   $('temp27').onclick=()=>{const n=+$('pv27').value;if(!int18(n,1,999))return msgDialog18('Use um número de 1 a 999.');if(canHeal27()){temp38(u,n);back27(u.name+' está com '+u.temp38+' de vida temporária.')}};
    $('full27').onclick=()=>give(u.max)}};
  $('go26').insertAdjacentHTML('beforebegin','<div id="heal27" hidden><button type="button" onclick="cura27(\'list\')">✚ Curar</button><button type="button" id="rest27" onclick="cura27(\'rest\')">☾ Descanso</button></div>');
  {const base=draw;draw=function(){const r=base.apply(this,arguments);$('heal27').hidden=role!=='Mestre'||phase==='initiative'||!heroes27().length;$('rest27').disabled=phase!=='idle';return r}}
@@ -3198,7 +3234,7 @@ syncRm21();
  const run21=async(uid,a,tarde)=>{
   if(role!=='Mestre'||!a||typeof a!=='object'||!uid)return;
   // jogada que esperou o Mestre voltar: só vale se a mesa ainda está no mesmo momento
-  if(tarde&&['move','attack','buff','cura','levantar','end','initiative'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
+  if(tarde&&['move','attack','buff','cura','levantar','end','initiative','acao','magia','preparar','disparar'].includes(a.type)&&a.vez!==vez34())return done21(uid,'A mesa mudou antes da sua jogada chegar. Jogue de novo.',true);
   if(shut26()){while(shut26())await sleep21(150);if(!['join','retrato','ficha'].includes(a.type))return done21(uid,'O mapa mudou. Jogue de novo.',true)}
   if(a.type==='join'){addSheet(a.sheet,uid,a.face);const u=units.find(x=>x.owner18===uid&&!x.removed18);done21(uid,u?u.name+' entrou na arena.':'Não havia espaço livre para o token.',!u);return}
   if(a.type==='ficha'){for(let k=0;busy&&k<100;k++)await sleep21(150);
@@ -3207,7 +3243,7 @@ syncRm21();
   if(i<0)return done21(uid,'Jogada recusada: esse token não é seu.',true);
   if(a.type==='retrato'){for(let k=0;busy&&k<100;k++)await sleep21(150);if(setFace31(units[i],a.face)){savePresets();draw()}return}
   if(a.type==='teste'){
-   const t=requests18.find(t=>t.id===a.id&&t.i===i&&t.result===null),v=t&&readTest33(a);
+   const t=requests18.find(t=>t.id===a.id&&t.i===i&&t.result===null),v=t&&readTest33(a,t);
    if(!t||typeof v==='string')return done21(uid,v||'Esse teste já foi respondido.',true);
    const n=resolveTest33(t,v);msg(units[i].name+' tirou '+n+' em '+t.label+'. Decida em Config., Testes solicitados.');
    return done21(uid,units[i].name+' tirou '+n+' em '+t.label+'.')}
@@ -3221,7 +3257,7 @@ syncRm21();
    return done21(uid,'Iniciativa de '+units[i].name+': '+initiativeResults[i]+'.'+(phase==='combat'?' Combate iniciado. Primeiro turno: '+(units[active].hidden16?'inimigo':units[active].name)+'.':''));
   }
   if(phase==='initiative')return done21(uid,'Aguarde o fim da iniciativa.',true);
-  if(phase==='combat'&&active!==i&&a.type!=='espaco'&&!(a.type==='buff'&&units[i].buffs.find(b=>b.name===a.name)?.custo==='reaction'))return done21(uid,'Ainda não é a sua vez.',true);
+  if(phase==='combat'&&active!==i&&!['espaco','magia','disparar'].includes(a.type)&&!(a.type==='buff'&&units[i].buffs.find(b=>b.name===a.name)?.custo==='reaction'))return done21(uid,'Ainda não é a sua vez.',true);
   remote21=i;
   try{
    if(a.type==='move'){
@@ -3255,6 +3291,8 @@ syncRm21();
     if(b<0)return done21(uid,'Seus buffs mudaram. Escolha de novo.',true);
     if(j<0||!podeBuff51(i,units[i].buffs[b])||!buffCandidates(i,units[i].buffs[b]).some(x=>x.j===j))return done21(uid,'Buff recusado: alvo fora do alcance, ou você já gastou o que ele pede.',true);
     const deu=useBuff(i,b,j);done21(uid,units[i].name+' usou '+a.name+' em '+units[j].name+'.'+(/passou no teste/.test(deu||'')?' '+deu:''));
+   }else if(['acao','magia','preparar','disparar'].includes(a.type)){
+    const r=mesa53(i,a);done21(uid,r.erro||r.texto,!!r.erro);
    }else if(a.type==='espaco'){
     const erro=mexe52(i,String(a.v),1);savePresets();done21(uid,erro||units[i].name+' gastou 1 espaço de magia.',!!erro);
    }else if(a.type==='levantar'){
@@ -3476,7 +3514,7 @@ syncRm21();
   if(l.reduce((n,t)=>n+t.a*(t.b??1),0)>50)return null;
   const nada=l.every(t=>!t.a),texto=[{1:'com vantagem','-1':'com desvantagem',2:'com vantagem e desvantagem'}[adv],nada?'':'bônus '+(/^[+-]/.test(extra)?'':'+')+extra].filter(Boolean).join(', ');
   return {adv,extra:nada?'0':extra,texto:texto&&' ('+texto+')'}};
- window.mesa45={cura:heal27,envia:send21};
+ window.mesa45={cura:heal27,envia:send21,posta:post,descanso:()=>rest27,pode:canHeal27,avisa:back27,herois:heroes27,emSessao:()=>hubMode21!=='preparacao'};
  const baseBuff21=useBuff;
  useBuff=function(i,j){
   if(role==='Mestre')return baseBuff21.apply(this,arguments);
@@ -3491,16 +3529,16 @@ syncRm21();
   send21({type:'end',unit:units[active].id18});
  };
  action18=function(k){
-  if(role==='Mestre'||k==='next')return baseAction21.apply(this,arguments);
-  msg('Na mesa online, por enquanto: mover, atacar, usar buff, curar com magia e passar a vez. Peça ao mestre para as outras ações.');
+  if(role==='Mestre'||['next','help','object','use'].includes(k))return baseAction21.apply(this,arguments);
+  joga53(k,ask21);
  };
  startAttack=function(skill=null,preset=null){
   if(role!=='Mestre'&&skill!==null)return msg('Habilidades ainda não funcionam na mesa online. Use um ataque ou peça ao mestre.');
   return baseStart21.apply(this,arguments);
  };
- for(const name of ['prepareAttack','showPreparation','spell18','hide16','search18','ambush16']){
+ for(const [name,k] of [['spell18','spell'],['hide16','hide'],['search18','search'],['ambush16','ambush']]){
   const f=window[name];if(typeof f!=='function')continue;
-  try{window[name]=function(){if(role!=='Mestre')return msg('Na mesa online, por enquanto: mover, atacar, usar buff, curar com magia e passar a vez. Peça ao mestre para as outras ações.');return f.apply(this,arguments)}}catch(e){}
+  try{window[name]=function(){if(role!=='Mestre')return joga53(k,ask21);return f.apply(this,arguments)}}catch(e){}
  }
 
  
@@ -3611,7 +3649,7 @@ function why22(){
  tip('move-command',ph==='combat'?'gasta deslocamento':'livre',busy?'Aguarde a animação terminar':turnMsg||'Sem deslocamento restante neste turno');
  tip('attack-command','gasta 1 ação',turnMsg||'Você já usou a sua ação neste turno');
  tip('buff-command','efeito da ficha','Aguarde a animação terminar');
- tip('prepare-command',window.HOSTED18&&!master()?'fale com o Mestre':'ataca depois',turnMsg||(window.HOSTED18&&!master()?'Na mesa online, fale com o Mestre':'Sem ação para preparar'));
+ tip('prepare-command','ataca depois',turnMsg||'Sem ação para preparar');
 }
 function guide22(){
  const g=$('guide22');if(!g)return;let h='';
@@ -3815,8 +3853,9 @@ mais34(false);
  addEventListener('resize',poe);if(window.ResizeObserver)new ResizeObserver(poe).observe($('map'));
 }
 </script>
-<script src="combate.js?v=6"></script>
-<script src="cura.js?v=4"></script>
+<script src="combate.js?v=7"></script>
+<script src="cura.js?v=5"></script>
+<script src="jogador.js?v=1"></script>
 <script src="guia.js?v=1"></script>
 </body>
 </html>

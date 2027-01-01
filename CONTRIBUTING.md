@@ -71,7 +71,7 @@ Os três primeiros rodam sozinhos em todo PR. O do launcher roda quando o PR mex
 - **Ficha e mesa antigas precisam continuar abrindo.** Um campo novo tem de funcionar quando não existe.
 - **O que é segredo do Mestre não vai para os jogadores.** Vida e CA dos inimigos, por exemplo, ficam só em `arenaV21/private`.
 - **Passou a guardar um dado novo do jogador?** Atualize `privacidade.html`.
-- **Conteúdo de livros:** só entra o que está no SRD 5.1, com o crédito mantido. Não copie texto de outros livros.
+- **Conteúdo de livros:** o que está no SRD 5.1 entra com o crédito mantido. A exceção são as subclasses dos outros livros oficiais (`subclasses.js`), por decisão do dono do projeto: só nome e regra, resumidos com palavras próprias. Nunca copie texto de livro.
 - **Mudou algo que se vê na tela?** Teste no computador e no celular, como Mestre e como jogador.
 
 ## Problema de segurança

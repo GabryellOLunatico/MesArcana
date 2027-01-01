@@ -30,7 +30,8 @@ const PERICIAS = {
   'Monge': [2, ['acrobatics', 'stealth'], ['acrobatics', 'athletics', 'history', 'insight', 'religion', 'stealth']],
   'Paladino': [2, ['athletics', 'persuasion'], ['athletics', 'insight', 'intimidation', 'medicine', 'persuasion', 'religion']],
   'Guardiao (Ranger)': [3, ['perception', 'stealth', 'survival'], ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival']],
-  'Feiticeiro': [2, ['arcana', 'persuasion'], ['arcana', 'deception', 'insight', 'intimidation', 'persuasion', 'religion']]
+  'Feiticeiro': [2, ['arcana', 'persuasion'], ['arcana', 'deception', 'insight', 'intimidation', 'persuasion', 'religion']],
+  ...window.MesaHomebrew?.campo('pericias')
 };
 const PERICIAS_ANTIGAS = ['perception', 'stealth', 'persuasion', 'investigation']; // o que toda ficha nova trazia
 const INICIATIVA_RACA = ['Harengon']; // somam a proficiência na iniciativa
@@ -97,7 +98,9 @@ SYSTEMS['dnd5e-2014'] = {
     { name: 'Guardiao (Ranger)', hitDie: 10, saves: ['str', 'dex'], armadura: ['cota de escamas', 14, 2],
       req: ['dex', 'wis'], ganha: 'armadura leve e média, escudo, armas simples e marciais, 1 perícia de Ranger', magia: 1 / 2 },
     { name: 'Monge', hitDie: 8, saves: ['str', 'dex'], semArmadura: 'wis',
-      req: ['dex', 'wis'], ganha: 'armas simples e espada curta' }
+      req: ['dex', 'wis'], ganha: 'armas simples e espada curta' },
+    // homebrews oficiais (homebrew.js); homebrew: true separa das 12 do livro na tela
+    ...(window.MesaHomebrew?.classes || []).map(c => ({ name: c.nome, homebrew: true, ...c.classe }))
   ],
   // bonuses = bônus fixos; flex = bônus que a regra deixa o jogador escolher onde pôr.
   // Valores da versão mais recente de cada raça para as regras de 2014.
@@ -195,7 +198,7 @@ SYSTEMS['dnd5e-2014'] = {
   randomize(sheet) {
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const d6 = () => 1 + Math.floor(Math.random() * 6);
-    const race = pick(this.races), cls = pick(this.classes);
+    const race = pick(this.races), cls = pick(this.classes.filter(c => !c.homebrew)); // o sorteio fica nas classes do livro
     const log = [`Sorteio: ${race.name} · ${cls.name} · nível 1`];
     sheet.race = race.name; sheet.className = cls.name; sheet.level = 1; sheet.speed = race.speed;
     const rolls = this.abilities.map(a => ({ key: a.key, dice: [d6(), d6(), d6(), d6()].sort((x, y) => y - x) }));
@@ -350,7 +353,7 @@ function ajudaPericias(sheet) {
     ...(raca.length ? [`${sheet.race}: já dá ${raca.map(nome).join(' e ')}.`] : []), ...escolhe.map(t => `${sheet.race}: ${t}.`), 'O antecedente costuma dar mais 2.'];
 }
 /* quantos ataques cabem em uma ação de Atacar. O Ataque Extra não soma entre classes: vale o maior */
-const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Paladino: [5], 'Guardiao (Ranger)': [5] };
+const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Paladino: [5], 'Guardiao (Ranger)': [5], ...window.MesaHomebrew?.campo('golpes') };
 const ataquesPorAcao = (raw) => {
   if (!raw || raw.system === 'livre' || raw.livre) return 1;
   return 1 + Math.max(0, ...classesOf(completar(raw)).map(c => (ATAQUE_EXTRA[c.name] || []).filter(n => c.level >= n).length));
@@ -487,7 +490,8 @@ function numeros(raw) {
     classe: classesOf(s).map(c => `${c.name} ${c.level}`).join(' / '),
     vida: S.hitDiceText(s),
     magia: [...slots.map((n, i) => `${n} de ${i + 1}º círculo`), ...(pact ? [`${pact.n} de Bruxo, de ${pact.circle}º círculo`] : [])].join(', '),
-    conjura: slots.length || pact ? CONJURA[classesOf(s).find(c => S.classes.some(x => x.name === c.name && (x.pacto || x.magia && (!x.sub || s.multi.arcane.includes(c.name)))))?.name] || '' : '',
+    conjura: slots.length || pact ? CONJURA[classesOf(s).find(c => S.classes.some(x => x.name === c.name && (x.pacto || x.magia && (!x.sub || s.multi.arcane.includes(c.name)))))?.name] || ''
+      : window.MesaHomebrew?.achar(classesOf(s).find(c => window.MesaHomebrew.achar(c.name))?.name)?.atributo || '', // homebrew sem magia: a dificuldade dos efeitos dele
     salvaguardas: S.abilities.map(a => ({ key: a.key, nome: a.full, total: S.saveTotal(s, a.key), sabe: s.saveProfs.includes(a.key) })),
     meia: meiaProf(s) > 0,
     pericias: S.skills.map(k => ({ nome: k.label, total: S.skillTotal(s, k), sabe: s.skillProfs.includes(k.key), dobra: s.skillProfs.includes(k.key) && dobra(s, k.key) })),

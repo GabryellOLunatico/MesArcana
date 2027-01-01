@@ -20,7 +20,7 @@
 (() => {
   'use strict';
   /* nível em que cada classe escolhe a subclasse */
-  const ESCOLHE = { 'Bárbaro': 3, Bardo: 3, Bruxo: 1, 'Clérigo': 1, Druida: 2, Feiticeiro: 1, Guerreiro: 3, Ladino: 3, Mago: 2, Monge: 3, Paladino: 3, 'Guardiao (Ranger)': 3 };
+  const ESCOLHE = { 'Artífice': 3, 'Bárbaro': 3, Bardo: 3, Bruxo: 1, 'Clérigo': 1, Druida: 2, Feiticeiro: 1, Guerreiro: 3, Ladino: 3, Mago: 2, Monge: 3, Paladino: 3, 'Guardiao (Ranger)': 3 };
   const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador', XANATHAR = 'Guia de Xanathar', TASHA = 'Caldeirão de Tasha', COSTA = 'Guia da Costa da Espada', MESTRE = 'Guia do Mestre', RICHTEN = 'Guia de Van Richten', BIGBY = 'Glória dos Gigantes',
     FIZBAN = 'Tesouro de Fizban', WILDEMOUNT = 'Guia de Wildemount', DRAGONLANCE = 'Dragonlance';
   const sinal = (n) => (n < 0 ? '-' : '+') + Math.abs(n);

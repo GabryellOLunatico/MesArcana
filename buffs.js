@@ -30,24 +30,24 @@
     ['heroismo', 'Heroísmo', ['Bardo', 'Paladino'], 'condition', 0, 10, 'ally', 1.5, 'O aliado não fica com medo. No começo de cada turno, ganha vida temporária igual ao atributo de magia de quem usou.', 'action'],
     ['bencao', 'Bênção', ['Clérigo', 'Paladino'], 'attack', 2, 10, 'ally', 9, 'Soma 1d4 nos ataques e nos testes de resistência.', 'action'],
     ['escudo-da-fe', 'Escudo da fé', ['Clérigo', 'Paladino'], 'ca', 2, 20, 'ally', 18, 'Uma luz protege o aliado e fica mais difícil acertar nele.', 'bonus'],
-    ['santuario', 'Santuário', ['Clérigo'], 'condition', 0, 10, 'ally', 9, 'Quem quiser atacar o protegido precisa passar em um teste de Sabedoria. Acaba se o protegido atacar.', 'bonus'],
+    ['santuario', 'Santuário', ['Clérigo', 'Artífice'], 'condition', 0, 10, 'ally', 9, 'Quem quiser atacar o protegido precisa passar em um teste de Sabedoria. Acaba se o protegido atacar.', 'bonus'],
     ['arma-sagrada', 'Arma sagrada', ['Paladino'], 'attack', (s) => Math.max(1, Math.floor(((Number(s?.abilities?.cha) || 10) - 10) / 2)), 10, 'self', 0, 'Sua arma brilha e soma seu Carisma para acertar.', 'action'],
     ['favor-divino', 'Favor divino', ['Paladino'], 'damage', 2, 10, 'self', 0, 'Sua arma dá mais 1d4 de dano radiante.', 'bonus'],
     ['armadura-arcana', 'Armadura arcana', ['Mago', 'Feiticeiro'], 'ca', 3, 20, 'ally', 1.5, 'A CA vira 13 + Destreza. Só ajuda quem está sem armadura.', 'action'],
     ['escudo-arcano', 'Escudo arcano', ['Mago', 'Feiticeiro'], 'ca', 5, 2, 'self', 0, 'Um escudo mágico protege você até a sua próxima vez.', 'reaction'],
-    ['arma-magica', 'Arma mágica', ['Mago', 'Paladino'], 'attack', 1, 20, 'ally', 1.5, 'A arma fica mágica: soma 1 no acerto e 1 no dano.', 'bonus'],
-    ['velocidade', 'Velocidade', ['Mago', 'Feiticeiro'], 'ca', 2, 10, 'ally', 9, 'O aliado anda o dobro, ataca uma vez a mais e tem vantagem na resistência de Destreza.', 'action'],
-    ['nublar', 'Nublar', ['Mago', 'Feiticeiro'], 'condition', 0, 10, 'self', 0, 'Quem ataca você rola 2 dados e fica com o menor.', 'action'],
-    ['invisibilidade', 'Invisibilidade', ['Mago', 'Feiticeiro', 'Bardo', 'Bruxo'], 'condition', 0, 20, 'ally', 1.5, 'Vantagem para atacar, e quem ataca o aliado tem desvantagem. Acaba quando ele ataca ou lança magia.', 'action'],
+    ['arma-magica', 'Arma mágica', ['Mago', 'Paladino', 'Artífice'], 'attack', 1, 20, 'ally', 1.5, 'A arma fica mágica: soma 1 no acerto e 1 no dano.', 'bonus'],
+    ['velocidade', 'Velocidade', ['Mago', 'Feiticeiro', 'Artífice'], 'ca', 2, 10, 'ally', 9, 'O aliado anda o dobro, ataca uma vez a mais e tem vantagem na resistência de Destreza.', 'action'],
+    ['nublar', 'Nublar', ['Mago', 'Feiticeiro', 'Artífice'], 'condition', 0, 10, 'self', 0, 'Quem ataca você rola 2 dados e fica com o menor.', 'action'],
+    ['invisibilidade', 'Invisibilidade', ['Mago', 'Feiticeiro', 'Bardo', 'Bruxo', 'Artífice'], 'condition', 0, 20, 'ally', 1.5, 'Vantagem para atacar, e quem ataca o aliado tem desvantagem. Acaba quando ele ataca ou lança magia.', 'action'],
     ['bruxaria', 'Bruxaria', ['Bruxo'], 'damage', 3, 20, 'enemy', 27, 'Seus ataques dão mais 1d6 de dano necrótico no inimigo que você amaldiçoou.', 'bonus'],
     ['marca-do-cacador', 'Marca do caçador', ['Guardiao (Ranger)'], 'damage', 3, 20, 'enemy', 27, 'Suas armas dão mais 1d6 de dano no inimigo que você marcou.', 'bonus'],
     ['defesa-paciente', 'Defesa paciente', ['Monge'], 'condition', 0, 2, 'self', 0, 'Quem ataca você rola 2 dados e fica com o menor, até a sua próxima vez.', 'bonus'],
     ['perdicao', 'Perdição', ['Clérigo', 'Bardo'], 'attack', -2, 10, 'enemy', 9, 'O inimigo tira 1d4 dos ataques e das resistências, se falhar em um teste de Carisma.', 'action'],
-    ['fogo-das-fadas', 'Fogo das fadas', ['Druida', 'Bardo'], 'condition', 0, 10, 'enemy', 18, 'O inimigo brilha, se falhar em um teste de Destreza. Quem ataca ele rola 2 dados e fica com o maior.', 'action'],
+    ['fogo-das-fadas', 'Fogo das fadas', ['Druida', 'Bardo', 'Artífice'], 'condition', 0, 10, 'enemy', 18, 'O inimigo brilha, se falhar em um teste de Destreza. Quem ataca ele rola 2 dados e fica com o maior.', 'action'],
     ['lentidao', 'Lentidão', ['Mago', 'Feiticeiro'], 'ca', -2, 10, 'enemy', 36, 'Se falhar em um teste de Sabedoria, o inimigo anda metade, ataca só uma vez e não reage. Tenta de novo no fim de cada vez.', 'action']
   ];
   // homebrews oficiais (homebrew.js)
-  for (const c of window.MesaHomebrew?.classes || []) for (const [key, nome, ...resto] of c.buffs) LISTA.push([key, nome, [c.nome], ...resto.map((v) => (typeof v === 'function' ? (s) => v(nivel(s, c.nome)) : v))]);
+  for (const c of window.MesaHomebrew?.classes || []) for (const [key, nome, ...resto] of c.buffs) LISTA.push([key, nome, [c.nome], ...resto.map((v) => (typeof v === 'function' ? (s) => v(nivel(s, c.nome), Math.floor(((Number(s?.abilities?.[c.atributo]) || 10) - 10) / 2)) : v))]);
   const prontos = LISTA.map(([key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo]) => ({ key, nome, classes, tipo, valor, turnos, alvo, alcance, efeito, custo, regra: key }));
   const porKey = new Map(prontos.map((b) => [b.key, b]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -72,7 +72,8 @@
     return p ? { ...p, id: b.id, valor: typeof p.valor === 'function' ? p.valor(sheet) : p.valor } : b;
   }
   const daFicha = (sheet) => limpar(sheet?.buffList).map((b) => inteiro(sheet, b));
-  const proprio = (b) => (b.regra === 'inspiracao' ? `+1d${b.valor * 2} no próximo ataque ou teste` : b.regra === 'furia' ? `+${b.valor} no dano com Força, metade do dano de armas` : window.MesaCondicoes?.REGRAS[b.regra]?.texto);
+  const texto = (b) => { const t = window.MesaCondicoes?.REGRAS[b.regra]?.texto; return typeof t === 'function' ? t(b.valor) : t; };
+  const proprio = (b) => (b.regra === 'inspiracao' ? `+1d${b.valor * 2} no próximo ataque ou teste` : b.regra === 'furia' ? `+${b.valor} no dano com Força, metade do dano de armas` : texto(b));
   const muda = (b) => proprio(b) || (b.tipo === 'condition' ? 'Aviso' : `${b.valor < 0 ? '-' : '+'}${Math.abs(b.valor)} ${{ attack: 'no acerto', ca: 'na CA', damage: 'no dano' }[b.tipo]}`);
 
   /* o mesmo, para um efeito que já está no personagem da Arena */

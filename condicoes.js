@@ -118,15 +118,17 @@
       const v = r.salva?.[attr] || r.todasSalvas; if (v) (v > 0 ? o.bom : o.ruim).push(nome);
       if (attr === 'destreza') o.soma += r.des || 0;
       if (r.dado) o.dados.push(r.dado);
+      if (r.lampejo) o.soma += Number(e.value) || 0;
       if (r.inspira) o.dados.push(dadoInspira(e));
     }
     return o;
   }
   /* Teste de atributo ou perícia */
   function teste(u, attr) {
-    const o = { bom: [], ruim: [], dados: [] };
+    const o = { bom: [], ruim: [], soma: 0, dados: [] };
     for (const { e, r, nome } of ativas(u)) {
       const v = r.testaCom?.[attr] || r.testa; if (v) (v > 0 ? o.bom : o.ruim).push(nome);
+      if (r.lampejo) o.soma += Number(e.value) || 0;
       if (r.inspira) o.dados.push(dadoInspira(e));
     }
     return o;
@@ -138,15 +140,15 @@
 
   /* números dos efeitos no acerto e no dano; arma: false para magia. Efeito sem regra soma o valor dele em tudo. */
   const livres = (u, kind) => (u.effects || []).filter((e) => e.kind === kind && !regraDe(e)).reduce((n, e) => n + e.value, 0);
-  const acerto = (u, arma = true) => livres(u, 'attack') + soma(u, 'acerto', (r) => !r.arma || arma) + ativas(u).reduce((n, { e, r }) => n + (r.valor && e.kind === 'attack' && (!r.arma || arma) ? e.value : 0), 0);
+  const acerto = (u, arma = true) => livres(u, 'attack') + soma(u, 'acerto', (r) => !r.arma || arma) + ativas(u).reduce((n, { e, r }) => n + ((r.valor || r.dois) && e.kind === 'attack' && (!r.arma || arma) && (!r.magia || !arma) ? e.value : 0), 0);
   const dano = (u, { arma = true, corpo = false, forca = false } = {}) => livres(u, 'damage') + soma(u, 'dano', (r) => !r.arma || arma)
-    + ativas(u).reduce((n, { e, r }) => n + (r.furia ? (arma && corpo && forca ? e.value : 0) : r.valor && e.kind === 'damage' && (!r.arma || arma) ? e.value : 0), 0);
+    + ativas(u).reduce((n, { e, r }) => n + (r.furia ? (arma && corpo && forca ? e.value : 0) : r.valor && e.kind === 'damage' && (!r.arma || arma) || r.dois && arma ? e.value : 0), 0);
   /* dados a mais no dano de quem ataca; b é o alvo, para as marcas */
   const extras = (u, b, arma = true) => [...ativas(u).filter(({ r }) => r.extra && (!r.arma || arma)).map(({ r }) => ({ ...r.extra })),
     ...(b ? ativas(b).filter(({ e, r }) => r.marca && e.de && e.de === u.id18 && (!r.arma || arma)).map(({ r }) => ({ dice: 1, sides: r.marca, ...(r.tipo && { tipo: r.tipo }) })) : [])];
   function ca(u) {
     const min = Math.max(0, ...ativas(u).map(({ r }) => (r.caMin ? r.caMin + (u.attributes?.destreza || 0) : 0)));
-    const n = Math.max(u.ca, min) + livres(u, 'ca') + soma(u, 'ca');
+    const n = Math.max(u.ca, min) + livres(u, 'ca') + soma(u, 'ca') + ativas(u).reduce((n, { e, r }) => n + (r.valor && e.kind === 'ca' ? e.value : 0), 0);
     return (u.effects || []).some((e) => e.kind === 'ca_half') ? Math.floor(n / 2) : n;
   }
   function defesas(u) {

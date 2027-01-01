@@ -375,16 +375,16 @@ img,svg{-webkit-user-drag:none}
 <div id="toast"></div>
 
 <script src="racas.js?v=4"></script>
-<script src="homebrew.js?v=1"></script>
-<script src="subclasses.js?v=3"></script>
-<script src="ferramentas.js?v=3"></script>
+<script src="homebrew.js?v=2"></script>
+<script src="subclasses.js?v=4"></script>
+<script src="ferramentas.js?v=4"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
 <script src="ataques.js?v=14"></script>
-<script src="regras.js?v=15"></script>
-<script src="magias.js?v=5"></script>
-<script src="condicoes.js?v=3"></script>
-<script src="buffs.js?v=5"></script>
+<script src="regras.js?v=16"></script>
+<script src="magias.js?v=6"></script>
+<script src="condicoes.js?v=4"></script>
+<script src="buffs.js?v=6"></script>
 <script src="livre.js?v=1"></script>
 <script src="livre-editor.js?v=1"></script>
 <script type="module">
@@ -1068,7 +1068,7 @@ function cartaTracos(box, l, mais, fim) {
 /* a subclasse de cada classe da ficha (subclasses.js). Antes do nível certo, o campo só diz quando abre */
 let terreno = '';
 function renderSub(sheet) {
-  const B = window.MesaSubclasses, M = window.MesaMagias, all = classesOf(sheet).filter(c => B.nivelDe(c.name)), varias = classesOf(sheet).length > 1;
+  const B = window.MesaSubclasses, M = window.MesaMagias, all = classesOf(sheet).filter(c => B.nivelDe(c.name) && B.da(c.name).length), varias = classesOf(sheet).length > 1;
   $('sub-field').hidden = !all.length;
   putHtml($('sub-field'), all.map((c, i) => {
     const pode = c.level >= B.nivelDe(c.name), cur = pode ? sheet.multi.sub?.[c.name] || '' : '', grupos = Map.groupBy ? [...Map.groupBy(B.da(c.name), s => s.livro)] : [['Subclasses', B.da(c.name)]];
@@ -1537,7 +1537,7 @@ $('btn-livre').addEventListener('click', async () => {
 const doLivro = new Map(); // a classe do livro que cada ficha usava antes do homebrew
 $('f-homebrew').addEventListener('change', (e) => {
   const s = current(), nome = e.target.value; if (!s) return;
-  if (nome && !window.MesaHomebrew.achar(s.className)) doLivro.set(s.id, s.className);
+  if (nome && !sys(s).classes.find(c => c.name === s.className)?.homebrew) doLivro.set(s.id, s.className);
   const antes = doLivro.get(s.id), volta = antes && !s.multi.list.some(c => c.name === antes) ? antes : sys(s).classes.find(c => !c.homebrew && !s.multi.list.some(x => x.name === c.name)).name;
   trocaClasse(nome || volta);
 });

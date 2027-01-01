@@ -45,7 +45,7 @@
     return carga ||= new Promise((ok, erro) => {
       if (window.MesaMagias) return ok();
       const s = document.createElement('script');
-      s.src = 'magias.js?v=5'; s.onload = ok;
+      s.src = 'magias.js?v=6'; s.onload = ok;
       s.onerror = () => { carga = null; s.remove(); erro(Error('magias.js')); };
       document.head.append(s);
     });
@@ -53,7 +53,7 @@
   const item = (nome, resumo, texto) => `<details class="surface-elevated p-3"><summary class="cursor-pointer"><strong>${esc(nome)}</strong>${resumo ? ` <span class="text-xs text-[#b4b4be]">${esc(resumo)}</span>` : ''}</summary><div class="text-sm mt-2 space-y-1">${texto}</div></details>`;
   function magia(m) {
     const T = window.MesaMagias.TESTES, linha = (r, v) => (v ? `<div><b>${r}:</b> ${esc(v)}</div>` : '');
-    const classes = Object.entries({ Bardo: 'b', Clérigo: 'c', Druida: 'd', Feiticeiro: 'f', Mago: 'm', Paladino: 'p', Ranger: 'r', Bruxo: 'x' }).filter(([, l]) => m.classes.includes(l)).map(([n]) => n).join(', ');
+    const classes = Object.entries({ Artífice: 'a', Bardo: 'b', Clérigo: 'c', Druida: 'd', Feiticeiro: 'f', Mago: 'm', Paladino: 'p', Ranger: 'r', Bruxo: 'x' }).filter(([, l]) => m.classes.includes(l)).map(([n]) => n).join(', ');
     return item(m.nome, (m.circulo ? m.circulo + 'º círculo' : 'Truque') + (m.conc ? ' · concentração' : '') + (m.ritual ? ' · ritual' : ''),
       `<p>${esc(m.efeito)}</p>` + linha('Tempo', m.tempo) + linha('Alcance', m.alcance) + linha('Duração', m.duracao) + linha('Componentes', m.comp)
       + linha(m.teste === 'ataque' ? 'Acerto' : 'Salvaguarda', T[m.teste]) + linha(m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', m.dano) + linha('Com espaço maior', m.maior) + linha('Classes', classes));
@@ -82,7 +82,7 @@
     const op = (l) => l.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     el.innerHTML = `<div class="flex flex-wrap gap-2"><button type="button" class="btn btn-sm" data-consulta="magias">Magias</button><button type="button" class="btn btn-sm" data-consulta="condicoes">Condições</button><button type="button" class="btn btn-sm" data-consulta="acoes">Ações e descanso</button></div>
 <input type="search" class="input" placeholder="Buscar pelo nome" aria-label="Buscar na consulta" />
-<div class="consulta-filtros grid grid-cols-2 gap-2"><select class="select" aria-label="Classe">${op([['', 'Todas as classes'], ['b', 'Bardo'], ['x', 'Bruxo'], ['c', 'Clérigo'], ['d', 'Druida'], ['f', 'Feiticeiro'], ['m', 'Mago'], ['p', 'Paladino'], ['r', 'Ranger']])}</select>
+<div class="consulta-filtros grid grid-cols-2 gap-2"><select class="select" aria-label="Classe">${op([['', 'Todas as classes'], ['a', 'Artífice'], ['b', 'Bardo'], ['x', 'Bruxo'], ['c', 'Clérigo'], ['d', 'Druida'], ['f', 'Feiticeiro'], ['m', 'Mago'], ['p', 'Paladino'], ['r', 'Ranger']])}</select>
 <select class="select" aria-label="Círculo">${op([['', 'Todos os círculos'], [0, 'Truques'], ...Array.from({ length: 9 }, (_, i) => [i + 1, i + 1 + 'º círculo'])])}</select></div>
 <div class="consulta-lista space-y-2" aria-live="polite"></div><button type="button" class="btn w-full consulta-mais" hidden></button>
 <p class="text-xs text-[#b4b4be]">Resumo em português, feito pela MesArcana, do <a class="underline" href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener noreferrer">System Reference Document 5.1</a>, de Wizards of the Coast LLC, com a licença <a class="underline" href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0</a>.</p>`;

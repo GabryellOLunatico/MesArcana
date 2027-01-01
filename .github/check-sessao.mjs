@@ -942,6 +942,35 @@ await passo('Cozinheiro na Arena: Petisco gasta uso e volta no descanso longo, e
   return JSON.stringify(r) === JSON.stringify(certo) || Promise.reject(Error(JSON.stringify(r)));
 });
 
+/* ── Artífice ── */
+await passo('Ficha: o Artífice fica junto das classes do livro, com traços, espaços e magias', async () => {
+  const f = await M.abrir('fichas.html'); await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');
+  await f.click('#btn-new'); await f.fill('#f-name', 'Inventora'); await f.selectOption('#f-class', 'Artífice'); await f.fill('#f-level', '7');
+  const r = await f.evaluate(() => ({ hb: document.querySelector('#f-homebrew').value, sub: document.querySelector('#sub-field').hidden, dado: document.querySelector('#v-hd').textContent,
+    salva: [...document.querySelectorAll('[data-save]:checked')].map((e) => e.dataset.save).join(), card: /Lampejo de genialidade/.test(document.querySelector('#hb-card').textContent), espacos: document.querySelector('#multi-card').textContent.includes('4 de 1º') && document.querySelector('#multi-card').textContent.includes('3 de 2º') }));
+  if (process.env.FOTO9) await f.screenshot({ path: process.env.FOTO9, fullPage: true });
+  await f.close();
+  return JSON.stringify(r) === JSON.stringify({ hb: '', sub: true, dado: '7d8', salva: 'con,int', card: true, espacos: true }) || Promise.reject(Error(JSON.stringify(r)));
+});
+await passo('Artífice na Arena: a infusão soma em ataque e dano, e o Lampejo vale para um teste só', async () => {
+  const ficha = { id: 'ar', name: 'Inventora', race: 'Humano', className: 'Artífice', level: 10, hpMax: 60, ac: 16, speed: '9m', abilities: { str: 10, dex: 14, con: 14, int: 18, wis: 10, cha: 10 }, attackList: [], buffList: [{ key: 'arma-aprimorada' }, { key: 'lampejo-genialidade' }] };
+  await nuvem(JSON.stringify(['write', [['set', `${base2}/arenaV21acoes/jogador`, { json: JSON.stringify({ jid: 'art1', type: 'ficha', unit: (await unidade(am)).id, sheet: ficha }), seq: Date.now(), at: HORA }]]]));
+  if (!await ate(() => am.evaluate(() => units.some((x) => x.owner18 === 'jogador' && !x.removed18 && x.buffs?.some((b) => b.regra === 'arma-aprimorada'))))) throw Error('a ficha não chegou');
+  const r = await am.evaluate(() => {
+    const volta = foto35(), u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), o = {}; u.hp = u.max; u.effects = [];
+    const casa = [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && lineSight(u, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    const z = newUnit18('Alvo9', 'inimigos', casa); Object.assign(z, { hp: 99, max: 99, effects: [] }); units.push(z);
+    turnOrder = [i, units.indexOf(z)]; phase = 'combat'; round = 1; init18(); active = i; beginTurn(i); remote21 = i; draw();
+    const usa = (n) => useBuff(i, u.buffs.findIndex((b) => b.name.includes(n)), i);
+    usa('arma aprimorada'); o.arma = [MesaCondicoes.acerto(u), MesaCondicoes.dano(u), MesaCondicoes.acerto(u, false)];
+    usa('Lampejo'); const antes = MesaCondicoes.teste(u, 'forca').soma; testa51(u, 'forca', []); o.lampejo = [antes, MesaCondicoes.teste(u, 'forca').soma];
+    u.reaction18 = true; u.effects.push({ name: 'L', kind: 'attack', value: 4, left: 1, regra: 'lampejo-genialidade' }); const t = resistir35(u, { teste: 'forca', cd: 5 }); o.salva = [t.total - MesaCondicoes.salva(u, 'forca').soma > 4, MesaCondicoes.salva(u, 'forca').soma];
+    remote21 = null; o.aba = classData30(u).includes('Classe: Artífice');
+    irPara35(volta); rollLog = rollLog.filter((e) => e.i === undefined || units[e.i]); units.forEach((x) => { if (x.name === 'Alvo9') x.removed18 = true; }); resetSelection(); savePresets(); draw(); return o;
+  });
+  return JSON.stringify(r) === JSON.stringify({ arma: [2, 2, 0], lampejo: [4, 0], salva: [true, 0], aba: true }) || Promise.reject(Error(JSON.stringify(r)));
+});
+
 /* ── subclasses ── */
 await passo('Ficha: a subclasse abre no nível certo, muda as contas e põe as magias na lista', async () => {
   const f = await M.abrir('fichas.html'); await f.waitForFunction(() => document.querySelector('#cloud').textContent === 'Google Online');

@@ -53,7 +53,7 @@ const mag = (k) => M.prontas.find((m) => m.key === k);
 confere('Magias: quem testa o quê', ['flaming-sphere', 'call-lightning', 'web', 'sleet-storm', 'earthquake', 'glyph-of-warding', 'zone-of-truth', 'antipathy-sympathy', 'true-polymorph', 'ray-of-enfeeblement', 'contagion'].map((k) => mag(k).teste).join(), 'dex,dex,dex,dex,dex,dex,cha,wis,wis,ataque,ataque');
 confere('Magias: com espaço maior', ['phantasmal-killer', 'wall-of-fire', 'disintegrate', 'freezing-sphere', 'flame-strike'].map((k) => mag(k).maior).join(), '+1d10,+1d8,+3d6,+1d6,+1d6');
 confere('Magias: quem passa', ['fireball', 'disintegrate', 'sacred-flame', 'black-tentacles', 'feeblemind'].map((k) => M.passou(mag(k))).join(), 'metade,nada,nada,nada,tudo');
-confere('Magias: de que classe', ['faerie-fire', 'divination', 'meld-into-stone', 'create-food-and-water', 'arcane-eye'].map((k) => mag(k).classes).join(), 'bd,c,cd,cp,m');
+confere('Magias: de que classe', ['faerie-fire', 'divination', 'meld-into-stone', 'create-food-and-water', 'arcane-eye'].map((k) => mag(k).classes).join(), 'abd,c,cd,acp,am');
 
 const atr = (classes, ab, nome) => A.arma(ficha(classes, ab), nome).ability;
 confere('Magia: Guerreiro / Feiticeiro ataca com CAR', atr('Guerreiro 1 / Feiticeiro 4', { int: 8, cha: 18 }, 'Raio de fogo'), 'cha');
@@ -147,8 +147,18 @@ confere('Homebrew: as curas crescem com o nível', [1, 5, 6, 14, 20].map((n) => 
 confere('Homebrew: em multiclasse vale o nível de Cozinheiro', [H.curas(ficha('Guerreiro 10 / Cozinheiro 1', { wis: 10 })).map((c) => c.dano), H.curas(ficha('Mago 5')), R.numeros(coz(1)).conjura, R.numeros(ficha('Guerreiro 1')).conjura], [['1d4'], [], 'wis', '']);
 confere('Homebrew: Prato forte cresce e não ajuda magia', [1, 9, 17].map((n) => { const [b] = B.paraArena({ ...coz(n), buffList: [{ key: 'prato-forte' }] }), u = un({ ...b }); return [C.dano(u), C.dano(u, { arma: false })]; }), [[2, 0], [3, 0], [4, 0]]);
 confere('Homebrew: armas da cozinha', [['Cozinheiro 1', 'Cutelo'], ['Mago 1', 'Cutelo'], ['Guerreiro 1', 'Cutelo'], ['Clérigo 1', 'Frigideira'], ['Cozinheiro 1', 'Espada grande']].map(([c, n]) => A.sabeUsar(ficha(c), n)), [true, false, true, true, false]);
-confere('Homebrew: o sorteio só usa as classes do livro', Array.from({ length: 200 }, () => { const s = { abilities: {}, multi: { list: [], arcane: [] } }; S.randomize(s); return s.className; }).filter((n) => H.achar(n)), []);
+confere('Homebrew: o sorteio só usa as classes do livro', Array.from({ length: 200 }, () => { const s = { abilities: {}, multi: { list: [], arcane: [] } }; S.randomize(s); return s.className; }).filter((n) => H.achar(n) && !H.achar(n).livro), []);
 confere('Homebrew: buffs, regras, kits e ataques da lista existem', H.classes.flatMap((c) => [...c.buffs.filter(([k]) => !C.REGRAS[k]).map(([k]) => k), ...c.ataques.filter((n) => !A.arma(ficha(c.nome + ' 1'), n)), ...c.kits.filter((k) => !R.toolOf(k))]), []);
+
+/* ── Artífice ── */
+const art = (n, int = 16) => ficha('Artífice ' + n, { int, dex: 14, con: 14 });
+confere('Artífice: PV, CA, atributo de magia e um ataque só', [S.levelHp(art(5)), S.startAc(art(1)), R.numeros(art(1)).conjura, golpes('Artífice 5')], [38, 16, 'int', 1]);
+confere('Artífice: espaços de magia desde o nível 1', [1, 2, 3, 5, 9, 13, 17, 20].map((n) => S.spellSlots(art(n)).slots.join('')), ['2', '2', '3', '42', '432', '4331', '43331', '43332']);
+confere('Artífice: em multiclasse a metade arredonda para cima', ['Mago 3 / Artífice 1', 'Mago 3 / Artífice 3', 'Mago 3 / Paladino 3', 'Guerreiro 3 / Artífice 1'].map((c) => S.spellSlots(ficha(c)).slots.join('')), ['43', '432', '43', '2']);
+confere('Artífice: precisa de Inteligência 13 e não ensina armas em multiclasse', [S.missingFor(ficha('Guerreiro 1', { int: 10 }), 'Artífice'), A.sabeUsar(ficha('Artífice 1'), 'Besta leve'), A.sabeUsar(ficha('Artífice 1'), 'Espada longa'), A.sabeUsar(ficha('Mago 1 / Artífice 1'), 'Maça')], ['INT 13', true, false, false]);
+{ const t = R.toolOf('tinker'), com = (n) => ({ ...art(n), tools: { list: [{ key: 'tinker', prof: true }] } }); confere('Artífice: ferramentas com proficiência em dobro no nível 6', [5, 6].map((n) => S.toolTotal(R.completar(com(n)), t)), [5, 8]); }
+confere('Artífice: infusões e Lampejo crescem com nível e Inteligência', [[1, 16], [10, 20]].map(([n, int]) => { const [a, f, d, l] = B.paraArena({ ...art(n, int), buffList: ['arma-aprimorada', 'foco-aprimorado', 'defesa-aprimorada', 'lampejo-genialidade'].map((key) => ({ key })) }), u = un({ ...a }, { ...f }, { ...d }, { ...l }); return [C.acerto(u), C.dano(u), C.acerto(u, false), C.dano(u, { arma: false }), C.ca(u) - u.ca, C.salva(u, 'destreza').soma, C.teste(u, 'forca').soma]; }), [[1, 1, 1, 0, 1, 3, 3], [2, 2, 2, 0, 2, 5, 5]]);
+confere('Artífice: a magia usa Inteligência e está na lista da classe', [M.atributoDe(ficha('Clérigo 1 / Artífice 1', { int: 16, wis: 10 }), 'Raio de fogo'), M.prontas.filter((m) => m.classes.includes('a')).length], ['int', 72]);
 
 /* ── subclasses ── */
 const U = window.MesaSubclasses, comSub = (c, sub, ab = {}) => ficha(c, ab, 'Humano', { sub });
@@ -160,7 +170,7 @@ confere('Subclasse: Cavaleiro e Trapaceiro Arcano dão os espaços, e outra subc
 confere('Subclasse: a ficha antiga marcada como arcana ganha a subclasse', R.cleanMulti({ list: [], arcane: ['Ladino'] }, S, 'Ladino', 3), { sub: { Ladino: 'arcane-trickster' }, list: [], arcane: ['Ladino'] });
 confere('Subclasse: Ataque Extra da Bravura no nível 6', ['Bardo 5', 'Bardo 6'].map((c) => R.ataquesPorAcao(comSub(c, { Bardo: 'valor' }))).concat(R.ataquesPorAcao(comSub('Bardo 6', { Bardo: 'lore' }))), [1, 2, 1]);
 confere('Subclasse: armas marciais da Guerra, da Tempestade e da Bravura, só no nível certo', [['Clérigo 1', { 'Clérigo': 'war' }], ['Clérigo 1', { 'Clérigo': 'tempest' }], ['Clérigo 1', { 'Clérigo': 'life' }], ['Bardo 3', { Bardo: 'valor' }], ['Bardo 2', { Bardo: 'valor' }]].map(([c, s]) => A.sabeUsar(comSub(c, s), 'Machado de batalha')), [true, true, false, true, false]);
-confere('Subclasse: quantas em cada classe, sem código repetido', [S.classes.filter((c) => !c.homebrew).map((c) => U.da(c.name).length).sort((a, b) => a - b).join(), U.porKey.size], ['7,8,8,8,9,9,9,9,10,10,13,14', 114]);
+confere('Subclasse: quantas em cada classe, sem código repetido', [S.classes.filter((c) => !c.homebrew).map((c) => U.da(c.name).length).sort((a, b) => a - b).join(), U.porKey.size], ['0,7,8,8,8,9,9,9,9,10,10,13,14', 114]);
 confere('Subclasse: quem soma na iniciativa', [['Mago 2', { Mago: 'war-magic' }], ['Ladino 3', { Ladino: 'swashbuckler' }], ['Guardiao (Ranger) 3', { 'Guardiao (Ranger)': 'gloom-stalker' }], ['Paladino 6', { Paladino: 'watchers' }], ['Paladino 7', { Paladino: 'watchers' }], ['Mago 1', { Mago: 'war-magic' }]].map(([c, s]) => S.initiative(comSub(c, s, { int: 16, cha: 14, wis: 18 }))), [3, 2, 4, 0, 3, 0]);
 confere('Subclasse: a Luz curativa do Celestial gasta todos os dados', U.curas(comSub('Bruxo 5', { Bruxo: 'celestial' }, { cha: 16 })).map((c) => [c.dano, c.usos]), [['3d6', 2]]);
 confere('Subclasse: suplementos na conta (Bálsamo dos Sonhos, Espadas e Crepúsculo)', [U.curas(comSub('Druida 7', { Druida: 'dreams' })).map((c) => [c.dano, c.usos, c.bonus]), R.ataquesPorAcao(comSub('Bardo 6', { Bardo: 'swords' })), A.sabeUsar(comSub('Clérigo 1', { 'Clérigo': 'twilight' }), 'Machado de batalha')], [[['3d6', 2, true]], 2, true]);

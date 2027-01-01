@@ -471,7 +471,7 @@ function resumo(s) {
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
 const LEITURA = 10;
 function assinatura(sheet) {
-  const t = LEITURA + JSON.stringify(resumo(sheet));
+  const t = LEITURA + JSON.stringify({ ...resumo(sheet), hpTemp: undefined }); // a vida temporária de agora é a da Arena
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(36) + '.' + t.length;
 }

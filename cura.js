@@ -7,7 +7,7 @@
 'use strict';
 const curas45 = (u) => { const s = u?.team === 'herois' && sheetData30(u); return s?.abilities ? [...MesaHomebrew.curas(s), ...MesaMagias.curas(s)] : []; };
 /* a arena só dá ação bônus a quem tem o que fazer com ela */
-window.bonus45 = (u) => curas45(u).some((m) => m.bonus);
+window.bonus45 = (u) => curas45(u).some((m) => m.bonus) || (u?.team === 'herois' && !u.livre36 && sheetData30(u)?.abilities ? MesaMagias.daFicha(sheetData30(u)).some((m) => /b[oô]nus/i.test(m.tempo)) : false);
 
 /* todos os espaços do personagem: [{ v, c: círculo, n: total, tem, arcano }]; null = sem ficha de D&D, não controla espaço */
 function todos52(u) {
@@ -105,7 +105,10 @@ function tabela52(u) {
 }
 
 /* ===== magia avulsa (Conjurar magia): preenche com a da ficha ===== */
-const fichas52 = (u) => (todos52(u) ? MesaMagias.daFicha(sheetData30(u)).filter((m) => m.teste && !m.cura) : []);
+const fichas52 = (u) => (todos52(u) ? MesaMagias.daFicha(sheetData30(u)).filter((m) => (m.teste || m.key === CERTA52) && !m.cura) : []);
+/* Mísseis mágicos acertam sempre: 3 dardos de 1d4 + 1, e mais 1 por círculo */
+const CERTA52 = 'magic-missile';
+const dados52 = (u, m, c) => { const n = 3 + Math.max(0, c - 1); return m.key === CERTA52 ? n + 'd4+' + n : subir35(lerDano35(MesaMagias.conta(sheetData30(u), m).dano).conta, m.maior, c - m.circulo); };
 function campos52(u) {
   const l = fichas52(u);
   return (l.length ? '<label>Magia da ficha<select id="spell-ficha52" onchange="enche52()">' + opt18('', 'Outra (eu preencho)') + l.map((m) => opt18(m.id, m.nome + ' (' + (m.circulo ? m.circulo + 'º' : 'truque') + ')')).join('') + '</select></label>' : '');
@@ -118,15 +121,15 @@ function enche52() {
   if (s) { const l = (m ? espacos45(u, m) : todos52(u)) || []; s.innerHTML = (m?.circulo && !l.some((e) => e.tem) ? opt18('', falta52(m)) : '') + (m?.circulo ? '' : opt18('livre', 'Não gasta')) + l.filter((e) => e.tem).map((e) => opt18(e.v, nome52(e))).join('') + (m?.circulo ? opt18('livre', 'Não gastar (item ou já conjurada)') : ''); }
   if (!m) return;
   const c = MesaMagias.conta(sheetData30(u), m), longe = /(\d+(?:,\d+)?) m\b/.exec(m.alcance);
-  $('spell-name18').value = m.nome; $('spell-type18').value = m.teste === 'ataque' ? 'attack' : attrKeys30[m.teste]; $('spell-range18').value = longe ? Math.max(1, Math.ceil(numero35(longe[1]))) : 2;
+  $('spell-name18').value = m.nome; $('spell-type18').value = m.key === CERTA52 ? 'certa' : m.teste === 'ataque' ? 'attack' : attrKeys30[m.teste]; $('spell-range18').value = longe ? Math.max(1, Math.ceil(numero35(longe[1]))) : 2;
   $('spell-tipo50').value = MesaDanos.tipos(lerDano35(m.dano).tipo)[0] || ''; $('spell-cost18').value = /b[oô]nus/i.test(m.tempo) ? 'bonus' : 'action'; $('spell-half47').value = MesaMagias.passou(m);
   if ($('spell-attr47')) $('spell-attr47').value = attrKeys30[c.atributo];
   $('spell-cd47').value = c.cd; dano52(); resolucao47();
 }
 function dano52() {
   const m = magia52(); if (!m) return;
-  const e = espacos45(quem52, m)?.find((x) => x.v === $('spell-esp52')?.value), d = lerDano35(MesaMagias.conta(sheetData30(quem52), m).dano).conta;
-  $('spell-dmg18').value = subir35(d, m.maior, e ? e.c - m.circulo : 0) || '0';
+  const e = espacos45(quem52, m)?.find((x) => x.v === $('spell-esp52')?.value);
+  $('spell-dmg18').value = dados52(quem52, m, e ? e.c : m.circulo) || '0';
 }
 /* o Descanso chama antes de curar o grupo: o longo devolve tudo, o curto só o pacto do Bruxo */
 function descansa45(us, tipo) { for (const u of us) { solta52([u]); if (tipo === 'long') delete u.gastos45; else if (u.gastos45) delete u.gastos45.p; } }

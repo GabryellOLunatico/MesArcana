@@ -147,18 +147,18 @@ function casasArea35(a) {
 }
 function naArea35(a, ks = casasArea35(a)) {
   const set = new Set(ks);
-  return units.map((_, i) => i).filter((i) => { const u = units[i]; return !u.removed18 && (alive(u) || playerStanding18(u)) && u.cover18 !== 99 && set.has(key(u.q, u.r)) && !(a.deSi && u.id18 === a.quem); });
+  return units.map((_, i) => i).filter((i) => { const u = units[i]; return !u.removed18 && (master() || visibleUnit(i)) && (alive(u) || playerStanding18(u)) && u.cover18 !== 99 && set.has(key(u.q, u.r)) && !(a.deSi && u.id18 === a.quem); });
 }
 const faixa35 = tela35('', 'faixa35', 'faixa35'), desenho35 = camada35('area35', true);
 function pintarArea35() {
-  if (area35 && (!master() || editorMode || phase === 'initiative' || area35.quem && porId35(area35.quem) < 0)) { area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock(); }
+  if (area35 && (!master() && !area35.online || editorMode || phase === 'initiative' || area35.quem && porId35(area35.quem) < 0)) { area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock(); }
   const a = area35; faixa35.hidden = !a; document.body.classList.toggle('marcando35', !!a);
   if (!a) { if (!desenho35.dataset.fim) desenho35.innerHTML = ''; return; }
   delete desenho35.dataset.fim;
   const ks = casasArea35(a), alvos = naArea35(a, ks), u = units[porId35(a.quem)], longe = a.at && a.alcance && u && distance(u, cells.get(a.at)) > a.alcance, dentro = alvos.filter((i) => !a.fora.has(units[i].id18));
   desenho35.innerHTML = pontos35(ks);
   const h = '<b>' + esc(a.nome) + '</b><span>' + (a.aviso || (!a.at ? (LONGE35.includes(a.forma) ? 'Toque no centro da área.' : 'Toque para onde vai.')
-    : (longe ? 'Fora do alcance de ' + meter(a.alcance) + '. ' : '') + (alvos.length ? 'Toque num nome para tirar da área.' : 'Ninguém aqui. Toque em outro lugar.'))) + '</span>'
+    : (longe ? 'Fora do alcance de ' + meter(a.alcance) + '. ' : '') + (alvos.length ? (a.online && !a.escolhe ? 'Pega todos que estão na área.' : 'Toque num nome para tirar da área.') : 'Ninguém aqui. Toque em outro lugar.'))) + '</span>'
     + (alvos.length ? '<div class="alvos35">' + alvos.map((i) => { const v = units[i], on = !a.fora.has(v.id18); return '<button type="button" aria-pressed="' + on + '" class="' + (v.team === 'herois' ? 'heroi35' : '') + '" data-alvo35="' + esc(v.id18) + '">' + (on ? '✓ ' : '') + esc(v.name) + (v.hidden16 ? ' (oculto)' : '') + '</button>'; }).join('') + '</div>' : '')
     + '<div class="fim35"><button type="button" data-area35="sair">Cancelar</button>' + (a.forma === 'muro' && a.at ? '<button type="button" data-area35="virar">↻ Virar</button>' : '') + '<button type="button" class="ir35" data-area35="rolar"' + (dentro.length ? '' : ' disabled') + '>' + (dentro.length ? 'Rolar para ' + dentro.length : 'Rolar') + '</button></div>';
   if (faixa35.dataset.h !== h) { faixa35.dataset.h = h; faixa35.innerHTML = h; }
@@ -167,7 +167,8 @@ faixa35.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || !area35) return;
   if (b.dataset.area35 === 'sair') return largarArea35('Magia cancelada.');
   if (b.dataset.area35 === 'virar') { area35.giro = (area35.giro + 1) % 4; return pintarArea35(); }
-  if (b.dataset.area35 === 'rolar') return rolarArea35();
+  if (b.dataset.area35 === 'rolar') return area35.online ? manda35() : rolarArea35();
+  if (area35.online && !area35.escolhe) return msg('Esta magia pega todos que estão na área.');
   const id = b.dataset.alvo35; area35.fora.has(id) ? area35.fora.delete(id) : area35.fora.add(id); pintarArea35();
 });
 function mirar35(k) {
@@ -186,16 +187,17 @@ function resistir35(u, a) {
   const total = n + mais + (u.attributes[a.teste] ?? 0) + (has18(u.saves18, a.teste) ? prof18(u) : 0) + (a.teste === 'destreza' ? u.cover18 || 0 : 0);
   return { t, total, passou: total >= a.cd, nota: motivo && ' · ' + motivo };
 }
-function rolarArea35() {
-  const a = area35; if (!a || !master() || busy) return;
-  const ks = casasArea35(a), alvos = naArea35(a, ks).filter((i) => !a.fora.has(units[i].id18)); if (!alvos.length) return;
+/* a: a área já marcada; paga: a ação já foi gasta (jogada que veio da mesa online, jogador.js). Devolve o que aconteceu. */
+function rolarArea35(a = area35, paga = false) {
+  if (!a || !master() || busy) return '';
+  const ks = casasArea35(a), alvos = naArea35(a, ks).filter((i) => !a.fora.has(units[i].id18)); if (!alvos.length) return '';
   const i = porId35(a.quem), dt = [], termos = a.dano ? modifierTerms(a.dano) : [], dosTipos = a.tipo.split(' e '),
     // com dois tipos, cada parte do dano tem o seu; a parte do círculo maior é do primeiro
     partes = termos.map((t, k) => ({ tipo: dosTipos[k] || dosTipos[0], n: rollModifier([t], dt) })), cheio = Math.max(0, partes.reduce((n, p) => n + p.n, 0)), quem = i < 0 ? 'Ambiente' : units[i].name;
-  area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock();
+  if (!paga) { area35 = null; paineis35.forEach((id) => $(id).classList.remove('hidden')); paineis35 = []; syncDock(); }
   const gasto = i >= 0 && a.espaco && (todos52(units[i])?.find((e) => e.v === a.espaco && e.tem) || a.espaco.startsWith('u-') && { v: a.espaco });
   if (gasto) gasta52(units[i], gasto);
-  if (i >= 0) { if (phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); MesaCondicoes.tira(units[i], 'atacou'); }
+  if (i >= 0) { if (!paga && phase === 'combat' && temAcao47(i)) units[i].attacksLeft--; if (units[i].hidden16) reveal18(i); MesaCondicoes.tira(units[i], 'atacou'); }
   const titulo = 'Teste de ' + attributeNames[a.teste] + ' · ' + a.nome, res = [];
   // Sono e Leque cromático não têm teste: os dados valem vida, gasta primeiro com quem tem menos
   let resta = cheio; const pegos = new Set();
@@ -221,9 +223,9 @@ function rolarArea35() {
   rollLog = rollLog.slice(0, 40); renderHistory();
   const carta = { nome: a.nome, teste: a.pouco ? '' : attributeNames[a.teste], dano: a.dano ? cheio : null, alvos: res }, publico = { ...carta, casas: ks, alvos: res.filter((x) => !x.s).map(({ s, ...x }) => x) };
   nuvem35()?.rolagem(quem, { area: publico });
-  const conta = (l) => { const f = l.filter((x) => !x.ok).length, p = l.length - f; if (a.pouco) return a.nome + ': ' + cheio + ' de vida. ' + (f ? f + (f > 1 ? ' afetados' : ' afetado') : 'Ninguém afetado') + '.'; return a.nome + ': ' + (a.dano ? cheio + ' de dano. ' : '') + [f && f + (f > 1 ? ' falharam' : ' falhou'), p && p + (p > 1 ? ' passaram' : ' passou')].filter(Boolean).join(', ') + '.'; };
+  const conta = (l) => { if (!l.length) return a.nome + '.'; const f = l.filter((x) => !x.ok).length, p = l.length - f; if (a.pouco) return a.nome + ': ' + cheio + ' de vida. ' + (f ? f + (f > 1 ? ' afetados' : ' afetado') : 'Ninguém afetado') + '.'; return a.nome + ': ' + (a.dano ? cheio + ' de dano. ' : '') + [f && f + (f > 1 ? ' falharam' : ' falhou'), p && p + (p > 1 ? ' passaram' : ' passou')].filter(Boolean).join(', ') + '.'; };
   if (publico.alvos.length) nuvem35()?.evento(conta(publico.alvos));
-  clarao35(ks); cartaArea35(quem, carta, true); draw(); playSound('hit'); msg(conta(res)); finish16();
+  clarao35(ks); cartaArea35(quem, carta, true); draw(); playSound('hit'); msg(conta(res)); finish16(); return conta(publico.alvos);
 }
 let claraoT35 = null;
 function clarao35(ks) {

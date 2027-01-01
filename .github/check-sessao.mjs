@@ -1053,6 +1053,107 @@ await passo('Magia gasta espaço: raios, ataque com círculo maior, área, avuls
   if (await gastos() !== '[{"1":1,"3":2},0,1]') throw Error('soltou sem espaço: ' + await gastos());
   await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); [u.ficha32, u.attacks, u.attributes] = volta52; delete u.gastos45; units.forEach((x) => { if (x.name === 'Saco 2') x.removed18 = true; }); phase = 'idle'; resetSelection(); savePresets(); draw(); });
 });
+
+await passo('Jogador age sozinho na mesa online: corre, ajuda, se esconde, prepara, conjura e recebe vida temporária', async () => {
+  const ficha = { id: 'm7', name: 'Magda', race: 'Humano', className: 'Mago', level: 5, hpMax: 40, ac: 14, speed: '9m', hpCurr: 40, xp: 100, abilities: { str: 10, dex: 14, con: 14, int: 18, wis: 10, cha: 10 }, attackList: [{ id: 'a', name: 'Adaga', ability: 'dex', prof: true, dice: '1d4', addMod: true, hit: 0, dmg: 0, range: 1.5 }], spellList: ['magic-missile', 'fireball', 'hold-person', 'false-life', 'shield'].map((key) => ({ id: key, key })) };
+  const base = await am.evaluate((f) => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), livre = (d, de = u) => [...cells.values()].find((x) => !x.wall && distance(x, de) === d && lineSight(de, x) && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r));
+    window.volta53 = [u.ficha32, u.attacks, u.attributes, u.hp, u.max, u.spell18, u.level18]; window.sorte53 = Math.random;
+    u.ficha32 = f; u.attacks = MesaAtaques.paraArena(MesaRegras.completar(f)); u.attributes = { forca: 0, destreza: 2, constituicao: 2, inteligencia: 4, sabedoria: 0, carisma: 0 }; u.hp = u.max = 40; u.dead18 = false; u.effects = []; u.spell18 = 'inteligencia'; u.level18 = 5; delete u.gastos45; delete u.temp38;
+    const a = newUnit18('Ajudado', 'herois', livre(1.5)); Object.assign(a, { hp: 50, max: 50 }); units.push(a);
+    const z = newUnit18('Saco 7', 'inimigos', livre(3)); Object.assign(z, { hp: 900, max: 900, ca: 5 }); units.push(z);
+    turnOrder = [i, units.indexOf(a), units.indexOf(z)]; phase = 'combat'; init18(); active = i; beginTurn(i); savePresets(); draw();
+    return { unit: u.id18, alvo: a.id18, saco: z.id18, at: key(z.q, z.r) };
+  }, ficha);
+  await aj.evaluate((f) => { const eu = units.find((x) => x.owner18 === 'jogador' && !x.removed18).id18; ownSheet30 = (u) => (u.id18 === eu ? f : null); }, ficha);
+  // pedido que passa pela conferência do Mestre, com a ação devolvida
+  const joga = (a, mais = {}) => am.evaluate(({ a, mais }) => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u); Object.assign(u, { attacksLeft: 1, react18: 1, bonusLeft18: 1, ...mais }); busy = false; remote21 = i; Math.random = () => 0.5; let r; try { r = mesa53(i, { unit: u.id18, ...a }); } finally { remote21 = null; Math.random = sorte53; } const z = units.find((x) => x.name === 'Saco 7' && !x.removed18); return { ...r, acao: u.attacksLeft, reacao: u.react18, gastos: u.gastos45 || {}, hp: z.hp, temp: u.temp38 || 0 }; }, { a, mais });
+  const quer = async (nome, a, f, mais) => { const r = await joga(a, mais); if (!f(r)) throw Error(nome + ': ' + JSON.stringify(r)); };
+  const acao = (k, m = {}) => ({ type: 'acao', k, ...m }), magia = (id, m = {}) => ({ type: 'magia', magia: id, ...m });
+  await quer('esquiva', acao('dodge'), (r) => r.texto && r.acao === 0);
+  await quer('esquiva sem ação', acao('dodge'), (r) => r.erro, { attacksLeft: 0 });
+  await quer('ajuda', acao('help', { alvo: base.alvo }), (r) => r.texto && r.acao === 0);
+  await quer('ajuda a inimigo', acao('help', { alvo: base.saco }), (r) => r.erro && r.acao === 1);
+  await quer('esconder à vista', acao('hide'), (r) => r.erro && r.acao === 1);
+  await quer('procurar', acao('search'), (r) => r.texto && r.acao === 0);
+  await quer('extra sem ter', acao('extra'), (r) => r.erro);
+  await quer('objeto', acao('object', { texto: 'porta' }), (r) => r.texto);
+  await quer('inventada', acao('matar'), (r) => r.erro && r.acao === 1);
+  await quer('três dardos', magia('magic-missile', { espaco: '1', alvo: base.saco }), (r) => r.texto && r.acao === 0 && r.hp === 900 - 12 && r.gastos['1'] === 1);
+  await quer('quatro dardos', magia('magic-missile', { espaco: '2', alvo: base.saco }), (r) => r.hp === 900 - 28 && r.gastos['2'] === 1);
+  await quer('bola de fogo', magia('fireball', { espaco: '3', at: base.at, fora: [base.saco] }), (r) => r.texto && r.acao === 0 && r.hp < 872 && r.gastos['3'] === 1);
+  await quer('espaço que não existe', magia('fireball', { espaco: '9', at: base.at }), (r) => r.erro && r.acao === 1);
+  await quer('lugar que não existe', magia('fireball', { espaco: '3', at: '99,99' }), (r) => r.erro && r.acao === 1 && r.gastos['3'] === 1);
+  await quer('magia que não tem', magia('wish', { espaco: '3' }), (r) => r.erro);
+  await quer('vida falsa', magia('false-life', { espaco: '1' }), (r) => r.temp === 7 && r.gastos['1'] === 2);
+  await quer('escudo', magia('shield', { espaco: '1' }), (r) => r.texto && r.acao === 1 && r.reacao === 0);
+  const t = await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), o = []; u.hp = 40; applyDamage(u, 5); o.push(u.hp, u.temp38); applyDamage(u, 5); o.push(u.hp, u.temp38 || 0); temp38(u, 4); temp38(u, 3); o.push(u.temp38); return o; });
+  if (t.join() !== '40,2,37,0,4') throw Error('vida temporária: ' + t);
+  await quer('preparar', { type: 'preparar', name: 'Adaga', t: 'se vier' }, (r) => r.texto && r.acao === 0);
+  await quer('disparar longe', { type: 'disparar', target: base.saco }, (r) => r.erro && r.reacao === 1);
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), z = units.find((x) => x.name === 'Saco 7' && !x.removed18), c = [...cells.values()].find((x) => !x.wall && distance(x, u) === 1.5 && !units.some((v) => !v.removed18 && v.q === x.q && v.r === x.r)); z.q = c.q; z.r = c.r; draw(); });
+  await quer('disparar', { type: 'disparar', target: base.saco }, (r) => r.texto && r.reacao === 0);
+  // mapa: passa por aliado, terreno difícil custa o dobro, a cobertura conta, e o teste usa os números da mesa
+  const mapa = await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), i = units.indexOf(u), a = units.find((x) => x.name === 'Ajudado' && !x.removed18), z = units.find((x) => x.name === 'Saco 7' && !x.removed18), o = {}, mats0 = mats21, dono = u.owner18, antes = [u.q, u.r, a.q, a.r, z.q, z.r, z.cover18];
+    const anda = (c, n) => cells.get(key(c.q + (gridSquare ? dirsSquare : dirs)[0][0] * n, c.r + (gridSquare ? dirsSquare : dirs)[0][1] * n));
+    const ini = [...cells.values()].find((c) => [0, 1, 2, 3].every((n) => { const x = anda(c, n); return x && !x.wall && !x.mat && !units.some((v) => ![u, a, z].includes(v) && !v.removed18 && v.q === x.q && v.r === x.r); }));
+    const [c0, c1, c2, c3] = [0, 1, 2, 3].map((n) => anda(ini, n)), poe = (v, c) => { v.q = c.q; v.r = c.r; }, chega = (c) => { resetSelection(); selectMode('move', i); return paths().get(key(c.q, c.r))?.custo || 0; };
+    u.owner18 = null; poe(u, c0); poe(a, c1); poe(z, c3); phase = 'combat'; active = i; u.attacksLeft = 1; u.left = 9;
+    const volta = [...cells.values()].filter((c) => c !== c0 && c !== c1 && c !== c2 && !c.wall); volta.forEach((c) => { c.wall = true; });
+    o.passa = chega(c2); o.para = chega(c1); u.left = 2; o.curto = chega(c2); u.left = 9; poe(a, c3); poe(z, volta[0]); mats21 = { lama: { cost: 2 }, meio: { cover: 'half' }, cheio: { cover: 'total' } }; c1.mat = 'lama'; o.lama = chega(c1);
+    volta.forEach((c) => { c.wall = false; }); poe(a, volta.find((c) => distance(c, c0) > 9)); poe(z, c2); o.livre = cover18(i, units.indexOf(z)); c1.mat = 'meio'; o.meia = cover18(i, units.indexOf(z)); c1.mat = 'cheio'; o.total = cover18(i, units.indexOf(z));
+    delete c1.mat; mats21 = mats0; [u.q, u.r, a.q, a.r, z.q, z.r, z.cover18] = antes; u.owner18 = dono; resetSelection();
+    const t = readTest33({ mod: 50, prof: 50, extra: '', adv: true }, { i, attr: 'sabedoria' }); o.teste = [t.mod, t.prof, t.marcou]; o.muito = typeof readTest33({ extra: '+50' }, { i, attr: 'sabedoria' }); return o;
+  });
+  const mapaCerto = { passa: 3, para: 0, curto: 0, lama: 2, livre: 0, meia: 2, total: 99, teste: [0, 0, 'marcou vantagem'], muito: 'string' };
+  for (const k of Object.keys(mapaCerto)) if (JSON.stringify(mapa[k]) !== JSON.stringify(mapaCerto[k])) throw Error('mapa ' + k + ': ' + JSON.stringify(mapa[k]) + ', era ' + JSON.stringify(mapaCerto[k]));
+  // agora pela tela do jogador, do botão até a mesa
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); beginTurn(active); delete u.gastos45; delete u.temp38; savePresets(); draw(); });
+  // a marca na vida máxima do saco garante que o estado visto é o de agora, não o de antes
+  let marca7 = 0;
+  const vez = async () => { const n = 900 + ++marca7; await am.evaluate((n) => { units.find((x) => x.name === 'Saco 7' && !x.removed18).max = n; savePresets(); draw(); }, n); return ate(() => aj.evaluate((n) => phase === 'combat' && !pending21 && !busy && units[active].owner18 === 'jogador' && units[active].attacksLeft === 1 && units.find((x) => x.name === 'Saco 7' && !x.removed18)?.max === n, n)); };
+  if (!await vez()) throw Error('a vez não chegou no jogador');
+  const abriu = await aj.evaluate(() => { joga53('spell'); const q = document.querySelector('#m53-qual'); q.value = 'magic-missile'; q.onchange(); return [q.options.length, document.querySelector('#m53-alvo').options.length, document.querySelector('#m53-diz').textContent, document.querySelector('#m53-ir').disabled]; });
+  if (abriu[0] !== 5 || abriu[1] !== 1 || abriu[3]) throw Error('janela: ' + JSON.stringify(abriu));
+  if (process.env.FOTO53) { await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO53 + '-magia.png' }); }
+  await aj.evaluate(() => document.querySelector('#m53-ir').click());
+  const estado = () => am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); return [u.attacksLeft, JSON.stringify(u.gastos45 || {})].join(); });
+  if (!await ate(async () => await estado() === '0,{"1":1}')) throw Error('magia pela tela: ' + await estado() + await am.evaluate(() => busy + ' ' + document.querySelector('#notice').textContent) + ' | ' + await aj.evaluate(() => pending21 + ' ' + document.querySelector('#notice').textContent));
+  await am.evaluate(() => { beginTurn(active); savePresets(); draw(); }); if (!await vez()) throw Error('a segunda vez não chegou');
+  const marca = await aj.evaluate((at) => { abre53(viewing(), 'fireball'); document.querySelector('#m53-ir').click(); mirar35(at); return [!!area35, document.querySelector('.faixa35')?.textContent]; }, await am.evaluate(() => { const z = units.find((x) => x.name === 'Saco 7' && !x.removed18); return key(z.q, z.r); }));
+  if (!marca[0]) throw Error('a área não abriu no jogador');
+  if (process.env.FOTO53) { await jogador.waitForTimeout(500); await jogador.screenshot({ path: process.env.FOTO53 + '-area.png' }); }
+  await aj.evaluate(() => document.querySelector('[data-area35=rolar]').click());
+  if (!await ate(async () => await estado() === '0,{"1":1,"3":1}')) throw Error('área pela tela: ' + await estado() + marca[1]);
+  // preparar e correr pelos botões
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); beginTurn(active); u.dead18 = false; savePresets(); draw(); }); if (!await vez()) throw Error('a terceira vez não chegou');
+  if (await aj.evaluate(() => document.querySelector('#prepare-command').disabled)) throw Error('Preparar segue apagado');
+  await aj.evaluate(() => { prepareAttack(viewing()); confirmReady18(viewing()); });
+  if (!await ate(() => aj.evaluate(() => !pending21 && !!units.find((x) => x.owner18 === 'jogador' && !x.removed18).prepared18))) throw Error('não preparou pela tela');
+  await am.evaluate(() => { window.vez53 = active; active = units.findIndex((x) => x.name === 'Saco 7' && !x.removed18); savePresets(); draw(); });
+  if (!await ate(() => aj.evaluate(() => units[active].name === 'Saco 7' && !document.querySelector('#prepare-command').disabled))) throw Error('fora da vez, a reação preparada segue apagada');
+  await am.evaluate(() => { active = vez53; });
+  await am.evaluate(() => { beginTurn(active); savePresets(); draw(); }); if (!await vez()) throw Error('a quarta vez não chegou');
+  await aj.evaluate(() => action18('dash')); await jogador.waitForTimeout(300); if (process.env.FOTO53) await jogador.screenshot({ path: process.env.FOTO53 + '-correr.png' });
+  const passos = await am.evaluate(() => units[active].left); await aj.evaluate(() => document.querySelector('#yes21').click());
+  if (!await ate(() => am.evaluate((n) => units[active].left === n * 2 && units[active].attacksLeft === 0, passos))) throw Error('não correu pela tela: ' + await aj.evaluate(() => document.querySelector('dialog[open]')?.innerHTML.slice(0, 500)));
+  // a vida e o XP voltam para a ficha de quem joga
+  await aj.evaluate(() => { window.posta53 = []; const p = mesa45.posta; mesa45.posta = (m) => { posta53.push(m); p(m); }; voltar38(); posta53.length = 0; });
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); u.hp = 21; u.xp18 = (u.xp18 || 0) + 50; temp38(u, 6); savePresets(); draw(); });
+  if (!await ate(() => aj.evaluate(() => posta53.some((m) => m.t === 'v38:volta' && m.sheetId === 'm7' && m.hp === 21 && m.temp === 6 && m.xp === 50)))) throw Error('não voltou: ' + JSON.stringify(await aj.evaluate(() => posta53)));
+  // dados de vida: cada d6 soma a Constituição; o descanso longo devolve metade
+  const dv = await am.evaluate(() => {
+    const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18), o = {}; phase = 'idle'; u.hp = 10; o.tem = dados60(u); o.sugere = sugere60(u);
+    Math.random = () => 0.5; curto60(new Map([[u.id18, 3]])); Math.random = sorte53; o.hp = u.hp; o.gastou = { ...u.dv60 }; descansa60([u], 'long'); o.volta = { ...u.dv60 }; o.temp = u.temp38 || 0; return o; });
+  if (JSON.stringify(dv) !== '{"tem":[{"d":6,"n":5,"tem":5}],"sugere":5,"hp":28,"gastou":{"d6":3},"volta":{"d6":1},"temp":0}') throw Error('dados de vida: ' + JSON.stringify(dv));
+  const janela = await am.evaluate(() => { abre60(); return [...document.querySelectorAll('#dialog18 [data-dv60]')].map((e) => e.max).join(); });
+  if (!janela.split(',').includes('4')) throw Error('janela do descanso: ' + janela);
+  if (process.env.FOTO53) { await mestre.setViewportSize({ width: 390, height: 844 }); await mestre.waitForTimeout(600); await mestre.screenshot({ path: process.env.FOTO53 + '-descanso.png' }); }
+  await am.evaluate(() => document.querySelector('#dialog18').close());
+  await am.evaluate(() => { const u = units.find((x) => x.owner18 === 'jogador' && !x.removed18); [u.ficha32, u.attacks, u.attributes, u.hp, u.max, u.spell18, u.level18] = volta53; delete u.gastos45; delete u.dv60; u.effects = []; units.forEach((x) => { if (['Saco 7', 'Ajudado'].includes(x.name)) x.removed18 = true; }); phase = 'idle'; resetSelection(); savePresets(); draw(); });
+  return ate(() => aj.evaluate(() => phase === 'idle' && !pending21));
+});
 await passo('Convite direto: o visitante entra com o Google e já está na mesa', async () => {
   linkVelho = await convidar('direto');
   pc = await convidado.abrir(linkVelho);

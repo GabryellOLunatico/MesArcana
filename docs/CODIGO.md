@@ -53,6 +53,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `livre-editor.js` | `MesaLivreEditor` | | | ✓ | Tela da ficha livre |
 | `combate.js` | usa as funções da arena | | ✓ | | Magia em área, desfazer, régua e sinal. Carrega depois da arena |
 | `cura.js` | usa as funções da arena | | ✓ | | Magias de cura e curas de homebrew. Carrega depois de `combate.js` |
+| `jogador.js` | usa as funções da arena | | ✓ | | O que o jogador faz sozinho na mesa online, vida e XP de volta para a ficha, Dados de Vida. Carrega depois de `cura.js` |
 | `guia.js` | nenhum | | ✓ | | Guia da primeira sessão |
 | `pistas.js` | `MesaPistas` | ✓ | | | Pistas e quadro de investigação |
 | `discord.js` | `MesaDiscord` | ✓ | | | Avisos no Discord |
@@ -114,7 +115,7 @@ Visitantes não gravam na nuvem: os dados deles ficam só na aba do navegador.
 
 ## Nomes com número
 
-Em `arena.html`, `combate.js` e `cura.js`, muitas funções e variáveis terminam em número, como `mesa35` ou `spawn28`. O número marca a leva de mudanças em que o nome entrou e evita repetição, porque tudo ali divide o mesmo escopo global. Ele não é uma versão: `spawn28` é o código em uso. Antes de criar um nome global, procure se ele já existe.
+Em `arena.html`, `combate.js`, `cura.js` e `jogador.js`, muitas funções e variáveis terminam em número, como `mesa35` ou `spawn28`. O número marca a leva de mudanças em que o nome entrou e evita repetição, porque tudo ali divide o mesmo escopo global. Ele não é uma versão: `spawn28` é o código em uso. Antes de criar um nome global, procure se ele já existe.
 
 ## Launcher
 

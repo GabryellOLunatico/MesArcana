@@ -41,6 +41,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
 | `homebrew.js` | `MesaHomebrew` | ✓ | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
+| `subclasses.js` | `MesaSubclasses` | | ✓ | ✓ | Subclasses. Carrega antes de `regras.js` |
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
 | `ferramentas.js` | `MesaFerramentas` | | ✓ | ✓ | Kits e ferramentas |
 | `danos.js` | `MesaDanos` | | ✓ | ✓ | Tipos de dano, resistência, imunidade e vulnerabilidade. Também em `bestiario.html` |

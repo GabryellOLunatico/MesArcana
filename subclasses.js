@@ -1,29 +1,33 @@
 /* MesArcana · subclasses da ficha D&D 5e (2014)
    Usado por fichas.html (escolher e ler) e por arena.html (contas, curas e leitura). Carrega antes de regras.js.
 
-   Os textos são resumos escritos pelo MesArcana, nunca cópia de livro. As do grupo SRD vêm do System Reference Document 5.1
+   Os textos são resumos escritos pelo MesArcana, nunca cópia de livro. As do grupo Livres vêm do System Reference Document 5.1
    (SRD 5.1), de Wizards of the Coast LLC, com a licença Creative Commons Attribution 4.0
    (https://creativecommons.org/licenses/by/4.0/legalcode).
 
    Na ficha: sheet.multi.sub = { Guerreiro: 'champion' }, uma por classe. O código (key) não pode mudar; nome e frase podem.
    Cada entrada: { key, classe, nome, livro, sobre, tracos(x) = [[nível, nome, frase]] } e, quando existe:
-     magias    { nível da classe: [códigos de magias.js] }; com "terrenos", { terreno: { nível: [...] } }
+     magias    { nível da classe: [códigos de magias.js] }; com "terrenos", { terreno: { nível: [...] } }, e "qual" diz o que se escolhe
      aprende   true = as magias só entram na lista para aprender; sem ele, estão sempre preparadas
      fora      { nível: [nomes] } das magias que o livro dá e magias.js não tem, por não estarem no SRD
      arcano    true = dá magia a uma classe que não tem (entra em multi.arcane)
      golpes    níveis em que ganha mais um ataque por ação     marciais  true = ensina as armas marciais
      critico   nível => menor número do d20 que é crítico com arma
      pvNivel   vida a mais por nível nesta classe      caBase   CA sem armadura, antes da Destreza
+     iniciativa  (x) => quanto soma na iniciativa, além da Destreza
      curaMais  círculo => vida a mais em magia de cura   curas(x)  como em homebrew.js, com usos por descanso longo
    x = { n: nível na classe, p: proficiência, m(atributo): modificador, cd(atributo): dificuldade } */
 (() => {
   'use strict';
   /* nível em que cada classe escolhe a subclasse */
   const ESCOLHE = { 'Bárbaro': 3, Bardo: 3, Bruxo: 1, 'Clérigo': 1, Druida: 2, Feiticeiro: 1, Guerreiro: 3, Ladino: 3, Mago: 2, Monge: 3, Paladino: 3, 'Guardiao (Ranger)': 3 };
-  const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador', XANATHAR = 'Guia de Xanathar', TASHA = 'Caldeirão de Tasha', COSTA = 'Guia da Costa da Espada', MESTRE = 'Guia do Mestre', RICHTEN = 'Guia de Van Richten', BIGBY = 'Glória dos Gigantes';
+  const SRD = 'Livres (SRD 5.1)', PHB = 'Livro do Jogador', XANATHAR = 'Guia de Xanathar', TASHA = 'Caldeirão de Tasha', COSTA = 'Guia da Costa da Espada', MESTRE = 'Guia do Mestre', RICHTEN = 'Guia de Van Richten', BIGBY = 'Glória dos Gigantes',
+    FIZBAN = 'Tesouro de Fizban', WILDEMOUNT = 'Guia de Wildemount', DRAGONLANCE = 'Dragonlance';
   const sinal = (n) => (n < 0 ? '-' : '+') + Math.abs(n);
   const vezes = (m) => (m > 1 ? m + ' vezes' : '1 vez');
   const dadoBardo = (n) => (n >= 15 ? 12 : n >= 10 ? 10 : n >= 5 ? 8 : 6); // dado de Inspiração
+  const dadoMonge = (n) => (n >= 17 ? 10 : n >= 11 ? 8 : n >= 5 ? 6 : 4); // dado de artes marciais
+  const dadoPsi = (n) => (n >= 17 ? 12 : n >= 11 ? 10 : n >= 5 ? 8 : 6); // dado psiônico
   const copia = (escola) => `Copiar magias de ${escola} para o grimório custa metade do ouro e do tempo.`;
   const LISTA = [
     { key: 'berserker', classe: 'Bárbaro', nome: 'Caminho do Furioso', livro: SRD, sobre: 'Luta sem freio: bate mais vezes e não recua.',
@@ -516,7 +520,386 @@
         [2, 'Espírito do fogo', `Com uma ação e um uso de Forma Selvagem, chame um espírito a até 9 m, por 1 hora: CA 13 e ${5 + 5 * Math.max(2, x.n)} de vida. Quem está a até 3 m dele testa Destreza, CD ${x.cd('wis')}, ou sofre 2d6 de fogo. Mande com a ação bônus: 1d6 + ${x.p} de fogo a 18 m, ou teletransporte de 4,5 m para quem está ao lado.`],
         [6, 'Laço com o fogo', 'Com o espírito por perto, sua magia de fogo ou de cura soma 1d8 em uma rolagem e pode sair dele.'],
         [10, 'Chamas que fecham feridas', `Quando alguém morre a até 9 m de você ou do espírito, fica uma chama por 1 minuto. Quando uma criatura entra nela, use a reação para curar ou queimar com 2d10 ${sinal(x.m('wis'))}. ${x.p} vezes por descanso longo.`],
-        [14, 'Renascer das cinzas', 'Com o espírito a até 36 m, ao cair a 0 de vida, ele se apaga no seu lugar. Você recupera metade da vida e se levanta. 1 vez por descanso longo.']] }
+        [14, 'Renascer das cinzas', 'Com o espírito a até 36 m, ao cair a 0 de vida, ele se apaga no seu lugar. Você recupera metade da vida e se levanta. 1 vez por descanso longo.']] },
+    { key: 'celestial', classe: 'Bruxo', nome: 'Patrono Celestial', livro: XANATHAR, sobre: 'Um pacto com a luz: o bruxo que cura.', aprende: true,
+      magias: { 1: ['cure-wounds', 'guiding-bolt'], 3: ['flaming-sphere', 'lesser-restoration'], 5: ['daylight', 'revivify'], 7: ['guardian-of-faith', 'wall-of-fire'], 9: ['flame-strike', 'greater-restoration'] },
+      curas: (x) => { const d = Math.min(Math.max(1, x.m('cha')), 1 + x.n); return [{ key: 'luz-curativa', nome: 'Luz curativa', dano: d + 'd6', alvos: 1, alcance: 18, bonus: true, usos: Math.floor((1 + x.n) / d) }]; },
+      tracos: (x) => [
+        [1, 'Truques da luz', 'Você aprende Luz e Chama sagrada.'],
+        [1, 'Luz curativa', `Você tem ${1 + x.n}d6 de cura por descanso longo. Com a ação bônus, gaste até ${Math.max(1, x.m('cha'))} deles em alguém a até 18 m. Nas curas da Arena, cada uso gasta o máximo.`],
+        [6, 'Alma radiante', `Sofra metade do dano radiante. Sua magia de fogo ou radiante causa ${sinal(x.m('cha'))} em um alvo.`],
+        [10, 'Resistência celestial', `Depois de um descanso, ganhe ${Math.max(0, x.n + x.m('cha'))} de vida temporária. Até 5 pessoas ganham ${Math.max(0, Math.floor(x.n / 2) + x.m('cha'))}.`],
+        [14, 'Vingança ardente', `No lugar de testar contra a morte, levante-se com metade da vida. Quem você escolher a até 9 m sofre 2d8 ${sinal(x.m('cha'))} radiante e fica cego até o fim do turno. 1 vez por descanso longo.`]] },
+    { key: 'hexblade', classe: 'Bruxo', nome: 'Patrono Lâmina Maldita', livro: XANATHAR, sobre: 'Uma arma das sombras escolheu você.', aprende: true, marciais: true,
+      magias: { 1: ['shield'], 3: ['blur', 'branding-smite'], 5: ['blink'], 7: ['phantasmal-killer'], 9: ['cone-of-cold'] }, fora: { 1: ['Destruição colérica'], 5: ['Arma elemental'], 7: ['Destruição estonteante'], 9: ['Destruição do banimento'] },
+      tracos: (x) => [
+        [1, 'Maldição da lâmina', `Com a ação bônus, amaldiçoe alguém a até 9 m por 1 minuto. Contra esse alvo, some ${x.p} no dano e faça crítico com 19 ou 20. Se ele morrer, recupere ${Math.max(1, x.n + x.m('cha'))} de vida. 1 vez por descanso curto ou longo.`],
+        [1, 'Guerreiro maldito', 'Você sabe usar armadura média, escudo e armas marciais. Depois do descanso longo, escolha uma arma de uma mão para atacar com Carisma: na ficha, toque em Editar e troque o atributo do ataque.'],
+        [6, 'Espectro amaldiçoado', `Ao matar um humanoide, faça dele um espectro que obedece a você até o próximo descanso longo, com ${Math.floor(Math.max(6, x.n) / 2)} de vida temporária e ${sinal(Math.max(0, x.m('cha')))} para acertar. 1 vez por descanso longo.`],
+        [10, 'Armadura de maldições', 'Quando o alvo da Maldição acerta você, use a reação e role 1d6. Com 4 ou mais, ele erra.'],
+        [14, 'Mestre das maldições', 'Quando o alvo da Maldição morre, passe a Maldição para outro a até 9 m. Assim você não recupera vida pela morte.']] },
+    { key: 'undying', classe: 'Bruxo', nome: 'Patrono Imortal', livro: COSTA, sobre: 'Seu patrono venceu a morte e divide o segredo.', aprende: true,
+      magias: { 1: ['false-life', 'ray-of-sickness'], 3: ['blindness-deafness', 'silence'], 5: ['speak-with-dead'], 7: ['death-ward'], 9: ['contagion', 'legend-lore'] }, fora: { 5: ['Morte fingida'], 7: ['Aura de vida'] },
+      tracos: (x) => [
+        [1, 'Entre os mortos', `Você aprende Poupar os moribundos e tem vantagem contra doença. Morto-vivo que ataca você testa Sabedoria, CD ${x.cd('cha')}, ou escolhe outro alvo. Se ele passar, ou se você atacar antes, isso não vale por 24 horas.`],
+        [6, 'Desafiar a morte', `Ao passar em um teste contra a morte, ou salvar alguém com Poupar os moribundos, recupere 1d8 ${sinal(x.m('con'))} de vida. 1 vez por descanso longo.`],
+        [10, 'Natureza imortal', 'Você não precisa respirar, comer, beber nem dormir, e envelhece 10 vezes mais devagar.'],
+        [14, 'Vida indestrutível', `Com a ação bônus, recupere 1d8 + ${x.n} de vida. Também dá para colar uma parte do corpo que foi cortada. 1 vez por descanso curto ou longo.`]] },
+    { key: 'fathomless', classe: 'Bruxo', nome: 'Patrono das Profundezas', livro: TASHA, sobre: 'Um tentáculo do fundo do mar responde a você.', aprende: true,
+      magias: { 1: ['create-or-destroy-water', 'thunderwave'], 3: ['gust-of-wind', 'silence'], 5: ['lightning-bolt', 'sleet-storm'], 7: ['control-water'], 9: ['arcane-hand', 'cone-of-cold'] }, fora: { 7: ['Convocar elemental, só da água'] },
+      tracos: (x) => [
+        [1, 'Tentáculo das profundezas', `Com a ação bônus, crie um tentáculo a até 18 m, por 1 minuto. Ele ataca com a sua magia alguém a até 3 m dele: ${x.n >= 10 ? 2 : 1}d8 de frio e menos 3 m de deslocamento. Mova e ataque de novo com a ação bônus. ${x.p} vezes por descanso longo.`],
+        [1, 'Presente do mar', 'Você nada 12 m e respira na água.'],
+        [6, 'Alma oceânica', 'Sofra metade do dano de frio. Debaixo da água, você e qualquer criatura se entendem.'],
+        [6, 'Espiral guardiã', `Quando alguém a até 3 m do tentáculo sofre dano, use a reação para tirar ${x.n >= 10 ? 2 : 1}d8.`],
+        [10, 'Tentáculos que agarram', `Você aprende Tentáculos negros e conjura 1 vez por descanso longo sem gastar espaço. Ao conjurar, ganhe ${Math.max(10, x.n)} de vida temporária, e dano não quebra essa concentração.`],
+        [14, 'Mergulho abissal', 'Com uma ação, leve você e até 5 pessoas a até 9 m para perto de uma água que você já viu, a até 1,5 km. 1 vez por descanso curto ou longo.']] },
+    { key: 'genie', classe: 'Bruxo', nome: 'Patrono Gênio', livro: TASHA, sobre: 'Um gênio nobre, uma lâmpada e, no fim, um desejo.', aprende: true, qual: 'gênio',
+      terrenos: {
+        'Dao (terra)': { 1: ['detect-evil-and-good', 'sanctuary'], 3: ['spike-growth'], 5: ['create-food-and-water', 'meld-into-stone'], 7: ['phantasmal-killer', 'stone-shape'], 9: ['creation', 'wall-of-stone'], 17: ['wish'] },
+        'Djinni (ar)': { 1: ['detect-evil-and-good', 'thunderwave'], 3: ['gust-of-wind'], 5: ['create-food-and-water', 'wind-wall'], 7: ['phantasmal-killer', 'greater-invisibility'], 9: ['creation', 'seeming'], 17: ['wish'] },
+        'Efreeti (fogo)': { 1: ['detect-evil-and-good', 'burning-hands'], 3: ['scorching-ray'], 5: ['create-food-and-water', 'fireball'], 7: ['phantasmal-killer', 'fire-shield'], 9: ['creation', 'flame-strike'], 17: ['wish'] },
+        'Marid (água)': { 1: ['detect-evil-and-good', 'fog-cloud'], 3: ['blur'], 5: ['create-food-and-water', 'sleet-storm'], 7: ['phantasmal-killer', 'control-water'], 9: ['creation', 'cone-of-cold'], 17: ['wish'] }
+      }, fora: { 3: ['Força fantasmagórica'] },
+      tracos: (x) => [
+        [1, 'Recipiente do gênio', `Com uma ação, entre no seu objeto mágico e descanse lá dentro por até ${2 * x.p} horas. 1 vez por descanso longo.`],
+        [1, 'Ira do gênio', `Uma vez por turno, ao acertar um ataque, cause mais ${x.p}: concussão com Dao, trovão com Djinni, fogo com Efreeti ou frio com Marid.`],
+        [6, 'Presente elemental', `Sofra metade do dano do tipo do seu gênio. Com a ação bônus, voe 9 m por 10 minutos, ${x.p} vezes por descanso longo.`],
+        [10, 'Abrigo no recipiente', `Leve até 5 pessoas para dentro. Com 10 minutos lá, todos têm um descanso curto e somam ${x.p} na vida recuperada com Dados de Vida.`],
+        [14, 'Desejo limitado', 'Com uma ação, peça o efeito de uma magia de até 6º círculo e 1 ação, de qualquer classe, sem gastar nada. Volta depois de 1d4 descansos longos.']] },
+    { key: 'undead', classe: 'Bruxo', nome: 'Patrono Morto-vivo', livro: RICHTEN, sobre: 'Um lich, vampiro ou coisa pior empresta a forma dele.', aprende: true,
+      magias: { 1: ['bane', 'false-life'], 3: ['blindness-deafness'], 5: ['phantom-steed', 'speak-with-dead'], 7: ['death-ward', 'greater-invisibility'], 9: ['antilife-shell', 'cloudkill'] }, fora: { 3: ['Força fantasmagórica'] },
+      tracos: (x) => [
+        [1, 'Forma do pavor', `Com a ação bônus, transforme-se por 1 minuto: 1d10 + ${x.n} de vida temporária e nada assusta você. Uma vez por turno, quem você acerta testa Sabedoria, CD ${x.cd('cha')}, ou fica com medo até o fim do seu próximo turno. ${x.p} vezes por descanso longo.`],
+        [6, 'Tocado pela cova', 'Você não precisa comer, beber nem respirar. Uma vez por turno, troque o dano de um ataque por necrótico. Na Forma do pavor, role mais um dado desse dano.'],
+        [10, 'Casca necrótica', `Sofra metade do dano necrótico, ou nada na Forma do pavor. Ao cair a 0 de vida, use a reação para ficar com 1: quem você escolher a até 9 m sofre 2d10 + ${Math.max(10, x.n)} necrótico, e você ganha 1 de exaustão. Volta em 1d4 descansos longos.`],
+        [14, 'Projeção do espírito', 'Com uma ação, seu espírito sai do corpo por até 1 hora, com concentração. Ele voa, atravessa paredes e sofre metade do dano de corte, perfuração e concussão. 1 vez por descanso longo.']] },
+    { key: 'divine-soul', classe: 'Feiticeiro', nome: 'Alma Divina', livro: XANATHAR, sobre: 'Nasceu com uma faísca dos deuses.', qual: 'afinidade',
+      terrenos: { Bem: { 1: ['cure-wounds'] }, Mal: { 1: ['inflict-wounds'] }, Ordem: { 1: ['bless'] }, Caos: { 1: ['bane'] }, Neutralidade: { 1: ['protection-from-evil-and-good'] } },
+      tracos: () => [
+        [1, 'Magia divina', 'Ao aprender magias, escolha também da lista de Clérigo. Sua afinidade dá mais uma magia.'],
+        [1, 'Favorito dos deuses', 'Ao falhar em uma resistência ou errar um ataque, some 2d4. 1 vez por descanso curto ou longo.'],
+        [6, 'Cura reforçada', 'Uma vez por turno, gaste 1 ponto de feitiçaria para rolar de novo dados de cura seus ou de um aliado ao seu lado.'],
+        [14, 'Forma angelical', 'Com a ação bônus, crie asas e voe 9 m.'],
+        [18, 'Recuperação divina', 'Com menos da metade da vida, use a ação bônus para recuperar metade da vida máxima. 1 vez por descanso longo.']] },
+    { key: 'shadow-magic', classe: 'Feiticeiro', nome: 'Magia das Sombras', livro: XANATHAR, sobre: 'O Pendor das Sombras corre no seu sangue.',
+      magias: { 3: ['darkness'] },
+      tracos: (x) => [
+        [1, 'Olhos da escuridão', 'Enxergue no escuro a até 36 m. No nível 3, você ganha Escuridão. Por 2 pontos de feitiçaria, conjure sem espaço e enxergue através dela.'],
+        [1, 'Força da cova', `Ao cair a 0 de vida, teste Carisma (${sinal(x.m('cha') + x.p)}) com CD 5 + o dano. Se passar, fique com 1. Não vale com dano radiante nem crítico. 1 vez por descanso longo.`],
+        [6, 'Cão de mau agouro', `Com a ação bônus e 3 pontos de feitiçaria, mande um cão das sombras atrás de alguém a até 36 m, por 5 minutos: lobo atroz com ${Math.floor(Math.max(6, x.n) / 2)} de vida temporária. Com ele ao lado, o alvo tem desvantagem contra suas magias.`],
+        [14, 'Andar nas sombras', 'Na penumbra ou no escuro, use a ação bônus para ir a outro ponto escuro a até 36 m.'],
+        [18, 'Forma de sombra', 'Com a ação bônus e 6 pontos de feitiçaria, por 1 minuto, sofra metade de todo dano, menos de energia e radiante, e atravesse criaturas e objetos.']] },
+    { key: 'storm-sorcery', classe: 'Feiticeiro', nome: 'Feitiçaria da Tempestade', livro: XANATHAR, sobre: 'O vento levanta você quando a magia sai.',
+      tracos: (x) => [
+        [1, 'Voz do vento', 'Você sabe Primordial e os dialetos dele.'],
+        [1, 'Magia tempestuosa', 'Antes ou depois de uma magia de 1º círculo ou maior, use a ação bônus para voar até 3 m, sem provocar ataques.'],
+        [6, 'Coração da tempestade', `Sofra metade do dano de raio e trovão. Ao conjurar magia de 1º círculo ou maior com esse dano, quem você escolher a até 3 m sofre ${Math.floor(Math.max(6, x.n) / 2)} do mesmo tipo.`],
+        [6, 'Guia da tempestade', 'Pare a chuva em volta de você ou mude a direção do vento.'],
+        [14, 'Fúria da tempestade', `Quando acertam você de perto, use a reação: ${Math.max(14, x.n)} de raio. Quem atacou testa Força, CD ${x.cd('cha')}, ou é empurrado até 6 m.`],
+        [18, 'Alma do vento', `Raio e trovão não machucam você, e você voa 18 m. Com uma ação, divida: até ${Math.max(1, 3 + x.m('cha'))} pessoas voam 9 m por 1 hora, e o seu voo cai para 9 m. 1 vez por descanso curto ou longo.`]] },
+    { key: 'aberrant-mind', classe: 'Feiticeiro', nome: 'Mente Aberrante', livro: TASHA, sobre: 'Algo estranho mudou a sua mente e, às vezes, o seu corpo.',
+      magias: { 3: ['calm-emotions', 'detect-thoughts'], 5: ['sending'], 7: ['black-tentacles'], 9: ['telepathic-bond', 'telekinesis'] }, fora: { 1: ['Braços de Hadar', 'Sussurros dissonantes', 'Lasca mental'], 5: ['Fome de Hadar'], 7: ['Convocar aberração'] },
+      tracos: (x) => [
+        [1, 'Fala telepática', `Com a ação bônus, ligue sua mente à de alguém a até 9 m. Vocês conversam por ${x.n} min, a até ${(1.5 * Math.max(1, x.m('cha'))).toLocaleString('pt-BR')} km.`],
+        [6, 'Feitiçaria psiônica', 'Conjure as magias desta subclasse com pontos de feitiçaria, 1 por círculo. Assim, não precisa de fala, gesto nem material.'],
+        [6, 'Defesa psíquica', 'Sofra metade do dano psíquico. Vantagem contra ficar encantado ou com medo.'],
+        [14, 'Revelação na carne', 'Com a ação bônus, por 10 minutos, cada ponto de feitiçaria dá 1 benefício: ver o invisível a 18 m; voar; nadar com o dobro do deslocamento e respirar na água; ou passar por frestas de 3 cm.'],
+        [18, 'Implosão', `Com uma ação, teletransporte-se até 36 m. Quem estava a até 9 m do lugar de onde você saiu testa Força, CD ${x.cd('cha')}: 3d10 de energia e é puxado, ou metade se passar. 1 vez por descanso longo, ou 5 pontos de feitiçaria.`]] },
+    { key: 'clockwork-soul', classe: 'Feiticeiro', nome: 'Alma Mecânica', livro: TASHA, sobre: 'A ordem perfeita de Mechanus acerta o mundo à sua volta.',
+      magias: { 1: ['alarm', 'protection-from-evil-and-good'], 3: ['aid', 'lesser-restoration'], 5: ['dispel-magic', 'protection-from-energy'], 7: ['freedom-of-movement'], 9: ['greater-restoration', 'wall-of-force'] }, fora: { 7: ['Convocar constructo'] },
+      tracos: (x) => [
+        [1, 'Restaurar o equilíbrio', `Quando alguém a até 18 m vai rolar com vantagem ou desvantagem, use a reação para a rolagem ser normal. ${x.p} vezes por descanso longo.`],
+        [6, 'Bastião da lei', 'Com uma ação, gaste de 1 a 5 pontos de feitiçaria e proteja alguém a até 9 m com o mesmo número de d8. A pessoa gasta esses dados para diminuir dano.'],
+        [14, 'Transe da ordem', 'Com a ação bônus, por 1 minuto, ninguém tem vantagem contra você, e 9 ou menos vale 10 nos seus d20. 1 vez por descanso longo, ou 5 pontos de feitiçaria.'],
+        [18, 'Cavalgada mecânica', 'Com uma ação, em um cubo de 9 m: divida 100 de cura, conserte objetos e acabe com magias de até 6º círculo. 1 vez por descanso longo, ou 7 pontos de feitiçaria.']] },
+    { key: 'lunar', classe: 'Feiticeiro', nome: 'Feitiçaria Lunar', livro: DRAGONLANCE, sobre: 'A magia muda com a fase da lua.',
+      magias: { 1: ['sacred-flame', 'shield', 'ray-of-sickness', 'color-spray'], 3: ['lesser-restoration', 'blindness-deafness', 'alter-self'], 5: ['dispel-magic', 'vampiric-touch', 'phantom-steed'], 7: ['death-ward', 'confusion', 'hallucinatory-terrain'], 9: ['telepathic-bond', 'hold-monster', 'mislead'] },
+      tracos: (x) => [
+        [1, 'Corpo lunar', 'Depois do descanso longo, escolha a fase: cheia, nova ou crescente. Conjure a magia de 1º círculo da fase 1 vez sem gastar espaço: Escudo arcano, Raio adoecente ou Leque cromático.'],
+        [1, 'Fogo da lua', 'Você aprende Chama sagrada, que pode pegar 2 alvos lado a lado.'],
+        [6, 'Dádivas da lua', `Metamagia custa 1 ponto a menos nas escolas da sua fase, ${x.p} vezes por descanso longo. Cheia: abjuração e adivinhação. Nova: encantamento e necromancia. Crescente: ilusão e transmutação.`],
+        [6, 'Crescer e minguar', 'Com a ação bônus e 1 ponto de feitiçaria, mude de fase.'],
+        [14, 'Poder da lua', 'Cheia: luz de 3 m que ajuda a investigar e perceber. Nova: vantagem em Furtividade, e quem ataca você no escuro tem desvantagem. Crescente: metade do dano necrótico e radiante.'],
+        [18, 'Fenômeno lunar', `Com a ação bônus, CD ${x.cd('cha')}. Cheia: cega quem está a até 9 m e cura 3d8 em 1 pessoa. Nova: 3d10 necrótico a até 9 m, e você some. Crescente: teletransporte de 18 m e metade de todo dano. 1 vez por descanso longo, ou 5 pontos de feitiçaria.`]] },
+    { key: 'bladesinging', classe: 'Mago', nome: 'Lâmina Cantante', livro: TASHA, sobre: 'Dança com a espada enquanto conjura.', golpes: [6],
+      tracos: (x) => { const i = Math.max(1, x.m('int')); return [
+        [2, 'Treino de guerra e canção', 'Você sabe usar armadura leve, 1 arma de uma mão e a perícia Atuação.'],
+        [2, 'Canção da lâmina', `Com a ação bônus, por 1 minuto, sem escudo nem armadura média ou pesada: some ${i} na CA e na concentração, ande mais 3 m e tenha vantagem em Acrobacia. ${x.p} vezes por descanso longo.`],
+        [6, 'Ataque Extra', 'Ataque 2 vezes quando usar a ação de Atacar. Um dos ataques pode ser um truque. A Arena já conta os 2.'],
+        [10, 'Canção de defesa', 'Na Canção, ao sofrer dano, use a reação e gaste um espaço: diminua 5 por círculo.'],
+        [14, 'Canção de vitória', `Na Canção, some ${i} no dano com arma de perto.`]]; } },
+    { key: 'war-magic', classe: 'Mago', nome: 'Magia de Guerra', livro: XANATHAR, sobre: 'O mago que aguenta a linha de frente.', iniciativa: (x) => x.m('int'),
+      tracos: (x) => [
+        [2, 'Desvio arcano', 'Quando acertam você ou você falha em uma resistência, use a reação: +2 na CA contra o ataque, ou +4 na resistência. Até o fim do próximo turno, só conjure truques.'],
+        [2, 'Raciocínio tático', `Some ${sinal(x.m('int'))} na iniciativa. A ficha e a Arena já contam.`],
+        [6, 'Onda de poder', `Guarde até ${Math.max(1, x.m('int'))} ondas. Você começa o dia com 1 e ganha outra ao acabar com uma magia usando Dissipar magia ou Contramágica. Uma vez por turno, gaste 1: sua magia causa mais ${Math.floor(Math.max(6, x.n) / 2)} de energia em um alvo.`],
+        [10, 'Magia resistente', 'Enquanto se concentra, some 2 na CA e nas resistências.'],
+        [14, 'Manto de desvio', `No Desvio arcano, até 3 criaturas a até 18 m sofrem ${Math.floor(Math.max(14, x.n) / 2)} de energia.`]] },
+    { key: 'chronurgy', classe: 'Mago', nome: 'Magia do Tempo', livro: WILDEMOUNT, sobre: 'Volta um segundo e tenta de novo.', iniciativa: (x) => x.m('int'),
+      tracos: (x) => [
+        [2, 'Mudança no tempo', 'Com a reação, faça alguém a até 9 m rolar de novo um ataque, teste ou resistência. Vale o segundo. 2 vezes por descanso longo.'],
+        [2, 'Noção do tempo', `Some ${sinal(x.m('int'))} na iniciativa. A ficha e a Arena já contam.`],
+        [6, 'Pausa', `Com uma ação, alguém Grande ou menor a até 18 m testa Constituição, CD ${x.cd('int')}, ou fica parado e incapacitado até o fim do seu próximo turno ou até sofrer dano. ${vezes(x.m('int'))} por descanso longo.`],
+        [10, 'Magia guardada', 'Ponha uma magia de até 4º círculo em uma conta por 1 hora. Quem segura a conta solta a magia com uma ação. 1 vez por descanso curto ou longo.'],
+        [14, 'Futuro escolhido', 'Com a reação, decida se a rolagem de alguém a até 18 m passa ou falha. Cada uso dá 1 de exaustão, que só sai com descanso longo.']] },
+    { key: 'graviturgy', classe: 'Mago', nome: 'Magia da Gravidade', livro: WILDEMOUNT, sobre: 'Decide o que pesa e para onde cai.',
+      tracos: (x) => [
+        [2, 'Mudar o peso', `Com uma ação e concentração, mude por 1 minuto o peso de algo ${x.n >= 10 ? 'Enorme' : 'Grande'} ou menor a até 9 m. Metade: anda mais 3 m, salta o dobro e tem desvantagem com Força. Dobro: anda menos 3 m e tem vantagem com Força.`],
+        [6, 'Poço de gravidade', 'Quando sua magia acerta alguém, ou a pessoa falha na resistência, mova a criatura 1,5 m.'],
+        [10, 'Atração violenta', `Com a reação, a até 18 m: some 1d10 no dano de um ataque com arma, ou 2d10 no dano de uma queda. ${vezes(x.m('int'))} por descanso longo.`],
+        [14, 'Horizonte de eventos', `Com uma ação e concentração, por 1 minuto, inimigo que começa o turno a até 9 m testa Força, CD ${x.cd('int')}: 2d10 de energia e não anda, ou metade e anda devagar. 1 vez por descanso longo, ou gaste um espaço de 3º círculo.`]] },
+    { key: 'scribes', classe: 'Mago', nome: 'Ordem dos Escribas', livro: TASHA, sobre: 'Seu grimório acordou e ajuda você.',
+      tracos: (x) => [
+        [2, 'Pena mágica', 'Com a ação bônus, crie uma pena que não gasta tinta. Copiar magia leva só 2 minutos por círculo.'],
+        [2, 'Grimório desperto', 'Seu livro é um foco. Ao gastar um espaço, troque o tipo de dano da magia pelo de outra do mesmo círculo no livro. 1 vez por descanso longo, faça um ritual no tempo normal da magia.'],
+        [6, 'Mente do livro', `Com a ação bônus, a mente do livro aparece a até 18 m. Ela enxerga por você, e suas magias podem sair dela, ${x.p} vezes por descanso longo. Chamar é 1 vez por descanso longo, ou gaste um espaço.`],
+        [10, 'Mestre escriba', 'Depois do descanso longo, crie de graça um pergaminho de 1º ou 2º círculo, que sai 1 círculo mais forte. Fazer pergaminhos custa metade.'],
+        [14, 'Um com a palavra', 'Vantagem em Arcanismo com o livro. Com a mente do livro presente, use a reação para não sofrer um dano: o livro perde magias que somam 3d6 círculos, por 1d6 descansos longos. 1 vez por descanso longo.']] },
+    { key: 'drunken-master', classe: 'Monge', nome: 'Caminho do Mestre Bêbado', livro: XANATHAR, sobre: 'Cambaleia, mas quem cai é o outro.',
+      tracos: () => [
+        [3, 'Talentos de taverna', 'Você ganha a perícia Atuação e sabe usar Suprimentos de Cervejeiro.'],
+        [3, 'Técnica do bêbado', 'Ao usar Rajada de Golpes, você também desengaja e anda mais 3 m no turno.'],
+        [6, 'Balanço do bêbado', 'Levantar gasta só 1,5 m. Quando erram você de perto, gaste 1 de ki e a reação para o golpe acertar outra pessoa ao seu lado.'],
+        [11, 'Sorte do bêbado', 'Gaste 2 de ki para tirar a desvantagem de uma rolagem sua.'],
+        [17, 'Frenesi do bêbado', 'Na Rajada de Golpes, faça até 3 ataques a mais, um em cada criatura diferente.']] },
+    { key: 'kensei', classe: 'Monge', nome: 'Caminho do Kensei', livro: XANATHAR, sobre: 'A arma é parte do corpo.',
+      tracos: (x) => [
+        [3, 'Armas do kensei', `Escolha ${x.n >= 17 ? 5 : x.n >= 11 ? 4 : x.n >= 6 ? 3 : 2} armas, pelo menos uma de perto e uma de longe. Elas não podem ser pesadas nem especiais, mas o arco longo vale. Você sabe usar todas, como armas de monge. Na ficha, marque Sei usar no ataque.`],
+        [3, 'Defesa ágil', 'Se você ataca sem arma na ação de Atacar com a arma de perto na mão, ganhe +2 na CA até o seu próximo turno.'],
+        [3, 'Tiro do kensei', 'Com a ação bônus, seus acertos com a arma de longe causam mais 1d4 no turno.'],
+        [3, 'Caminho do pincel', 'Você sabe usar ferramentas de Calígrafo ou de Pintor.'],
+        [6, 'Um com a lâmina', `Suas armas contam como mágicas. Uma vez por turno, ao acertar, gaste 1 de ki e cause mais 1d${dadoMonge(x.n)}.`],
+        [11, 'Afiar a lâmina', 'Com a ação bônus, gaste de 1 a 3 de ki: a arma ganha esse bônus para acertar e no dano por 1 minuto.'],
+        [17, 'Precisão infalível', 'Uma vez por turno, role de novo um ataque que errou com arma de monge.']] },
+    { key: 'long-death', classe: 'Monge', nome: 'Caminho da Morte Longa', livro: COSTA, sobre: 'Estuda a morte e não tem pressa de chegar nela.',
+      tracos: (x) => [
+        [3, 'Toque da morte', `Quando alguém a até 1,5 m cai a 0 de vida, ganhe ${Math.max(1, x.n + x.m('wis'))} de vida temporária.`],
+        [6, 'Hora da colheita', `Com uma ação, quem vê você a até 9 m testa Sabedoria, CD ${x.cd('wis')}, ou fica com medo até o fim do seu próximo turno.`],
+        [11, 'Domínio da morte', 'Ao cair a 0 de vida, gaste 1 de ki para ficar com 1.'],
+        [17, 'Toque da morte longa', `Com uma ação, toque alguém e gaste de 1 a 10 de ki: 2d10 necrótico por ponto, ou metade se passar em Constituição, CD ${x.cd('wis')}.`]] },
+    { key: 'sun-soul', classe: 'Monge', nome: 'Caminho da Alma Solar', livro: XANATHAR, sobre: 'Transforma o ki em raios de luz.',
+      tracos: (x) => [
+        [3, 'Raio de sol', `Ataque a até 9 m com 1d${dadoMonge(x.n)} ${sinal(x.m('dex'))} radiante, no lugar de um ataque da ação de Atacar. Depois, por 1 de ki, faça mais 2 com a ação bônus.`],
+        [6, 'Arco ardente', `Depois de Atacar, use a ação bônus e 2 de ki para conjurar Mãos flamejantes. Cada ki a mais aumenta 1 círculo, até gastar ${Math.floor(Math.max(6, x.n) / 2)} no total.`],
+        [11, 'Explosão solar', `Com uma ação, a até 45 m, quem está em uma esfera de 6 m testa Constituição, CD ${x.cd('wis')}, ou sofre 2d6 radiante. Cada ki, até 3, soma 2d6.`],
+        [17, 'Escudo solar', `Você brilha a 9 m. Quando acertam você de perto, use a reação para causar ${5 + x.m('wis')} radiante.`]] },
+    { key: 'mercy', classe: 'Monge', nome: 'Caminho da Misericórdia', livro: TASHA, sobre: 'Por trás da máscara, mãos que curam ou matam.',
+      tracos: (x) => { const d = `1d${dadoMonge(x.n)} ${sinal(x.m('wis'))}`; return [
+        [3, 'Instrumentos da misericórdia', 'Ganhe as perícias Intuição e Medicina, saiba usar Kit de Herbalismo e tenha uma máscara.'],
+        [3, 'Mãos que curam', `Com uma ação e 1 de ki, cure ${d} com um toque. Na Rajada de Golpes, troque um golpe por essa cura, sem gastar mais ki.`],
+        [3, 'Mãos que ferem', `Uma vez por turno, ao acertar sem arma, gaste 1 de ki e cause mais ${d} necrótico.`],
+        [6, 'Toque do médico', 'Suas mãos que curam também tiram uma doença ou: cego, surdo, paralisado, envenenado ou atordoado. As que ferem envenenam até o fim do seu próximo turno.'],
+        [11, 'Rajada de cura e dor', 'Na Rajada de Golpes, cada golpe pode virar cura, e as Mãos que ferem não gastam ki.'],
+        [17, 'Misericórdia final', `Com uma ação e 5 de ki, traga de volta quem morreu nas últimas 24 horas, com 4d10 ${sinal(x.m('wis'))} de vida. 1 vez por descanso longo.`]]; } },
+    { key: 'astral-self', classe: 'Monge', nome: 'Caminho do Eu Astral', livro: TASHA, sobre: 'Seu espírito ganha braços e rosto de luz.',
+      tracos: (x) => [
+        [3, 'Braços astrais', `Com a ação bônus e 1 de ki, por 10 minutos, ataque com Sabedoria, com mais 1,5 m de alcance e dano de energia. Ao surgir, quem você escolher a até 3 m testa Destreza, CD ${x.cd('wis')}, ou sofre 2d${dadoMonge(x.n)} de energia.`],
+        [6, 'Rosto astral', 'Com a ação bônus e 1 de ki, por 10 minutos: enxergue no escuro a 36 m, tenha vantagem em Intuição e Intimidação, e fale só para uma pessoa a 18 m ou para todos a 180 m.'],
+        [11, 'Corpo astral', `Com braços e rosto, use a reação para tirar 1d10 ${sinal(x.m('wis'))} de um dano de elemento ou energia. Uma vez por turno, os braços causam mais 1d${dadoMonge(x.n)}.`],
+        [17, 'Eu astral desperto', 'Com a ação bônus e 5 de ki, chame tudo de uma vez por 10 minutos, com +2 na CA. Se todos os ataques da ação forem com os braços, faça 3.']] },
+    { key: 'ascendant-dragon', classe: 'Monge', nome: 'Caminho do Dragão Ascendente', livro: FIZBAN, sobre: 'Luta como um dragão: sopro, asas e presença.',
+      tracos: (x) => [
+        [3, 'Discípulo do dragão', 'Seu golpe sem arma pode causar ácido, frio, fogo, raio ou veneno. Você sabe Dracônico e mais 1 idioma. 1 vez por descanso longo, role de novo uma Intimidação ou Persuasão em que falhou.'],
+        [3, 'Sopro do dragão', `Troque um ataque por um sopro: cone de 6 m ou linha de 9 m, ${x.n >= 11 ? 3 : 2}d${dadoMonge(x.n)}, ou metade se passar em Destreza, CD ${x.cd('wis')}. ${x.p} vezes por descanso longo; depois, 2 de ki.`],
+        [6, 'Asas abertas', `Ao usar Passo do Vento, voe com o seu deslocamento até o fim do turno. ${x.p} vezes por descanso longo.`],
+        [11, 'Aspecto do dragão', `Com a ação bônus, uma aura de 3 m por 1 minuto. Escolha: alguém testa Sabedoria, CD ${x.cd('wis')}, ou fica com medo; ou o grupo sofre metade de um tipo de dano de dragão. 1 vez por descanso longo, ou 3 de ki.`],
+        [17, 'Dragão ascendente', `Perceba tudo a até 3 m sem ver. Por 1 de ki, o sopro vira cone de 18 m ou linha de 27 m, com 4d${dadoMonge(x.n)}. Ao criar a aura, quem você escolher nela testa Destreza, CD ${x.cd('wis')}, ou sofre 3d10.`]] },
+    { key: 'arcane-archer', classe: 'Guerreiro', nome: 'Arqueiro Arcano', livro: XANATHAR, sobre: 'Cada flecha leva uma magia élfica.',
+      tracos: (x) => [
+        [3, 'Saber do arqueiro', 'Ganhe a perícia Arcanismo ou Natureza, e um truque: Prestidigitação ou Arte druídica.'],
+        [3, 'Tiro arcano', `Você conhece ${2 + (x.n >= 7) + (x.n >= 10) + (x.n >= 15) + (x.n >= 18)} tiros. Uma vez por turno, com arco curto ou longo, aplique um deles: banir, encantar, explodir, enfraquecer, prender, atravessar, perseguir ou cegar. CD ${x.cd('int')}. 2 vezes por descanso curto ou longo.`],
+        [7, 'Flecha mágica', 'Suas flechas sem magia contam como mágicas.'],
+        [7, 'Tiro em curva', 'Quando erra com flecha mágica, use a ação bônus para rolar contra outro alvo a até 18 m do primeiro.'],
+        [15, 'Sempre pronto', 'Se você rola iniciativa sem nenhum Tiro arcano, recupera 1.'],
+        [18, 'Tiros mais fortes', 'O dano extra dos seus Tiros arcanos aumenta.']] },
+    { key: 'cavalier', classe: 'Guerreiro', nome: 'Cavaleiro', livro: XANATHAR, sobre: 'Montado ou a pé, ninguém passa por você.',
+      tracos: (x) => [
+        [3, 'Educação de cavaleiro', 'Ganhe 1 idioma ou 1 perícia: Adestrar Animais, Atuação, História, Intuição ou Persuasão.'],
+        [3, 'Nascido na sela', 'Vantagem para não cair da montaria. Montar e desmontar gasta só 1,5 m.'],
+        [3, 'Marca firme', `Quem você acerta de perto fica marcado até o fim do seu próximo turno, com desvantagem para atacar outra pessoa a até 1,5 m de você. Se ele ferir outro, ataque com a ação bônus no seu turno, com vantagem e mais ${Math.floor(Math.max(3, x.n) / 2)} de dano. ${vezes(x.m('str'))} por descanso longo.`],
+        [7, 'Manobra de proteção', `Quando você ou alguém ao seu lado é acertado, use a reação: some 1d8 na CA. Se ainda acertar, o dano cai pela metade. ${vezes(x.m('con'))} por descanso longo.`],
+        [10, 'Segurar a linha', 'Quem anda 1,5 m ou mais dentro do seu alcance provoca ataque de oportunidade. Se você acertar, a criatura para.'],
+        [15, 'Carga feroz', `Uma vez por turno, depois de andar 3 m em linha reta, quem você acerta testa Força, CD ${x.cd('str')}, ou cai.`],
+        [18, 'Defensor vigilante', 'Você tem uma reação a mais no turno de cada criatura, só para ataque de oportunidade.']] },
+    { key: 'samurai', classe: 'Guerreiro', nome: 'Samurai', livro: XANATHAR, sobre: 'Vontade de ferro e modos de corte.',
+      tracos: (x) => [
+        [3, 'Educação de samurai', 'Ganhe 1 idioma ou 1 perícia: Atuação, História, Intuição ou Persuasão.'],
+        [3, 'Espírito de luta', `Com a ação bônus, tenha vantagem nos ataques com arma do turno e ganhe ${x.n >= 15 ? 15 : x.n >= 10 ? 10 : 5} de vida temporária. 3 vezes por descanso longo.`],
+        [7, 'Cortesão elegante', `Some ${sinal(x.m('wis'))} em Persuasão. Marque na ficha a resistência de Sabedoria; se já tem, a de Inteligência ou Carisma.`],
+        [10, 'Espírito incansável', 'Se você rola iniciativa sem nenhum Espírito de luta, recupera 1.'],
+        [15, 'Golpe rápido', 'Uma vez por turno, na ação de Atacar, troque a vantagem de um ataque por mais um ataque no mesmo alvo.'],
+        [18, 'Força antes da morte', 'Ao cair a 0 de vida, use a reação para jogar um turno inteiro antes de desmaiar. 1 vez por descanso longo.']] },
+    { key: 'purple-dragon-knight', classe: 'Guerreiro', nome: 'Cavaleiro do Dragão Púrpura', livro: COSTA, sobre: 'O comandante que levanta o grupo.',
+      tracos: (x) => [
+        [3, 'Grito de ânimo', `Ao usar Retomar o Fôlego, até 3 aliados a até 18 m recuperam ${Math.max(3, x.n)} de vida.`],
+        [7, 'Enviado real', 'Ganhe Persuasão, com a proficiência em dobro. Se já tem, ganhe também Adestrar Animais, Atuação, Intimidação ou Intuição.'],
+        [10, 'Surto inspirador', `Ao usar Surto de Ação, ${x.n >= 18 ? '2 aliados' : '1 aliado'} a até 18 m pode atacar com a reação.`],
+        [15, 'Baluarte', 'Ao usar Indomável contra Inteligência, Sabedoria ou Carisma, um aliado a até 18 m que falhou no mesmo efeito também rola de novo.']] },
+    { key: 'echo-knight', classe: 'Guerreiro', nome: 'Cavaleiro do Eco', livro: WILDEMOUNT, sobre: 'Chama uma sombra sua de outra linha do tempo.',
+      tracos: (x) => [
+        [3, 'Manifestar eco', `Com a ação bônus, crie um eco a até 4,5 m: CA ${14 + x.p} e 1 de vida. Ele anda 9 m no seu turno, e você ataca do lugar dele ou do seu. Com a ação bônus e 4,5 m do seu deslocamento, troque de lugar com ele. Ele some se ficar a mais de 9 m de você.`],
+        [3, 'Soltar encarnação', `Na ação de Atacar, faça mais um ataque de perto pelo eco. ${vezes(x.m('con'))} por descanso longo.`],
+        [7, 'Avatar do eco', 'Com uma ação, veja e ouça pelo eco por até 10 minutos, a até 300 m. Enquanto isso, você não vê nem ouve pelo seu corpo.'],
+        [10, 'Mártir das sombras', 'Com a reação, antes de um ataque contra alguém, leve o eco para o lado da pessoa. O ataque vai no eco. 1 vez por descanso curto ou longo.'],
+        [15, 'Recuperar potencial', `Quando um dano destrói o eco, ganhe 2d6 ${sinal(x.m('con'))} de vida temporária, se não tiver nenhuma. ${vezes(x.m('con'))} por descanso longo.`],
+        [18, 'Legião de um', 'Crie 2 ecos de uma vez. Se você rola iniciativa sem Soltar encarnação, recupera 1.']] },
+    { key: 'psi-warrior', classe: 'Guerreiro', nome: 'Guerreiro Psíquico', livro: TASHA, sobre: 'Empurra, protege e bate com a força da mente.',
+      tracos: (x) => [
+        [3, 'Poder psiônico', `Você tem ${2 * x.p} dados d${dadoPsi(x.n)} por descanso longo. Com a ação bônus, recupere 1, 1 vez por descanso curto ou longo. Eles pagam os poderes abaixo.`],
+        [3, 'Campo protetor', `Com a reação e 1 dado, tire o dado ${sinal(x.m('int'))} do dano de alguém a até 9 m.`],
+        [3, 'Golpe psiônico', `Uma vez por turno, ao acertar com arma alguém a até 9 m, gaste 1 dado e cause mais o dado ${sinal(x.m('int'))} de energia.`],
+        [3, 'Mover com a mente', 'Com uma ação, mova até 9 m um objeto Grande ou menor, ou alguém que aceite, a até 9 m. 1 vez por descanso curto ou longo, ou 1 dado.'],
+        [7, 'Telecinese avançada', `Com a ação bônus, voe o dobro do deslocamento no turno, 1 vez por descanso curto ou longo, ou 1 dado. E quem sofre o Golpe psiônico testa Força, CD ${x.cd('int')}, ou cai ou é empurrado 3 m.`],
+        [10, 'Mente protegida', 'Sofra metade do dano psíquico. Se começa o turno encantado ou com medo, gaste 1 dado para acabar com isso.'],
+        [15, 'Muralha de força', `Com a ação bônus, até ${Math.max(1, x.m('int'))} pessoas a até 9 m têm meia cobertura por 1 minuto. 1 vez por descanso longo, ou 1 dado.`],
+        [18, 'Mestre da telecinese', 'Conjure Telecinésia com Inteligência, sem componentes. Durante a concentração, ataque com a ação bônus. 1 vez por descanso longo, ou 1 dado.']] },
+    { key: 'rune-knight', classe: 'Guerreiro', nome: 'Cavaleiro das Runas', livro: TASHA, sobre: 'Runas de gigantes na armadura, e o corpo cresce junto.',
+      tracos: (x) => [
+        [3, 'Saber dos gigantes', 'Você sabe o idioma Gigante e usar Ferramentas de Ferreiro.'],
+        [3, 'Gravar runas', `Grave ${x.n >= 15 ? 5 : x.n >= 10 ? 4 : x.n >= 7 ? 3 : 2} runas em objetos depois do descanso longo: Fogo, Gelo, Nuvem ou Pedra; a partir do nível 7, também Colina e Tempestade. Cada uma ajuda sempre e tem um poder, ${x.n >= 15 ? '2 vezes' : '1 vez'} por descanso curto ou longo. CD ${x.cd('con')}.`],
+        [3, 'Poder do gigante', `Com a ação bônus, por 1 minuto, fique Grande, com vantagem em Força e mais 1d${x.n >= 18 ? 10 : x.n >= 10 ? 8 : 6} de dano uma vez por turno. ${x.p} vezes por descanso longo.`],
+        [7, 'Escudo rúnico', `Quando alguém a até 18 m é acertado, use a reação para o ataque ser rolado de novo. ${x.p} vezes por descanso longo.`],
+        [10, 'Grande estatura', 'Você cresce alguns centímetros, e o Poder do gigante causa 1d8.'],
+        [15, 'Mestre das runas', 'Cada runa pode ser usada 2 vezes entre descansos.'],
+        [18, 'Gigante rúnico', 'O Poder do gigante causa 1d10. Você pode ficar Enorme, com mais 1,5 m de alcance.']] },
+    { key: 'inquisitive', classe: 'Ladino', nome: 'Inquiridor', livro: XANATHAR, sobre: 'O detetive que percebe a mentira e a falha.',
+      tracos: (x) => [
+        [3, 'Ouvido para mentira', 'Ao usar Intuição para perceber mentira, dado de 7 ou menos vale 8.'],
+        [3, 'Olho para detalhes', 'Com a ação bônus, procure algo escondido com Percepção ou pistas com Investigação.'],
+        [3, 'Luta perspicaz', 'Com a ação bônus, use Intuição contra a Enganação de alguém. Se vencer, por 1 minuto, você faz Ataque Furtivo nessa criatura mesmo sem vantagem, se não tiver desvantagem.'],
+        [9, 'Olhar firme', 'Vantagem em Percepção e Investigação se você andar até metade do deslocamento no turno.'],
+        [13, 'Olhar certeiro', `Com uma ação, sinta ilusões, disfarces e magias que enganam a até 9 m. ${vezes(x.m('wis'))} por descanso longo.`],
+        [17, 'Olho para fraquezas', 'Contra o alvo da Luta perspicaz, o Ataque Furtivo causa mais 3d6.']] },
+    { key: 'mastermind', classe: 'Ladino', nome: 'Mentor', livro: XANATHAR, sobre: 'Ganha a luta antes de ela começar.',
+      tracos: () => [
+        [3, 'Mestre da intriga', 'Você sabe usar Kit de Disfarce, Kit de Falsificação e 1 jogo, e mais 2 idiomas. Imite o sotaque de quem você ouviu por 1 minuto.'],
+        [3, 'Mestre das táticas', 'Use Ajudar com a ação bônus. Para ajudar em um ataque, o alvo pode estar a até 9 m de você.'],
+        [9, 'Leitura de pessoas', 'Observe alguém por 1 minuto fora do combate. O Mestre diz se a pessoa é melhor, igual ou pior que você em 2 pontos, como Inteligência ou nível.'],
+        [13, 'Desviar o golpe', 'Quando alguém ao seu lado dá cobertura a você, use a reação para o ataque acertar essa pessoa no seu lugar.'],
+        [17, 'Alma de mentiroso', 'Ninguém lê sua mente sem você deixar. Você pode mostrar pensamentos falsos, e magia da verdade não pega você.']] },
+    { key: 'scout', classe: 'Ladino', nome: 'Batedor', livro: XANATHAR, sobre: 'Vai na frente, vê tudo e ataca primeiro.',
+      tracos: () => [
+        [3, 'Escaramuçador', 'Quando um inimigo termina o turno a até 1,5 m, use a reação para andar metade do deslocamento, sem provocar ataques.'],
+        [3, 'Sobrevivente', 'Ganhe Natureza e Sobrevivência, com a proficiência em dobro.'],
+        [9, 'Mobilidade superior', 'Ande mais 3 m. Vale também para escalar e nadar.'],
+        [13, 'Mestre da emboscada', 'Vantagem na iniciativa. Na primeira rodada, a primeira criatura que você acerta sofre ataques com vantagem de todo o grupo até o seu próximo turno.'],
+        [17, 'Golpe súbito', 'Depois de Atacar, ataque de novo com a ação bônus. O Ataque Furtivo pode valer outra vez, em outro alvo.']] },
+    { key: 'swashbuckler', classe: 'Ladino', nome: 'Espadachim', livro: XANATHAR, sobre: 'Charme, duelo e fuga com estilo.', iniciativa: (x) => x.m('cha'),
+      tracos: (x) => [
+        [3, 'Pés ligeiros', 'Quem você ataca de perto não faz ataque de oportunidade contra você neste turno.'],
+        [3, 'Audácia', `Some ${sinal(x.m('cha'))} na iniciativa, que a ficha e a Arena já contam. Ataque Furtivo também vale quando só você e o alvo estão lado a lado, se você não tiver desvantagem.`],
+        [9, 'Elegância', 'Com uma ação, use Persuasão contra a Intuição de alguém. Inimigo: por 1 minuto, tem desvantagem para atacar outra pessoa. Quem não é inimigo fica encantado por 1 minuto.'],
+        [13, 'Manobra elegante', 'Com a ação bônus, tenha vantagem na próxima Acrobacia ou Atletismo do turno.'],
+        [17, 'Mestre duelista', 'Ao errar um ataque, role de novo com vantagem. 1 vez por descanso curto ou longo.']] },
+    { key: 'phantom', classe: 'Ladino', nome: 'Fantasma', livro: TASHA, sobre: 'Os mortos contam segredos e emprestam força.',
+      tracos: (x) => [
+        [3, 'Sussurros dos mortos', 'Depois de um descanso, ganhe 1 perícia ou ferramenta. Ela dura até você trocar por outra.'],
+        [3, 'Lamento da cova', `Depois de um Ataque Furtivo no seu turno, outra criatura a até 9 m do alvo sofre ${Math.ceil(Math.ceil(Math.max(3, x.n) / 2) / 2)}d6 necrótico. ${x.p} vezes por descanso longo.`],
+        [9, 'Lembranças dos mortos', `Quando alguém morre a até 9 m, use a reação para guardar uma lembrança da alma, até ${x.p}. Com uma, você tem vantagem em Constituição e contra a morte. Quebre para usar o Lamento de graça ou fazer uma pergunta ao espírito.`],
+        [13, 'Andar fantasma', 'Com a ação bônus, por 10 minutos, voe 3 m, atravesse objetos e faça ataques contra você terem desvantagem. 1 vez por descanso longo, ou quebre uma lembrança.'],
+        [17, 'Amigo da morte', 'O Lamento fere também o primeiro alvo. Se você acorda sem nenhuma lembrança, ganha 1.']] },
+    { key: 'soulknife', classe: 'Ladino', nome: 'Lâmina da Alma', livro: TASHA, sobre: 'Facas feitas de pensamento, que não deixam marca.',
+      tracos: (x) => [
+        [3, 'Poder psiônico', `Você tem ${2 * x.p} dados d${dadoPsi(x.n)} por descanso longo. Com a ação bônus, recupere 1, 1 vez por descanso curto ou longo. Ao falhar com perícia ou ferramenta que sabe, some 1 dado; ele só gasta se funcionar. Com uma ação, fale pela mente com até ${x.p} pessoas.`],
+        [3, 'Lâminas psíquicas', `Ataque com uma lâmina de 1d6 ${sinal(x.m('dex'))} psíquico, de perto ou a até 18 m. Ela vale Ataque Furtivo. Depois, ataque com outra de 1d4 com a ação bônus. Crie o ataque na ficha.`],
+        [9, 'Almas certeiras', 'Ao errar com a lâmina, some 1 dado, que só gasta se acertar. Com a ação bônus e 1 dado, teletransporte-se até 3 m vezes o resultado.'],
+        [13, 'Véu psíquico', 'Com uma ação, fique invisível por 1 hora, ou até causar dano ou forçar uma resistência. 1 vez por descanso longo, ou 1 dado.'],
+        [17, 'Rasgar a mente', `No Ataque Furtivo com a lâmina, o alvo testa Sabedoria, CD ${x.cd('dex')}, ou fica atordoado por 1 minuto. 1 vez por descanso longo, ou 3 dados.`]] },
+    { key: 'conquest', classe: 'Paladino', nome: 'Juramento de Conquista', livro: XANATHAR, sobre: 'Vence pelo medo e não perdoa quem se ergue de novo.',
+      magias: { 3: ['command'], 5: ['hold-person', 'spiritual-weapon'], 9: ['bestow-curse', 'fear'], 13: ['dominate-beast', 'stoneskin'], 17: ['cloudkill', 'dominate-person'] }, fora: { 3: ['Armadura de Agathys'] },
+      tracos: (x) => [
+        [3, 'Presença conquistadora', `Canalizar Divindade: quem você escolher a até 9 m testa Sabedoria, CD ${x.cd('cha')}, ou fica com medo por 1 minuto. Repete no fim de cada turno.`],
+        [3, 'Golpe guiado', 'Canalizar Divindade: some 10 em um ataque seu, depois de ver o dado e antes de saber se acertou.'],
+        [7, 'Aura de conquista', `Quem está com medo de você a até ${x.n >= 18 ? 9 : 3} m não anda e sofre ${Math.floor(Math.max(7, x.n) / 2)} psíquico no começo do turno. No nível 18 a aura chega a 9 m.`],
+        [15, 'Repreensão', `Quem acerta você sofre ${Math.max(1, x.m('cha'))} psíquico.`],
+        [20, 'Conquistador invencível', 'Com uma ação, por 1 minuto: metade de todo dano, mais um ataque na ação de Atacar e crítico de perto com 19 ou 20. 1 vez por descanso longo.']] },
+    { key: 'crown', classe: 'Paladino', nome: 'Juramento da Coroa', livro: COSTA, sobre: 'Serve ao reino e fica na frente do povo.',
+      magias: { 3: ['command'], 5: ['warding-bond', 'zone-of-truth'], 9: ['spirit-guardians'], 13: ['banishment', 'guardian-of-faith'], 17: ['geas'] }, fora: { 3: ['Duelo compelido'], 9: ['Aura de vitalidade'], 17: ['Círculo de poder'] },
+      tracos: (x) => [
+        [3, 'Desafio do campeão', `Canalizar Divindade: com a ação bônus, quem você escolher a até 9 m testa Sabedoria, CD ${x.cd('cha')}, ou não pode se afastar mais de 9 m de você.`],
+        [3, 'Virar a maré', `Canalizar Divindade: com a ação bônus, cure 1d6 ${sinal(x.m('cha'))} de quem está a até 9 m com metade da vida ou menos.`],
+        [7, 'Lealdade divina', 'Quando alguém ao seu lado sofre dano, use a reação para sofrer no lugar. Nada diminui esse dano.'],
+        [15, 'Santo inabalável', 'Vantagem para não ficar paralisado nem atordoado.'],
+        [20, 'Campeão exaltado', 'Com uma ação, por 1 hora: metade do dano de corte, perfuração e concussão sem magia; aliados a até 9 m têm vantagem contra a morte; e todos têm vantagem em Sabedoria. 1 vez por descanso longo.']] },
+    { key: 'oathbreaker', classe: 'Paladino', nome: 'Quebrador de Juramento', livro: MESTRE, sobre: 'Traiu o juramento e achou outro poder. Peça a permissão do Mestre.',
+      magias: { 3: ['hellish-rebuke', 'inflict-wounds'], 5: ['darkness'], 9: ['animate-dead', 'bestow-curse'], 13: ['blight', 'confusion'], 17: ['contagion', 'dominate-person'] }, fora: { 5: ['Coroa da loucura'] },
+      tracos: (x) => [
+        [3, 'Controlar morto-vivo', `Canalizar Divindade: um morto-vivo a até 9 m, de ND menor que ${Math.max(3, x.n)}, testa Sabedoria, CD ${x.cd('cha')}, ou obedece a você por 24 horas.`],
+        [3, 'Aspecto terrível', `Canalizar Divindade: quem você escolher a até 9 m testa Sabedoria, CD ${x.cd('cha')}, ou fica com medo por 1 minuto.`],
+        [7, 'Aura de ódio', `Você, demônios e mortos-vivos a até ${x.n >= 18 ? 9 : 3} m somam ${Math.max(1, x.m('cha'))} no dano com arma de perto. Vale também para os inimigos desses tipos.`],
+        [15, 'Resistência sobrenatural', 'Sofra metade do dano de corte, perfuração e concussão de armas sem magia.'],
+        [20, 'Senhor do pavor', `Com uma ação, por 1 minuto, uma aura escura de 9 m: inimigo com medo sofre 4d10 psíquico no começo do turno, e é mais difícil acertar você. Com a ação bônus, a sombra ataca: 3d10 ${sinal(x.m('cha'))} necrótico. 1 vez por descanso longo.`]] },
+    { key: 'redemption', classe: 'Paladino', nome: 'Juramento de Redenção', livro: XANATHAR, sobre: 'A violência é o último recurso.',
+      magias: { 3: ['sanctuary', 'sleep'], 5: ['calm-emotions', 'hold-person'], 9: ['counterspell', 'hypnotic-pattern'], 13: ['resilient-sphere', 'stoneskin'], 17: ['hold-monster', 'wall-of-force'] },
+      tracos: (x) => [
+        [3, 'Emissário da paz', 'Canalizar Divindade: com a ação bônus, some 5 em Persuasão por 10 minutos.'],
+        [3, 'Repreender o violento', `Canalizar Divindade: quando alguém a até 9 m fere outra pessoa, use a reação. Quem atacou sofre o mesmo dano, radiante, ou metade se passar em Sabedoria, CD ${x.cd('cha')}.`],
+        [7, 'Aura do guardião', `Quando alguém a até ${x.n >= 18 ? 9 : 3} m sofre dano, use a reação para sofrer no lugar. Nada diminui esse dano.`],
+        [15, 'Espírito protetor', `No fim do seu turno em combate, com menos da metade da vida, recupere 1d6 + ${Math.floor(Math.max(15, x.n) / 2)}.`],
+        [20, 'Emissário da redenção', 'Sofra metade do dano de outras criaturas, e quem acerta você sofre metade do que causou, radiante. Para de valer contra quem você ferir, até o descanso longo.']] },
+    { key: 'glory', classe: 'Paladino', nome: 'Juramento da Glória', livro: TASHA, sobre: 'Quer virar lenda e leva o grupo junto.',
+      magias: { 3: ['guiding-bolt', 'heroism'], 5: ['enhance-ability', 'magic-weapon'], 9: ['haste', 'protection-from-energy'], 13: ['compulsion', 'freedom-of-movement'], 17: ['commune', 'flame-strike'] },
+      tracos: (x) => [
+        [3, 'Atleta sem igual', 'Canalizar Divindade: com a ação bônus, por 10 minutos, vantagem em Atletismo e Acrobacia, carregue o dobro e salte 3 m a mais.'],
+        [3, 'Destruição inspiradora', `Canalizar Divindade: depois de uma Destruição Divina, use a ação bônus e divida 2d8 + ${Math.max(3, x.n)} de vida temporária entre quem está a até 9 m.`],
+        [7, 'Aura de agilidade', `Ande mais 3 m. Aliados que começam o turno a até ${x.n >= 18 ? '3' : '1,5'} m também.`],
+        [15, 'Defesa gloriosa', `Quando acertam você ou alguém a até 3 m, use a reação: some ${Math.max(1, x.m('cha'))} na CA. Se o ataque errar, ataque de volta. ${vezes(x.m('cha'))} por descanso longo.`],
+        [20, 'Lenda viva', 'Com a ação bônus, por 1 minuto: vantagem em Carisma; uma vez por turno, um ataque com arma que errou acerta; e, com a reação, role de novo uma resistência. 1 vez por descanso longo, ou gaste um espaço de 5º círculo.']] },
+    { key: 'watchers', classe: 'Paladino', nome: 'Juramento dos Vigilantes', livro: TASHA, sobre: 'Vigia as portas contra o que vem de outros planos.', iniciativa: (x) => (x.n >= 7 ? x.p : 0),
+      magias: { 3: ['alarm', 'detect-magic'], 5: ['moonbeam', 'see-invisibility'], 9: ['counterspell', 'nondetection'], 13: ['banishment'], 17: ['hold-monster', 'scrying'] }, fora: { 13: ['Aura de pureza'] },
+      tracos: (x) => [
+        [3, 'Vontade do vigia', `Canalizar Divindade: até ${Math.max(1, x.m('cha'))} pessoas a até 9 m têm vantagem para resistir com Inteligência, Sabedoria e Carisma por 1 minuto.`],
+        [3, 'Expulsar o de fora', `Canalizar Divindade: aberrações, celestiais, demônios, elementais e fadas a até 9 m testam Sabedoria, CD ${x.cd('cha')}, ou fogem por 1 minuto.`],
+        [7, 'Aura do sentinela', `Você e aliados a até ${x.n >= 18 ? 9 : 3} m somam ${x.p} na iniciativa. A ficha e a Arena já contam a sua; a dos aliados, some à mão.`],
+        [15, 'Repreensão vigilante', `Quando alguém a até 9 m passa em Inteligência, Sabedoria ou Carisma, use a reação: quem causou o teste sofre 2d8 ${sinal(x.m('cha'))} de energia.`],
+        [20, 'Baluarte mortal', `Com a ação bônus, por 1 minuto: veja a verdade a 36 m e tenha vantagem contra criaturas de outros planos. Ao acertar, elas testam Carisma, CD ${x.cd('cha')}, ou voltam para casa. 1 vez por descanso longo, ou gaste um espaço de 5º círculo.`]] },
+    { key: 'gloom-stalker', classe: 'Guardiao (Ranger)', nome: 'Espreitador das Sombras', livro: XANATHAR, sobre: 'No escuro, é ele quem caça.', iniciativa: (x) => x.m('wis'),
+      magias: { 3: ['disguise-self'], 5: ['rope-trick'], 9: ['fear'], 13: ['greater-invisibility'], 17: ['seeming'] },
+      tracos: (x) => [
+        [3, 'Emboscada terrível', `Some ${sinal(x.m('wis'))} na iniciativa, que a ficha e a Arena já contam. No primeiro turno do combate, ande mais 3 m e, na ação de Atacar, ataque mais uma vez, com mais 1d8 de dano.`],
+        [3, 'Visão sombria', 'Enxergue no escuro a 18 m, ou 9 m a mais se já enxerga. No escuro, quem depende dessa visão não vê você.'],
+        [7, 'Mente de ferro', 'Marque na ficha a resistência de Sabedoria; se já tem, a de Inteligência ou Carisma.'],
+        [11, 'Rajada do espreitador', 'Uma vez por turno, ao errar com arma, ataque de novo.'],
+        [15, 'Esquiva sombria', 'Quando atacam você sem vantagem, use a reação para dar desvantagem.']] },
+    { key: 'horizon-walker', classe: 'Guardiao (Ranger)', nome: 'Andarilho do Horizonte', livro: XANATHAR, sobre: 'Guarda os portais entre os mundos.',
+      magias: { 3: ['protection-from-evil-and-good'], 5: ['misty-step'], 9: ['haste'], 13: ['banishment'], 17: ['teleportation-circle'] },
+      tracos: (x) => [
+        [3, 'Sentir portal', 'Com uma ação, saiba onde está o portal mais perto, a até 1,5 km. 1 vez por descanso curto ou longo.'],
+        [3, 'Guerreiro planar', `Com a ação bônus, escolha alguém a até 9 m. Seu próximo acerto com arma no turno causa dano de energia e mais ${x.n >= 11 ? 2 : 1}d8.`],
+        [7, 'Passo etéreo', 'Com a ação bônus, entre no Plano Etéreo até o fim do turno. 1 vez por descanso curto ou longo.'],
+        [11, 'Golpe distante', 'Na ação de Atacar, teletransporte-se até 3 m antes de cada ataque. Se atacar 2 criaturas diferentes, ataque uma terceira.'],
+        [15, 'Defesa espectral', 'Ao sofrer dano de um ataque, use a reação para sofrer só metade do dano dele no turno.']] },
+    { key: 'monster-slayer', classe: 'Guardiao (Ranger)', nome: 'Matador de Monstros', livro: XANATHAR, sobre: 'Estuda vampiros, bruxas e dragões para acabar com eles.',
+      magias: { 3: ['protection-from-evil-and-good'], 5: ['zone-of-truth'], 9: ['magic-circle'], 13: ['banishment'], 17: ['hold-monster'] },
+      tracos: (x) => [
+        [3, 'Sentido do caçador', `Com uma ação, saiba as imunidades, resistências e fraquezas de alguém a até 18 m. ${vezes(x.m('wis'))} por descanso longo.`],
+        [3, 'Presa do matador', 'Com a ação bônus, marque alguém a até 18 m. O primeiro acerto com arma em cada turno causa mais 1d6.'],
+        [7, 'Defesa sobrenatural', 'Some 1d6 para resistir à sua presa ou se soltar dela.'],
+        [11, 'Inimigo dos magos', `Quando alguém a até 18 m conjura ou se teletransporta, use a reação: a criatura testa Sabedoria, CD ${x.cd('wis')}, ou nada acontece. 1 vez por descanso curto ou longo.`],
+        [15, 'Contra-ataque do matador', 'Quando sua presa força uma resistência sua, use a reação para atacar antes. Se acertar, você passa.']] },
+    { key: 'fey-wanderer', classe: 'Guardiao (Ranger)', nome: 'Andarilho Feérico', livro: TASHA, sobre: 'Voltou da terra das fadas com um encanto estranho.',
+      magias: { 3: ['charm-person'], 5: ['misty-step'], 9: ['dispel-magic'], 13: ['dimension-door'], 17: ['mislead'] },
+      tracos: (x) => [
+        [3, 'Golpes terríveis', `Uma vez por turno, sua arma causa mais 1d${x.n >= 11 ? 6 : 4} psíquico no alvo.`],
+        [3, 'Glamour de outro mundo', `Some ${Math.max(1, x.m('wis'))} nos testes de Carisma e ganhe 1 perícia: Atuação, Enganação ou Persuasão.`],
+        [7, 'Virada encantadora', `Vantagem contra ficar encantado ou com medo. Quando alguém a até 36 m resiste a isso, use a reação: outra criatura testa Sabedoria, CD ${x.cd('wis')}, ou fica encantada ou com medo por 1 minuto.`],
+        [11, 'Reforço das fadas', 'Você sabe Convocar fada, que não está no site. 1 vez por descanso longo, conjure sem espaço. Ela pode dispensar a concentração e durar 1 minuto.'],
+        [15, 'Andarilho da névoa', `Conjure Passo nebuloso sem gastar espaço e leve alguém ao seu lado. ${vezes(x.m('wis'))} por descanso longo.`]] },
+    { key: 'swarmkeeper', classe: 'Guardiao (Ranger)', nome: 'Guardião do Enxame', livro: TASHA, sobre: 'Uma nuvem de pequenos espíritos anda com você.',
+      magias: { 3: ['faerie-fire', 'mage-hand'], 5: ['web'], 9: ['gaseous-form'], 13: ['arcane-eye'], 17: ['insect-plague'] },
+      tracos: (x) => [
+        [3, 'Enxame reunido', `Uma vez por turno, ao acertar, escolha: mais 1d${x.n >= 11 ? 8 : 6} perfurante; empurrar o alvo 4,5 m se falhar em Força, CD ${x.cd('wis')}; ou mover você 1,5 m.`],
+        [7, 'Maré de asas', `Com a ação bônus, voe 3 m por 1 minuto. ${x.p} vezes por descanso longo.`],
+        [11, 'Enxame poderoso', 'O dano vira 1d8, o empurrão também pode derrubar, e ser movido dá meia cobertura até o seu próximo turno.'],
+        [15, 'Sumir no enxame', `Ao sofrer dano, use a reação: sofra metade e teletransporte-se até 9 m. ${x.p} vezes por descanso longo.`]] },
+    { key: 'drakewarden', classe: 'Guardiao (Ranger)', nome: 'Guardião do Dragonete', livro: FIZBAN, sobre: 'Cria um pequeno dragão que cresce junto com você.',
+      tracos: (x) => [
+        [3, 'Presente dracônico', 'Você aprende Taumaturgia e o idioma Dracônico, ou outro.'],
+        [3, 'Companheiro dragonete', `Com uma ação, chame o dragonete a até 9 m: CA ${14 + x.p}, ${5 + 5 * Math.max(3, x.n)} de vida e 12 m. Mande com a ação bônus: a mordida acerta com +${3 + x.p} e causa 1d6 + ${x.p}. Com a reação, ele soma 1d6 no acerto de um aliado a até 9 m. 1 vez por descanso longo, ou gaste um espaço.`],
+        [7, 'Laço de presa e escama', 'Ele fica Médio, voa e pode levar você pelo chão. A mordida causa mais 1d6 do elemento dele, e você sofre metade desse dano.'],
+        [11, 'Sopro do dragonete', `Com uma ação, um cone de 9 m causa ${x.n >= 15 ? 10 : 8}d6, ou metade se passar em Destreza, CD ${x.cd('wis')}. 1 vez por descanso longo, ou gaste um espaço de 3º círculo.`],
+        [15, 'Laço perfeito', `Ele fica Grande, voa com você, e a mordida causa 2d6 a mais. Com a reação, você ou ele sofre metade de um dano, a até 9 m um do outro. ${x.p} vezes por descanso longo.`]] }
   ];
 
   const porKey = new Map(LISTA.map((s) => [s.key, s]));
@@ -541,7 +924,8 @@
   const magias = (key, nivel, terreno) => { const s = porKey.get(key), l = s?.terrenos ? s.terrenos[terreno] : s?.magias; return Object.entries(l || {}).filter(([n]) => n <= nivel).flatMap(([, k]) => k); };
   const fora = (key, nivel) => Object.entries(porKey.get(key)?.fora || {}).filter(([n]) => n <= nivel).flatMap(([, l]) => l);
   const marciais = (raw) => daFicha(raw).some(({ s }) => s.marciais);
+  const iniciativa = (raw) => daFicha(raw).reduce((n, { s, x }) => n + (s.iniciativa?.(x) || 0), 0);
   /* a subclasse que dá magia a uma classe (Cavaleiro Arcano, Trapaceiro Arcano) */
   const arcana = (classe) => LISTA.find((s) => s.arcano && s.classe === classe)?.key;
-  window.MesaSubclasses = { lista: LISTA, porKey, da, nivelDe, limpar, em, tracos, curas, curaMais, critico, magias, fora, marciais, arcana };
+  window.MesaSubclasses = { lista: LISTA, porKey, da, nivelDe, limpar, em, tracos, curas, curaMais, critico, magias, fora, marciais, iniciativa, arcana };
 })();

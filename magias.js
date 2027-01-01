@@ -65,12 +65,12 @@
     ["shield-of-faith", "Escudo da fé", 1, "cp", "1 ação bônus", "18 m", "10 minutos", "c", "V, S, M", "", "", "", "O alvo ganha +2 na CA."],
     ["speak-with-animals", "Falar com animais", 1, "bdr", "1 ação", "Você", "10 minutos", "r", "V, S", "", "", "", "Conversa com bichos."],
     ["divine-favor", "Favor divino", 1, "p", "1 ação bônus", "Você", "1 minuto", "c", "V, S", "", "1d4 radiante", "", "Seus ataques com arma causam mais 1d4."],
-    ["faerie-fire", "Fogo das fadas", 1, "d", "1 ação", "18 m (área de 6 m)", "1 minuto", "c", "V", "dex", "", "", "Quem falha brilha, e os ataques contra ele têm vantagem."],
+    ["faerie-fire", "Fogo das fadas", 1, "bd", "1 ação", "18 m (área de 6 m)", "1 minuto", "c", "V", "dex", "", "", "Quem falha brilha, e os ataques contra ele têm vantagem."],
     ["heroism", "Heroísmo", 1, "bp", "1 ação", "Toque", "1 minuto", "c", "V, S", "", "", "", "O alvo não sente medo e ganha vida extra todo turno."],
     ["identify", "Identificação", 1, "bm", "1 minuto", "Toque", "Na hora", "r", "V, S, M", "", "", "", "Descobre o que um item mágico faz."],
     ["silent-image", "Imagem silenciosa", 1, "bfm", "1 ação", "18 m", "10 minutos", "c", "V, S, M", "", "", "", "Cria uma imagem falsa, sem som."],
     ["inflict-wounds", "Infligir ferimentos", 1, "c", "1 ação", "Toque", "Na hora", "", "V, S", "ataque", "3d10 necrótico", "+1d10", "O seu toque causa um ferimento grave."],
-    ["color-spray", "Leque cromático", 1, "fm", "1 ação", "Você", "1 rodada", "", "V, S, M", "", "", "", "Luzes cegam inimigos. Rola 6d10: afeta essa quantidade de vida."],
+    ["color-spray", "Leque cromático", 1, "fm", "1 ação", "Você (cone de 4,5 m)", "1 rodada", "", "V, S, M", "", "", "", "Luzes cegam inimigos. Rola 6d10: afeta essa quantidade de vida, começando por quem tem menos."],
     ["burning-hands", "Mãos flamejantes", 1, "fm", "1 ação", "Você (cone de 4,5 m)", "Na hora", "", "V, S", "dex", "3d6 fogo", "+1d6", "Fogo sai das suas mãos em leque."],
     ["hunters-mark", "Marca do caçador", 1, "r", "1 ação bônus", "27 m", "1 hora", "c", "V", "", "1d6", "", "Seus ataques com arma no alvo causam mais 1d6."],
     ["magic-missile", "Mísseis mágicos", 1, "fm", "1 ação", "36 m", "Na hora", "", "V, S", "", "1d4 + 1 energia", "+1 dardo", "3 dardos que acertam sempre. Cada um causa esse dano."],
@@ -92,7 +92,7 @@
     ["jump", "Salto", 1, "dfmr", "1 ação", "Toque", "1 minuto", "", "V, S, M", "", "", "", "O alvo pula 3 vezes mais longe."],
     ["sanctuary", "Santuário", 1, "c", "1 ação bônus", "9 m", "1 minuto", "", "V, S, M", "", "", "", "Quem quer atacar o alvo precisa passar no teste primeiro."],
     ["unseen-servant", "Servo invisível", 1, "bmx", "1 ação", "18 m", "1 hora", "r", "V, S, M", "", "", "", "Ajudante invisível que faz tarefas simples."],
-    ["sleep", "Sono", 1, "bfm", "1 ação", "27 m", "1 minuto", "", "V, S, M", "", "", "", "Rola 5d8: essa quantidade de vida em inimigos dorme."],
+    ["sleep", "Sono", 1, "bfm", "1 ação", "27 m (raio de 6 m)", "1 minuto", "", "V, S, M", "", "", "", "Rola 5d8: essa quantidade de vida dorme, começando por quem tem menos."],
     ["false-life", "Vitalidade falsa", 1, "fm", "1 ação", "Você", "1 hora", "hv", "V, S, M", "", "1d4 + 4", "+5", "Ganha 1d4 + 4 de vida extra."],
     ["calm-emotions", "Acalmar emoções", 2, "bc", "1 ação", "18 m (raio de 6 m)", "1 minuto", "c", "V, S", "cha", "", "", "Acalma pessoas, tira medo e encanto."],
     ["alter-self", "Alterar-se", 2, "fm", "1 ação", "Você", "1 hora", "c", "V, S", "", "", "", "Muda o seu corpo: respira na água, muda de rosto ou ganha garras."],
@@ -116,12 +116,12 @@
     ["detect-thoughts", "Detectar pensamentos", 2, "bfm", "1 ação", "Você", "1 minuto", "c", "V, S, M", "", "", "", "Lê o que os outros estão pensando."],
     ["find-traps", "Encontrar armadilhas", 2, "cdr", "1 ação", "36 m", "Na hora", "", "V, S", "", "", "", "Sente se há armadilhas na sua vista."],
     ["darkness", "Escuridão", 2, "fmx", "1 ação", "18 m", "10 minutos", "c", "V, M", "", "", "", "Escuro mágico, que nem visão no escuro atravessa."],
-    ["flaming-sphere", "Esfera flamejante", 2, "dm", "1 ação", "18 m", "1 minuto", "c", "V, S, M", "", "2d6 fogo", "+1d6", "Bola de fogo que você empurra com a ação bônus."],
+    ["flaming-sphere", "Esfera flamejante", 2, "dm", "1 ação", "18 m (raio de 1,5 m)", "1 minuto", "c", "V, S, M", "dex", "2d6 fogo", "+1d6", "Bola de fogo que você empurra com a ação bônus."],
     ["heat-metal", "Esquentar metal", 2, "bd", "1 ação", "18 m", "1 minuto", "c", "V, S, M", "con", "2d8 fogo", "+1d8", "Metal fica em brasa. Repete o dano com a ação bônus."],
     ["acid-arrow", "Flecha ácida", 2, "m", "1 ação", "27 m", "Na hora", "", "V, S, M", "ataque", "4d4 ácido", "+1d4", "Acertou: causa mais 2d4 no fim do próximo turno do alvo. Errou: metade do dano."],
     ["hold-person", "Imobilizar pessoa", 2, "bcdfmx", "1 ação", "18 m", "1 minuto", "c", "V, S, M", "wis", "", "", "Uma pessoa fica paralisada. Testa de novo no fim de cada turno."],
     ["invisibility", "Invisibilidade", 2, "bfmx", "1 ação", "Toque", "1 hora", "c", "V, S, M", "", "", "", "O alvo some até atacar ou fazer magia."],
-    ["flame-blade", "Lâmina de chamas", 2, "d", "1 ação bônus", "Você", "10 minutos", "c", "V, S, M", "ataque", "3d6 fogo", "", "Espada de fogo na mão. Atacar com ela gasta a ação."],
+    ["flame-blade", "Lâmina de chamas", 2, "d", "1 ação bônus", "Você", "10 minutos", "c", "V, S, M", "ataque", "3d6 fogo", "+1d6 2", "Espada de fogo na mão. Atacar com ela gasta a ação."],
     ["levitate", "Levitação", 2, "fm", "1 ação", "18 m", "10 minutos", "c", "V, S, M", "", "", "", "O alvo sobe até 6 metros no ar."],
     ["locate-animals-or-plants", "Localizar animais ou plantas", 2, "bdr", "1 ação", "Você", "Na hora", "r", "V, S, M", "", "", "", "Descobre onde está um tipo de bicho ou planta."],
     ["locate-object", "Localizar objeto", 2, "bcdmpr", "1 ação", "Você", "10 minutos", "c", "V, S, M", "", "", "", "Sente para que lado está um objeto."],
@@ -135,19 +135,19 @@
     ["barkskin", "Pele de árvore", 2, "dr", "1 ação", "Toque", "1 hora", "c", "V, S, M", "", "", "", "A CA do alvo não fica menor que 16."],
     ["protection-from-poison", "Proteção contra veneno", 2, "cdpr", "1 ação", "Toque", "1 hora", "", "V, S", "", "", "", "Tira um veneno e protege contra outros."],
     ["scorching-ray", "Raio ardente", 2, "fm", "1 ação", "36 m", "Na hora", "", "V, S", "ataque", "2d6 fogo", "+1 raio", "3 raios. Role um ataque para cada um. Cada um causa esse dano."],
-    ["ray-of-enfeeblement", "Raio do enfraquecimento", 2, "mx", "1 ação", "18 m", "1 minuto", "c", "V, S", "con", "", "", "O alvo causa metade do dano com ataques de Força."],
+    ["ray-of-enfeeblement", "Raio do enfraquecimento", 2, "mx", "1 ação", "18 m", "1 minuto", "c", "V, S", "ataque", "", "", "Se acertar, o alvo causa metade do dano com ataques de Força. Testa Constituição no fim de cada turno."],
     ["moonbeam", "Raio lunar", 2, "d", "1 ação", "36 m (raio de 1,5 m)", "1 minuto", "c", "V, S, M", "con", "2d10 radiante", "+1d10", "Luz da lua fere quem entra ou começa o turno nela."],
     ["mirror-image", "Reflexos", 2, "fmx", "1 ação", "Você", "1 minuto", "", "V, S", "", "", "", "3 cópias suas confundem quem ataca."],
     ["lesser-restoration", "Restauração menor", 2, "bcdpr", "1 ação", "Toque", "Na hora", "", "V, S", "", "", "", "Tira uma doença, cegueira, surdez, paralisia ou veneno."],
     ["silence", "Silêncio", 2, "bcr", "1 ação", "36 m", "10 minutos", "cr", "V, S", "", "", "", "Na área não há som, nem magia que precise de voz."],
     ["suggestion", "Sugestão", 2, "bfmx", "1 ação", "9 m", "8 horas", "c", "V, M", "wis", "", "", "O alvo faz algo que você sugere e que pareça razoável."],
-    ["web", "Teia", 2, "fm", "1 ação", "18 m", "1 hora", "c", "V, S, M", "", "", "", "Teias prendem quem está na área."],
+    ["web", "Teia", 2, "fm", "1 ação", "18 m (área de 6 m)", "1 hora", "c", "V, S, M", "dex", "", "", "Teias prendem quem está na área."],
     ["arcane-lock", "Tranca arcana", 2, "m", "1 ação", "Toque", "Até ser dissipada", "", "V, S, M", "", "", "", "Tranca uma porta ou baú com magia."],
     ["rope-trick", "Truque da corda", 2, "m", "1 ação", "Toque", "1 hora", "", "V, S, M", "", "", "", "Corda leva a um esconderijo onde cabem 8."],
     ["see-invisibility", "Ver invisibilidade", 2, "bfm", "1 ação", "Você", "1 hora", "", "V, S, M", "", "", "", "Enxerga o que está invisível."],
     ["warding-bond", "Vínculo protetor", 2, "c", "1 ação", "Toque", "1 hora", "", "V, S, M", "", "", "", "O alvo ganha +1 na CA e sofre metade do dano. Você sofre o mesmo dano que ele."],
     ["darkvision", "Visão no escuro", 2, "dfmr", "1 ação", "Toque", "8 horas", "", "V, S, M", "", "", "", "O alvo enxerga no escuro até 18 metros."],
-    ["zone-of-truth", "Zona da verdade", 2, "bcp", "1 ação", "18 m", "10 minutos", "", "V, S", "", "", "", "Quem falha não consegue mentir."],
+    ["zone-of-truth", "Zona da verdade", 2, "bcp", "1 ação", "18 m (raio de 4,5 m)", "10 minutos", "", "V, S", "cha", "", "", "Quem falha não consegue mentir."],
     ["water-walk", "Andar sobre as águas", 3, "cdfr", "1 ação", "9 m", "1 hora", "r", "V, S, M", "", "", "", "Até 10 criaturas andam em cima da água."],
     ["animate-dead", "Animar mortos", 3, "cm", "1 minuto", "3 m", "Na hora", "", "V, S, M", "", "", "", "Ossos ou um corpo viram um morto-vivo que obedece você."],
     ["fireball", "Bola de fogo", 3, "fm", "1 ação", "45 m (raio de 6 m)", "Na hora", "", "V, S, M", "dex", "8d6 fogo", "+1d6", "Explosão de fogo. Quem passa no teste sofre metade."],
@@ -155,17 +155,17 @@
     ["clairvoyance", "Clarividência", 3, "bcfm", "10 minutos", "1,6 km", "10 minutos", "c", "V, S, M", "", "", "", "Vê ou ouve um lugar longe que você conhece."],
     ["conjure-animals", "Conjurar animais", 3, "dr", "1 ação", "18 m", "1 hora", "c", "V, S", "", "", "", "Chama espíritos em forma de bichos para lutar."],
     ["counterspell", "Contramágica", 3, "fmx", "1 reação", "18 m", "Na hora", "", "S", "", "", "", "Interrompe a magia de outro na hora."],
-    ["call-lightning", "Convocar relâmpagos", 3, "d", "1 ação", "36 m (raio de 1,5 m)", "10 minutos", "c", "V, S", "", "3d10 raio", "+1d10", "Nuvem de onde cai um raio por turno, com a sua ação."],
+    ["call-lightning", "Convocar relâmpagos", 3, "d", "1 ação", "36 m (raio de 1,5 m)", "10 minutos", "c", "V, S", "dex", "3d10 raio", "+1d10", "Nuvem de onde cai um raio por turno, com a sua ação."],
     ["plant-growth", "Crescer plantas", 3, "bdr", "1 ação", "45 m", "Na hora", "", "V, S", "", "", "", "Plantas crescem e atrasam quem passa."],
-    ["create-food-and-water", "Criar alimentos", 3, "cdp", "1 ação", "9 m", "Na hora", "", "V, S", "", "", "", "Cria comida e água para 15 pessoas."],
+    ["create-food-and-water", "Criar alimentos", 3, "cp", "1 ação", "9 m", "Na hora", "", "V, S", "", "", "", "Cria comida e água para 15 pessoas."],
     ["dispel-magic", "Dissipar magia", 3, "bcdfmpx", "1 ação", "36 m", "Na hora", "", "V, S", "", "", "", "Acaba com magias que estão no alvo."],
     ["sending", "Enviar mensagem", 3, "bcm", "1 ação", "Sem limite", "1 rodada", "", "V, S, M", "", "", "", "Manda 25 palavras a alguém, em qualquer lugar."],
-    ["spirit-guardians", "Espíritos guardiões", 3, "c", "1 ação", "Você", "10 minutos", "c", "V, S, M", "wis", "3d8 radiante", "+1d8", "Espíritos ao seu redor ferem e atrasam inimigos."],
+    ["spirit-guardians", "Espíritos guardiões", 3, "c", "1 ação", "Você (raio de 4,5 m)", "10 minutos", "c", "V, S, M", "wis", "3d8 radiante", "+1d8", "Espíritos ao seu redor ferem e atrasam inimigos."],
     ["speak-with-dead", "Falar com os mortos", 3, "bc", "1 ação", "3 m", "10 minutos", "", "V, S, M", "", "", "", "Um morto responde 5 perguntas."],
     ["speak-with-plants", "Falar com plantas", 3, "bdr", "1 ação", "Você", "10 minutos", "", "V, S", "", "", "", "Conversa com plantas por perto."],
     ["beacon-of-hope", "Farol da esperança", 3, "c", "1 ação", "9 m", "1 minuto", "c", "V, S", "", "", "", "Aliados recebem o máximo das curas e resistem melhor."],
     ["gaseous-form", "Forma gasosa", 3, "fmx", "1 ação", "Toque", "1 hora", "c", "V, S, M", "", "", "", "O alvo vira nuvem e passa por frestas."],
-    ["meld-into-stone", "Fundir-se às rochas", 3, "c", "1 ação", "Toque", "8 horas", "r", "V, S", "", "", "", "Entra em uma pedra e fica escondido."],
+    ["meld-into-stone", "Fundir-se às rochas", 3, "cd", "1 ação", "Toque", "8 horas", "r", "V, S", "", "", "", "Entra em uma pedra e fica escondido."],
     ["tongues", "Idiomas", 3, "bcfmx", "1 ação", "Toque", "1 hora", "", "V, M", "", "", "", "O alvo fala e entende qualquer língua."],
     ["major-image", "Imagem maior", 3, "bfmx", "1 ação", "36 m", "10 minutos", "c", "V, S, M", "", "", "", "Imagem falsa com som, cheiro e temperatura."],
     ["slow", "Lentidão", 3, "fm", "1 ação", "36 m (área de 12 m)", "1 minuto", "c", "V, S, M", "wis", "", "", "Até 6 inimigos ficam lentos, com -2 na CA."],
@@ -174,9 +174,9 @@
     ["phantom-steed", "Montaria fantasmagórica", 3, "m", "1 minuto", "9 m", "1 hora", "r", "V, S", "", "", "", "Cria um cavalo mágico muito rápido."],
     ["wind-wall", "Muralha de vento", 3, "dr", "1 ação", "36 m (linha de 15 m)", "1 minuto", "c", "V, S, M", "str", "3d8 impacto", "", "Parede de vento que desvia flechas."],
     ["nondetection", "Não detecção", 3, "bmr", "1 ação", "Toque", "8 horas", "", "V, S, M", "", "", "", "Magias não acham o alvo."],
-    ["sleet-storm", "Nevasca", 3, "dfm", "1 ação", "45 m", "1 minuto", "c", "V, S, M", "", "", "", "Gelo e neve: ninguém enxerga e quem falha cai."],
+    ["sleet-storm", "Nevasca", 3, "dfm", "1 ação", "45 m (raio de 12 m)", "1 minuto", "c", "V, S, M", "dex", "", "", "Gelo e neve: ninguém enxerga e quem falha cai."],
     ["stinking-cloud", "Névoa fétida", 3, "bfm", "1 ação", "27 m (raio de 6 m)", "1 minuto", "c", "V, S, M", "con", "", "", "Gás ruim. Quem falha perde a ação."],
-    ["hypnotic-pattern", "Padrão hipnótico", 3, "bfmx", "1 ação", "36 m", "1 minuto", "c", "S, M", "wis", "", "", "Quem falha fica parado, sem agir. Acorda se levar dano."],
+    ["hypnotic-pattern", "Padrão hipnótico", 3, "bfmx", "1 ação", "36 m (área de 9 m)", "1 minuto", "c", "S, M", "wis", "", "", "Quem falha fica parado, sem agir. Acorda se levar dano."],
     ["mass-healing-word", "Palavra curativa em massa", 3, "c", "1 ação bônus", "18 m", "Na hora", "hs", "V", "", "1d4", "+1d4", "Cura até 6 aliados de longe."],
     ["tiny-hut", "Pequena cabana", 3, "bm", "1 minuto", "Você", "8 horas", "r", "V, S, M", "", "", "", "Cabana mágica segura para 9 pessoas dormirem."],
     ["blink", "Piscar", 3, "fm", "1 ação", "Você", "1 minuto", "", "V, S", "", "", "", "No fim do turno, com 11 ou mais no d20, some até o próximo."],
@@ -186,20 +186,20 @@
     ["water-breathing", "Respirar na água", 3, "dfmr", "1 ação", "9 m", "24 horas", "r", "V, S, M", "", "", "", "Até 10 criaturas respiram embaixo da água."],
     ["revivify", "Revivificar", 3, "cp", "1 ação", "Toque", "Na hora", "", "V, S, M", "", "", "", "Traz de volta quem morreu há até 1 minuto, com 1 de vida."],
     ["bestow-curse", "Rogar maldição", 3, "bcm", "1 ação", "Toque", "1 minuto", "c", "V, S", "wis", "", "", "O alvo fica amaldiçoado. Você escolhe o efeito."],
-    ["glyph-of-warding", "Símbolo de proteção", 3, "bcm", "1 hora", "Toque", "Até ser dissipada", "", "V, S, M", "", "", "", "Marca escondida que explode ou solta uma magia."],
+    ["glyph-of-warding", "Símbolo de proteção", 3, "bcm", "1 hora", "Toque", "Até ser dissipada", "", "V, S, M", "dex", "5d8", "+1d8", "Marca escondida que explode em 6 metros (ácido, frio, fogo, raio ou trovão) ou solta uma magia."],
     ["vampiric-touch", "Toque vampírico", 3, "mx", "1 ação", "Você", "1 minuto", "c", "V, S", "ataque", "3d6 necrótico", "+1d6", "Fere o alvo, e você ganha metade do dano em vida."],
     ["haste", "Velocidade", 3, "fm", "1 ação", "9 m", "1 minuto", "c", "V, S, M", "", "", "", "Dobro do deslocamento, +2 na CA e uma ação a mais. Quando acaba, perde um turno."],
     ["fly", "Voo", 3, "fmx", "1 ação", "Toque", "10 minutos", "c", "V, S, M", "", "", "", "O alvo voa 18 metros por turno."],
-    ["divination", "Adivinhação", 4, "d", "1 ação", "Você", "Na hora", "r", "V, S, M", "", "", "", "Faz uma pergunta ao seu deus sobre os próximos 7 dias."],
+    ["divination", "Adivinhação", 4, "c", "1 ação", "Você", "Na hora", "r", "V, S, M", "", "", "", "Faz uma pergunta ao seu deus sobre os próximos 7 dias."],
     ["secret-chest", "Arca secreta", 4, "m", "1 ação", "Toque", "Na hora", "", "V, S, M", "", "", "", "Esconde um baú em outro plano e chama de volta."],
-    ["phantasmal-killer", "Assassino fantasmagórico", 4, "m", "1 ação", "36 m", "1 minuto", "c", "V, S", "wis", "4d10 psíquico", "", "O alvo vê o seu pior medo e sofre a cada turno."],
+    ["phantasmal-killer", "Assassino fantasmagórico", 4, "m", "1 ação", "36 m", "1 minuto", "c", "V, S", "wis", "4d10 psíquico", "+1d10", "O alvo vê o seu pior medo e sofre a cada turno."],
     ["banishment", "Banimento", 4, "cfmpx", "1 ação", "18 m", "1 minuto", "c", "V, S, M", "cha", "", "", "Manda o alvo para outro lugar por um tempo."],
     ["faithful-hound", "Cão fiel", 4, "m", "1 ação", "9 m", "8 horas", "", "V, S, M", "ataque", "4d8 perfurante", "", "Cão invisível que vigia e morde."],
     ["compulsion", "Compulsão", 4, "b", "1 ação", "9 m", "1 minuto", "c", "V, S", "wis", "", "", "Você escolhe para onde os alvos andam."],
     ["confusion", "Confusão", 4, "bdfm", "1 ação", "27 m (raio de 3 m)", "1 minuto", "c", "V, S, M", "wis", "", "", "Quem falha age sem controle."],
     ["conjure-minor-elementals", "Conjurar elementais menores", 4, "dm", "1 minuto", "27 m", "1 hora", "c", "V, S", "", "", "", "Chama pequenos elementais para lutar."],
     ["conjure-woodland-beings", "Conjurar seres da floresta", 4, "dr", "1 ação", "18 m", "1 hora", "c", "V, S, M", "", "", "", "Chama fadas para lutar."],
-    ["control-water", "Controlar a água", 4, "cdm", "1 ação", "90 m (área de 30 m)", "10 minutos", "c", "V, S, M", "str", "2d8 impacto", "", "Move, abre ou faz girar a água."],
+    ["control-water", "Controlar a água", 4, "cdm", "1 ação", "90 m (raio de 7,5 m)", "10 minutos", "c", "V, S, M", "str", "2d8 impacto", "", "Move, abre ou gira a água de uma área de 30 metros. O dano é o do redemoinho."],
     ["dominate-beast", "Dominar besta", 4, "df", "1 ação", "18 m", "1 minuto", "c", "V, S", "wis", "", "", "Controla um animal."],
     ["fire-shield", "Escudo de fogo", 4, "m", "1 ação", "Você", "10 minutos", "", "V, S, M", "", "2d8 fogo ou frio", "", "Resiste a fogo ou frio. Quem acerta você de perto sofre esse dano."],
     ["resilient-sphere", "Esfera resiliente", 4, "m", "1 ação", "9 m", "1 minuto", "c", "V, S, M", "dex", "", "", "Bola que prende e protege quem está dentro."],
@@ -212,8 +212,8 @@
     ["polymorph", "Metamorfose", 4, "bdfm", "1 ação", "18 m", "1 hora", "c", "V, S, M", "wis", "", "", "Transforma o alvo em um animal."],
     ["stone-shape", "Moldar rochas", 4, "cdm", "1 ação", "Toque", "Na hora", "", "V, S, M", "", "", "", "Dá a forma que quiser a uma pedra."],
     ["freedom-of-movement", "Movimentação livre", 4, "bcdr", "1 ação", "Toque", "1 hora", "", "V, S, M", "", "", "", "Nada prende nem atrasa o alvo."],
-    ["wall-of-fire", "Muralha de fogo", 4, "dfm", "1 ação", "36 m (linha de 18 m)", "1 minuto", "c", "V, S, M", "dex", "5d8 fogo", "", "Parede de fogo que fere quem está perto ou atravessa."],
-    ["arcane-eye", "Olho arcano", 4, "cm", "1 ação", "9 m", "1 hora", "c", "V, S, M", "", "", "", "Olho invisível que voa e mostra o que vê."],
+    ["wall-of-fire", "Muralha de fogo", 4, "dfm", "1 ação", "36 m (linha de 18 m)", "1 minuto", "c", "V, S, M", "dex", "5d8 fogo", "+1d8", "Parede de fogo que fere quem está perto ou atravessa."],
+    ["arcane-eye", "Olho arcano", 4, "m", "1 ação", "9 m", "1 hora", "c", "V, S, M", "", "", "", "Olho invisível que voa e mostra o que vê."],
     ["stoneskin", "Pele de pedra", 4, "dfmr", "1 ação", "Toque", "1 hora", "c", "V, S, M", "", "", "", "Metade do dano de armas comuns."],
     ["dimension-door", "Porta dimensional", 4, "bfmx", "1 ação", "150 m", "Na hora", "", "V", "", "4d6 energia", "", "Vai para outro lugar e pode levar alguém. Se o lugar estiver ocupado, sofre esse dano."],
     ["death-ward", "Proteção contra a morte", 4, "cp", "1 ação", "Toque", "8 horas", "", "V, S", "", "", "", "Na primeira vez que chegar a 0 de vida, fica com 1."],
@@ -225,7 +225,7 @@
     ["animate-objects", "Animar objetos", 5, "bfm", "1 ação", "36 m", "1 minuto", "c", "V, S", "", "", "", "Até 10 objetos ganham vida e lutam por você."],
     ["tree-stride", "Caminhar em árvores", 5, "dr", "1 ação", "Você", "1 minuto", "c", "V, S", "", "", "", "Entra em uma árvore e sai em outra."],
     ["teleportation-circle", "Círculo de teletransporte", 5, "bfm", "1 minuto", "3 m", "1 rodada", "", "V, M", "", "", "", "Abre passagem para um círculo que você conhece."],
-    ["flame-strike", "Coluna de chamas", 5, "c", "1 ação", "18 m (raio de 3 m)", "Na hora", "", "V, S, M", "dex", "4d6 fogo + 4d6 radiante", "", "Fogo do céu cai na área."],
+    ["flame-strike", "Coluna de chamas", 5, "c", "1 ação", "18 m (raio de 3 m)", "Na hora", "", "V, S, M", "dex", "4d6 fogo + 4d6 radiante", "+1d6", "Fogo do céu cai na área."],
     ["commune", "Comunhão", 5, "c", "1 minuto", "Você", "1 minuto", "r", "V, S, M", "", "", "", "Seu deus responde 3 perguntas com sim ou não."],
     ["commune-with-nature", "Comunhão com a natureza", 5, "dr", "1 minuto", "Você", "Na hora", "r", "V, S", "", "", "", "Descobre coisas sobre as terras ao redor."],
     ["antilife-shell", "Concha antivida", 5, "d", "1 ação", "Você", "1 hora", "c", "V, S", "", "", "", "Seres vivos não chegam perto de você."],
@@ -248,7 +248,7 @@
     ["wall-of-force", "Muralha de energia", 5, "m", "1 ação", "36 m", "10 minutos", "c", "V, S, M", "", "", "", "Parede invisível que nada quebra."],
     ["wall-of-stone", "Muralha de pedra", 5, "dfm", "1 ação", "36 m", "10 minutos", "c", "V, S, M", "", "", "", "Cria uma parede de pedra."],
     ["cloudkill", "Névoa mortal", 5, "fm", "1 ação", "36 m (raio de 6 m)", "10 minutos", "c", "V, S", "con", "5d8 veneno", "+1d8", "Nuvem de veneno que anda para longe de você."],
-    ["contagion", "Praga", 5, "cd", "1 ação", "Toque", "7 dias", "", "V, S", "con", "", "", "O toque passa uma doença grave."],
+    ["contagion", "Praga", 5, "cd", "1 ação", "Toque", "7 dias", "", "V, S", "ataque", "", "", "O toque passa uma doença grave. O alvo testa Constituição no fim de cada turno."],
     ["insect-plague", "Praga de insetos", 5, "cdf", "1 ação", "90 m (raio de 6 m)", "10 minutos", "c", "V, S, M", "con", "4d10 perfurante", "+1d10", "Gafanhotos ferem quem está na área."],
     ["reincarnate", "Reencarnação", 5, "d", "1 hora", "Toque", "Na hora", "", "V, S, M", "", "", "", "Traz um morto de volta em outro corpo."],
     ["greater-restoration", "Restauração maior", 5, "bcd", "1 ação", "Toque", "Na hora", "", "V, S, M", "", "", "", "Tira maldição, petrificação, encanto ou cansaço."],
@@ -272,10 +272,10 @@
     ["create-undead", "Criar mortos-vivos", 6, "cmx", "1 minuto", "3 m", "Na hora", "", "V, S, M", "", "", "", "Corpos viram carniçais que obedecem você."],
     ["heal", "Cura completa", 6, "cd", "1 ação", "18 m", "Na hora", "h", "V, S", "", "70", "+10", "Cura muita vida e tira cegueira, surdez e doença."],
     ["irresistible-dance", "Dança irresistível", 6, "bm", "1 ação", "9 m", "1 minuto", "c", "V", "", "", "", "O alvo dança e não consegue sair do lugar."],
-    ["disintegrate", "Desintegrar", 6, "fm", "1 ação", "18 m", "Na hora", "", "V, S, M", "dex", "10d6 + 40 energia", "", "Raio verde. Quem chega a 0 de vida vira pó."],
+    ["disintegrate", "Desintegrar", 6, "fm", "1 ação", "18 m", "Na hora", "", "V, S, M", "dex", "10d6 + 40 energia", "+3d6", "Raio verde. Quem chega a 0 de vida vira pó."],
     ["harm", "Doença plena", 6, "c", "1 ação", "18 m", "Na hora", "", "V, S", "con", "14d6 necrótico", "", "Doença tira muita vida, mas não mata."],
     ["find-the-path", "Encontrar o caminho", 6, "bcd", "1 minuto", "Você", "24 horas", "c", "V, S, M", "", "", "", "Sabe o melhor caminho até um lugar."],
-    ["freezing-sphere", "Esfera congelante", 6, "m", "1 ação", "90 m (raio de 18 m)", "Na hora", "", "V, S, M", "con", "10d6 frio", "", "Bola de gelo que explode em uma área grande."],
+    ["freezing-sphere", "Esfera congelante", 6, "m", "1 ação", "90 m (raio de 18 m)", "Na hora", "", "V, S, M", "con", "10d6 frio", "+1d6", "Bola de gelo que explode em uma área grande."],
     ["globe-of-invulnerability", "Globo de invulnerabilidade", 6, "fm", "1 ação", "Você", "1 minuto", "c", "V, S, M", "", "", "", "Magias até o 5º círculo não entram."],
     ["programmed-illusion", "Ilusão programada", 6, "bm", "1 ação", "36 m", "Até ser dissipada", "", "V, S, M", "", "", "", "Ilusão que começa quando algo acontece."],
     ["move-earth", "Mover terra", 6, "dfm", "1 ação", "36 m", "2 horas", "c", "V, S, M", "", "", "", "Muda a forma do chão devagar."],
@@ -300,16 +300,16 @@
     ["mirage-arcane", "Miragem arcana", 7, "bdm", "10 minutos", "Até onde enxerga", "10 dias", "", "V, S", "", "", "", "Muda como um terreno enorme parece e se sente."],
     ["divine-word", "Palavra divina", 7, "c", "1 ação bônus", "9 m", "Na hora", "", "V", "cha", "", "", "Inimigos com pouca vida ficam surdos, cegos, atordoados ou morrem."],
     ["forcecage", "Prisão de energia", 7, "bmx", "1 ação", "30 m", "1 hora", "", "V, S, M", "", "", "", "Jaula invisível que prende quem está dentro."],
-    ["project-image", "Projetar imagem", 7, "bm", "1 ação", "792 km", "24 horas", "c", "V, S, M", "", "", "", "Uma cópia sua aparece longe, e você fala por ela."],
+    ["project-image", "Projetar imagem", 7, "bm", "1 ação", "800 km", "24 horas", "c", "V, S, M", "", "", "", "Uma cópia sua aparece longe, e você fala por ela."],
     ["prismatic-spray", "Rajada prismática", 7, "fm", "1 ação", "Você (cone de 18 m)", "Na hora", "", "V, S", "dex", "", "", "Raios de várias cores. Role 1d8 para saber o efeito em cada alvo."],
     ["regenerate", "Regeneração", 7, "bcd", "1 minuto", "Toque", "1 hora", "h", "V, S, M", "", "4d8 + 15", "", "Cura na hora, e mais 1 por turno. Membros perdidos voltam."],
     ["resurrection", "Ressurreição", 7, "bc", "1 hora", "Toque", "Na hora", "", "V, S, M", "", "", "", "Traz de volta quem morreu há até 100 anos."],
-    ["symbol", "Símbolo", 7, "bcm", "1 minuto", "Toque", "Até ser dissipada", "", "V, S, M", "", "", "", "Marca que solta um efeito ruim em quem chega perto."],
+    ["symbol", "Símbolo", 7, "bcm", "1 minuto", "Toque", "Até ser dissipada", "", "V, S, M", "con", "", "", "Marca que solta um efeito ruim em quem chega perto. O teste muda com o símbolo: o da morte é Constituição e causa 10d10 necrótico."],
     ["simulacrum", "Simulacro", 7, "m", "12 horas", "Toque", "Até ser dissipada", "", "V, S, M", "", "", "", "Cria uma cópia de alguém feita de neve."],
     ["teleport", "Teletransporte", 7, "bfm", "1 ação", "3 m", "Na hora", "", "V", "", "", "", "Leva você e até 8 aliados para longe."],
     ["fire-storm", "Tempestade de fogo", 7, "cdf", "1 ação", "45 m (10 cubos de 3 m)", "Na hora", "", "V, S", "dex", "7d10 fogo", "", "Chamas em até 10 cubos de 3 metros."],
     ["plane-shift", "Viagem planar", 7, "cdfmx", "1 ação", "Toque", "Na hora", "", "V, S, M", "cha", "", "", "Leva o grupo para outro plano, ou manda um inimigo."],
-    ["antipathy-sympathy", "Antipatia/Simpatia", 8, "dm", "1 hora", "18 m", "10 dias", "", "V, S, M", "", "", "", "O alvo atrai ou afasta um tipo de criatura."],
+    ["antipathy-sympathy", "Antipatia/Simpatia", 8, "dm", "1 hora", "18 m", "10 dias", "", "V, S, M", "wis", "", "", "O alvo atrai ou afasta um tipo de criatura."],
     ["holy-aura", "Aura sagrada", 8, "c", "1 ação", "Você", "1 minuto", "c", "V, S, M", "", "", "", "Aliados resistem melhor, e quem ataca eles tem desvantagem."],
     ["antimagic-field", "Campo antimagia", 8, "cm", "1 ação", "Você", "1 hora", "c", "V, S, M", "", "", "", "Perto de você, nenhuma magia funciona."],
     ["clone", "Clone", 8, "m", "1 hora", "Toque", "Na hora", "", "V, S, M", "", "", "", "Cópia do corpo que espera o caso de você morrer."],
@@ -324,13 +324,13 @@
     ["incendiary-cloud", "Nuvem incendiária", 8, "fm", "1 ação", "45 m (raio de 6 m)", "1 minuto", "c", "V, S", "dex", "10d8 fogo", "", "Nuvem de fogo que anda."],
     ["power-word-stun", "Palavra de poder: atordoar", 8, "bfmx", "1 ação", "18 m", "Na hora", "", "V", "", "", "", "Quem tem até 150 de vida fica atordoado."],
     ["demiplane", "Semiplano", 8, "mx", "1 ação", "18 m", "1 hora", "", "S", "", "", "", "Porta para uma sala vazia em outro plano."],
-    ["earthquake", "Terremoto", 8, "cdf", "1 ação", "150 m", "1 minuto", "c", "V, S, M", "", "", "", "O chão treme, abre buracos e derruba prédios."],
+    ["earthquake", "Terremoto", 8, "cdf", "1 ação", "150 m (raio de 30 m)", "1 minuto", "c", "V, S, M", "dex", "", "", "O chão treme, abre buracos e derruba prédios."],
     ["imprisonment", "Aprisionamento", 9, "mx", "1 minuto", "9 m", "Até ser dissipada", "", "V, S, M", "wis", "", "", "Prende o alvo para sempre."],
     ["meteor-swarm", "Chuva de meteoros", 9, "fm", "1 ação", "1,6 km (raio de 12 m)", "Na hora", "", "V, S", "dex", "20d6 fogo + 20d6 impacto", "", "4 bolas de fogo caem do céu."],
     ["mass-heal", "Cura completa em massa", 9, "c", "1 ação", "18 m", "Na hora", "h", "V, S", "", "700", "", "Divide 700 de vida entre quem você escolher."],
     ["wish", "Desejo", 9, "fm", "1 ação", "Você", "Na hora", "", "V", "", "", "", "Copia uma magia até o 8º círculo, ou faz um pedido."],
     ["weird", "Encarnação fantasmagórica", 9, "m", "1 ação", "36 m (raio de 9 m)", "1 minuto", "c", "V, S", "wis", "", "", "Várias criaturas veem o seu pior medo. Quem falha de novo no fim do turno sofre 4d10."],
-    ["true-polymorph", "Metamorfose verdadeira", 9, "bmx", "1 ação", "9 m", "1 hora", "c", "V, S, M", "", "", "", "Transforma o alvo em outra criatura ou objeto."],
+    ["true-polymorph", "Metamorfose verdadeira", 9, "bmx", "1 ação", "9 m", "1 hora", "c", "V, S, M", "wis", "", "", "Transforma o alvo em outra criatura ou objeto."],
     ["shapechange", "Mudar de forma", 9, "dm", "1 ação", "Você", "1 hora", "c", "V, S, M", "", "", "", "Vira qualquer criatura que você já viu."],
     ["prismatic-wall", "Muralha prismática", 9, "m", "1 ação", "18 m", "10 minutos", "", "V, S", "", "", "", "Parede de 7 cores, cada uma com um perigo."],
     ["power-word-kill", "Palavra de poder: matar", 9, "bfmx", "1 ação", "18 m", "Na hora", "", "V", "", "", "", "Quem tem até 100 de vida morre na hora."],
@@ -348,6 +348,17 @@
   const prontas = LISTA.map(([key, nome, circulo, classes, tempo, alcance, duracao, marcas, comp, teste, dano, maior, efeito]) =>
     ({ key, nome, circulo, classes, tempo, alcance, duracao, conc: marcas.includes('c'), ritual: marcas.includes('r'), cresce: marcas.includes('t'),
       cura: marcas.includes('h'), vida: marcas.includes('v'), soma: marcas.includes('s'), comp, teste, dano, maior, efeito }));
+  /* quem passa no teste: sofre metade do dano, a não ser nestas ('nada') ou nas que ferem de qualquer jeito ('tudo') */
+  const PASSOU = { ...Object.fromEntries(['acid-splash', 'sacred-flame', 'poison-spray', 'vicious-mockery', 'black-tentacles', 'disintegrate', 'phantasmal-killer', 'dream', 'storm-of-vengeance'].map((k) => [k, 'nada'])),
+    'heat-metal': 'tudo', feeblemind: 'tudo', geas: 'tudo' };
+  const passou = (m) => PASSOU[m.key] || 'metade';
+  /* como fica quem falha: [condição, turnos] */
+  const FICA = { grease: ['Caído', 10], entangle: ['Impedido', 10], web: ['Impedido', 10], 'black-tentacles': ['Impedido', 10], 'sleet-storm': ['Caído', 10], earthquake: ['Caído', 10], fear: ['Amedrontado', 10], weird: ['Amedrontado', 10],
+    'stinking-cloud': ['Névoa fétida', 1], sunbeam: ['Cego', 1], sunburst: ['Cego', 10], 'hold-person': ['Paralisado', 10], 'hold-monster': ['Paralisado', 10], 'charm-person': ['Enfeitiçado', 20], 'blindness-deafness': ['Cego', 10], 'phantasmal-killer': ['Amedrontado', 10] };
+  /* sem teste: os dados dizem quanta vida é afetada, de quem tem menos para quem tem mais */
+  const POUCO = { sleep: { dados: '5d8', maior: '+2d8', fica: ['Inconsciente', 10] }, 'color-spray': { dados: '6d10', maior: '+2d10', fica: ['Cego', 1] } };
+  /* ataques que uma conjuração faz: Rajada mística cresce com o nível, Raio ardente com o círculo */
+  const raiosDe = (m, nivel) => (m.key === 'eldritch-blast' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : m.key === 'scorching-ray' ? 3 : 1);
   const porKey = new Map(prontas.map((m) => [m.key, m]));
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const porNome = new Map(prontas.map((m) => [simples(m.nome), m]));
@@ -390,7 +401,7 @@
     const vezes = m.cresce ? 1 + (sheet.level >= 5) + (sheet.level >= 11) + (sheet.level >= 17) : 1;
     let dano = vezes > 1 ? m.dano.replace(/^(\d+)d/, (all, n) => n * vezes + 'd') : m.dano;
     if (m.soma && mod) dano = dano.replace(/^\d+d\d+/, (d) => d + (mod < 0 ? ' - ' : ' + ') + Math.abs(mod));
-    return { atributo: k, mod, acerto: mod + prof, cd: 8 + mod + prof, dano };
+    return { atributo: k, mod, acerto: mod + prof, cd: 8 + mod + prof, dano, raios: raiosDe(m, sheet.level) };
   }
   const circulo = (n) => (n ? n + 'º círculo' : 'Truque');
   /* tudo o que se mostra de uma magia, em pares [nome, valor] */
@@ -399,7 +410,8 @@
     return [['Tempo de conjuração', m.tempo], ['Alcance', m.alcance], ['Duração', m.duracao], ['Concentração', m.conc ? 'Sim' : ''], ['Ritual', m.ritual ? 'Sim' : ''], ['Componentes', m.comp],
       ['Para acertar', m.teste === 'ataque' ? 'd20 ' + (c.acerto < 0 ? '- ' : '+ ') + Math.abs(c.acerto) : ''],
       ['O alvo testa', m.teste && m.teste !== 'ataque' ? `${TESTES[m.teste]}, precisa de ${c.cd}` : ''],
-      [m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', c.dano], ['Com espaço maior', m.maior ? (/ 2$/.test(m.maior) ? m.maior.slice(0, -2) + ' a cada 2 círculos' : m.maior + ' por círculo') : '']].filter(([, v]) => v);
+      ['Quem passa', m.teste && m.teste !== 'ataque' && !m.cura && m.dano ? { metade: 'Sofre metade do dano', nada: 'Não sofre dano', tudo: 'Sofre o dano mesmo assim' }[passou(m)] : ''],
+      [m.vida ? 'Vida extra' : m.cura ? 'Cura' : 'Dano', c.dano], ['Raios', c.raios > 1 ? `${c.raios}, um ataque para cada` : ''], ['Com espaço maior', m.maior ? (/ 2$/.test(m.maior) ? m.maior.slice(0, -2) + ' a cada 2 círculos' : m.maior + ' por círculo') : '']].filter(([, v]) => v);
   }
 
   /* magias em que se rola ataque, no formato de attackList (ataques.js): entram sozinhas nas ações da Arena */
@@ -427,6 +439,12 @@
     const base = /^(\d+)(d\d+)?(?![\dd])/.exec(conta);
     return base && base[2] === x[2] ? Number(base[1]) + n + (x[2] || '') + conta.slice(base[0].length) : conta + ' + ' + n + (x[2] || '');
   }
+  /* o que a Arena precisa para gastar o espaço de um ataque com magia: { id, c: círculo, maior, dura: fica ativa e ataca de novo sem gastar, raios } */
+  function gasto(sheet, nome) {
+    const n = simples(nome), m = daFicha(sheet).find((x) => simples(x.nome) === n) || porNome.get(n); if (!m) return null;
+    const raios = raiosDe(m, Number(window.MesaRegras.completar(sheet).level) || 1);
+    return m.circulo || raios > 1 ? { id: m.id || m.key, c: m.circulo, maior: m.maior || '', dura: /^\d.*(minuto|hora)/.test(m.duracao), raios } : null;
+  }
   const tem = (sheet) => new Set(daFicha(sheet).map((m) => simples(m.nome)));
   /* o que está escrito no texto livre e ainda não está na lista: a magia pronta de mesmo nome ou uma nova com o que foi escrito */
   function sugestoes(sheet) {
@@ -447,5 +465,5 @@
     return prontas.filter((m) => (b ? simples(m.nome).includes(b) : m.circulo === circ) && (!soClasse || letras.some((x) => m.classes.includes(x))));
   }
 
-  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, atributoDe, linhas, circulo, ataques, curas, subir, sugestoes, escolher };
+  window.MesaMagias = { prontas, max: MAX, TESTES, TAM, LETRAS, limpar, inteira, pronta, daFicha, conta, atributoDe, linhas, gasto, passou, FICA, POUCO, circulo, ataques, curas, subir, sugestoes, escolher };
 })();

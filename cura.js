@@ -1,23 +1,135 @@
-/* MesArcana · magias de cura e comida de homebrew (homebrew.js) na Arena (arena.html)
+/* MesArcana · espaços de magia, magias de cura e comida de homebrew (homebrew.js) na Arena (arena.html)
    Quem tem magia de cura na ficha escolhe a magia, o espaço e quem recebe; a arena rola os dados e devolve a vida.
    Na mesa online o jogador só manda a escolha: quem confere, rola e cura é a tela do Mestre (window.mesa45 é a ligação).
-   Espaços gastos em cura ficam no personagem, em gastos45 = { círculo: quantos, p: pacto do Bruxo, 'hb-…': usos do homebrew }, e voltam no descanso.
+   Espaços gastos ficam no personagem, em gastos45 = { círculo: quantos, p: pacto do Bruxo, a6 a a9: Arcano Místico, 'u-id': magia de quem
+   não tem espaço, 'hb-…': usos do homebrew }, e voltam no descanso. Valem para cura, ataque com magia, magia em área, magia avulsa e buff com nome de magia.
    Carrega depois da arena e de combate.js e usa as funções dos dois. */
 'use strict';
 const curas45 = (u) => { const s = u?.team === 'herois' && sheetData30(u); return s?.abilities ? [...MesaHomebrew.curas(s), ...MesaSubclasses.curas(s), ...MesaMagias.curas(s)] : []; };
 /* a arena só dá ação bônus a quem tem o que fazer com ela */
 window.bonus45 = (u) => curas45(u).some((m) => m.bonus);
 
-/* espaços que servem para a magia: [{ v, c: círculo, n: total, tem }]; null = não gasta (truque, ou personagem sem espaço nenhum) */
+/* todos os espaços do personagem: [{ v, c: círculo, n: total, tem, arcano }]; null = sem ficha de D&D, não controla espaço */
+function todos52(u) {
+  const f = u?.team === 'herois' && !u.livre36 && sheetData30(u); if (!f?.abilities) return null;
+  const s = MesaRegras.completar(f), { slots, pact, arcano } = MesaRegras.sys(s).spellSlots(s), g = u.gastos45 || {};
+  return [...slots.map((n, k) => ({ v: String(k + 1), c: k + 1, n })), ...(pact ? [{ v: 'p', c: pact.circle, n: pact.n }] : []), ...arcano.map((c) => ({ v: 'a' + c, c, n: 1, arcano: true }))]
+    .map((e) => ({ ...e, tem: Math.max(0, e.n - (Number(g[e.v]) || 0)) }));
+}
+/* espaços que servem para a magia; null = não gasta (truque). O Arcano Místico só faz magia do próprio círculo.
+   Quem não tem espaço nenhum (magia que veio da raça ou de um talento) usa cada magia uma vez por descanso longo. */
 function espacos45(u, m) {
   if (m.usos) return [{ v: m.id, c: 0, n: m.usos, tem: Math.max(0, m.usos - (Number(u.gastos45?.[m.id]) || 0)) }]; // homebrew: usos por descanso longo
-  const s = MesaRegras.completar(sheetData30(u)), { slots, pact } = MesaRegras.sys(s).spellSlots(s), g = u.gastos45 || {};
-  const todos = [...slots.map((n, k) => ({ v: String(k + 1), c: k + 1, n })), ...(pact ? [{ v: 'p', c: pact.circle, n: pact.n }] : [])];
-  if (!m.circulo || !todos.length) return null;
-  return todos.filter((e) => e.c >= m.circulo).map((e) => ({ ...e, tem: Math.max(0, e.n - (Number(g[e.v]) || 0)) }));
+  const todos = m.circulo ? todos52(u) : null; if (!todos) return null;
+  if (!todos.length) { const v = 'u-' + m.id; return [{ v, c: m.circulo, n: 1, unico: true, tem: u.gastos45?.[v] ? 0 : 1 }]; }
+  return todos.filter((e) => (e.arcano ? e.c === m.circulo : e.c >= m.circulo));
+}
+const gasta52 = (u, e) => { u.gastos45 = { ...u.gastos45, [e.v]: (Number(u.gastos45?.[e.v]) || 0) + 1 }; };
+const nome52 = (e) => (e.unico ? '1 uso até o descanso longo' : e.c + 'º círculo' + (e.v === 'p' ? ' (Bruxo)' : e.arcano ? ' (Arcano Místico)' : '') + ' · ' + (e.tem === 1 ? 'resta 1' : 'restam ' + e.tem));
+const falta52 = (m) => 'Sem espaço de ' + m.circulo + 'º círculo' + (m.circulo < 9 ? ' ou maior' : '');
+
+/* ===== ataque com magia =====
+   a.esp = { id, c, maior, dura, raios } vem da ficha (magias.js, gasto). Raios: o primeiro gasta a ação e o espaço, os outros saem de graça
+   no mesmo turno (raios52). Magia que dura minutos ataca de novo nos outros turnos sem gastar outro espaço (ativa52). */
+let esp52 = null;
+const raio52 = (u, a) => !!a?.esp && u.raios52?.n > 0 && u.raios52.a === a.name;
+function opcoes52(u, a) {
+  if (!a?.esp?.c || raio52(u, a)) return null;
+  const l = espacos45(u, { id: a.esp.id, circulo: a.esp.c }); if (!l) return null;
+  const on = a.esp.dura && u.ativa52?.a === a.name;
+  return [...(on ? [{ v: 'segue', c: u.ativa52.c, tem: 1, segue: true }] : []), ...l.filter((e) => e.tem), ...(master() && remote21 === null ? [{ v: 'livre', c: a.esp.c, livre: true }] : [])];
+}
+const escolhido52 = (u, a) => { const l = opcoes52(u, a); return l && (l.find((e) => e.v === esp52) || l.find((e) => !e.livre)); };
+/* por que a magia não sai agora ('' = sai). O Mestre pode soltar sem gastar. */
+const semEspaco52 = (u, a) => { const l = opcoes52(u, a); return l && !l.length ? falta52({ circulo: a.esp.c }) : ''; };
+/* o ataque com os dados do círculo escolhido */
+function noCirculo52(u, a) {
+  if (!a?.esp?.c) return a;
+  const c = raio52(u, a) ? u.raios52.c : escolhido52(u, a)?.c || a.esp.c, x = /^\+(\d+)d(\d+)( 2)?$/.exec(a.esp.maior || ''), n = x ? Math.floor((c - a.esp.c) / (x[3] ? 2 : 1)) * x[1] : 0;
+  return n > 0 ? (+x[2] === a.sides ? { ...a, dice: a.dice + n } : { ...a, extraDice: [...(a.extraDice || []), { dice: n, sides: +x[2] }] }) : a;
+}
+/* gasta o espaço e abre os raios; devolve o que aconteceu em texto */
+function conjura52(u, a) {
+  if (!a?.esp || raio52(u, a)) return '';
+  const e = escolhido52(u, a), c = e?.c || a.esp.c, n = a.esp.raios > 1 ? a.esp.raios + (a.esp.c ? c - a.esp.c : 0) : 1;
+  if (e && !e.segue && !e.livre) gasta52(u, e);
+  if (a.esp.dura && a.esp.c) u.ativa52 = { a: a.name, c };
+  if (n > 1) u.raios52 = { a: a.name, n: n - 1, c }; else delete u.raios52;
+  return e?.livre || e?.segue || !e ? '' : e.unico ? 'Gastou o uso desta magia' : 'Gastou 1 espaço de ' + e.c + 'º círculo';
+}
+function escolhe52(v) { esp52 = v; draw(); }
+/* botões do espaço, em cima da lista de ataques, para a magia escolhida */
+function botoes52(u, a) {
+  const l = opcoes52(u, a); if (!l || l.length < 2 && !l[0]?.livre) return '';
+  const on = escolhido52(u, a);
+  return '<div class="sangue41 espaco52" role="group" aria-label="Espaço de magia"><span>' + esc(a.name) + ' · ' + (on ? 'com qual espaço?' : falta52({ circulo: a.esp.c }).toLowerCase()) + '</span>' + l.map((e) => '<button type="button" aria-pressed="' + (e === on || e.v === on?.v) + '" data-v="' + esc(e.v) + '" onclick="escolhe52(this.dataset.v)">' + (e.segue ? 'Já está ativa' : e.livre ? 'Não gastar' : esc(nome52(e))) + '</button>').join('') + '</div>';
+}
+function estado52(u, a) {
+  if (!a.esp) return '';
+  if (raio52(u, a)) return (u.raios52.n === 1 ? 'Falta 1 raio' : 'Faltam ' + u.raios52.n + ' raios') + ' · ';
+  const e = escolhido52(u, a), l = opcoes52(u, a);
+  return (a.esp.raios > 1 ? a.esp.raios + (a.esp.c && e ? e.c - a.esp.c : 0) + ' raios · ' : '') + (!l ? '' : !e ? falta52({ circulo: a.esp.c }) + ' · ' : e.segue ? 'Já está ativa · ' : e.livre ? 'Não gasta espaço · ' : 'Gasta 1 espaço · ');
+}
+/* fim do combate ou descanso: nada fica no ar */
+const solta52 = (us) => { for (const u of us) { delete u.raios52; delete u.ativa52; } };
+
+/* ===== buff com nome de magia da ficha ===== */
+const chave52 = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function buff52(u, p) {
+  if (!todos52(u)) return null;
+  const n = chave52(p?.name), m = MesaMagias.daFicha(sheetData30(u)).find((x) => x.circulo && chave52(x.nome) === n);
+  const marca = m && MesaCondicoes.regraDe(p)?.marca && units.some((x) => x.effects.some((e) => e.regra === p.regra && e.de === u.id18)); // passar a marca para outro não gasta de novo
+  return m && !marca ? { m, e: espacos45(u, m).find((x) => x.tem) } : null;
+}
+
+/* ===== espaços na aba de magias: gastar com uma magia que a arena não resolve, e devolver ===== */
+function mexe52(i, v, d) {
+  const u = units[i], e = todos52(u)?.find((x) => x.v === v); if (!e || !canControl(i) && remote21 !== i) return 'Espaço não encontrado.';
+  if (d > 0 ? !e.tem : e.tem >= e.n) return d > 0 ? 'Esse espaço já acabou.' : 'Esse espaço já está cheio.';
+  if (d < 0 && (!master() || remote21 !== null)) return 'Só o Mestre devolve espaço.';
+  if (d > 0) gasta52(u, e); else u.gastos45 = { ...u.gastos45, [v]: u.gastos45[v] - 1 };
+  return '';
+}
+function toca52(i, v, d) {
+  const u = units[i], e = todos52(u)?.find((x) => x.v === v); if (!e) return;
+  if (!master()) return window.mesa45.envia({ type: 'espaco', unit: u.id18, v });
+  const erro = mexe52(i, v, d); if (erro) return msg(erro);
+  savePresets(); draw(); msg(u.name + (d > 0 ? ' gastou' : ' recebeu de volta') + ' 1 espaço de ' + e.c + 'º círculo.');
+}
+function tabela52(u) {
+  const i = units.indexOf(u), l = todos52(u); if (!l?.length) return '';
+  const meu = canControl(i);
+  return '<div class="espacos52">' + l.map((e) => '<div><span><b>' + e.c + 'º círculo</b>' + (e.v === 'p' ? ' de Bruxo' : e.arcano ? ' · Arcano Místico' : '') + '</span><em aria-label="' + e.tem + ' de ' + e.n + ' livres">' + '●'.repeat(e.tem) + '○'.repeat(e.n - e.tem) + '</em>'
+    + (meu ? '<button type="button"' + (e.tem ? '' : ' disabled') + ' onclick="toca52(' + i + ',\'' + e.v + '\',1)">Gastar</button>' + (master() ? '<button type="button"' + (e.tem < e.n ? '' : ' disabled') + ' onclick="toca52(' + i + ',\'' + e.v + '\',-1)">Devolver</button>' : '') : '') + '</div>').join('')
+    + '</div><p class="subtle">Ataque, cura, área e buff com magia já gastam sozinhos. Use Gastar para as outras magias.</p>';
+}
+
+/* ===== magia avulsa (Conjurar magia): preenche com a da ficha ===== */
+const fichas52 = (u) => (todos52(u) ? MesaMagias.daFicha(sheetData30(u)).filter((m) => m.teste && !m.cura) : []);
+function campos52(u) {
+  const l = fichas52(u);
+  return (l.length ? '<label>Magia da ficha<select id="spell-ficha52" onchange="enche52()">' + opt18('', 'Outra (eu preencho)') + l.map((m) => opt18(m.id, m.nome + ' (' + (m.circulo ? m.circulo + 'º' : 'truque') + ')')).join('') + '</select></label>' : '');
+}
+const campoEsp52 = (u) => (todos52(u)?.length || fichas52(u).length ? '<label>Espaço de magia<select id="spell-esp52" onchange="dano52()"></select></label>' : '');
+let quem52 = null;
+const magia52 = () => quem52 && fichas52(quem52).find((m) => m.id === $('spell-ficha52')?.value);
+function enche52() {
+  const u = quem52, m = magia52(), s = $('spell-esp52');
+  if (s) { const l = (m ? espacos45(u, m) : todos52(u)) || []; s.innerHTML = (m?.circulo && !l.some((e) => e.tem) ? opt18('', falta52(m)) : '') + (m?.circulo ? '' : opt18('livre', 'Não gasta')) + l.filter((e) => e.tem).map((e) => opt18(e.v, nome52(e))).join('') + (m?.circulo ? opt18('livre', 'Não gastar (item ou já conjurada)') : ''); }
+  if (!m) return;
+  const c = MesaMagias.conta(sheetData30(u), m), longe = /(\d+(?:,\d+)?) m\b/.exec(m.alcance);
+  $('spell-name18').value = m.nome; $('spell-type18').value = m.teste === 'ataque' ? 'attack' : attrKeys30[m.teste]; $('spell-range18').value = longe ? Math.max(1, Math.ceil(numero35(longe[1]))) : 2;
+  $('spell-tipo50').value = MesaDanos.tipos(lerDano35(m.dano).tipo)[0] || ''; $('spell-cost18').value = /b[oô]nus/i.test(m.tempo) ? 'bonus' : 'action'; $('spell-half47').value = MesaMagias.passou(m);
+  if ($('spell-attr47')) $('spell-attr47').value = attrKeys30[c.atributo];
+  $('spell-cd47').value = c.cd; dano52(); resolucao47();
+}
+function dano52() {
+  const m = magia52(); if (!m) return;
+  const e = espacos45(quem52, m)?.find((x) => x.v === $('spell-esp52')?.value), d = lerDano35(MesaMagias.conta(sheetData30(quem52), m).dano).conta;
+  $('spell-dmg18').value = subir35(d, m.maior, e ? e.c - m.circulo : 0) || '0';
 }
 /* o Descanso chama antes de curar o grupo: o longo devolve tudo, o curto só o pacto do Bruxo */
-function descansa45(us, tipo) { for (const u of us) if (tipo === 'long') delete u.gastos45; else if (u.gastos45) delete u.gastos45.p; }
+function descansa45(us, tipo) { for (const u of us) { solta52([u]); if (tipo === 'long') delete u.gastos45; else if (u.gastos45) delete u.gastos45.p; } }
 
 /* por que não dá para curar esse alvo ('' = dá) */
 function recusa45(i, j, m) {
@@ -36,7 +148,7 @@ function motivo45(i, m) {
   if (u.equipOK18 === false && !m.usos) return 'Sem proficiência na armadura, não dá para usar magia';
   if (phase === 'combat' && m.lenta) return 'Leva ' + m.tempo + ': só fora do combate';
   if (phase === 'combat' && !(m.bonus ? u.bonusLeft18 : u.attacksLeft)) return m.bonus ? 'Sem ação bônus neste turno' : 'Sem ação neste turno';
-  if (esp && !esp.some((e) => e.tem)) return m.usos ? 'Acabou. Volta no descanso longo' : 'Sem espaço de ' + m.circulo + 'º círculo ou maior';
+  if (esp && !esp.some((e) => e.tem)) return m.usos ? 'Acabou. Volta no descanso longo' : falta52(m);
   return aliados45(i).some((j) => !recusa45(i, j, m)) ? '' : 'Ninguém ferido ao alcance';
 }
 const limite45 = (m) => (m.alvos === Infinity ? 'quantos quiser' : m.alvos === 1 ? '1 pessoa' : 'até ' + m.alvos + ' pessoas');
@@ -53,7 +165,7 @@ function curar45(i, { magia, espaco, alvos }) {
   if (esp && !e?.tem) return { erro: m.usos ? m.nome + ' acabou. Volta no descanso longo.' : 'Esse espaço de magia acabou. Escolha outro.' };
   let termos; try { termos = modifierTerms(MesaMagias.subir(m.dano, m.maior, e ? e.c - m.circulo : 0)); } catch (_e) { return { erro: 'A cura desta magia está escrita de um jeito que não dá para rolar.' }; }
   if (!take18(i, m.bonus ? 'bonus' : 'action')) return { erro: 'Sem ação para isso neste turno.' };
-  if (e) u.gastos45 = { ...u.gastos45, [e.v]: (Number(u.gastos45?.[e.v]) || 0) + 1 };
+  if (e) gasta52(u, e);
   if (u.hidden16) reveal18(i);
   if (!m.usos) MesaCondicoes.tira(u, 'conjurou');
   const dados = [], total = Math.max(1, rollModifier(termos, dados) + (m.usos ? 0 : MesaSubclasses.curaMais(sheetData30(u), e ? e.c : m.circulo))), nomes = js.map((j) => units[j].name).join(', ');
@@ -72,7 +184,7 @@ function abrirCura45(i, id) {
   const nao = motivo45(i, m); if (nao) return msg(nao + '.');
   const esp = espacos45(u, m)?.filter((e) => e.tem), js = aliados45(i), pode = js.filter((j) => !recusa45(i, j, m)), marcados = new Set(pode.length === 1 ? [units[pode[0]].id18] : []);
   dialog18(m.nome, '<div class="cura45"><p id="c45-resumo" role="status"></p>'
-    + (m.usos ? '<input type="hidden" id="c45-esp" value="' + esc(m.id) + '">' : esp ? '<label>Espaço de magia<select id="c45-esp">' + esp.map((e) => opt18(e.v, e.c + 'º círculo' + (e.v === 'p' ? ' (Bruxo)' : '') + ' · ' + (e.tem === 1 ? 'resta 1' : 'restam ' + e.tem))).join('') + '</select></label>' : '')
+    + (m.usos ? '<input type="hidden" id="c45-esp" value="' + esc(m.id) + '">' : esp ? '<label>Espaço de magia<select id="c45-esp">' + esp.map((e) => opt18(e.v, nome52(e))).join('') + '</select></label>' : '')
     + '<p>Quem recebe: ' + limite45(m) + '</p><div class="quem45">' + js.map((j) => { const x = units[j], r = recusa45(i, j, m);
       return '<button type="button" aria-pressed="false" data-a45="' + esc(x.id18) + '"' + (r ? ' disabled' : '') + '><span>' + esc(x.name) + (j === i ? ' (você)' : '') + '</span><small>' + (x.hp > 0 ? x.hp + '/' + x.max + ' PV' : 'Caído') + (r ? ' · ' + r : '') + '</small></button>'; }).join('')
     + '</div><button type="button" class="ir45" id="c45-ir">Curar</button></div>');

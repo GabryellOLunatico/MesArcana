@@ -43,9 +43,17 @@ confere('PV: Guerreiro 3 / Mago 2', pv('Guerreiro 3 / Mago 2', { con: 12 }), 11 
 
 confere('Iniciativa: só o Harengon soma proficiência', [S.initiative(ficha('Ladino 5', { dex: 16 })), S.initiative(ficha('Ladino 5', { dex: 16 }, 'Harengon'))], [3, 6]);
 const espacos = (...a) => S.spellSlots(ficha(...a));
-confere('Espaços: Mago 5', espacos('Mago 5'), { slots: [4, 3, 2], pact: null });
+confere('Espaços: Mago 5', espacos('Mago 5'), { slots: [4, 3, 2], arcano: [], pact: null });
 confere('Espaços: Cavaleiro Arcano 3 só quando marcado', [espacos('Guerreiro 3').slots, espacos('Guerreiro 3', {}, 'Humano', { arcane: ['Guerreiro'] }).slots], [[], [2]]);
-confere('Espaços: Bruxo 5', espacos('Bruxo 5'), { slots: [], pact: { n: 2, circle: 3 } });
+confere('Espaços: Bruxo 5', espacos('Bruxo 5'), { slots: [], arcano: [], pact: { n: 2, circle: 3 } });
+confere('Arcano Místico: Bruxo 10, 11, 13, 15 e 17', [10, 11, 13, 15, 17].map((n) => espacos('Bruxo ' + n).arcano.join('')), ['', '6', '67', '678', '6789']);
+confere('Raios: Rajada mística nos níveis 1, 5, 11 e 17', [1, 5, 11, 17].map((n) => M.gasto(ficha('Bruxo ' + n), 'Rajada mística')?.raios || 1), [1, 2, 3, 4]);
+confere('Raios: Raio ardente gasta espaço de 2º e não fica ativo; Arma espiritual fica', [M.gasto(ficha('Mago 3'), 'Raio ardente'), M.gasto(ficha('Clérigo 3'), 'Arma espiritual')].map((g) => [g.c, g.raios, g.dura]), [[2, 3, false], [2, 1, true]]);
+const mag = (k) => M.prontas.find((m) => m.key === k);
+confere('Magias: quem testa o quê', ['flaming-sphere', 'call-lightning', 'web', 'sleet-storm', 'earthquake', 'glyph-of-warding', 'zone-of-truth', 'antipathy-sympathy', 'true-polymorph', 'ray-of-enfeeblement', 'contagion'].map((k) => mag(k).teste).join(), 'dex,dex,dex,dex,dex,dex,cha,wis,wis,ataque,ataque');
+confere('Magias: com espaço maior', ['phantasmal-killer', 'wall-of-fire', 'disintegrate', 'freezing-sphere', 'flame-strike'].map((k) => mag(k).maior).join(), '+1d10,+1d8,+3d6,+1d6,+1d6');
+confere('Magias: quem passa', ['fireball', 'disintegrate', 'sacred-flame', 'black-tentacles', 'feeblemind'].map((k) => M.passou(mag(k))).join(), 'metade,nada,nada,nada,tudo');
+confere('Magias: de que classe', ['faerie-fire', 'divination', 'meld-into-stone', 'create-food-and-water', 'arcane-eye'].map((k) => mag(k).classes).join(), 'bd,c,cd,cp,m');
 
 const atr = (classes, ab, nome) => A.arma(ficha(classes, ab), nome).ability;
 confere('Magia: Guerreiro / Feiticeiro ataca com CAR', atr('Guerreiro 1 / Feiticeiro 4', { int: 8, cha: 18 }, 'Raio de fogo'), 'cha');

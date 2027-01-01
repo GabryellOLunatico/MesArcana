@@ -17,6 +17,22 @@ const CA_RACA = {
   'Forjado Bélico (Warforged)': { mais: 1 }
 };
 const PV_RACA = { 'Anão da Colina': 1 }; // PV a mais por nível
+/* perícias que cada classe escolhe no 1º nível: quantas, as que a ficha nova já traz marcadas (as mais usadas) e de onde escolher (null = qualquer uma) */
+const PERICIAS = {
+  'Bárbaro': [2, ['athletics', 'perception'], ['animal_handling', 'athletics', 'intimidation', 'nature', 'perception', 'survival']],
+  'Bardo': [3, ['persuasion', 'performance', 'perception', 'deception'], null],
+  'Bruxo': [2, ['arcana', 'deception'], ['arcana', 'deception', 'history', 'intimidation', 'investigation', 'nature', 'religion']],
+  'Clérigo': [2, ['insight', 'religion'], ['history', 'insight', 'medicine', 'persuasion', 'religion']],
+  'Druida': [2, ['nature', 'perception'], ['arcana', 'animal_handling', 'insight', 'medicine', 'nature', 'perception', 'religion', 'survival']],
+  'Guerreiro': [2, ['athletics', 'perception'], ['acrobatics', 'animal_handling', 'athletics', 'history', 'insight', 'intimidation', 'perception', 'survival']],
+  'Ladino': [4, ['stealth', 'perception', 'acrobatics', 'investigation'], ['acrobatics', 'athletics', 'deception', 'insight', 'intimidation', 'investigation', 'perception', 'performance', 'persuasion', 'sleight_of_hand', 'stealth']],
+  'Mago': [2, ['arcana', 'investigation'], ['arcana', 'history', 'insight', 'investigation', 'medicine', 'religion']],
+  'Monge': [2, ['acrobatics', 'stealth'], ['acrobatics', 'athletics', 'history', 'insight', 'religion', 'stealth']],
+  'Paladino': [2, ['athletics', 'persuasion'], ['athletics', 'insight', 'intimidation', 'medicine', 'persuasion', 'religion']],
+  'Guardiao (Ranger)': [3, ['perception', 'stealth', 'survival'], ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival']],
+  'Feiticeiro': [2, ['arcana', 'persuasion'], ['arcana', 'deception', 'insight', 'intimidation', 'persuasion', 'religion']]
+};
+const PERICIAS_ANTIGAS = ['perception', 'stealth', 'persuasion', 'investigation']; // o que toda ficha nova trazia
 const INICIATIVA_RACA = ['Harengon']; // somam a proficiência na iniciativa
 SYSTEMS['dnd5e-2014'] = {
   id: 'dnd5e-2014',
@@ -173,7 +189,6 @@ SYSTEMS['dnd5e-2014'] = {
   // XP total necessário para cada nível (1 a 20), Livro do Jogador 2014
   xpTable: [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000],
   baseAbilities: { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 },
-  defaultSkillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
 
   /* --- ficha aleatória: raça e classe sorteadas, nível 1,
          atributos 4d6 tirando o menor, na ordem, + bônus da raça --- */
@@ -197,7 +212,7 @@ SYSTEMS['dnd5e-2014'] = {
       if (bonus) sheet.raceBonus.applied[a.key] = total - (dice[0] + dice[1] + dice[2]);
       log.push(`${a.label}: ${dice.slice(0, 3).join('+')} (descarta ${dice[3]})${bonus ? ` +${bonus} raça` : ''} = ${total}`);
     });
-    sheet.saveProfs = [...cls.saves];
+    sheet.saveProfs = [...cls.saves]; sheet.skillProfs = periciasIniciais(sheet); sheet.expertise = [];
     sheet.ac = this.startAc(sheet);
     sheet.hpMax = sheet.hpCurr = Math.max(1, this.startHp(sheet));
     sheet.hpTemp = 0;
@@ -207,7 +222,9 @@ SYSTEMS['dnd5e-2014'] = {
   /* --- fórmulas (idênticas às do index.html) --- */
   mod(score) { const n = Number(score); return Number.isNaN(n) ? 0 : Math.floor((n - 10) / 2); },
   profBonus(level) { const lv = Math.max(1, Math.min(20, Number(level) || 1)); return Math.ceil(lv / 4) + 1; },
-  initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : 0); },
+  initiative(sheet) { return this.mod(sheet.abilities.dex) + (INICIATIVA_RACA.includes(sheet.race) ? this.profBonus(sheet.level) : meiaProf(sheet)); },
+  // teste de atributo sem perícia: o Bardo soma metade da proficiência (Pau pra Toda Obra)
+  abilityTotal(sheet, key) { return this.mod(sheet.abilities[key]) + meiaProf(sheet); },
   hitDieOf(sheet) { return (this.classes.find(c => c.name === sheet.className) || this.classes[0]).hitDie; },
   startHp(sheet) { return this.hitDieOf(sheet) + this.mod(sheet.abilities.con) + (PV_RACA[sheet.race] || 0); },
   // 1º nível: dado cheio da primeira classe; os outros: média do dado da classe em que o nível foi ganho
@@ -265,11 +282,11 @@ SYSTEMS['dnd5e-2014'] = {
     return this.mod(sheet.abilities[key]) + ((sheet.saveProfs || []).includes(key) ? this.profBonus(sheet.level) : 0);
   },
   skillTotal(sheet, sk) {
-    return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) : 0);
+    return this.mod(sheet.abilities[sk.ability]) + ((sheet.skillProfs || []).includes(sk.key) ? this.profBonus(sheet.level) * (dobra(sheet, sk.key) ? 2 : 1) : meiaProf(sheet));
   },
   levelForXp(xp) { let lv = 1; this.xpTable.forEach((t, i) => { if ((Number(xp) || 0) >= t) lv = i + 1; }); return lv; },
   toolTotal(sheet, tool) {
-    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) : 0);
+    return this.mod(sheet.abilities[toolAbility(sheet, tool)]) + (knowsTool(sheet, tool.key) ? this.profBonus(sheet.level) * (dobra(sheet, tool.key) ? 2 : 1) : meiaProf(sheet));
   },
   passivePerception(sheet) { return 10 + this.skillTotal(sheet, this.skills.find(s => s.key === 'perception')); }
 };
@@ -299,6 +316,39 @@ const extraLevels = (sheet) => sheet.multi.list.reduce((n, c) => n + c.level, 0)
 const classesOf = (sheet) => [{ name: sheet.className, level: sheet.level - extraLevels(sheet) }, ...sheet.multi.list];
 /* nível em uma classe, que pode ser menor que o total; quem não tem a classe usa o total */
 const nivelDe = (raw, name) => { const s = completar(raw || {}); return classesOf(s).find(c => c.name === name)?.level || s.level; };
+/* ---------- perícias ---------- 
+   sheet.expertise = perícias (e 'thieves', as Ferramentas de Ladrão) com a proficiência em dobro. Só vale no que a pessoa sabe usar. */
+const classeNivel = (sheet, name) => classesOf(sheet.multi ? sheet : completar(sheet)).find(c => c.name === name)?.level || 0;
+const dobra = (sheet, key) => Array.isArray(sheet.expertise) && sheet.expertise.includes(key);
+const meiaProf = (sheet) => (sheet.system !== 'livre' && classeNivel(sheet, 'Bardo') >= 2 ? Math.floor(sys(sheet).profBonus(sheet.level) / 2) : 0);
+/* quantas a classe deixa escolher */
+const especializacoes = (sheet) => { const l = classeNivel(sheet, 'Ladino'), b = classeNivel(sheet, 'Bardo'); return (l >= 6 ? 4 : l ? 2 : 0) + (b >= 10 ? 4 : b >= 3 ? 2 : 0); };
+/* perícias que a raça dá sem escolha, lidas dos traços: "Marque a perícia Percepção." */
+const periciasDaRaca = (race) => (window.MesaRacas?.[race] || []).flatMap(([, t]) => [...String(t).matchAll(/Marque a perícia ([^.,]+)/g)].map(([, n]) => SYSTEMS[DEFAULT_SYSTEM].skills.find(k => k.label === n)?.key)).filter(Boolean);
+/* as da raça mais as sugeridas da classe, sem repetir */
+function periciasIniciais({ race, className }) {
+  const daRaca = periciasDaRaca(race), [n, sugeridas, lista] = PERICIAS[className] || [0, [], []], tem = new Set(daRaca);
+  for (const k of [...sugeridas, ...(lista || [])]) if (tem.size < daRaca.length + n) tem.add(k);
+  return [...tem];
+}
+/* Trocar classe ou raça refaz as perícias só enquanto a pessoa não mexeu nelas; depois disso, a raça troca apenas a que ela dá */
+function trocarPericias(sheet, antes) {
+  const igual = (l) => l.length === sheet.skillProfs.length && l.every(k => sheet.skillProfs.includes(k));
+  if (igual(periciasIniciais(antes)) || igual(PERICIAS_ANTIGAS)) sheet.skillProfs = periciasIniciais(sheet);
+  else if (antes.race !== sheet.race) {
+    const sai = periciasDaRaca(antes.race), entra = periciasDaRaca(sheet.race);
+    sheet.skillProfs = [...new Set([...sheet.skillProfs.filter(k => !sai.includes(k)), ...entra])];
+  }
+  sheet.expertise = (sheet.expertise || []).filter(k => sheet.skillProfs.includes(k) || toolOf(k));
+}
+/* o que a pessoa pode marcar, em frases */
+function ajudaPericias(sheet) {
+  const S = sys(sheet), nome = (k) => S.skills.find(x => x.key === k).label, [n, , lista] = PERICIAS[sheet.className] || [0, [], []], raca = periciasDaRaca(sheet.race);
+  const escolhe = (window.MesaRacas?.[sheet.race] || []).flatMap(([, t]) => String(t).match(/Marque \d perícias?[^.]*\./g) || []).map(t => t.replace(/^Marque/, 'marque').replace(/\.$/, ''));
+  const outras = sheet.multi.list.flatMap(c => ({ Bardo: ['Bardo como segunda classe: mais 1, qualquer uma.'], Ladino: ['Ladino como segunda classe: mais 1 da lista dele.'], 'Guardiao (Ranger)': ['Ranger como segunda classe: mais 1 da lista dele.'] })[c.name] || []);
+  return [...(n ? [`${sheet.className}: escolha ${n}${lista ? ' entre ' + lista.map(nome).join(', ') : ', qualquer uma'}.`] : []), ...outras,
+    ...(raca.length ? [`${sheet.race}: já dá ${raca.map(nome).join(' e ')}.`] : []), ...escolhe.map(t => `${sheet.race}: ${t}.`), 'O antecedente costuma dar mais 2.'];
+}
 /* quantos ataques cabem em uma ação de Atacar. O Ataque Extra não soma entre classes: vale o maior */
 const ATAQUE_EXTRA = { Guerreiro: [5, 11, 20], 'Bárbaro': [5], Monge: [5], Paladino: [5], 'Guardiao (Ranger)': [5] };
 const ataquesPorAcao = (raw) => {
@@ -398,7 +448,7 @@ function resumo(s) {
     id: txt(s.id, 80), name: txt(s.name, 80), race: txt(s.race, 50), className: txt(s.className, 50), level: num(s.level) || 1,
     multi: obj(s.multi), background: txt(s.background, 80), alignment: txt(s.alignment, 60), playerName: txt(s.playerName, 80),
     abilities: obj(s.abilities), ac: num(s.ac), speed: txt(s.speed, 40), hpMax: num(s.hpMax), hpTemp: num(s.hpTemp),
-    saveProfs: keys(s.saveProfs), skillProfs: keys(s.skillProfs), tools: obj(s.tools), attackList: Array.isArray(s.attackList) ? s.attackList : undefined
+    saveProfs: keys(s.saveProfs), skillProfs: keys(s.skillProfs), ...(keys(s.expertise).length && { expertise: keys(s.expertise) }), tools: obj(s.tools), attackList: Array.isArray(s.attackList) ? s.attackList : undefined
   };
   if (livre) { r.system = 'livre'; r.livre = window.MesaLivre.resumo(s.livre, LIMITE - 2500); }
   for (const k of ['spellList', 'buffList']) if (Array.isArray(s[k]) && s[k].length) r[k] = s[k];
@@ -415,7 +465,7 @@ function resumo(s) {
   return r;
 }
 /* aumente quando a Arena passar a ler a mesma ficha de outro jeito: os personagens que já estão nela se atualizam */
-const LEITURA = 6;
+const LEITURA = 7;
 function assinatura(sheet) {
   const t = LEITURA + JSON.stringify(resumo(sheet));
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -439,13 +489,15 @@ function numeros(raw) {
     magia: [...slots.map((n, i) => `${n} de ${i + 1}º círculo`), ...(pact ? [`${pact.n} de Bruxo, de ${pact.circle}º círculo`] : [])].join(', '),
     conjura: slots.length || pact ? CONJURA[classesOf(s).find(c => S.classes.some(x => x.name === c.name && (x.pacto || x.magia && (!x.sub || s.multi.arcane.includes(c.name)))))?.name] || '' : '',
     salvaguardas: S.abilities.map(a => ({ key: a.key, nome: a.full, total: S.saveTotal(s, a.key), sabe: s.saveProfs.includes(a.key) })),
-    pericias: S.skills.map(k => ({ nome: k.label, total: S.skillTotal(s, k), sabe: s.skillProfs.includes(k.key) })),
-    kits: toolsOf(s).map(t => ({ nome: t.nome + (toolAccess(s, t) ? '' : ' (bloqueado)'), livre: !!t.livre || !toolAccess(s, t), total: S.toolTotal(s, t), sabe: knowsTool(s, t.key), atributo: toolAbility(s, t) }))
+    meia: meiaProf(s) > 0,
+    pericias: S.skills.map(k => ({ nome: k.label, total: S.skillTotal(s, k), sabe: s.skillProfs.includes(k.key), dobra: s.skillProfs.includes(k.key) && dobra(s, k.key) })),
+    kits: toolsOf(s).map(t => ({ nome: t.nome + (toolAccess(s, t) ? '' : ' (bloqueado)'), livre: !!t.livre || !toolAccess(s, t), total: S.toolTotal(s, t), sabe: knowsTool(s, t.key), dobra: knowsTool(s, t.key) && dobra(s, t.key), atributo: toolAbility(s, t) }))
   };
 }
 /* a raça e o que ela faz; serve também para quem só sabe raça, nível e atributos */
 const raca = (raw) => ({ sobre: window.MesaRacasSobre?.[raw.race] || '', tracos: traitsOf(completar(raw)) });
 
 window.MesaRegras = { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, nivelDe, ataquesPorAcao, classLabel, raceOf, INICIATIVA_RACA,
+  classeNivel, dobra, especializacoes, periciasDaRaca, periciasIniciais, trocarPericias, ajudaPericias,
   TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf, resumo, assinatura, completar, CONJURA, numeros, raca };
 })();

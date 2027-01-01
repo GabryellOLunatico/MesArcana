@@ -578,10 +578,10 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 <script src="dados.js?v=6"></script>
 <script src="monstros.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=8"></script>
+<script src="ataques.js?v=9"></script>
 <script src="racas.js?v=3"></script>
 <script src="ferramentas.js?v=2"></script>
-<script src="regras.js?v=6"></script>
+<script src="regras.js?v=7"></script>
 <script src="magias.js?v=4"></script>
 <script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
@@ -1014,7 +1014,7 @@ function configurationSheet(){
 }
 function shiftTurn(i,delta){if(!master()||busy||phase!=='combat')return;const p=turnOrder.indexOf(i),q=p+delta;if(p<0||q<0||q>=turnOrder.length)return;[turnOrder[p],turnOrder[q]]=[turnOrder[q],turnOrder[p]];draw();msg('Ordem de turnos atualizada.')}
 function setTurn(i){if(!master()||busy||editorMode||phase!=='combat'||!turnOrder.includes(i)||!eligible18(i)||combatOver())return;if(i!==active){endEffects(active);active=i;beginTurn(i)}resetSelection();draw();msg('Turno de '+nome40(i)+'.')}
-const iniProf18=u=>!u.livre36&&MesaRegras.INICIATIVA_RACA.includes(u.race)?prof18(u):0,iniMod36=u=>u.livre36?u.livre36.ini.b:(u.attributes.destreza??0)+iniProf18(u),iniDe18=u=>iniProf18(u)?' (DES + proficiência)':' (DES)';
+const iniProf18=u=>u.livre36?0:MesaRegras.INICIATIVA_RACA.includes(u.race)?prof18(u):u.half18?Math.floor(prof18(u)/2):0,iniMod36=u=>u.livre36?u.livre36.ini.b:(u.attributes.destreza??0)+iniProf18(u),iniDe18=u=>!iniProf18(u)?' (DES)':MesaRegras.INICIATIVA_RACA.includes(u.race)?' (DES + proficiência)':' (DES + metade da proficiência)';
 function startCombat(){if(!master()||busy||phase!=='idle'||!canStart18())return;editorMode=false;resetSelection();initiativeResults={};phase='initiative';draw();msg('Aguardando iniciativas.')}
 function renderInitiative(){
  const visible=phase==='initiative';$('initiative-overlay').classList.toggle('hidden',!visible);if(!visible)return;
@@ -1936,7 +1936,7 @@ function testInfo18(u,v){
  if(v.startsWith('l:')){const t=u.livre36?.t[+v.slice(2)]||{n:'Teste',b:0,d:1};return {attr:'',label:t.n,tier:0,b36:t.b,d36:t.d}}
  const pos=v.indexOf(':'),k=v.slice(0,pos),n=v.slice(pos+1),attr=k==='s'?skillsFor18(u)[n]:k==='t'?u.toolAttr30?.[n]??'destreza':n;
  const label=k==='a'?attributeNames[n]:k==='r'?'Resistência de '+attributeNames[n]:n;
- const tier=k==='s'?tier18(u,n):k==='r'?+has18(u.saves18,n):k==='t'?+has18(u.tools18,n):u.half18 ? .5 : 0;
+ const tier=k==='s'?tier18(u,n):k==='r'?+has18(u.saves18,n):k==='t'?has18(u.tools18,n)?1+has18(u.expertise18,n):u.half18 ? .5 : 0:u.half18 ? .5 : 0;
  return {attr,label,tier};
 }
 function requestForm18(i){
@@ -2762,14 +2762,15 @@ syncRm21();
    if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max);
    if(u.speed!==st.speed)u.left=phase==='combat'?Math.min(u.left??0,st.speed):st.speed;
    Object.assign(u,st);if(sheet.name)u.name=sheet.name;
-   u.trained18=u.saves18=u.tools18=[];u.dead18=false;
+   u.trained18=u.saves18=u.tools18=u.expertise18=[];u.half18=u.dead18=false;
   }else if(sheet.hpMax>0){ // página antiga manda só ataques e textos
    const st=statsOf30(sh),full=u.hp>=u.max;
    if(u.max!==st.max)u.hp=full&&u.hp>0?st.max:Math.min(u.hp,st.max); // a vida de agora é a da Arena
    if(u.speed!==st.speed)u.left=phase==='combat'?Math.min(u.left??0,st.speed):st.speed;
    Object.assign(u,st);if(sheet.name)u.name=sheet.name;
    const n=MesaRegras.numeros(sheet);
-   u.trained18=n.pericias.filter(p=>p.sabe).map(p=>p.nome==='Adestramento'?'Adestrar Animais':p.nome);
+   const naArena=p=>p.nome==='Adestramento'?'Adestrar Animais':p.nome;u.trained18=n.pericias.filter(p=>p.sabe).map(naArena);
+   u.expertise18=[...n.pericias,...n.kits].filter(p=>p.dobra).map(naArena);u.half18=n.meia;
    u.saves18=n.salvaguardas.filter(p=>p.sabe).map(p=>attrKeys30[p.key]);
    u.tools18=n.kits.filter(k=>k.sabe).map(k=>k.nome);
    u.toolAttr30=Object.fromEntries(n.kits.map(k=>[k.nome,attrKeys30[k.atributo]]));

@@ -57,6 +57,12 @@ button.tab.on{border-color:var(--gold);color:var(--gold)}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid #2a2330;font-size:13px}
 .srow label{display:flex;gap:6px;align-items:center;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow small{color:var(--tx3);font-size:10px}
+.attr button{min-height:30px;padding:0 8px;font:700 12px 'JetBrains Mono',monospace;color:var(--gold)}
+.attr button.m{min-height:34px;padding:0 10px;font-size:20px;margin:0 auto;color:var(--gold2)}
+.stat button.v{padding:0 12px;min-height:30px}
+.srow .lado{display:flex;gap:4px;flex:none}
+.srow .dobra{color:var(--tx3);font-size:11px;min-width:34px}.srow .dobra[aria-pressed=true]{color:#17120a;background:var(--gold2)}
+.ajuda{margin:0 0 10px;font-size:13px;color:var(--tx2)}.ajuda summary{cursor:pointer;padding:6px 0}.ajuda p{margin:4px 0}
 .srow button{padding:0 8px;font:700 12px 'JetBrains Mono',monospace;color:var(--gold);min-width:40px}
 #race-bonus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px}
 #race-bonus:empty{display:none}
@@ -241,7 +247,7 @@ img,svg{-webkit-user-drag:none}
           <div class="stat"><label class="f" for="f-hp">PV atual</label><input id="f-hp" type="number"></div>
           <div class="stat"><label class="f" for="f-hpmax">PV máx.</label><input id="f-hpmax" type="number" min="1"></div>
           <div class="stat"><label class="f" for="f-hptemp">PV temp.</label><input id="f-hptemp" type="number" min="0"></div>
-          <div class="stat"><label class="f">Iniciativa</label><div id="v-init" class="v"></div></div>
+          <div class="stat"><label class="f">Iniciativa</label><button type="button" id="v-init" class="v" title="Rolar iniciativa"></button></div>
           <div class="stat"><label class="f">Proficiência</label><div id="v-prof" class="v"></div></div>
           <div class="stat"><label class="f">Dado de vida</label><div id="v-hd" class="v"></div></div>
           <div class="stat"><label class="f">Perc. passiva</label><div id="v-pp" class="v"></div></div>
@@ -324,7 +330,10 @@ img,svg{-webkit-user-drag:none}
 
       <section class="card">
         <h3>Proficiências</h3>
+        <details class="ajuda"><summary>Quais posso marcar?</summary><div id="skills-ajuda"></div></details>
+        <p id="dobra-dica" class="dica" hidden></p>
         <div id="skills" class="skills"></div>
+        <button type="button" id="dobra-mais" style="margin-top:10px">Tenho Especialização por talento ou subclasse</button>
       </section>
 
       <section class="card" id="tool-card">
@@ -362,8 +371,8 @@ img,svg{-webkit-user-drag:none}
 <script src="ferramentas.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
 <script src="danos.js?v=1"></script>
-<script src="ataques.js?v=8"></script>
-<script src="regras.js?v=6"></script>
+<script src="ataques.js?v=9"></script>
+<script src="regras.js?v=7"></script>
 <script src="magias.js?v=4"></script>
 <script src="buffs.js?v=2"></script>
 <script src="livre.js?v=1"></script>
@@ -388,7 +397,7 @@ const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 const GUEST_KEY = 'mesarcana_fichas_guest';
 /* sistemas, classes, raças, kits e contas: em regras.js, que a Arena também usa */
 const { SYSTEMS, DEFAULT_SYSTEM, TEXTOS, sys, fmt, cleanMulti, extraLevels, classesOf, classLabel, raceOf,
-  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf } = window.MesaRegras;
+  TOOLS, toolOf, cleanTools, raceTools, toolAccess, toolNeeds, knowsTool, toolAbility, toolsOf, traitsOf } = window.MesaRegras, R = window.MesaRegras;
 
 /* ============================================================
    FICHA: criação e saneamento (mesmos campos do index.html,
@@ -407,7 +416,7 @@ function newSheet(name = 'Novo Personagem', raceName = 'Humano', className = 'Gu
     abilities: { ...S.baseAbilities }, ac: 10, speed: race.speed,
     hpMax: 1, hpCurr: 1, hpTemp: 0,
     raceBonus: { spread: false, picks: [], applied: {} },
-    saveProfs: [...cls.saves], skillProfs: [...S.defaultSkillProfs],
+    saveProfs: [...cls.saves], skillProfs: R.periciasIniciais({ race: race.name, className: cls.name }), expertise: [],
     tools: { list: [], race: [], ability: {} },
     attacks: '', attackList: [], spellList: [], buffList: [], features: '', feats: '', spells: '', traits: '', inventory: '', coins: '', buffs: ''
   };
@@ -499,6 +508,7 @@ function sanitize(raw, fallbackId) {
     hpTemp: Math.max(0, Number(raw.hpTemp) || 0),
     saveProfs: Array.isArray(raw.saveProfs) ? raw.saveProfs.filter(k => S.abilities.some(a => a.key === k)) : base.saveProfs,
     skillProfs: Array.isArray(raw.skillProfs) ? raw.skillProfs.filter(k => S.skills.some(s => s.key === k)) : base.skillProfs,
+    expertise: Array.isArray(raw.expertise) ? [...new Set(raw.expertise)].filter(k => k === 'thieves' || S.skills.some(s => s.key === k)) : [],
     tools: cleanTools(raw.tools, S),
     attacks: String(raw.attacks ?? '').slice(0, 1000),
     feats: String(raw.feats ?? '').slice(0, 2000),
@@ -551,6 +561,12 @@ function loadGuest() {
   if (!sheets.length) { sheets = [newSheet()]; activeId = sheets[0].id; }
 }
 
+/* fichas que a pessoa mudou sem ter entrado na conta; a ficha em branco que abre sozinha não conta */
+function fichasDeVisitante() {
+  try { return (JSON.parse(sessionStorage.getItem(GUEST_KEY) || 'null')?.sheets || []).filter(s => s?.updatedAt > 0).map((s, i) => sanitize(s, `sheet-g-${i}-${Date.now()}`)).filter(Boolean); }
+  catch (_) { return []; }
+}
+
 function scheduleSave(sheet) {
   sheet.updatedAt = Date.now();
   schedulePreview();
@@ -596,6 +612,7 @@ function startCloudListener() {
   stopCloudListener();
   const mine = user.uid;
   cloudReady = false;
+  const feitas = fichasDeVisitante();
   unsub = onSnapshot(collection(db, 'artifacts', APP_ID, 'users', mine, 'fichas'), (snap) => {
     if (!user || user.uid !== mine) return;
     const incoming = new Map();
@@ -607,10 +624,17 @@ function startCloudListener() {
     });
     if (!cloudReady) {
       cloudReady = true;
+      // só esquece as de visitante depois que estiverem gravadas na conta
+      setTimeout(async () => { if (await flushSaves() && user?.uid === mine) try { sessionStorage.removeItem(GUEST_KEY); } catch (_) {} });
       if (incoming.size) {
-        sheets = [...incoming.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        // o que a pessoa fez antes de entrar vem junto, no alto da lista
+        const novas = feitas.filter(s => !incoming.has(s.id));
+        sheets = [...novas, ...[...incoming.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))];
+        novas.forEach(s => scheduleSave(s));
+        if (novas.length) { activeId = novas[0].id; toast(novas.length > 1 ? `Guardei na sua conta as ${novas.length} fichas que você fez sem entrar.` : 'Guardei na sua conta a ficha que você fez sem entrar.'); }
         if (!sheets.some(s => s.id === activeId)) activeId = sheets[0].id;
       } else {
+        if (!sheets.length) { sheets = feitas; activeId = sheets[0]?.id || null; }
         sheets.forEach(s => scheduleSave(s));
         // conta sem nenhuma ficha: abre uma nova, em vez de deixar a página vazia
         if (!sheets.length && !snap.metadata.fromCache) { const n = newSheet(); sheets = [n]; activeId = n.id; }
@@ -661,14 +685,14 @@ const setVal = (el, v) => { if (!focused(el)) el.value = v; };
 
 function buildStructure(S) {
   $('abilities').innerHTML = S.abilities.map(a => `
-    <div class="attr"><b>${a.label}</b><span class="m" data-mod="${a.key}"></span>
+    <div class="attr"><b>${a.label}</b><button type="button" class="m" data-mod="${a.key}" title="Rolar teste de ${a.full}"></button>
       <input type="number" class="mono" min="${S.abilityMin}" max="${S.abilityMax}" data-ab="${a.key}" aria-label="${a.full}">
-      <label class="sv" title="Proficiência em salvaguarda de ${a.full}"><input type="checkbox" data-save="${a.key}">salv. <span data-savev="${a.key}"></span></label>
+      <label class="sv" title="Proficiência em salvaguarda de ${a.full}"><input type="checkbox" data-save="${a.key}">salv.</label><button type="button" data-savev="${a.key}" title="Rolar salvaguarda de ${a.full}"></button>
     </div>`).join('');
   $('skills').innerHTML = S.skills.map(k => {
     const ab = S.abilities.find(a => a.key === k.ability)?.label || '';
     return `<div class="srow"><label><input type="checkbox" data-skill="${k.key}">${k.label} <small>${ab}</small></label>
-      <button data-roll="${k.key}" title="Rolar ${k.label}"></button></div>`;
+      <span class="lado"><button type="button" class="dobra" data-dobra="${k.key}" title="Especialização: proficiência em dobro em ${k.label}" aria-label="Especialização em ${k.label}" hidden>×2</button><button data-roll="${k.key}" title="Rolar ${k.label}"></button></span></div>`;
   }).join('');
   builtFor = S.id;
 }
@@ -678,6 +702,16 @@ function renderConta(sheet) {
   const S = sys(sheet), pv = S.levelHp(sheet), ca = S.caInicial(sheet);
   putHtml($('conta-pvca'), (sheet.hpMax !== pv ? `<p>Pela classe e pelo nível, o PV máximo seria <b>${pv}</b>. <button data-usar="pv">Usar ${pv}</button></p>` : '')
     + (sheet.ac !== ca.total ? `<p>Com o equipamento inicial e sem escudo, a CA seria <b>${ca.total}</b> (${esc(ca.de)}). <button data-usar="ca">Usar ${ca.total}</button></p>` : ''));
+}
+/* Especialização: o ×2 aparece para quem tem por classe, já marcou alguma ou disse que ganhou de outro lugar */
+const dobraLivre = new Set(); // fichas em que a pessoa tocou em "Tenho Especialização por talento"
+const usaDobra = (sheet) => R.especializacoes(sheet) > 0 || sheet.expertise.length > 0 || dobraLivre.has(sheet.id);
+function renderDobras(sheet) {
+  const max = R.especializacoes(sheet), n = sheet.expertise.filter(k => (k === 'thieves' ? knowsTool(sheet, k) : sheet.skillProfs.includes(k))).length, meia = R.classeNivel(sheet, 'Bardo') >= 2;
+  const l = [...(usaDobra(sheet) ? [`Toque em ×2 numa perícia marcada para dobrar a proficiência.` + (max ? ` A classe dá ${max}, você escolheu ${n}.${n > max ? ' As outras precisam vir de talento ou subclasse.' : ''}` : '')] : []),
+    ...(meia ? ['Pau pra Toda Obra: o que não está marcado já soma metade da proficiência.'] : [])];
+  $('dobra-dica').hidden = !l.length; $('dobra-dica').textContent = l.join(' '); $('dobra-mais').hidden = usaDobra(sheet);
+  putHtml($('skills-ajuda'), R.ajudaPericias(sheet).map(t => `<p>${esc(t)}</p>`).join(''));
 }
 function renderCalc(sheet) {
   if (sheet.livre) { livreTela.atualizar(); return diceCard.atualizar(); }
@@ -705,7 +739,9 @@ function renderCalc(sheet) {
   S.skills.forEach(k => {
     document.querySelector(`[data-skill="${k.key}"]`).checked = (sheet.skillProfs || []).includes(k.key);
     document.querySelector(`[data-roll="${k.key}"]`).textContent = fmt(S.skillTotal(sheet, k));
+    const d = document.querySelector(`[data-dobra="${k.key}"]`); d.hidden = !usaDobra(sheet) || !sheet.skillProfs.includes(k.key); d.setAttribute('aria-pressed', R.dobra(sheet, k.key));
   });
+  renderDobras(sheet);
   renderTools(sheet);
   renderAttacks(sheet);
   renderSpells(sheet);
@@ -832,13 +868,14 @@ function renderAttacks(sheet) {
     const box = document.querySelector(`[data-atk="${a.id}"]`), c = A.conta(sheet, a);
     box.querySelector('.nome').textContent = a.name || 'Sem nome';
     const info = box.querySelector('[data-v="info"]');
-    if (info) info.textContent = `Alcance: ${a.range.toLocaleString('pt-BR')} m · Atributo: ${S.abilities.find(x => x.key === a.ability).full}${A.tipoDe(a) ? ' · Dano ' + A.tipoDe(a) : ''}`;
+    if (info) info.textContent = `Alcance: ${a.range.toLocaleString('pt-BR')} m · Atributo: ${S.abilities.find(x => x.key === a.ability).full}${A.tipoDe(a) ? ' · Dano ' + A.tipoDe(a) : ''}${a.prof ? '' : '. Sua classe não treina esta arma, por isso não soma a proficiência. Aprendeu por talento? Toque em Editar e marque Sei usar.'}`;
     box.querySelector('[data-v="acerto"]').textContent = fmt(c.acerto);
     box.querySelector('[data-v="dano"]').textContent = c.dano || '—';
     box.querySelectorAll('.rolar').forEach(b => { b.disabled = !c.dados; });
     const warn = box.querySelector('.aviso');
     warn.textContent = !c.dados ? 'Falta o dano. Escreva assim: 1d8. Sem isso, ele não aparece na Arena.' : !a.name.trim() ? 'Dê um nome para o ataque.'
-      : c.repetido ? 'O número junto dos dados é igual ao do atributo e conta uma vez só. Se for bônus de arma mágica, escreva em Bônus no dano.' : '';
+      : c.repetido ? 'O número junto dos dados é igual ao do atributo e conta uma vez só. Se for bônus de arma mágica, escreva em Bônus no dano.'
+      : a.prof && !A.sabeUsar(sheet, A.reconhecer(a.name)?.[0]) ? 'Sua classe não treina esta arma. Se você não aprendeu por talento, toque em Editar e desmarque Sei usar.' : '';
     warn.hidden = !warn.textContent;
     box.querySelector('.saiu').innerHTML = lastRolls.get(rollKey(sheet, a.id)) || '';
     box.querySelectorAll('[data-af]').forEach(el => { if (el.type === 'checkbox') el.checked = a[el.dataset.af]; else setVal(el, a[el.dataset.af] ?? ''); });
@@ -1068,7 +1105,7 @@ function renderTools(sheet) {
         + `<select id="tool-ab-${t.key}" data-tabil="${t.key}" aria-label="Atributo de ${esc(t.nome)}">${S.abilities.map(a => `<option value="${a.key}" ${a.key === ab ? 'selected' : ''}>${a.label}</option>`).join('')}</select>`;
     return toolRow(t, { cls: knows ? 'sabe' : '',
       lado: t.livre ? '' : `<button id="tool-roll-${t.key}" data-troll="${t.key}" title="Rolar ${esc(t.nome)}">${fmt(S.toolTotal(sheet, t))}</button>`,
-      corpo: `<p>${esc(t.frase)}</p><div class="row">${uso}${access === 'mestre' ? '<span class="badge">Mestre liberou</span>' : ''}${del}</div>` });
+      corpo: `<p>${esc(t.frase)}</p><div class="row">${uso}${knows && t.key === 'thieves' && usaDobra(sheet) ? `<label><input type="checkbox" id="tool-dobra" data-tdobra="${t.key}" ${R.dobra(sheet, t.key) ? 'checked' : ''}>Especialização (×2)</label>` : ''}${access === 'mestre' ? '<span class="badge">Mestre liberou</span>' : ''}${del}</div>` });
   }).join('');
   fillSelect($('tool-add'), [['', '+ Adicionar kit ou ferramenta…'], ...TOOLS.filter(t => !shown.includes(t) && toolAccess(sheet, t)).map(t => [t.key, t.nome, t.grupo])], '');
   const locked = TOOLS.filter(t => !shown.includes(t) && !toolAccess(sheet, t)), box = $('tool-locked');
@@ -1385,7 +1422,8 @@ $('multi-card').addEventListener('click', (e) => {
 $('f-race').addEventListener('change', (e) => edit(s => {
   // somado à mão em raça de bônus livre: não sabemos em quais atributos, então pergunta de novo
   if (s.raceBonus?.manual && raceOf(s)?.flex) s.raceBonus = null;
-  s.race = e.target.value; const r = sys(s).races.find(x => x.name === s.race);
+  const antes = { race: s.race, className: s.className };
+  s.race = e.target.value; R.trocarPericias(s, antes); const r = sys(s).races.find(x => x.name === s.race);
   if (r) { s.speed = r.speed; $('f-speed').value = r.speed; }
   if (s.raceBonus) applyRaceBonus(s);
   renderRaceBonus(s);
@@ -1439,7 +1477,8 @@ $('btn-livre').addEventListener('click', async () => {
 });
 
 $('f-class').addEventListener('change', (e) => edit(s => {
-  s.className = e.target.value; const c = sys(s).classes.find(x => x.name === s.className);
+  const antes = { race: s.race, className: s.className };
+  s.className = e.target.value; R.trocarPericias(s, antes); const c = sys(s).classes.find(x => x.name === s.className);
   if (c) s.saveProfs = [...c.saves];
 }));
 $('f-system').addEventListener('change', async (e) => {
@@ -1463,16 +1502,27 @@ $('abilities').addEventListener('change', (e) => {
 });
 $('skills').addEventListener('change', (e) => {
   const k = e.target.dataset.skill; if (!k) return;
-  edit(s => { const set = new Set(s.skillProfs || []); e.target.checked ? set.add(k) : set.delete(k); s.skillProfs = [...set]; });
+  edit(s => { const set = new Set(s.skillProfs || []); e.target.checked ? set.add(k) : set.delete(k); s.skillProfs = [...set]; if (!set.has(k)) s.expertise = s.expertise.filter(x => x !== k); });
 });
+const marcaDobra = (k) => edit(s => { s.expertise = s.expertise.includes(k) ? s.expertise.filter(x => x !== k) : [...s.expertise, k]; });
+$('dobra-mais').addEventListener('click', () => { const s = current(); dobraLivre.add(s.id); renderCalc(s); });
+/* teste de atributo, salvaguarda e iniciativa, com o total da ficha */
+const rolaTeste = (titulo, mod) => showRoll(MesaDados.teste({ quem: current().name, titulo, lados: 20, mod }));
+$('abilities').addEventListener('click', (e) => {
+  const { mod, savev } = e.target.closest('button')?.dataset || {}, sheet = current(); if (!mod && !savev) return;
+  const S = sys(sheet), nome = S.abilities.find(a => a.key === (mod || savev)).full;
+  if (mod) rolaTeste('Teste de ' + nome, S.abilityTotal(sheet, mod)); else rolaTeste('Salvaguarda de ' + nome, S.saveTotal(sheet, savev));
+});
+$('v-init').addEventListener('click', () => { const s = current(); rolaTeste('Iniciativa', sys(s).initiative(s)); });
 $('tool-add').addEventListener('change', (e) => {
   const tool = toolOf(e.target.value); if (!tool) return;
   openTool = tool.key; // mostra a descrição do que acabou de entrar
   edit(s => { s.tools.list.push({ key: tool.key, prof: !tool.livre && toolAccess(s, tool) === 'regra' }); });
 });
 $('tool-card').addEventListener('change', (e) => {
-  const { tpick, tknow, tabil } = e.target.dataset;
-  if (tpick !== undefined) edit(s => { s.tools.race = raceTools(s).picks.map((k, i) => (i === Number(tpick) ? e.target.value : k)); });
+  const { tpick, tknow, tabil, tdobra } = e.target.dataset;
+  if (tdobra) marcaDobra(tdobra);
+  else if (tpick !== undefined) edit(s => { s.tools.race = raceTools(s).picks.map((k, i) => (i === Number(tpick) ? e.target.value : k)); });
   else if (tknow) edit(s => { s.tools.list.find(t => t.key === tknow).prof = e.target.checked; });
   else if (tabil) edit(s => { s.tools.ability[tabil] = e.target.value; });
 });
@@ -1681,6 +1731,7 @@ const diceCard = MesaDados.carta($('dice-card'), {
   linhas: 8
 });
 $('skills').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-dobra]')?.dataset.dobra; if (d) return marcaDobra(d);
   const k = e.target.closest('[data-roll]')?.dataset.roll; if (!k) return;
   const sheet = current(), S = sys(sheet), sk = S.skills.find(x => x.key === k);
   showRoll(MesaDados.teste({ quem: sheet.name, titulo: sk.label, lados: 20, mod: S.skillTotal(sheet, sk) }));
@@ -1708,8 +1759,9 @@ $('btn-del').addEventListener('click', async () => {
   if (!confirm(`Excluir a ficha "${c.name}"? Isso não pode ser desfeito.`)) return;
   clearTimeout(pending.get(c.id)); pending.delete(c.id); dirty.delete(c.id);
   sheets = sheets.filter(s => s.id !== c.id);
-  if (!sheets.length) sheets = [newSheet()];
+  const nova = sheets.length ? null : newSheet(); if (nova) sheets = [nova];
   activeId = sheets[0].id;
+  if (nova && user) scheduleSave(nova); // a ficha que entra no lugar da última já fica na conta
   if (user) await removeSheet(c.id); else saveGuest();
   renderAll();
 });

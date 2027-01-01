@@ -50,7 +50,7 @@
     Guerreiro: ['Espada longa', 'Espada grande', 'Machado de batalha', 'Lança', 'Arco longo', 'Besta leve'],
     Ladino: ['Adaga', 'Espada curta', 'Rapieira', 'Arco curto', 'Besta de mão'],
     Mago: ['Raio de fogo', 'Raio de gelo', 'Toque chocante', 'Toque arrepiante', 'Raio ardente', 'Bordão', 'Adaga'],
-    Clérigo: ['Maça', 'Martelo de guerra', 'Raio guia', 'Arma espiritual', 'Infligir ferimentos', 'Besta leve'],
+    Clérigo: ['Maça', 'Bordão', 'Raio guia', 'Arma espiritual', 'Infligir ferimentos', 'Besta leve'],
     Paladino: ['Espada longa', 'Espada grande', 'Martelo de guerra', 'Maça', 'Azagaia'],
     Bárbaro: ['Machado grande', 'Espada grande', 'Malho', 'Machadinha', 'Azagaia'],
     Bardo: ['Rapieira', 'Espada curta', 'Adaga', 'Besta de mão'],
@@ -122,12 +122,27 @@
     });
   }
 
+  /* Armas que cada classe aprende: 's' simples, 'm' marciais, ou pelo nome. outra = o que dá quando não é a primeira classe. */
+  const SIMPLES = ['Adaga', 'Azagaia', 'Bordão', 'Clava', 'Clava grande', 'Dardo', 'Foice curta', 'Funda', 'Lança', 'Maça', 'Machadinha', 'Martelo leve', 'Arco curto', 'Besta leve'];
+  const MAGO = ['Adaga', 'Dardo', 'Funda', 'Bordão', 'Besta leve'], LADINO = ['s', 'Besta de mão', 'Espada longa', 'Rapieira', 'Espada curta'], TODAS = ['s', 'm'], MONGE = ['s', 'Espada curta'];
+  const TREINO = { Guerreiro: [TODAS, TODAS], Paladino: [TODAS, TODAS], Bárbaro: [TODAS, TODAS], 'Guardiao (Ranger)': [TODAS, TODAS], Monge: [MONGE, MONGE], Bruxo: [['s'], ['s']], Clérigo: [['s'], []],
+    Bardo: [LADINO, []], Ladino: [LADINO, []], Mago: [MAGO, []], Feiticeiro: [MAGO, []], Druida: [['Clava', 'Adaga', 'Dardo', 'Azagaia', 'Maça', 'Bordão', 'Cimitarra', 'Foice curta', 'Funda', 'Lança'], []] };
+  const DE_ARMA = new Set([...ARMAS['Armas de perto'], ...ARMAS['Armas de longe']].map(([n]) => n.replace(' (2 mãos)', '')));
+  /* A classe ou a raça ensina esta arma? Magia e golpe sem arma, sempre. Classe que não está na lista não é julgada. */
+  function sabeUsar(sheet, nome) {
+    const n = String(nome).replace(' (2 mãos)', ''); if (!DE_ARMA.has(n)) return true;
+    const treino = [TREINO[sheet.className]?.[0], ...(sheet.multi?.list || []).map((c) => TREINO[c.name]?.[1])].filter(Boolean);
+    if (!TREINO[sheet.className] || treino.some((l) => l.includes(n) || l.includes('m') || l.includes('s') && SIMPLES.includes(n))) return true;
+    const raca = (window.MesaRacas?.[sheet.race] || []).flatMap(([, t]) => /Sabe usar ([^.]*)/.exec(t)?.[1].split(/, | e /) || []);
+    return raca.some((x) => simples(x) === simples(n));
+  }
+
   function daArma(sheet, [name, dice, range, tipo]) {
     const magia = 'mnt'.includes(tipo), nivel = tipo === 'g' ? window.MesaRegras.nivelDe(sheet, 'Monge') : Number(sheet.level) || 1;
     const ability = magia ? window.MesaMagias.atributoDe(sheet, name) : tipo === 'f' ? 'str' : tipo === 'd' ? 'dex' : tipo === 'c' ? 'con' : mod(sheet, 'dex') > mod(sheet, 'str') ? 'dex' : 'str';
     const n = tipo === 't' ? 1 + (nivel >= 5) + (nivel >= 11) + (nivel >= 17) : 0;
     const golpe = tipo === 'g' && '1d' + (nivel >= 17 ? 10 : nivel >= 11 ? 8 : nivel >= 5 ? 6 : 4);
-    return { name, ability, prof: true, dice: golpe || (n ? dice.replace(/^\d+/, n) : dice), addMod: !magia || tipo === 'n', hit: 0, dmg: 0, range };
+    return { name, ability, prof: sabeUsar(sheet, name), dice: golpe || (n ? dice.replace(/^\d+/, n) : dice), addMod: !magia || tipo === 'n', hit: 0, dmg: 0, range };
   }
   const arma = (sheet, nome) => { const a = todas.find((x) => x[0] === nome); return a ? daArma(sheet, a) : null; };
   /* pronto = igual ao da lista; o que o jogador mudou é dele. Quando nível, classe ou atributo muda, os prontos acompanham:
@@ -261,5 +276,5 @@
     const lista = [...ficha, ...mestre];
     return lista.length ? lista : [basico()];
   }
-  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, tipoDe, materialDe, paraArena, juntar, comSinal };
+  window.MesaAtaques = { armas: ARMAS, max: MAX, daClasse: DA_CLASSE, daRaca: DA_RACA, limparAnim, arma, pronto, prontos, acompanhar, sugestoes, dados, limpar, daFicha, conta, sabeUsar, reconhecer, tipoDe, materialDe, paraArena, juntar, comSinal };
 })();

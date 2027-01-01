@@ -79,6 +79,22 @@ confere('Ataque pronto cresce com o nível e guarda a animação; o mudado fica'
 confere('Número igual ao atributo é avisado e não soma duas vezes', [A.conta(f, meu).repetido, A.conta(f, meu).bonus, A.conta(f, { ...meu, dice: '1d8', dmg: 3 }).bonus], [true, 3, 6]);
 
 
+/* ── perícias, Especialização e armas ── */
+const P = (k) => S.skills.find((x) => x.key === k), total = (s, k) => S.skillTotal(s, P(k));
+const lad = ficha('Ladino 5', { dex: 18 }, 'Humano', { skillProfs: ['stealth', 'perception'], expertise: ['stealth', 'arcana', 'thieves'], tools: { list: [{ key: 'thieves', prof: true }] } });
+confere('Especialização: dobra só o que está marcado, e as Ferramentas de Ladrão', [total(lad, 'stealth'), total(lad, 'perception'), total(lad, 'arcana'), S.toolTotal(lad, R.toolOf('thieves'))], [10, 3, 0, 10]);
+const bar = ficha('Bardo 5', { dex: 14, cha: 18 }, 'Humano', { skillProfs: ['persuasion'] });
+confere('Pau pra Toda Obra: metade para baixo no que não sabe, na iniciativa e no atributo', [total(bar, 'persuasion'), total(bar, 'stealth'), S.passivePerception(bar), S.initiative(bar), S.abilityTotal(bar, 'cha'), S.saveTotal(bar, 'str')], [7, 3, 11, 3, 5, 0]);
+confere('Pau pra Toda Obra: só do nível 2 de Bardo em diante, com a proficiência do nível total', ['Bardo 1', 'Guerreiro 7 / Bardo 1', 'Guerreiro 7 / Bardo 2'].map((c) => total(ficha(c), 'arcana')), [0, 0, 2]);
+confere('Especialização: quantas a classe dá', ['Ladino 1', 'Ladino 6', 'Bardo 2', 'Bardo 3', 'Bardo 10', 'Ladino 1 / Bardo 3', 'Mago 20'].map((c) => R.especializacoes(ficha(c))), [2, 4, 0, 2, 4, 4, 0]);
+confere('Arena recebe a Especialização e a metade do Bardo', [R.numeros(lad).pericias.filter((p) => p.dobra).map((p) => p.nome), R.numeros(lad).kits.map((k) => [k.nome, k.dobra]), R.numeros(bar).meia, R.numeros(lad).meia, R.resumo(lad).expertise], [['Furtividade'], [['Ferramentas de Ladrão', true]], true, false, ['stealth', 'arcana', 'thieves']]);
+confere('Perícias da ficha nova são da classe, mais as da raça', S.classes.map((c) => { const [n, l] = { Ladino: [4], Bardo: [3], 'Guardiao (Ranger)': [3] }[c.name] || [2]; return R.periciasIniciais({ race: 'Humano', className: c.name }).length === n && R.periciasIniciais({ race: 'Elfo', className: c.name }).length === n + 1; }).every(Boolean), true);
+const troca = (profs, de, para) => { const s = { ...ficha(para[1] + ' 1', {}, para[0]), skillProfs: profs, expertise: ['arcana'] }; R.trocarPericias(s, { race: de[0], className: de[1] }); return [s.skillProfs, s.expertise]; };
+confere('Trocar de classe refaz as perícias de quem não mexeu e guarda as de quem mexeu', [troca(['athletics', 'perception'], ['Humano', 'Guerreiro'], ['Humano', 'Mago']), troca(['history'], ['Humano', 'Guerreiro'], ['Humano', 'Mago']), troca(['perception', 'history'], ['Elfo', 'Mago'], ['Meio-Orc', 'Mago'])], [[['arcana', 'investigation'], ['arcana']], [['history'], []], [['history', 'intimidation'], []]]);
+confere('Arma que a classe não treina não soma proficiência', [['Mago 1', 'Machado grande'], ['Mago 1', 'Adaga'], ['Mago 1', 'Raio de fogo'], ['Ladino 1', 'Rapieira'], ['Ladino 1', 'Espada grande'], ['Monge 1', 'Espada curta'], ['Mago 4 / Guerreiro 1', 'Machado grande'], ['Mago 4 / Ladino 1', 'Rapieira'], ['Clérigo 1', 'Espada longa (2 mãos)']].map(([c, a]) => A.arma(ficha(c), a).prof), [false, true, true, true, false, true, true, false, false]);
+confere('Arma que a raça ensina soma proficiência', [A.arma(ficha('Mago 1', {}, 'Alto Elfo'), 'Espada longa').prof, A.arma(ficha('Mago 1', {}, 'Anão'), 'Machado de batalha').prof, A.arma(ficha('Mago 1', {}, 'Elfo Negro (Drow)'), 'Besta de mão').prof], [true, true, true]);
+confere('Toda arma sugerida para a classe é treinada por ela', Object.entries(A.daClasse).flatMap(([c, l]) => l.filter((n) => !A.arma(ficha(c + ' 1'), n).prof)), []);
+
 /* ── tipos de dano e bestiário ── */
 const sofre = (n, tipo, def, origem) => D.aplicar([{ n, tipo }], def, origem).total;
 confere('Dano: metade para baixo, nada, dobro, e metade antes do dobro', [sofre(9, 'fogo', { rs: ['fogo'] }), sofre(9, 'fogo', { im: ['fogo'], vu: ['fogo'] }), sofre(9, 'fogo', { vu: ['fogo'] }), sofre(9, 'fogo', { rs: ['fogo'], vu: ['fogo'] }), sofre(9, 'frio', { rs: ['fogo'] })], [4, 0, 18, 8, 9]);

@@ -1393,7 +1393,7 @@ await passo('Dono do site corrige o nome e o preço de uma skin que já está na
   const skin = 'artifacts/default-app-id/public/data/skins/teste';
   dados.set(skin, { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado de teste', slug: 'teste', price: 5, ink: '#112233' } });
   const D = await pessoa('dono3', false), J = await pessoa('jogador3');
-  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await D.ctx.addInitScript((u) => { window.__nome = window.__uid; window.__uid = u; }, /DONO_UID='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   const dono = await D.abrir(), jogador = await J.abrir();
   const carta = (p) => p.evaluate(() => document.querySelector('#skin-list [data-skin=teste]')?.innerText || '');
   for (const p of [dono, jogador]) {
@@ -1446,7 +1446,7 @@ await passo('O dado com efeito da vitrine para quando ninguém o vê, e a págin
 await passo('A pedra do topo acende, vibra e apaga com o dono do site, e para com a arena aberta', async () => {
   dados.clear();
   const D = await pessoa('dono', false), V = await pessoa('visita', false, true), J2 = await pessoa('outro', false);
-  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await D.ctx.addInitScript((u) => { window.__nome = window.__uid; window.__uid = u; }, /DONO_UID='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   // anota a ordem das cenas que entram na página
   await V.ctx.addInitScript(() => { window.__cenas = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.dataset?.cena) window.__cenas.push(n.dataset.cena); }))).observe(document, { childList: true, subtree: true }); });
   await V.ctx.clock.install();
@@ -1473,7 +1473,7 @@ await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a 
   dados.clear();
   dados.set('artifacts/default-app-id/public/data/skins/teste', { active: true, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado de teste', slug: 'teste', price: 5 } });
   const D = await pessoa('dono', false), V = await pessoa('visita', false, true);
-  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await D.ctx.addInitScript((u) => { window.__nome = window.__uid; window.__uid = u; }, /DONO_UID='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   await V.ctx.clock.install();
   const dono = await D.abrir(), visita = await V.abrir();
   const mostra = () => visita.evaluate(() => { const f = [...document.querySelectorAll('.vitrine-face:not(.fora):not([hidden])')]; return f.length === 1 ? f[0].querySelector('h3').textContent : f.length + ' faces'; });
@@ -1508,7 +1508,7 @@ await passo('Dono cria um código de presente, e o jogador resgata o dado uma ve
   dados.clear();
   dados.set('artifacts/default-app-id/public/data/skins/legacy', { active: false, creatorUid: 'x', skin: { schema: 'mesarcana.dice-skin', version: 1, name: 'Dado Legacy', slug: 'legacy', price: 5 } });
   const D = await pessoa('dono2', false), N = await pessoa('novato');
-  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await D.ctx.addInitScript((u) => { window.__nome = window.__uid; window.__uid = u; }, /DONO_UID='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   const dono = await D.abrir(), novato = await N.abrir();
   await dono.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth);
   await dono.click('#painel-nav'); await dono.click('#painel-abas [data-aba=presentes]');
@@ -1535,7 +1535,7 @@ await passo('Trocar de aba no painel guarda o texto, e o criador vê só Publica
   dados.clear();
   dados.set('artifacts/default-app-id/builders/criador', { active: true });
   const D = await pessoa('dono3', false), C = await pessoa('criador');
-  await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
+  await D.ctx.addInitScript((u) => { window.__nome = window.__uid; window.__uid = u; }, /DONO_UID='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   const dono = await D.abrir(), criador = await C.abrir();
   const ve = (p, s) => p.evaluate((x) => !!document.querySelector(x)?.offsetWidth, s);
   await dono.waitForFunction(() => document.querySelector('#painel-nav')?.offsetWidth); await dono.click('#painel-nav');

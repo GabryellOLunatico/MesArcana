@@ -56,11 +56,10 @@ service cloud.firestore {
     function isGoogle() {
       return signedIn() && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
-    // Mesmo criterio do index.html (funcao elite()).
+    // Conta dona do site, pelo UID do Firebase. O mesmo codigo esta em DONO_UID, no index.html.
     function isElite() {
       return isGoogle()
-        && request.auth.token.get('email', '') == 'gabryellpvp@gmail.com'
-        && request.auth.token.get('email_verified', false) == true;
+        && request.auth.uid == 'u3KlZVwY6IOwtIxEv5QQE1Aww593';
     }
     function data() {
       return request.resource.data;

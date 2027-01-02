@@ -1,8 +1,8 @@
 // Firebase de mentira para os testes: os dados ficam no processo do Node (window.__nuvem) e várias páginas veem os mesmos.
-// window.__uid é a conta; window.__semRede = true imita a internet caída; window.__visitante = true abre sem login.
+// window.__uid é a conta (window.__nome, o nome dela, se for outro); window.__semRede = true imita a internet caída; window.__visitante = true abre sem login.
 // window.__negado = parte de um caminho: a nuvem recusa ler e gravar ali, como as regras fariam.
 const uid = window.__uid || 'mestre';
-const user = { uid, displayName: uid, email: window.__email || uid + '@example.com', emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'x' };
+const user = { uid, displayName: window.__nome || uid, email: uid + '@example.com', emailVerified: true, isAnonymous: false, providerData: [{ providerId: 'google.com' }], getIdToken: async () => 'x' };
 const auth = { currentUser: window.__visitante ? null : user, authStateReady: async () => {} };
 export const initializeApp = () => ({}), getApp = () => ({}), getAuth = () => auth;
 export const onAuthStateChanged = (_a, f) => { window.__authCb = f; setTimeout(() => f(auth.currentUser), 20); return () => {}; };

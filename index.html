@@ -302,8 +302,8 @@ img,svg{-webkit-user-drag:none}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
 <link rel="stylesheet" href="ornamentos.css?v=5">
-<link rel="stylesheet" href="celular.css?v=4">
-<link rel="stylesheet" href="botoes.css?v=4">
+<link rel="stylesheet" href="celular.css?v=5">
+<link rel="stylesheet" href="botoes.css?v=5">
 <link rel="stylesheet" href="pistas.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
@@ -354,7 +354,7 @@ img,svg{-webkit-user-drag:none}
             <span id="nav-alert-count" class="alert-counter-pill" style="display: none;">0</span>
           </button>
           <button type="button" class="nav-tab-btn" data-tab="arquivo"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-livros"/></svg><span>Livros</span></button>
-          <a href="#cronicas-da-mesa" class="nav-tab-btn" title="Crônicas da Mesa"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-cronicas"/></svg><span>Crônicas<span class="sr-only"> da Mesa</span></span></a>
+          <a href="#cronicas-da-mesa" id="nav-cronicas" class="nav-tab-btn" title="Crônicas da Mesa"><svg class="emblema" viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-cronicas"/></svg><span>Crônicas<span class="sr-only"> da Mesa</span></span></a>
         </nav>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -366,8 +366,6 @@ img,svg{-webkit-user-drag:none}
           <span data-instalar="btn btn-sm"></span>
           <span data-som="btn btn-sm" data-som-rotulo="som-rotulo"></span>
           <span data-bug="btn btn-sm"></span>
-          <button type="button" id="open-rules-btn" class="btn btn-sm">Regras</button>
-          <button type="button" id="header-new-mesa-btn" class="btn btn-primary btn-sm">+ Criar Mesa</button>
         </div>
       </div>
     </header>
@@ -423,7 +421,7 @@ img,svg{-webkit-user-drag:none}
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="guia-btn" class="btn">Primeiros passos</button>
               <button type="button" id="mesas-join-invite-btn" class="btn btn-violet">Entrar via Convite</button>
-              <button type="button" id="mesas-create-btn" class="btn btn-primary">+ Nova Mesa</button>
+              <button type="button" id="mesas-create-btn" class="btn btn-primary">+ Criar mesa</button>
             </div>
           </div>
 
@@ -477,7 +475,7 @@ img,svg{-webkit-user-drag:none}
                 Gerencie suas mesas agendadas, alertas do dia e convites para jogadores.
               </p>
             </div>
-            <button type="button" id="gm-new-mesa-btn" class="btn btn-primary">+ Agendar Mesa</button>
+            <button type="button" id="gm-new-mesa-btn" class="btn btn-primary">+ Criar mesa</button>
           </div>
           <div id="gm-profile-content" class="space-y-5"></div>
         </section>
@@ -528,7 +526,7 @@ img,svg{-webkit-user-drag:none}
     <div id="mesa-modal" class="modal-overlay" role="dialog" aria-modal="true">
       <div class="modal-panel space-y-4">
         <div class="flex items-center justify-between">
-          <h3 id="mesa-modal-title" class="text-lg font-bold">Criar Nova Mesa</h3>
+          <h3 id="mesa-modal-title" class="text-lg font-bold">Criar mesa</h3>
           <button type="button" class="btn btn-sm" data-close-modal="mesa-modal">✕</button>
         </div>
         <form id="mesa-form" class="space-y-3">
@@ -624,25 +622,6 @@ img,svg{-webkit-user-drag:none}
             <button type="submit" class="btn btn-primary">Salvar Cadastro</button>
           </div>
         </form>
-      </div>
-    </div>
-
-    
-    <div id="rules-modal" class="modal-overlay" role="dialog" aria-modal="true">
-      <div class="modal-panel space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold">Regras &amp; Guia do Mestre D&amp;D 5e</h3>
-          <button type="button" class="btn btn-sm" data-close-modal="rules-modal">✕</button>
-        </div>
-        <p class="text-sm text-[#b4b4be]">
-          1. Crie sua mesa na aba <strong>Mesas</strong> e clique em <strong>Convidar Jogadores</strong> para copiar o link direto da sessão.<br />
-          2. Na Arena, toque em <strong>Inimigo</strong>, no topo. Escolha a <strong>Imagem</strong>, o nome e a <strong>Dificuldade</strong>: os números se preenchem sozinhos.<br />
-          3. Para usar uma imagem como mapa, toque em <strong>Pôr mapa</strong>, no topo da Arena. Escolha ou cole a imagem.<br />
-          4. Nas <strong>Fichas</strong>, todos os atributos, PV, CA, salvaguardas e todas as 18 perícias (incluindo Persuasão) são calculados automaticamente.
-        </p>
-        <div class="flex justify-end">
-          <button type="button" class="btn btn-primary" data-close-modal="rules-modal">Entendi</button>
-        </div>
       </div>
     </div>
 
@@ -2650,6 +2629,7 @@ img,svg{-webkit-user-drag:none}
             btn.classList.toggle('active', btn.getAttribute('data-tab') === target);
           });
 
+          $('cronicas-da-mesa').hidden = target !== 'mesas';
           if (target === 'mesas') renderMesas();
           if (target === 'mestre') renderGmProfileTab();
           if (target === 'arquivo') { renderArchiveTab(); window.MesaConsulta?.abrir($('consulta-rapida')); }
@@ -2661,7 +2641,7 @@ img,svg{-webkit-user-drag:none}
           setActiveTab(tabName);
           const painel = document.querySelector('.workspace-panel.active'), topo = document.querySelector('.site-header');
           if (!painel || !topo) return;
-          const preso = topo.offsetHeight + (parseFloat(getComputedStyle(topo).top) || 0);
+          const preso = getComputedStyle(topo).position === 'sticky' ? topo.offsetHeight : 0; // no celular o menu fica embaixo
           window.scrollTo({ top: Math.max(0, painel.getBoundingClientRect().top + window.scrollY - preso), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         }
 
@@ -2669,6 +2649,7 @@ img,svg{-webkit-user-drag:none}
         function renderRegistrationHeaderBadge() {
           const badge = $('header-reg-badge');
           const label = $('header-reg-label');
+          document.body.classList.toggle('conectado', isGoogleAuthenticated()); // com conta, as placas da capa repetem o menu
           if (!badge || !label) return;
           if (isGoogleAuthenticated()) {
             badge.className = 'badge badge-emerald mono';
@@ -2960,7 +2941,7 @@ img,svg{-webkit-user-drag:none}
             v21Pending = v21Pending.catch(() => {}).then(() => { const b = writeBatch(db); put(b); return b.commit(); }).then(() => { put.gravou(); if (!grande) copy.saved(); }); // sem a do Mestre na nuvem, vale a cópia deste aparelho
             v21Pending.finally(() => clearTimeout(demora)).catch(() => {});
             v21Pending.then(() => avisaEnvio(mid, grande && !biblioteca[mid]?.aqui ? 'grande-mestre' : ''), (err) => { reportCloudError(err, 'salvar arena'); showToast('Falha na sincronização V21.'); avisaEnvio(mid, err?.code === 'permission-denied' ? 'negado' : 'erro'); });
-          } catch (_err) { showToast('Não foi possível salvar Arena V21.'); avisaEnvio(mid, 'grande'); }
+          } catch (_err) { showToast('Não foi possível salvar a Arena.'); avisaEnvio(mid, 'grande'); }
         }
         // Página saindo da tela: busca o último estado na hora, sem esperar o próximo salvamento.
         function saveArenaNow() {
@@ -3005,8 +2986,7 @@ img,svg{-webkit-user-drag:none}
           const key = storageKey+(preparing?':prep':'');
           if (box.querySelector('iframe[data-v21]')?.dataset.key === key) return;
           box.style.display='block';
-          const pickHtml='<select id="v21-sheet-pick" class="select w-auto" aria-label="Ficha para adicionar à arena">'+(state.sheets||[]).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===state.activeSheetId?' selected':'')+'>'+escapeHtml(x.name||'Sem nome')+'</option>').join('')+'</select>';
-          box.innerHTML=`<div class="arena-shell space-y-3"><div class="arena-barra flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena V21'}</strong><div class="flex flex-wrap gap-2">${owner?pickHtml+'<button id="v21-add-sheet" class="btn">Adicionar à arena</button><button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button><button type="button" class="btn" data-pistas-mesa="'+escapeHtml(activeMesa.id)+'">Pistas</button><button type="button" class="btn" data-discord-mesa="'+escapeHtml(activeMesa.id)+'">Discord</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):'<button type="button" class="btn" data-pistas-mesa="'+escapeHtml(activeMesa.id)+'">Pistas</button>'}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}<button type="button" id="v34-voltar" class="btn btn-violet so-celular">Voltar ao mapa</button></div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="MesArcana Arena V21" style="width:100%;height:80vh;min-height:420px;border:0" allow="fullscreen; screen-wake-lock" allowfullscreen></iframe></div>`;
+          box.innerHTML=`<div class="arena-shell space-y-3"><div class="arena-barra flex flex-wrap items-center justify-between gap-2"><strong>${escapeHtml(activeMesa.name)} — ${preparing?'Arena em preparação':'Arena'}</strong><div class="flex flex-wrap gap-2">${owner?'<button type="button" class="btn" data-prep-mesa="'+escapeHtml(activeMesa.id)+'">Roteiro</button><button type="button" class="btn" data-discord-mesa="'+escapeHtml(activeMesa.id)+'">Discord</button>'+(preparing?'':'<button id="arena-share-invite-btn" class="btn">Convidar jogadores</button>'):''}<button id="v21-full" class="btn">Tela cheia</button>${preparing?`<button type="button" class="btn btn-primary" data-start-mesa="${escapeHtml(activeMesa.id)}">Iniciar Sessão</button><button id="close-prep-arena-btn" class="btn">Guardar e sair</button>`:'<button id="close-session-arena-btn" class="btn btn-danger">Fechar Arena</button>'}<button type="button" id="v34-voltar" class="btn btn-violet so-celular">Voltar ao mapa</button></div></div><p class="text-xs">${preparing?'Só você vê esta arena. Monte o mapa, os monstros e as cenas. Os jogadores entram quando você iniciar a sessão.':owner?'Mestre • as jogadas dos jogadores chegam aqui e são aplicadas automaticamente.':'Jogador aprovado • para entrar, toque em "Entrar na arena com minha ficha", no alto da arena. Na sua vez, mova, ataque ou passe a vez. Jogada confirmada não volta.'}</p><iframe data-v21 name="arena-v18" title="Arena MesArcana" style="width:100%;height:80vh;min-height:420px;border:0" allow="fullscreen; screen-wake-lock" allowfullscreen></iframe></div>`;
           const frame=box.querySelector('iframe'); frame.dataset.key=key;
           const storage='mesarcana.v21:'+storageKey;
           const send=m=>frame.contentWindow?.postMessage(m,location.origin==='null'?'*':location.origin);
@@ -3077,7 +3057,6 @@ img,svg{-webkit-user-drag:none}
           if(celular())cheia(true);
           on('v21-full','click',()=>{if(frame.classList.contains('cheia'))cheia(false);else if(celular()||!frame.requestFullscreen)cheia(true);else frame.requestFullscreen();});
           shell.querySelector('.arena-barra').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='v21-full')shell.classList.remove('menu-aberto');});
-          on('v21-add-sheet','click',()=>{const id=$('v21-sheet-pick')?.value;const sh=(state.sheets||[]).find(x=>x.id===id)||getCurrentSheet();if(!sh)return showToast('Crie uma ficha na página de fichas primeiro.');if(owner)sheetFace(sh).then(face=>send({t:'host:addSheet',sheet:sh,face}));});
           on('v21-join','click',async()=>{const sh=getCurrentSheet();if(!sh)return showToast('Crie ou selecione uma ficha primeiro.');
             try{await joinWithSheet(activeMesa.id,sh);showToast('Ficha enviada. Seu token aparece em instantes.');}catch(err){reportCloudError(err,'entrar com ficha');showToast('Não foi possível enviar a ficha.');}});
           on('close-prep-arena-btn','click',closePrepArena);
@@ -3088,7 +3067,7 @@ img,svg{-webkit-user-drag:none}
             if (owner && m && db) {
               if (!await arcConfirm('Finalizar sessão e salvar o progresso? A mesa continuará disponível.', 'Salvar e finalizar')) return;
               if (state.activeSessionMesaId !== mid || !isOwnerOf(mid)) return;
-              try{await flushV21();}catch(err){showToast('Falha ao salvar Arena V21.');return;}
+              try{await flushV21();}catch(err){showToast('Falha ao salvar a Arena.');return;}
               clearTimeout(arenaTimer);
               const uid = currentUserUid();
               try {
@@ -3435,11 +3414,10 @@ img,svg{-webkit-user-drag:none}
             grid.feito = '';
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center space-y-2">
-                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa aberta ou marcada no momento. As que já acabaram ficam em Encerradas.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
-                ${filtrou ? '<button type="button" class="btn btn-primary btn-sm" id="empty-ver-todas-btn">Ver todas as mesas</button>' : '<button type="button" class="btn btn-primary btn-sm" id="empty-create-mesa-btn">+ Criar Nova Mesa</button>'}
+                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa aberta ou marcada no momento. Para começar, toque em + Criar mesa. As que já acabaram ficam em Encerradas.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
+                ${filtrou ? '<button type="button" class="btn btn-primary btn-sm" id="empty-ver-todas-btn">Ver todas as mesas</button>' : ''}
               </div>
             `;
-            on('empty-create-mesa-btn', 'click', () => openMesaModal(null));
             on('empty-ver-todas-btn', 'click', () => { state.mesaSearch = ''; $('mesa-search-input').value = ''; document.querySelector('[data-mesa-filter="all"]').click(); });
             return;
           }
@@ -3501,7 +3479,7 @@ img,svg{-webkit-user-drag:none}
             } catch (err) { reportCloudError(err, 'abrir mesa'); return; }
           }
           $('mesa-form-notes').value = notes;
-          if (title) title.textContent = existing ? 'Editar Mesa' : 'Criar Nova Mesa';
+          if (title) title.textContent = existing ? 'Editar Mesa' : 'Criar mesa';
           modal?.classList.add('open');
         }
 
@@ -4588,11 +4566,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
             showToast(`Perfil atualizado, ${state.registration.name}!`);
           });
 
-          on('open-rules-btn', 'click', () => {
-            $('rules-modal')?.classList.add('open');
-          });
-
-          on('header-new-mesa-btn', 'click', () => openMesaModal(null));
+          on('nav-cronicas', 'click', () => setActiveTab('mesas')); // as crônicas ficam na aba Mesas; o link rola até elas
           on('mesas-create-btn', 'click', () => openMesaModal(null));
           on('mesas-join-invite-btn', 'click', () => promptJoinMesaByInvite());
           $('guia-mesas').addEventListener('click', (e) => { const b = e.target.closest('[data-guia]'); if (b) guiaAcao(b.dataset.guia); });
@@ -4895,7 +4869,10 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
         function init() {
           loadState();
           checkUrlForMesaInvite();
-          if (location.hash === '#livros') { state.activeTab = 'arquivo'; history.replaceState(null, '', location.pathname + location.search); } // volta do bestiário
+          // vindo da barra do celular em Fichas ou no bestiário
+          const veio = { '#mesas': 'mesas', '#mestre': 'mestre', '#livros': 'arquivo', '#loja': 'mesas' }[location.hash], loja = location.hash === '#loja';
+          if (veio) { state.activeTab = veio; history.replaceState(null, '', location.pathname + location.search); }
+          if (location.hash === '#cronicas-da-mesa') state.activeTab = 'mesas';
           initCloudSync();
           savedActiveTab = state.activeTab;
           renderRegistrationHeaderBadge();
@@ -4906,7 +4883,7 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           renderChronicles();
           renderFloatingDiceCard();
           bindEvents();
-          setActiveTab(state.activeTab);
+          if (loja) { setActiveTab('mesas'); setTimeout(() => openSkinPanel('loja'), 0); /* depois do initSkinUI */ } else if (veio && veio !== 'mesas') irParaAba(veio); else setActiveTab(state.activeTab);
           window.addEventListener('hashchange', checkUrlForMesaInvite);
         }
 

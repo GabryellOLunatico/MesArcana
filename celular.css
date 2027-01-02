@@ -3,6 +3,10 @@
 
 /* ===== Hub ===== */
 .arena-barra .so-celular{display:none}
+/* No computador a arena já tem o próprio botão Tela cheia. No celular este é o único. */
+@media(min-width:651px) and (min-height:501px),(min-width:651px) and (pointer:fine){#v21-full{display:none}}
+/* Com a arena aberta, Som e Reportar bug ficam só no topo dela */
+body:has(iframe[data-v21]) .site-header :is(.som-btn,.bug-btn){display:none}
 /* Arena cobrindo a tela inteira. É por CSS porque o iPhone não tem tela cheia para quadros dentro da página. */
 iframe[data-v21].cheia{position:fixed!important;inset:0;margin:0!important;width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;z-index:50;background:#151019}
 body:has(iframe[data-v21].cheia){overflow:hidden}
@@ -15,19 +19,37 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
 .arena-shell.menu-aberto:has(iframe.cheia) .arena-barra :is(.btn,.select){width:100%;min-height:48px;margin:0}
 .arena-shell.menu-aberto:has(iframe.cheia) .arena-barra .so-celular{display:inline-flex;grid-column:1/-1}
 
+/* Barra de navegação de Fichas e do bestiário (menu.js): só no celular */
+.barra-celular{display:none}
+
 @media(max-width:650px){
+ .barra-celular{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;height:var(--barra);box-sizing:border-box;padding:3px 6px env(safe-area-inset-bottom,0px);align-items:flex-start;background:#121016;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
+ .barra-celular a{position:relative;flex:1 1 0;min-width:0;height:58px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:10px;color:#b4b4be;font-size:12px;font-weight:600;line-height:1.1;text-decoration:none}
+ .barra-celular a>svg{width:29px;height:29px;overflow:visible}
+ .barra-celular a[aria-current]{border-color:#8c7328;background:#1f1a29;color:#d4af37}
+ .barra-celular a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+ body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea):focus) .barra-celular{display:none}
+ .fichas-orn{padding-bottom:calc(var(--barra) + 16px)}
+ .fichas-orn #toast{bottom:calc(var(--barra) + 12px)}
+ .fichas-orn .salvar{bottom:var(--barra)}
  /* o iPhone dá zoom na página ao tocar em campo com letra menor que 16px */
  body:not(.arena-orn) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:16px}
  .btn{min-height:44px}.btn-sm,.chip,.nav-tab-btn{min-height:42px}
 
- /* cabeçalho: as abas ficam presas no alto e o resto sobe com a página */
- .site-header{top:-108px}
+ /* o menu fica numa barra fixa embaixo, ao alcance do polegar; o cabeçalho sobe com a página */
+ body{--barra:calc(64px + env(safe-area-inset-bottom,0px))}
+ .site-header{position:relative}
  .header-inner{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding-top:8px;padding-bottom:8px}
  .header-inner>.brand-mark{height:44px;order:0}
  .header-inner>div{order:1;height:44px}
- .header-inner>.nav-cluster{order:2;height:44px}
- .header-inner>div,.header-inner>.nav-cluster{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
- .header-inner>div::-webkit-scrollbar,.header-inner>.nav-cluster::-webkit-scrollbar{display:none}
+ .header-inner>.nav-cluster{position:fixed;left:0;right:0;bottom:0;height:var(--barra);margin:0;padding:3px 6px env(safe-area-inset-bottom,0px);flex-wrap:nowrap;align-items:flex-start;background:#121016;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
+ .nav-tab-btn.active::after{bottom:auto;top:-7px}
+ /* com o teclado aberto, a barra não sobe para cima do texto */
+ body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea):focus) .header-inner>.nav-cluster{display:none}
+ .floating-dice-card{bottom:calc(var(--barra) + 12px)}
+ body>footer,footer.container-main{padding-bottom:calc(var(--barra) + 76px)!important}
+ .header-inner>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+ .header-inner>div::-webkit-scrollbar{display:none}
  .header-inner>div>*,.header-inner>.nav-cluster>*{flex:none;white-space:nowrap}
  .hero-section{padding-top:1rem;padding-bottom:1rem}
  .hero-section .badge{display:none}
@@ -35,7 +57,7 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
  .hero-section h1{font-size:1.25rem}
  .toast-banner{left:12px;right:12px;max-width:none}
  /* acima do botão Dados, menos quando o aviso vai para o alto */
- body:not(:has(.modal-overlay.open,iframe[data-v21].cheia)) .toast-banner{bottom:76px}
+ body:not(:has(.modal-overlay.open,iframe[data-v21].cheia)) .toast-banner{bottom:calc(var(--barra) + 72px)}
 
  /* ===== Fichas ===== */
  .fichas-orn>header .row{flex-wrap:wrap;gap:8px;width:100%}
@@ -111,23 +133,31 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
 /* ===== Arena em pé ===== */
 @media(max-width:650px){
  .arena-orn{--bar:50px!important}
- .arena-orn #map{top:calc(var(--bar) + 66px);height:calc(100% - var(--bar) - 66px - var(--mobile-dock-bottom,0px))}
- .arena-orn #party{top:calc(var(--bar) + 72px);left:6px;right:6px;max-width:none!important}
+ /* os botões da arena ficam no pé da tela, embaixo do painel de ações */
+ .arena-orn{--pe:calc(68px + env(safe-area-inset-bottom,0px))}
+ .arena-orn nav.ribbon.ribbon.ribbon{top:auto;bottom:0;height:var(--pe);box-sizing:border-box;align-items:flex-start;padding:5px 12px 0;background:#151019;border-top:1px solid #8c7328;z-index:10}
+ .arena-orn #actions{bottom:calc(var(--pe) + 4px)}
+ .arena-orn #mini{bottom:calc(var(--pe) + 4px)}
+ .arena-orn:not(.commands-visible) #notice{bottom:calc(var(--pe) + 10px)}
+ .arena-orn #map{top:var(--bar);height:calc(100% - var(--bar) - var(--mobile-dock-bottom,var(--pe)))}
+ .arena-orn #party{top:calc(var(--bar) + 6px);left:6px;right:6px;max-width:none!important}
  .arena-orn #party .party-token{width:44px;height:44px;flex-basis:44px}
- .arena-orn #dice-show14{top:calc(var(--bar) + 126px)}
- .arena-orn :is(#char,#dice){top:calc(var(--bar) + 70px);left:6px;right:6px;width:auto;max-height:calc(100dvh - var(--bar) - 78px);z-index:9}
+ .arena-orn #dice-show14{top:calc(var(--bar) + 60px)}
+ .arena-orn :is(#char,#dice){top:calc(var(--bar) + 6px);left:6px;right:6px;width:auto;max-height:calc(100dvh - var(--bar) - var(--pe) - 12px);z-index:9}
  .arena-orn #actions{left:6px;right:6px;width:auto;max-width:none;max-height:44dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  .arena-orn .command-top .command{height:56px;font-size:12px}
  .arena-orn #notice{font-size:13px}
- .arena-orn #join21{top:calc(var(--bar) + 124px);width:max-content;max-width:calc(100vw - 32px)}
+ .arena-orn #join21{top:calc(var(--bar) + 58px);width:max-content;max-width:calc(100vw - 32px)}
  /* o resultado do dado fica menor, embaixo da fila de quem joga */
- .arena-orn #dice-show14{--orb-size:112px;left:auto;right:36px;top:calc(var(--bar) + 126px);transform:none}
- .arena-orn #chat18{top:calc(var(--bar) + 70px);max-height:calc(100dvh - var(--bar) - 80px)}
+ .arena-orn #dice-show14{--orb-size:112px;left:auto;right:36px;top:calc(var(--bar) + 60px);transform:none}
+ .arena-orn #chat18{top:calc(var(--bar) + 6px);max-height:calc(100dvh - var(--bar) - var(--pe) - 12px)}
  .arena-orn #chat18 .log{height:min(300px,38dvh)}
  /* editor de barreiras embaixo, com o mapa livre em cima */
- .arena-orn #terrain18{left:6px;right:6px;width:auto;top:auto;bottom:6px;max-height:40dvh}
+ .arena-orn #terrain18{left:6px;right:6px;width:auto;top:auto;bottom:calc(var(--pe) + 4px);max-height:40dvh}
  .arena-orn #terrain18 .tools18:first-of-type{grid-template-columns:repeat(3,1fr)}
- .arena-orn.editor-mode #map{height:calc(60dvh - var(--bar) - 78px)}
+ .arena-orn.editor-mode #map{height:calc(60dvh - var(--bar) - var(--pe) - 8px)}
+ .arena-orn :is(#guia36){top:calc(var(--bar) + 62px)}
+ .arena-orn :is(#strip28,#editor-strip){top:calc(var(--bar) + 10px)}
 }
 
 /* ===== Arena deitada ===== */

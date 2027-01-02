@@ -1568,6 +1568,22 @@ await passo('Até 3 mesas por conta, todas preparadas, e uma sessão aberta por 
   await L.ctx.close();
   return lim.mesas.length === 3 && lim.aberta === id('Dois');
 });
+await passo('No celular, a barra de navegação fica no pé da tela no hub, em Fichas, no bestiário e na Arena', async () => {
+  const B = await pessoa('barra'), p = await B.abrir(); await p.waitForTimeout(400);
+  const noPe = (q, sel) => q.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return !!r?.height && Math.abs(r.bottom - innerHeight) < 2 && r.top > innerHeight - 90; }, sel);
+  if (!await noPe(p, '.nav-cluster')) throw Error('hub');
+  for (const [pg, nome, aba] of [['fichas.html', 'Mestre', 'mestre'], ['bestiario.html', 'Livros', 'arquivo']]) {
+    await p.goto(base + pg); if (!await ate(() => noPe(p, '.barra-celular'))) throw Error(pg);
+    await p.click(`.barra-celular a:has-text("${nome}")`);
+    if (!await ate(() => p.evaluate((t) => document.querySelector('.nav-tab-btn.active')?.dataset.tab === t, aba))) throw Error(nome);
+  }
+  await p.goto(base + 'fichas.html'); await p.click('.barra-celular a:has-text("Loja")');
+  if (!await ate(() => p.evaluate(() => !!document.querySelector('#skin-modal.open')))) throw Error('loja');
+  await p.goto(base + 'arena.html'); if (!await ate(() => noPe(p, 'nav.ribbon'))) throw Error('arena');
+  // o painel de ações fica inteiro acima da fila de botões
+  const ok = await p.evaluate(() => document.querySelector('#actions').getBoundingClientRect().bottom <= document.querySelector('nav.ribbon').getBoundingClientRect().top);
+  await B.ctx.close(); return ok;
+});
 await passo('O bestiário abre pelos Livros e volta para eles', async () => {
   const p = await M.abrir(); await p.click('.nav-cluster [data-tab=arquivo]'); await p.click('#livro-bestiario');
   await p.waitForSelector('#back-link'); await p.click('#back-link');

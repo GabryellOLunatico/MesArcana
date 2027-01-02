@@ -27,6 +27,7 @@
 .placa:hover .emblema { transform: translateY(-4px) scale(1.06); filter: drop-shadow(0 0 11px rgba(240, 214, 138, .7)); }
 .placa:active { transform: scale(.96); }
 .placa:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.conectado .placas { display: none; }
 .placas-extra { display: flex; justify-content: center; margin-top: 14px; }
 .placas-extra:not(:has(.inst-btn)) { display: none; }
 
@@ -53,7 +54,7 @@
 
 @media (max-width: 650px) {
   /* todas as abas cabem na tela, sem arrastar para o lado */
-  .header-inner > .nav-cluster { height: 58px; gap: 0; overflow: visible; margin: 0 -10px; padding: 0; }
+  .header-inner > .nav-cluster { gap: 0; overflow: visible; } /* a barra embaixo está em celular.css */
   .header-inner > .nav-cluster > .nav-tab-btn { flex: 1 1 0; min-width: 0; height: 58px; padding: 4px 1px; font-size: 12px; }
   .nav-tab-btn .emblema { width: 29px; height: 29px; }
   .nav-cluster .alert-counter-pill { right: 2px; }

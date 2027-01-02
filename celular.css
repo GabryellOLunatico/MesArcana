@@ -34,12 +34,14 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
  .hero-banner{max-width:260px;margin:0 auto 8px}
  .hero-section h1{font-size:1.25rem}
  .toast-banner{left:12px;right:12px;max-width:none}
+ /* acima do botão Dados, menos quando o aviso vai para o alto */
+ body:not(:has(.modal-overlay.open,iframe[data-v21].cheia)) .toast-banner{bottom:76px}
 
  /* ===== Fichas ===== */
- .fichas-orn>header .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
- .fichas-orn>header .row::-webkit-scrollbar{display:none}
- .fichas-orn>header .row>*{flex:none;white-space:nowrap}
- .fichas-orn>header #sheet-select{min-width:0!important;width:58vw!important}
+ .fichas-orn>header .row{flex-wrap:wrap;gap:8px;width:100%}
+ .fichas-orn>header .row>*{white-space:nowrap}
+ .fichas-orn>header .row>:is(button,label){flex:1 1 auto;justify-content:center}
+ .fichas-orn>header #sheet-select{min-width:0!important;width:100%!important}
  .fichas-orn :is(button,select,input:not([type=checkbox],[type=radio],[type=range]),label.badge,#back-link){min-height:44px}
  .fichas-orn :is(label.badge,#back-link){display:inline-flex;align-items:center}
  .fichas-orn .ident{grid-template-columns:1fr}

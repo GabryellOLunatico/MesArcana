@@ -72,6 +72,7 @@
       .badge-crimson { background-color: #291215; color: var(--accent-crimson); border-color: #6b252d; }
       .badge-amber { background-color: #261d0b; color: var(--accent-amber); border-color: #6e4e12; }
 
+      .btn[hidden] { display: none !important; }
       .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.42rem; padding: 0.58rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; line-height: 1.2; cursor: pointer; border: 1px solid var(--border-muted); background-color: var(--bg-elevated); color: var(--text-primary); transition: background-color 0.14s ease, border-color 0.14s ease; text-decoration: none; white-space: nowrap; }
       .btn:hover { background-color: var(--bg-hover); border-color: #464654; }
       .btn:active { transform: translateY(1px); }
@@ -118,21 +119,16 @@
       .mesa-card.in-session { border-color: #1f5c45; }
       .mesa-schedule-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 0.7rem 0.8rem; background-color: var(--bg-void); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 
-      .jpeg-preview-frame { background-color: var(--bg-void); border: 1px solid var(--border-muted); border-radius: var(--radius-md); padding: 0.65rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-      .jpeg-preview-img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-gold); background-color: #09090b; }
 
       .arena-shell { position: relative; background-color: var(--bg-surface); border: 1px solid var(--border-gold); border-radius: var(--radius-xl); padding: 1.15rem; }
-      .arena-canvas-frame { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 360px; max-height: 680px; margin: 0 auto; background-color: #0b0b0e; border: 1.5px solid var(--border-muted); border-radius: var(--radius-lg); overflow: hidden; }
-      @media (max-width: 640px) { .arena-canvas-frame { aspect-ratio: 4 / 3; min-height: 310px; } }
       #arena-64-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
       #arena-64-canvas:active { cursor: grabbing; }
 
-      .arena-roll-toast { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 12; max-width: 320px; background-color: var(--bg-abyss); border: 1px solid var(--accent-gold); border-radius: var(--radius-md); padding: 0.65rem 0.8rem; pointer-events: none; }
-      .floating-dice-card { position: fixed; left: 1rem; bottom: 1rem; z-index: 45; width: min(330px, calc(100vw - 2rem)); background-color: var(--bg-abyss); border: 1px solid var(--border-gold); border-radius: var(--radius-xl); padding: 0.95rem; }
+      .floating-dice-card { position: fixed; right: 1rem; bottom: 1rem; z-index: 45; width: min(330px, calc(100vw - 2rem)); background-color: var(--bg-abyss); border: 1px solid var(--border-gold); border-radius: var(--radius-xl); padding: 0.95rem; }
       .floating-dice-card.collapsed { width: auto; padding: 0; border-radius: 999px; transition: box-shadow 0.2s; }
       .floating-dice-card.collapsed:hover { box-shadow: 0 0 18px rgba(212, 175, 55, 0.35); }
       #expand-dice-card-btn { min-height: 44px; padding: 0 1.1rem; border-radius: 999px; }
-      @media (min-width: 640px) { .floating-dice-card { left: 1.5rem; bottom: 1.5rem; } }
+      @media (min-width: 640px) { .floating-dice-card { right: 1.5rem; bottom: 1.5rem; } }
 
       .go-d20-btn { width: 78px; height: 78px; border-radius: 999px; background-color: var(--accent-gold); border: 2px solid #f3d674; color: var(--accent-gold-ink); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
       .go-d20-btn:hover { background-color: #e4c24d; }
@@ -144,14 +140,16 @@
       .modal-overlay.open { display: flex; }
       .modal-panel { width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; background-color: var(--bg-surface); border: 1px solid var(--border-muted); border-radius: var(--radius-xl); padding: 1.4rem; }
 
-      .toast-banner { position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 70; max-width: 380px; background-color: var(--bg-elevated); border: 1px solid var(--border-gold); color: var(--text-primary); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 0.84rem; font-weight: 500; display: none; }
+      .toast-banner { position: fixed; bottom: 1.25rem; left: 1.25rem; z-index: 70; max-width: 380px; background-color: var(--bg-elevated); border: 1px solid var(--border-gold); color: var(--text-primary); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 0.84rem; font-weight: 500; display: none; }
       .toast-banner.visible { display: block; }
+      /* com uma janela aberta, o aviso vai para o alto: embaixo ficam os botões dela */
+      body:has(.modal-overlay.open) .toast-banner { top: 1.25rem; bottom: auto; }
 
       .scene-popup-overlay { position: fixed; inset: 0; z-index: 65; display: none; align-items: center; justify-content: center; padding: 1rem; background-color: rgba(9, 9, 11, 0.88); }
       .scene-popup-overlay.open { display: flex; }
       .scene-popup-card { width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; background-color: var(--bg-surface); border: 2px solid var(--accent-gold); border-radius: var(--radius-xl); padding: 1.35rem; }
       .scene-popup-image { width: 100%; max-height: 390px; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--border-muted); background-color: var(--bg-void); }
-      .arena-shell {box-shadow:0 12px 40px #0006} .arena-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px} .arena-side{display:grid;align-content:start;gap:8px} .arena-turn{border:3px solid #34d399!important;box-shadow:0 0 16px #34d399} @media(max-width:800px){.arena-layout{grid-template-columns:1fr}} .arena-side button{white-space:normal} 
+      .arena-shell {box-shadow:0 12px 40px #0006} .arena-turn{border:3px solid #34d399!important;box-shadow:0 0 16px #34d399} 
     
 
 /* página sólida: nada de selecionar texto como num documento; campos de digitar continuam normais */
@@ -304,16 +302,16 @@ img,svg{-webkit-user-drag:none}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
 <link rel="stylesheet" href="ornamentos.css?v=5">
-<link rel="stylesheet" href="celular.css?v=3">
+<link rel="stylesheet" href="celular.css?v=4">
 <link rel="stylesheet" href="botoes.css?v=4">
 <link rel="stylesheet" href="pistas.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="calculadora.js?v=1"></script>
 <script src="ornamentos.js?v=2"></script>
-<script src="reportar.js"></script>
+<script src="reportar.js?v=1"></script>
 <script src="instalar.js?v=1"></script>
-<script src="consulta.js"></script>
+<script src="consulta.js?v=1"></script>
 <script src="dados.js?v=9"></script>
 <script src="pistas.js?v=1"></script>
 <script src="discord.js?v=1"></script>
@@ -463,7 +461,7 @@ img,svg{-webkit-user-drag:none}
             </div>
           </div>
 
-          <div class="surface-card p-3 mb-3"><button id="recover-open" class="btn">Campanhas recuperáveis</button><button id="heal-config" class="btn">Configurar cura da mesa ativa</button><div id="recover-list"></div><input id="recover-import" type="file" accept=".json" hidden></div><div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div><div id="mesas-mais" class="text-center mt-4" hidden><button type="button" id="mesas-mais-btn" class="btn">Mostrar mais mesas</button></div>
+          <div class="surface-card p-3 mb-3 flex flex-wrap gap-2"><button id="recover-open" class="btn">Campanhas recuperáveis</button><button id="heal-config" class="btn" hidden>Configurar cura da mesa ativa</button><div id="recover-list" class="w-full"></div><input id="recover-import" type="file" accept=".json" hidden></div><div id="mesas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div><div id="mesas-mais" class="text-center mt-4" hidden><button type="button" id="mesas-mais-btn" class="btn">Mostrar mais mesas</button></div>
         </section>
 
         
@@ -537,16 +535,16 @@ img,svg{-webkit-user-drag:none}
           <input type="hidden" id="mesa-form-id" />
           <div>
             <label class="field-label" for="mesa-form-name">Nome da Mesa</label>
-            <input type="text" id="mesa-form-name" class="input" required placeholder="Ex.: A Cidadela das Cinzas" />
+            <input type="text" id="mesa-form-name" class="input" required maxlength="200" placeholder="Ex.: A Cidadela das Cinzas" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="field-label" for="mesa-form-model">Modelo / Sistema</label>
-              <input type="text" id="mesa-form-model" class="input" value="D&D 5e — Guia do Mestre" required />
+              <input type="text" id="mesa-form-model" class="input" maxlength="200" value="D&D 5e — Guia do Mestre" required />
             </div>
             <div>
               <label class="field-label" for="mesa-form-theme">Tema</label>
-              <input type="text" id="mesa-form-theme" class="input" value="Fantasia Sombria" required />
+              <input type="text" id="mesa-form-theme" class="input" maxlength="200" value="Fantasia Sombria" required />
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1988,12 +1986,13 @@ img,svg{-webkit-user-drag:none}
               ref,
               {
                 id: mesa.id,
-                name: mesa.name,
-                model: mesa.model || 'D&D 5e — Guia do Mestre',
-                theme: mesa.theme || 'Fantasia Sombria',
+                // firestore.rules aceita até 200 letras em cada texto
+                name: String(mesa.name).slice(0, 200),
+                model: String(mesa.model || 'D&D 5e — Guia do Mestre').slice(0, 200),
+                theme: String(mesa.theme || 'Fantasia Sombria').slice(0, 200),
                 date: mesa.date || getTodayIso(),
                 time: mesa.time || '20:00',
-                    gmName: state.registration.name || state.gm.name || 'Mestre',
+                gmName: String(state.registration.name || state.gm.name || 'Mestre').slice(0, 200),
                 started: Boolean(mesa.started), sessionStatus: mesa.started ? 'active' : (mesa.sessionStatus || 'scheduled'),
                 ownerUid: uid,
                 updatedAt: Date.now(), healing: mesa.healing || {enabled:false,short:50,long:100}, activityAt: serverTimestamp()
@@ -2202,32 +2201,37 @@ img,svg{-webkit-user-drag:none}
             .replace(/'/g, '&#39;');
         }
 
-        /* ficha de exemplo de quem ainda não tem nenhuma: Elfo Ladino de nível 1 */
+        /* ficha de quem ainda não tem nenhuma: a mesma que fichas.html mostra (newSheet), Humano Guerreiro de nível 1 */
         function createDefaultSheet() {
-          const abilities = { str: 10, dex: 16, con: 14, int: 12, wis: 12, cha: 14 }, hp = 8 + calcMod(abilities.con);
+          const um = { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 };
           return {
             id: `sheet-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            name: 'Vespera Nocturne',
-            race: 'Elfo',
-            className: 'Ladino',
+            name: 'Novo Personagem',
+            race: 'Humano',
+            className: 'Guerreiro',
             level: 1,
             background: '',
             alignment: '',
             playerName: '',
             avatarDataUrl: '',
-            abilities,
-            raceBonus: { spread: false, picks: [], applied: {} },
-            ac: 10 + calcMod(abilities.dex),
+            abilities: { str: 11, dex: 17, con: 15, int: 13, wis: 13, cha: 15 },
+            raceBonus: { spread: false, picks: [], applied: um },
+            ac: 16,
             speed: '9m (30 pés)',
-            hpMax: hp,
-            hpCurr: hp,
+            hpMax: 12,
+            hpCurr: 12,
             hpTemp: 0,
-            saveProfs: ['dex', 'int'],
-            skillProfs: ['perception', 'stealth', 'persuasion', 'investigation'],
+            saveProfs: ['str', 'con'],
+            skillProfs: ['athletics', 'perception'],
             attacks: '',
             features: '', traits: '', inventory: '', coins: ''
           };
         }
+        // a ficha inicial de antes, que pode estar guardada no aparelho; se ninguém mexeu nela, dá lugar à nova
+        const inicialAntiga = (x) => x?.name === 'Vespera Nocturne' && x.race === 'Elfo' && x.className === 'Ladino' && Number(x.level) === 1 && Number(x.hpCurr) === 10 && Number(x.hpMax) === 10 && !Number(x.xp)
+          && !['background', 'alignment', 'playerName', 'avatarDataUrl', 'attacks', 'features', 'feats', 'spells', 'traits', 'inventory', 'coins', 'buffs'].some((k) => x[k])
+          && !['attackList', 'spellList', 'buffList'].some((k) => x[k]?.length) && !x.updatedAt
+          && ['str', 'dex', 'con', 'int', 'wis', 'cha'].every((k, n) => Number(x.abilities?.[k]) === [10, 16, 14, 12, 12, 14][n]);
 
         let state = {
           activeTab: 'mesas',
@@ -2353,7 +2357,7 @@ img,svg{-webkit-user-drag:none}
           if (!parsed || typeof parsed !== 'object') return;
 
           const cleanSheets = Array.isArray(parsed.sheets)
-            ? parsed.sheets.map((s, i) => sanitizeSheet(s, `sheet-restored-${i}-${Date.now()}`)).filter(Boolean)
+            ? parsed.sheets.map((s, i) => sanitizeSheet(s, `sheet-restored-${i}-${Date.now()}`)).filter((s) => s && !inicialAntiga(s))
             : [];
 
           state.sheets = cleanSheets.length > 0 ? cleanSheets : [createDefaultSheet()];
@@ -2631,6 +2635,15 @@ img,svg{-webkit-user-drag:none}
           if (target === 'mestre') renderGmProfileTab();
           if (target === 'arquivo') { renderArchiveTab(); window.MesaConsulta?.abrir($('consulta-rapida')); }
           persistLocal();
+        }
+
+        // Toque numa aba: além de trocar, leva a tela até o conteúdo, que fica abaixo da capa.
+        function irParaAba(tabName) {
+          setActiveTab(tabName);
+          const painel = document.querySelector('.workspace-panel.active'), topo = document.querySelector('.site-header');
+          if (!painel || !topo) return;
+          const preso = topo.offsetHeight + (parseFloat(getComputedStyle(topo).top) || 0);
+          window.scrollTo({ top: Math.max(0, painel.getBoundingClientRect().top + window.scrollY - preso), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         }
 
         /* ── ALERTS & HEADER BADGE ── */
@@ -3327,7 +3340,7 @@ img,svg{-webkit-user-drag:none}
           const date=await arcPrompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00`)<Date.now()) throw Error('Agendamento inválido');
-          const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:m.name,model:String(m.model||''),theme:String(m.theme||''),date,time,gmName:state.registration.name||'Mestre',ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
+          const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:String(m.name).slice(0,200),model:String(m.model||'').slice(0,200),theme:String(m.theme||'').slice(0,200),date,time,gmName:String(state.registration.name||'Mestre').slice(0,200),ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
           if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)a.mapa=pic;}
           if(typeof a.mapa?.id==='string'&&typeof a.mapa.src==='string')batch.set(mapPicRefs(id)[0],{id:a.mapa.id,src:a.mapa.src});
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
@@ -3370,6 +3383,7 @@ img,svg{-webkit-user-drag:none}
         // Só das mesas em que a pessoa joga: olhar o Mestre de todas gastaria uma leitura por mesa da lista.
         const mestreConhecido = (m) => Boolean(m.ownerUid) && !isOwnerOf(m.id) && myReq()[m.id] === 'aprovado';
         function renderMesas() {
+          const cura = $('heal-config'); if (cura) cura.hidden = !state.activeSessionMesaId || !isOwnerOf(state.activeSessionMesaId);
           if (!state.activeSessionMesaId) olhaOnline(state.mesas.filter(mestreConhecido).map((m) => m.ownerUid)).then((mudou) => { if (mudou) renderMesas(); });
           renderSessionLaunchBox();
           renderGuia();
@@ -4510,9 +4524,9 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
           on('recover-import','change',async e=>{try{if(e.target.files[0])await restoreCampaign(JSON.parse(await e.target.files[0].text()));}catch(err){showToast(err.message);}finally{e.target.value='';}});
           on('heal-config','click',async()=>{const m=state.mesas.find(x=>x.id===state.activeSessionMesaId);if(!m||!isOwnerOf(m.id))return showToast('Abra sua mesa primeiro.');const enabled=await arcConfirm('Ativar cura por descanso?', 'Ativar', 'Desativar', true);if(enabled===null)return;let short=50,long=100;if(enabled){const a=await arcPrompt('Percentual de PV perdidos recuperado no descanso curto','50'),b=await arcPrompt('Percentual no descanso longo','100');if(a===null||b===null)return;short=Number(a);long=Number(b);if(![short,long].every(x=>Number.isFinite(x)&&x>=0&&x<=100))return showToast('Percentual inválido');}m.healing={enabled,short,long};await publishMesaToCloud(m);renderFloatingDiceCard();});
           setInterval(()=>{renderMesas();if(!isGoogleAuthenticated())$('recover-list')?.replaceChildren();},30000);
-          on('brand-home-btn' , 'click', () => setActiveTab('mesas'));
+          on('brand-home-btn' , 'click', () => { setActiveTab('mesas'); window.scrollTo({ top: 0 }); });
           document.querySelectorAll('[data-tab]').forEach((btn) => {
-            btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-tab')));
+            btn.addEventListener('click', () => irParaAba(btn.getAttribute('data-tab')));
           });
 
           on('open-registration-btn', 'click', () => {

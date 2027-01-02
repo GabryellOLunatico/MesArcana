@@ -9,7 +9,7 @@ Vai mexer no código? Comece por [CONTRIBUTING.md](CONTRIBUTING.md) (como trabal
 O site fica em **https://mesarcana.github.io/MesArcana/**.
 
 1. Em **Settings → Pages**: *Source* = **Deploy from a branch**, *Branch* = `main`, pasta `/ (root)`. Salve.
-2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `calculadora.js`, `homebrew.js`, `subclasses.js`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `campo.js`, `jogador.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `.nojekyll` e a pasta `mar/`.
+2. Os arquivos ficam na raiz do `main`: `index.html` (hub), `fichas.html`, `bestiario.html`, `arena.html`, `calculadora.js`, `homebrew.js`, `subclasses.js`, `monstros.js`, `danos.js`, `condicoes.js`, `ornamentos.css`, `ornamentos.js`, `celular.css`, `manifest.webmanifest`, `reportar.js`, `instalar.js`, `consulta.js`, `combate.js`, `cura.js`, `campo.js`, `jogador.js`, `guia.js`, `livre.js`, `livre-editor.js`, `privacidade.html`, `sw.js`, `dados.js`, `racas.js`, `ferramentas.js`, `ataques.js`, `regras.js`, `magias.js`, `buffs.js`, `condicoes.js`, `animacoes.js`, `pistas.js`, `pistas.css`, `discord.js`, `painel-launcher.js`, `botoes.css`, `arena-estilo.css`, `entrar-launcher.html`, `.nojekyll` e a pasta `mar/`.
 
 Para atualizar, abra um pull request: o que entra na `main` vai para o ar sozinho. O passo a passo está em [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -170,7 +170,6 @@ As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21a
 - Os do Mestre ficam em `users/{uid}/bestiario/{id}`, com `json`, `name` e `updatedAt`. As regras atuais do Firestore já cobrem esse caminho.
 - O hub manda os monstros do Mestre para a arena dele com `host:bestiario`. Eles aparecem primeiro em **Bestiário**, com modificadores, ataques e imagem. Os jogadores não recebem a lista nem as habilidades.
 - No roteiro, o nome de um monstro (do SRD ou do Mestre) traz a ficha completa se o ND não for trocado.
-- A arena rola um dano só por ataque: o dano extra, como `2d6 fogo`, entra pela média.
 - Os números são do SRD 5.1, com a licença Creative Commons Attribution 4.0. Mantenha o crédito.
 
 ## Ornamentos, animações e sons

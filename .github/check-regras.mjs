@@ -35,6 +35,18 @@ async function lista(uid, para) {
   return r.ok ? (await r.json()).filter((x) => x.document).map((x) => x.document.name.split('/').pop()).sort().join() : 'negado';
 }
 await confere('Mestre cria a mesa', true, pede('mestre', 'PATCH', M, { name: 'Mesa', ownerUid: 'mestre' }));
+// a mesa é baixada por todo visitante: campo grande, campo estranho e hora no futuro ficam de fora
+const M9 = M.replace('m1', 'm9'), mesaInteira = (x) => ({ id: 'm9', name: 'Mesa', model: 'D&D', theme: 'x', date: '2027-01-02', time: '20:00', gmName: 'Mestre', started: false, sessionStatus: 'scheduled', ownerUid: 'mestre', updatedAt: Date.now(), healing: { enabled: true, short: 50, long: 100 }, ...x });
+const LONGO = 'x'.repeat(201), AMANHA = Date.now() + 3 * 86400000;
+for (const [nome, x] of [['texto enorme', { theme: LONGO }], ['campo inventado', { lixo: 'a' }], ['hora no futuro', { updatedAt: AMANHA }], ['texto escondido na cura', { healing: { enabled: true, short: 50, long: 100, lixo: 'a' } }]])
+  await confere('mesa nova com ' + nome + ' é recusada', false, pede('mestre', 'PATCH', M9, mesaInteira(x)));
+await confere('mesa como o site grava é aceita', true, pede('mestre', 'PATCH', M9, mesaInteira()));
+await confere('texto enorme não entra depois', false, pede('mestre', 'PATCH', M9, mesaInteira({ gmName: LONGO })));
+await confere('hora no futuro não entra depois', false, pede('mestre', 'PATCH', M9, mesaInteira({ updatedAt: AMANHA })));
+await confere('Mestre edita a mesa', true, pede('mestre', 'PATCH', M9, mesaInteira({ name: 'Outro nome', started: true })));
+await pede('owner', 'PATCH', M9, mesaInteira({ theme: LONGO, arena: 'de antes' }));
+await confere('mesa antiga, com campo de antes e texto longo, ainda encerra a sessão', true, pede('mestre', 'PATCH', M9, { started: false, sessionStatus: 'ended', updatedAt: Date.now(), $so: ['started', 'sessionStatus', 'updatedAt'] }));
+await confere('mesa antiga é regravada sem o campo de antes', true, pede('mestre', 'PATCH', M9, mesaInteira()));
 await confere('sem convite criado, ninguém entra direto', false, entra('ana', 'aprovado', C));
 await confere('jogador não cria convite', false, pede('ana', 'PATCH', `${M}/convite/atual`, { codigo: C }));
 await confere('código curto é recusado', false, pede('mestre', 'PATCH', `${M}/convite/atual`, { codigo: 'abc' }));

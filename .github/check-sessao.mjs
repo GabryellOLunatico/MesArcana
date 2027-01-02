@@ -77,6 +77,23 @@ await passo('Quem chega pela primeira vez vê o guia', async () => {
   await mestre.evaluate(() => document.querySelector('#guia-mesas [data-guia="mestre"]').click());
   return (await guia(mestre)).includes('passo 1 de 4');
 });
+await passo('Tocar numa aba leva a tela até o conteúdo dela', async () => {
+  await mestre.evaluate(() => document.querySelector('.nav-tab-btn[data-tab="arquivo"]').click());
+  const chegou = await ate(() => mestre.evaluate(() => { const t = document.querySelector('#panel-arquivo').getBoundingClientRect().top; return t >= 0 && t < innerHeight / 2; }));
+  await mestre.evaluate(() => { document.querySelector('.nav-tab-btn[data-tab="mesas"]').click(); scrollTo({ top: 0, behavior: 'instant' }); });
+  return chegou;
+});
+await passo('Quem não tem ficha vê a mesma ficha inicial no hub e na página de fichas', async () => {
+  const campos = ['name', 'race', 'className', 'ac', 'hpMax', 'speed'], V = await pessoa('semficha', false), h = await V.abrir();
+  if (!await ate(() => h.evaluate(() => !!localStorage.mesarcana_v4_user_semficha))) return false;
+  const doHub = await h.evaluate((c) => { const s = JSON.parse(localStorage.mesarcana_v4_user_semficha).sheets[0]; return c.map((k) => String(s[k])).join(); }, campos);
+  await h.goto(base + 'fichas.html');
+  const daPagina = () => h.evaluate(() => ['name', 'race', 'class', 'ac', 'hpmax', 'speed'].map((k) => document.querySelector('#f-' + k)?.value).join());
+  const igual = await ate(async () => await daPagina() === doHub);
+  await V.ctx.close();
+  for (const k of [...dados.keys()]) if (k.includes('semficha')) dados.delete(k); // não conta como sobra de conta excluída
+  if (!igual) throw Error(doHub + ' / ' + await daPagina().catch(() => 'fechada'));
+});
 await passo('Mestre cria a mesa, monta a arena e inicia a sessão', async () => {
   await mestre.waitForTimeout(500);
   await mestre.evaluate(() => document.querySelector('#mesas-create-btn').click());
@@ -740,7 +757,10 @@ await passo('Com muitas mesas, carrega as recentes, as próprias e as em que ent
   await p.close(); p = await V.abrir(); if (!await ate(async () => (await nomes(p)).includes('cheia58'))) throw Error('as mesas não voltaram');
   await p.evaluate(() => document.querySelector('[data-mesa-filter=scheduled]').click());
   if (!await ate(async () => { const n = await nomes(p); return n.includes('cheia57') && !n.includes('cheia58'); })) throw Error('Agendadas mostra a data vencida');
-  const alerta = await p.evaluate(() => document.querySelector('#today-gm-alerts-container').textContent);
+  // as mesas da conta chegam numa consulta à parte, que pode vir depois das recentes
+  const leAlerta = () => p.evaluate(() => document.querySelector('#today-gm-alerts-container').textContent);
+  await ate(async () => (await leAlerta()).includes('minha-velha'));
+  const alerta = await leAlerta();
   if (!alerta.includes('minha-velha') || alerta.includes('cheia59')) throw Error('sessão de hoje: ' + alerta.trim().slice(0, 200));
   const busca = await p.evaluate(() => { const b = document.querySelector('#mesa-search-input'); b.value = 'zzz'; b.dispatchEvent(new Event('input')); const t = document.querySelector('#mesas-grid').textContent; document.querySelector('#empty-ver-todas-btn').click(); return [t, b.value, document.querySelector('[data-mesa-filter].active').textContent]; });
   if (!busca[0].includes('Nenhuma mesa com esse nome') || busca[1] || busca[2] !== 'Todas' || !(await nomes(p)).includes('cheia58')) throw Error('busca: ' + JSON.stringify(busca));

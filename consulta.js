@@ -36,7 +36,7 @@
     ['Descanso longo', 'Pelo menos 8 horas, uma vez por dia. Volta toda a vida e metade dos dados de vida.']
   ];
   const simples = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const POR_VEZ = 30;
   let lugar, aba = 'magias', quantos = POR_VEZ, carga = null;
   const q = (s) => lugar.querySelector(s);

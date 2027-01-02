@@ -86,7 +86,6 @@ nav.ribbon{position:fixed;top:calc(var(--bar) + 8px);left:10px;display:flex;gap:
 #miniSvg text{display:none}
 #dice{right:10px;top:calc(var(--bar) + 74px);width:224px;padding:4px;border-radius:4px 7px 4px 14px}
 .dice-body{padding:11px 10px}
-.dice-line{display:flex;gap:6px}.dice-line select{flex:1}.dice-line button{flex:1;border-radius:4px;padding:7px}
 .dice-body label{font-size:11px;letter-spacing:.4px;color:var(--muted);display:block;margin-top:10px}
 #extra{width:100%;margin-top:4px}
 #result{border-top:1px solid #695238;color:#f7d79b;margin:12px 0 0;padding-top:9px;font-weight:bold;min-height:30px}
@@ -138,12 +137,9 @@ body.commands-visible #notice{bottom:201px;left:auto;right:7px;transform:none;ma
 .token.targeted circle{stroke:#ffe1a2;stroke-width:5;filter:drop-shadow(0 0 6px #ffc874)}
 .token.defeated{opacity:.35;pointer-events:none}
 #party button.defeated{opacity:.35}
-#attackinfo{display:grid;gap:5px;margin-top:7px}
-#attackinfo strong{color:#f1c991}
 #attack-roll{padding-top:9px;margin-top:10px;border-top:1px solid #695238}
 #attack-roll p{margin:5px 0 9px;line-height:1.4;font-size:12px}
-#attack-extra{width:100%;margin:4px 0 9px} #attack-roll label{margin-top:7px}
-#attack-d20{display:block;width:100%;padding:9px;border-radius:5px;font-size:16px}
+#attack-roll label{margin-top:7px}
 #attack-result{margin:9px 0 0;padding-top:8px;border-top:1px solid #695238;color:#f7d79b;line-height:1.5;white-space:pre-line;font-size:13px}
 #attack-result:empty{display:none}
 #cancel-attack{display:block;width:100%;margin-top:6px;padding:4px}
@@ -221,7 +217,6 @@ nav.ribbon .medallion{display:grid;place-items:center;position:relative;padding:
 #context .preset-row button{flex:1}
 #context .preset-card button{margin-top:3px}
 #context .selected-preset{border-color:#e2c68d}
-#context .form-title{margin:0;font-size:13px;color:#ecd0a0}
 #map{touch-action:none}
 #feedback{pointer-events:none}
 .fx-text{fill:var(--fx);font: bold 18px Georgia;paint-order:stroke;stroke:#170e19;stroke-width:3;stroke-linejoin:round;text-anchor:middle}
@@ -236,7 +231,7 @@ nav.ribbon .medallion{display:grid;place-items:center;position:relative;padding:
  #char,#dice{top:calc(var(--bar) + 69px);z-index:6;width:min(310px,calc(100vw - 14px));max-height:calc(100dvh - 136px);min-height:0}
  #char{left:7px;max-height:min(var(--char-max,60dvh),calc(100dvh - 136px))}
  #dice{right:7px}
- #context input,#context select,#context button,#context textarea,#attack-extra,#extra,#sides{font-size:16px;min-height:38px}
+ #context input,#context select,#context button,#context textarea,#extra,#sides{font-size:16px;min-height:38px}
  #context .order-row button{font-size:12px;min-width:34px}
  #tabs button{height:44px}
  #actions{width:min(100vw - 12px,340px)}
@@ -280,8 +275,6 @@ nav.ribbon .medallion{display:grid;place-items:center;position:relative;padding:
 #editor-strip b{color:#e7c481}#editor-strip span{font-size:11px}#editor-strip button{padding:6px 8px;white-space:nowrap}
 .editor-mode #board polygon{cursor:crosshair}.editor-mode #board polygon:hover{stroke:#f5d793;stroke-width:3;fill:#72715a}
 .editor-mode #board polygon.wall{fill:#78525a;stroke:#dbac91}
-.class-text{white-space:pre-line;overflow-wrap:anywhere;color:#e1ceb1;font-size:12px;margin:4px 0 0}
-#context .class-field textarea{min-height:60px;resize:vertical}
 @media(max-width:650px){.initiative-card{padding:14px}.init-row{gap:7px}.init-row button{font-size:13px;min-height:40px}#editor-strip{top:calc(var(--bar) + 67px);flex-wrap:wrap;justify-content:center;gap:5px}#editor-strip span{max-width:200px}}
 
 .segments{display:flex;gap:3px;margin:3px 0}.segments i{height:8px;flex:1;border:1px solid #80633d;border-radius:2px}body:has(.gm:not(.hidden)) #party{max-width:calc(100vw - 340px)}
@@ -323,6 +316,9 @@ header .utility{margin-left:auto;z-index:2}
 #dice-show14 p{top:calc(100% + 34px);font-size:13px}
 @media(max-width:650px){#dice-show14{top:calc(var(--bar) + 66px)}}
 @keyframes medal-drop17{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+/* até 1250px o centro da barra cai em cima dos botões: o aviso do turno usa o espaço que sobra entre eles */
+@media(min-width:651px) and (max-width:1250px){header .turn-info{position:static;transform:none;flex:0 1 auto;margin:0 auto}header .utility{margin-left:0;flex:none}}
+@media(min-width:1000px){nav.ribbon{gap:14px}}
 @media(max-width:650px){header .turn-info{max-width:33vw}.longo18{display:none}}
 @media(prefers-reduced-motion:reduce){#dice-show14:not(.hidden){animation:none}}
 
@@ -571,13 +567,13 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css?v=5">
-<link rel="stylesheet" href="celular.css?v=3">
+<link rel="stylesheet" href="celular.css?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
 <link rel="stylesheet" href="arena-estilo.css?v=1">
 <script src="calculadora.js?v=1"></script>
 <script src="ornamentos.js?v=2"></script>
 <script src="animacoes.js?v=2"></script>
-<script src="reportar.js"></script>
+<script src="reportar.js?v=1"></script>
 <script src="dados.js?v=9"></script>
 <script src="monstros.js?v=3"></script>
 <script src="danos.js?v=2"></script>
@@ -723,7 +719,6 @@ let rollLog=[],rollCount=0,initiativeResults={};
 let camera={x:0,y:0,w:MAP_W,h:MAP_H},cameraAnim=0,zoom=1,immersiveState=null;
 let hostedRole21='Jogador',remote21=null,pending21=false,myUid21='';
 const master=()=>(window.parent!==window&&window.name==='arena-v18')?hostedRole21==='Mestre':$('role').value==='Mestre', alive=u=>u.hp>0&&!u.removed18;
-const teamsAlive=()=>new Set(units.filter(u=>alive(u)&&(!u.hidden16||turnOrder.includes(units.indexOf(u))&&phase==='combat')).map(u=>u.team)).size;
 const combatOver=()=>phase==='combat'&&(!(encounter18?.members??turnOrder).some(i=>units[i].team==='inimigos'&&alive(units[i])&&!units[i].hidden16)||!players18().some(i=>eligible18(i)||units[i].stable18));
 const canControl=i=>!!units[i]&&!units[i].removed18&&(window.HOSTED18?(master()?(units[i].team!=='herois'||!units[i].owner18||remote21===i):(!pending21&&!!myUid21&&units[i].owner18===myUid21)):(master()?true:i===player18&&units[i].team==='herois'));
 const canAct=i=>!busy&&!editorMode&&i!==null&&units[i]&&alive(units[i])&&canControl(i)&&(phase==='idle'||phase==='combat'&&!combatOver()&&(i===active||master()&&units[i].hidden16&&!turnOrder.includes(i))&&!units[i].skip18&&!units[i].blocked18);
@@ -816,7 +811,6 @@ function poeCampo54(d){for(const[k,c]of cells){const v=Array.isArray(d?.[k])?d[k
 /* [número da aba, nome, desenho]; o número é o que showTab recebe e a ordem aqui é a da tela */
 const tabs=[[0,'Classe','equipar'],[1,'Raça','raca'],[2,'Talentos','talentos'],[3,'Habilidades','habilidades'],[9,'Magias','magias'],[4,'Ataques','atacar'],[5,'Buffs','buffs'],[10,'Mochila','colecao'],[6,'Notas','cronicas'],[7,'Config.','painel']];
 const effectOptions=(kind)=>Object.entries(effectKinds).map(([k,v])=>'<option value="'+k+'"'+(k===kind?' selected':'')+'>'+v+'</option>').join('');
-const unitOptions=(i)=>units.map((u,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+esc(u.name)+'</option>').join('');
 /* ===== Ficha do personagem nas abas =====
    O dono lê da própria ficha; o Mestre, do que chegou com o personagem (u.ficha32, que não vai para os outros jogadores).
    ownSheet30 devolve a ficha que está na conta de quem olha; é nela que "Escrever" grava. */
@@ -897,7 +891,7 @@ const ofPlayer30=u=>u?.team==='herois'&&!!u.owner18,canEdit30=u=>master()&&!ofPl
 /* o ataque que o Mestre criou no personagem antes desta regra ele ainda pode tirar */
 const canDrop30=(u,a)=>canEdit30(u)||master()&&!!u?.ficha32&&!!a&&!a.ficha&&u.attacks.length>1;
 function attackSheet(u,i){
- const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+textoAlcance51(a)+' · Acerto '+signed(attackBonus(u,a))+MesaCondicoes.textoDados(MesaCondicoes.dadosAtaque(u))+d20Text(a)+' ('+attackAttr(u,a)+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i,a)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
+ const cards=u.attacks.map((a,j)=>'<div class="preset-card '+(j===u.defaultAttack?'selected-preset':'')+'"><strong>'+esc(a.name)+(j===u.defaultAttack?' · Padrão':'')+'</strong><p class="subtle">'+textoAlcance51(a)+' · Acerto '+signed(attackBonus(u,a))+MesaCondicoes.textoDados(MesaCondicoes.dadosAtaque(u))+d20Text(a)+' ('+esc(attackAttr(u,a))+') · Dano '+damageLabel(damageAttack(u,a))+'</p>'+(a.onHit?'<p class="subtle"><b>'+esc(a.onHit.name)+'</b> · '+effectLabel(a.onHit)+' · '+a.onHit.duration+' turnos do alvo.</p>':'')+'<div class="preset-row"><button '+(!canAttack(i,a)?'disabled':'')+' onclick="startAttack(null,'+j+')">Usar</button>'+(canEdit30(u)?'<button onclick="editAttack('+i+','+j+')">Editar</button>':canDrop30(u,a)?'<button onclick="deleteAttack('+i+','+j+')">Tirar</button>':'')+(master()?'<button '+(j===u.defaultAttack?'disabled':'')+' onclick="setDefaultAttack('+i+','+j+')">Padrão</button>':'')+'</div></div>').join('');
  return '<div class="stack">'+cards+(u.team==='herois'&&String(sheetData30(u)?.attacks||'').trim()?sheetText30(u,'attacks','Anotações de ataque',false):'')+(canEdit30(u)?'<div class="block stack" id="attack-editor">'+attackEditor(u,i,-1)+'</div>':master()?'<p class="subtle">Só quem joga com '+esc(u.name)+' muda os ataques, na ficha.</p>':'')+'</div>'
 }
 function attackEditor(u,i,j){
@@ -1031,9 +1025,6 @@ function endEffects(i){
   if(!e.fica)e.remaining--}
  u.effects=u.effects.filter(e=>e.remaining>0);
  if(presa&&alive(u)&&!MesaCondicoes.trava(u))u.react18=1;
-}
-function preparationSheetOld(u,i){
- return '<div class="stack"><div class="block"><h4>Preparação de '+esc(u.name)+'</h4><p>'+ (u.preparedNext?'Preparação reservada: +1 ataque no próximo turno.':'Nenhuma preparação reservada.')+'</p><p class="subtle">Ataques neste turno: '+u.attacksLeft+'. Preparar consome um ataque disponível agora e reserva um ataque adicional para o seu próximo turno. Não altera a ordem da mesa.</p><button class="wide" '+(!canAttack(i)||u.preparedNext?'disabled':'')+' onclick="prepareAttack('+i+')">Preparar próximo turno</button></div></div>'
 }
 function selectMode(mode,i=master()?active:player18){selected=i;target=null;attackMode=false;attackTarget=null;skillIndex=null;actionMode=mode}
 function showPreparation(){const v=viewing();if(phase==='combat'&&!busy&&v!==active&&units[v]?.prepared18&&units[v].react18&&alive(units[v]))return fireReady18(v);if(phase!=='combat'||busy||!canAct(active))return;prepareAttack(active)}
@@ -1401,11 +1392,9 @@ function setupGestures(){
 
 function classSheet(u,i){
  if(u.livre36)return livreSheet36(u,i);
- const labels=[['description','Descrição da classe'],['features','Características e traços'],['proficiencies','Proficiências']];
  /* quadro de descrição da classe removido a pedido; a divindade, se houver, continua aparecendo */
  return '<div class="stack">'+(u.deity18?'<p><b>Divindade:</b> '+esc(u.deity18)+'</p>':'')+classData30(u)+'</div>'
 }
-function saveClass(i){if(master()||!canControl(i)||busy||!units[i])return;const u=units[i],name=$('class-name').value.trim().slice(0,80);if(!name){msg('Informe nome e nível da classe.');return}u.className=name;for(const k of ['description','features','proficiencies'])u.classInfo[k]=$('class-'+k).value.trim().slice(0,1500);savePresets();draw();msg('Informações da classe salvas.')}
 function validSavedEffect(e){if(!e||typeof e.name!=='string'||!safeName(e.name))return undefined;try{return {...validateEffect(e.kind,e.value,e.duration),name:safeName(e.name)}}catch{return undefined}}
 
 const storageKey='mesarcana.arena14.presets';
@@ -1430,7 +1419,6 @@ function loadPresets(){
 
 let armed=false,lockedUntil=0;
 function readyEnd(){const u=units[active];return phase==='combat'&&canControl(active)&&(u.preparedNext||(!u.attacksLeft&&!u.golpes47&&!u.raios52?.n&&!u.left))&&Date.now()>=lockedUntil;}
-function armRoll(){armed=true;update13();msg('Dados selecionados. Use o botão circular para lançar.');}
 function mainRoll(){if(busy||Date.now()<lockedUntil)return;if(ringEnds22())return pass22();if(actionMode==='move'&&target&&paths().get(target)?.length){move();return;}if(attackMode){if(!canAttack(selected,currentAttack(units[selected]))||!inRange(selected,attackTarget))return;rollAttack();}else if(armed){roll();}else if(!$('dice').classList.contains('hidden')&&phase!=='initiative'){launch17();}else{openDice();return;}armed=false;lockedUntil=Date.now()+3000;update13();setTimeout(update13,3050);}
 function preparationSheet(u,i){return '<h4>Preparar</h4><p>Reserve as ações e movimentos restantes para o próximo turno, até seis de cada.</p><button onclick="prepareAttack('+i+')">Reservar recursos</button>';}
 const lineSight=(a,b)=>!!a&&!!b&&linhaLivre(a,b,isWall,gridSquare);
@@ -1454,7 +1442,6 @@ update13=function(){oldUpdate14();const b=$('endturn');if(actionMode==='move'&&t
 function d20v16(trace,m){return rollAdv18(trace,+m>0,+m<0)}
 
 function hide16(){const i=viewing(),u=units[i];if(!canControl(i)||busy)return;u.hidden16=!u.hidden16;draw();msg(u.hidden16?'Personagem oculto.':'Personagem revelado.');}
-function keep16(){const i=viewing(),u=units[i];if(!master()&&!canControl(i))return;const a=u.attacks[u.defaultAttack];a.keepHidden16=!a.keepHidden16;savePresets();msg(a.name+': manter ocultação '+(a.keepHidden16?'sim':'não'));}
 function finish16(){if(phase!=='combat'||!combatOver())return;phase='idle';solta52(units);units.forEach(u=>{u.attacksLeft=u.golpes47=0;u.left=u.speed;u.preparedNext=false});resetSelection();draw();playSound('turn');msg(units.some(u=>u.team==='herois'&&alive(u))?'Vitória! Exploração livre.':'Combate encerrado.');}
 function ambush16(){const i=viewing(),u=units[i];if(phase!=='combat'||busy||!canControl(i)||!u.hidden16||!alive(u))return msg('Emboscada exige personagem oculto em combate.');const a=u.attacks[u.defaultAttack],j=units.findIndex((v,k)=>validEnemy(i,k)&&visibleUnit(k)&&lineSight(u,v)&&distance(u,v)<=a.range);if(j<0)return msg('Nenhum alvo ao alcance.');const t=[],d=d20v16(t,1),v=d+attackBonus(u,a),b=units[j],ca=effectiveCA(b);addRoll(i,'Emboscada',t,v,'CA '+ca);if(d!==1&&(d===20||v>=ca)){const g=golpe50(i,j,damageAttack(u,a),d===20);applyDamage(b,g.dmg,d===20);registra50(j,g);addRoll(i,'Dano da emboscada',g.trace,g.dmg,'Alvo: '+b.name+notas50(g,b.name));if(a.onHit&&alive(b))addEffect(j,a.onHit.name,a.onHit);}if(!a.keepHidden16)u.hidden16=false;if(!turnOrder.includes(i))turnOrder.push(i);draw();msg('Emboscada resolvida. Turno anterior preservado.');finish16();}
 
@@ -1467,7 +1454,6 @@ const int18=(x,min,max)=>Number.isInteger(+x)&&+x>=min&&+x<=max;
 function playerStanding18(u){return u&&u.team==='herois'&&!u.dead18&&!u.removed18}
 function eligible18(i){const u=units[i];return !!u&&!u.removed18&&(alive(u)||playerStanding18(u)&&!u.stable18)}
 function canStart18(){return units.some(u=>u.team==='herois'&&!u.removed18&&alive(u))&&units.some(u=>u.team==='inimigos'&&!u.removed18&&alive(u)&&!u.hidden16)}
-function reveals18(i){return encounter18?.members.includes(i)}
 function join18(i){if(phase!=='combat'||!alive(units[i])||units[i].removed18||units[i].hidden16)return;if(!turnOrder.includes(i))turnOrder.push(i);if(encounter18&&!encounter18.members.includes(i))encounter18.members.push(i)}
 function reveal18(i){const u=units[i];if(!u)return;u.hidden16=false;delete u.hideTotal18;u.detect18=[];join18(i)}
 function init18(){
@@ -2077,7 +2063,7 @@ changeRole=function(){
  if(attackTarget!==null&&!visibleUnit(attackTarget))resetAttackSelection();
  if($('dialog18').open&&!opportunity18)$('dialog18').close();
  draw();renderHistory();if(!master()&&pending18())openTest18();
- msg(master()?'Modo Mestre local.':'Modo Jogador · '+units[player18].name+'.');
+ msg(master()?'Modo Mestre.':'Modo Jogador · '+units[player18].name+'.');
 };
 document.addEventListener('keydown',e=>{
  if(window.parent!==window||e.key!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||busy||$('dialog18').open||e.target.closest('input,textarea,select,button,a,[contenteditable]'))return;

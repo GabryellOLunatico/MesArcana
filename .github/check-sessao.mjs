@@ -757,7 +757,10 @@ await passo('Com muitas mesas, carrega as recentes, as próprias e as em que ent
   await p.close(); p = await V.abrir(); if (!await ate(async () => (await nomes(p)).includes('cheia58'))) throw Error('as mesas não voltaram');
   await p.evaluate(() => document.querySelector('[data-mesa-filter=scheduled]').click());
   if (!await ate(async () => { const n = await nomes(p); return n.includes('cheia57') && !n.includes('cheia58'); })) throw Error('Agendadas mostra a data vencida');
-  const alerta = await p.evaluate(() => document.querySelector('#today-gm-alerts-container').textContent);
+  // as mesas da conta chegam numa consulta à parte, que pode vir depois das recentes
+  const leAlerta = () => p.evaluate(() => document.querySelector('#today-gm-alerts-container').textContent);
+  await ate(async () => (await leAlerta()).includes('minha-velha'));
+  const alerta = await leAlerta();
   if (!alerta.includes('minha-velha') || alerta.includes('cheia59')) throw Error('sessão de hoje: ' + alerta.trim().slice(0, 200));
   const busca = await p.evaluate(() => { const b = document.querySelector('#mesa-search-input'); b.value = 'zzz'; b.dispatchEvent(new Event('input')); const t = document.querySelector('#mesas-grid').textContent; document.querySelector('#empty-ver-todas-btn').click(); return [t, b.value, document.querySelector('[data-mesa-filter].active').textContent]; });
   if (!busca[0].includes('Nenhuma mesa com esse nome') || busca[1] || busca[2] !== 'Todas' || !(await nomes(p)).includes('cheia58')) throw Error('busca: ' + JSON.stringify(busca));

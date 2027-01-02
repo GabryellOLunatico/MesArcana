@@ -1558,7 +1558,14 @@ await passo('Até 3 mesas por conta, todas preparadas, e uma sessão aberta por 
   await arena(p); await abrir('Dois'); await p.waitForSelector('dialog[open] .arc-dialog-primary');
   if (abertas() !== 'Um') throw Error('trocou sem perguntar');
   await p.click('dialog[open] .arc-dialog-primary'); if (!await ate(() => abertas() === 'Dois')) throw Error('abertas: ' + abertas());
-  const lim = acha('/users/limite/limites/mesas'); await L.ctx.close();
+  const lim = acha('/users/limite/limites/mesas');
+  // a encerrada sai da lista principal, mas continua em Encerradas e na aba Mestre
+  await arena(p); const naLista = (f, n) => p.evaluate(([x, t]) => { document.querySelector(`[data-mesa-filter="${x}"]`).click(); return [...document.querySelectorAll('#mesas-grid h3')].some((h) => h.textContent === t); }, [f, n]);
+  if (await naLista('all', 'Um') || !await naLista('all', 'Tres')) throw Error('lista principal errada');
+  if (!await naLista('ended', 'Um') || await naLista('ended', 'Tres')) throw Error('filtro Encerradas errado');
+  await p.evaluate(() => document.querySelector('.nav-tab-btn[data-tab="mestre"]').click());
+  if (!await ate(() => p.evaluate(() => document.querySelector('#panel-mestre').textContent.includes('Um')))) throw Error('sumiu da aba Mestre');
+  await L.ctx.close();
   return lim.mesas.length === 3 && lim.aberta === id('Dois');
 });
 await passo('O bestiário abre pelos Livros e volta para eles', async () => {

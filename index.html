@@ -1964,7 +1964,7 @@ img,svg{-webkit-user-drag:none}
         /* Cada conta tem até 3 mesas, todas já preparadas se o Mestre quiser, e uma sessão aberta por vez.
            users/{uid}/limites/mesas guarda as mesas da conta e qual está aberta; firestore.rules confere esse documento
            ao criar e ao abrir. Devolve as outras sessões, que são encerradas no mesmo envio. */
-        const MAX_MESAS = 3, MAX_MESAS_TEXTO = `Você já tem ${MAX_MESAS} mesas, o limite por conta. Para criar outra, exclua uma delas.`;
+        const MAX_MESAS = 3, MAX_MESAS_TEXTO = `Você já tem ${MAX_MESAS} mesas, o limite por conta. Para criar outra, exclua uma delas. As que já acabaram estão em Encerradas.`;
         async function reservarMesa(batch, uid, id, abrir) {
           const ref = userDoc(uid, 'limites', 'mesas');
           const [minhas, antes] = await Promise.all([getDocsFromServer(query(mesasCol(), where('ownerUid', '==', uid))), getDocFromServer(ref)]);
@@ -3107,6 +3107,7 @@ img,svg{-webkit-user-drag:none}
             rememberArena(null);
             persistLocal();
             refreshMesas();
+            if (owner && m && db) showToast('Sessão encerrada. A mesa fica guardada em Encerradas e na aba Mestre.');
           });
         }
         // Imagem usada como mapa. O Mestre guarda a dele em arenaV21/mapa; a dos jogadores fica em
@@ -3416,6 +3417,8 @@ img,svg{-webkit-user-drag:none}
 
           const filtered = state.mesas.filter((m) => {
             if (archivedMesa(m)) return false;
+            // mesa encerrada fica no filtro Encerradas, na busca e na aba Mestre
+            if (!q && state.mesaFilter !== 'ended' && !m.started && m.sessionStatus === 'ended') return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
             if (state.mesaFilter === 'scheduled' && (m.started || m.sessionStatus === 'ended' || !(m.date >= today))) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
@@ -3432,7 +3435,7 @@ img,svg{-webkit-user-drag:none}
             grid.feito = '';
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center space-y-2">
-                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa cadastrada no momento.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
+                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa aberta ou marcada no momento. As que já acabaram ficam em Encerradas.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
                 ${filtrou ? '<button type="button" class="btn btn-primary btn-sm" id="empty-ver-todas-btn">Ver todas as mesas</button>' : '<button type="button" class="btn btn-primary btn-sm" id="empty-create-mesa-btn">+ Criar Nova Mesa</button>'}
               </div>
             `;

@@ -1443,25 +1443,28 @@ await passo('O dado com efeito da vitrine para quando ninguém o vê, e a págin
   const ok = await ate(async () => await cartas() === 25 && await p.evaluate(() => document.querySelector('#cronicas-mais').hidden));
   await V.ctx.close(); dados.clear(); guardados.forEach((v, k) => dados.set(k, v)); return ok;
 });
-await passo('A pedra do topo só pulsa com o dono do site online e para com a arena aberta', async () => {
+await passo('A pedra do topo acende, vibra e apaga com o dono do site, e para com a arena aberta', async () => {
   dados.clear();
   const D = await pessoa('dono', false), V = await pessoa('visita', false, true), J2 = await pessoa('outro', false);
   await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
-  // conta os pulsos sem depender do relógio da animação
-  await V.ctx.addInitScript(() => { window.__pulsos = 0; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (o?.pseudoElement === '::before' && this.matches('.hero-section')) window.__pulsos++; return a.call(this, k, o); }; });
+  // anota a ordem das cenas que entram na página
+  await V.ctx.addInitScript(() => { window.__cenas = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.dataset?.cena) window.__cenas.push(n.dataset.cena); }))).observe(document, { childList: true, subtree: true }); });
   await V.ctx.clock.install();
   const visita = await V.abrir(); await visita.setViewportSize({ width: 1440, height: 800 });
-  const pulsos = async (s) => { const n = await visita.evaluate(() => window.__pulsos); await visita.clock.runFor(s * 1000); return (await visita.evaluate(() => window.__pulsos)) - n; };
-  await J2.abrir(); if (await pulsos(30)) throw Error('pulsou sem o dono');
+  const baixados = []; visita.on('request', (r) => { if (/mar\/runa\/(acende|online|apaga)/.test(r.url())) baixados.push(r.url()); });
+  const anda = (s) => visita.clock.runFor(s * 1000), cenas = () => visita.evaluate(() => window.__cenas.join()), agora = () => visita.evaluate(() => [...document.querySelectorAll('.pedra-anima')].map((n) => n.dataset.cena).join());
+  const chega = (f) => ate(async () => { await anda(1); return f(); });
+  await J2.abrir(); await anda(30); if (await cenas() || baixados.length) throw Error('acendeu ou baixou animação sem o dono');
   if (acha('/presenca/dono')) throw Error('outra conta marcou presença');
   await D.abrir(); if (!await ate(() => acha('/presenca/dono'))) throw Error('o dono não marcou presença');
   await D.ctx.close();
-  if (!await ate(async () => (await pulsos(3)) > 0)) throw Error('não pulsou com o dono online');
+  if (!await chega(async () => await agora() === 'online') || await cenas() !== 'acende,online') throw Error('ao entrar: ' + await cenas());
+  await anda(20); if (await cenas() !== 'acende,online') throw Error('não ficou vibrando: ' + await cenas());
   await visita.evaluate(() => { const f = document.createElement('iframe'); f.setAttribute('data-v21', ''); f.id = 'falsa'; document.body.append(f); });
-  if (await pulsos(30)) throw Error('pulsou atrás da arena');
+  await anda(30); if (await agora()) throw Error('animou atrás da arena');
   await visita.evaluate(() => document.querySelector('#falsa').remove());
-  if (!await ate(async () => (await pulsos(12)) > 0)) throw Error('não voltou a pulsar');
-  await visita.clock.runFor(8 * 60000); if (await pulsos(30)) throw Error('continuou depois que o dono saiu');
+  if (!await chega(async () => await agora() === 'online') || await cenas() !== 'acende,online,online') throw Error('ao fechar a arena: ' + await cenas());
+  await anda(8 * 60); if (!await chega(async () => !await agora()) || await cenas() !== 'acende,online,online,apaga') throw Error('ao sair: ' + await cenas());
   await V.ctx.close(); await J2.ctx.close();
 });
 await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {

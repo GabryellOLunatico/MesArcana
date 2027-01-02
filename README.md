@@ -89,7 +89,7 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 
 ### Pedra da assinatura
 
-A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. Ela fica parada e pulsa enquanto o dono do site está online: com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a pedra para. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
+A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. A imagem e as três animações, feitas pelo Gabryell, estão em `mar/runa/`: em repouso ela fica parada, acende quando o dono do site entra, vibra enquanto ele está online e apaga quando ele sai. Quem visita só baixa as animações (cerca de 1,5 MB) com ele online e a pedra à vista. Para saber disso, com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a pedra apaga. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
 
 ### Jogadores online
 
@@ -176,7 +176,7 @@ As jogadas são resolvidas no aparelho do Mestre. Cada jogada fica em `arenaV21a
 
 ## Ornamentos, animações e sons
 
-As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons, faíscas e o pulso da pedra no topo do hub). Os sons são gerados pelo navegador, sem arquivos de áudio.
+As três páginas usam `ornamentos.css` (dourados e animações) e `ornamentos.js` (sons, faíscas e as animações da pedra no topo do hub). Os sons são gerados pelo navegador, sem arquivos de áudio.
 
 - O botão **Som** no topo liga e desliga; a escolha fica salva no aparelho e vale para hub, fichas e arena. No celular, dentro da arena, o ajuste fica em **Ficha → Config.**, junto com o volume.
 - Quem usa "reduzir movimento" no aparelho não vê as animações.

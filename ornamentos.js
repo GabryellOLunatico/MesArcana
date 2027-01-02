@@ -200,7 +200,7 @@
     pintarBotoes();
   }
 
-  /* ── Pedra da assinatura, no topo do hub: parada, e pulsa enquanto o dono do site está online ──
+  /* ── Pedra da assinatura, no topo do hub: parada, com uma luz que pulsa enquanto o dono do site está online ──
      Entre um pulso e outro não há animação nenhuma rodando, para não ocupar a placa de vídeo à toa. */
   const parada = matchMedia('(prefers-reduced-motion: reduce)');
   const larga = matchMedia('(min-width: 1240px)'); // mesma medida de ornamentos.css: abaixo dela a pedra não aparece
@@ -211,7 +211,7 @@
     if (Date.now() >= pulsaAte) return;
     const topo = document.querySelector('.hero-section');
     if (topo?.animate && pedraAparece() && topo.offsetParent && topo.getBoundingClientRect().bottom > 0)
-      topo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 1400, easing: 'ease-in-out', pseudoElement: '::before' });
+      topo.animate([{ opacity: 0, easing: 'ease-in-out' }, { opacity: 1, easing: 'ease-in-out' }, { opacity: 0 }], { duration: 2400, pseudoElement: '::after' });
     pulso = setTimeout(pulsar, 3000);
   }
   // index.html diz até quando o dono do site conta como online.

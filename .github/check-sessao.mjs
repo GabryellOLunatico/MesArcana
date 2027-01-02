@@ -1448,7 +1448,7 @@ await passo('A pedra do topo só pulsa com o dono do site online e para com a ar
   const D = await pessoa('dono', false), V = await pessoa('visita', false, true), J2 = await pessoa('outro', false);
   await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
   // conta os pulsos sem depender do relógio da animação
-  await V.ctx.addInitScript(() => { window.__pulsos = 0; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (o?.pseudoElement === '::before' && this.matches('.hero-section')) window.__pulsos++; return a.call(this, k, o); }; });
+  await V.ctx.addInitScript(() => { window.__pulsos = 0; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (o?.pseudoElement === '::after' && this.matches('.hero-section')) { window.__pulsos++; if (k.some((q) => q.transform)) throw Error('a pedra se mexeu'); } return a.call(this, k, o); }; });
   await V.ctx.clock.install();
   const visita = await V.abrir(); await visita.setViewportSize({ width: 1440, height: 800 });
   const pulsos = async (s) => { const n = await visita.evaluate(() => window.__pulsos); await visita.clock.runFor(s * 1000); return (await visita.evaluate(() => window.__pulsos)) - n; };

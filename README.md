@@ -87,7 +87,7 @@ A cada 30 segundos, a vitrine troca entre a loja e um **aviso da comunidade**: l
 
 ### Pedra da assinatura
 
-A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. Ela fica parada e pulsa enquanto o dono do site está online: com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a pedra para. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
+A pedra no topo do hub traz as iniciais GDOF no alfabeto dos dragões. Ela fica sempre parada, e a luz dela pulsa enquanto o dono do site está online: com o site à vista e a conta dona logada, ele grava a hora em `public/data/presenca/dono` a cada 5 minutos, e depois de 7 sem hora nova a luz apaga. Todo visitante pode ler essa hora. Só funciona com o `firestore.rules` deste repositório publicado no console do Firebase.
 
 ### Jogadores online
 

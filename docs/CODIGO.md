@@ -94,6 +94,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | Caminho | Conteúdo |
 |---|---|
 | `public/data/mesas/{id}` | A mesa na lista pública |
+| `users/{uid}/limites/mesas` | As mesas da conta (até 3) e qual está com a sessão aberta. As regras conferem ao criar e ao abrir (`reservarMesa`) |
 | `.../pedidos`, `.../convite` | Entrada na mesa |
 | `.../arenaV21/private` e `.../public` | Estado da arena: do Mestre e dos jogadores |
 | `.../arena/figuras` | Imagens dos tokens e texturas importadas, fora do estado que vai a cada jogada |

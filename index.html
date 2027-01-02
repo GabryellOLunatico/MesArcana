@@ -1699,7 +1699,7 @@ img,svg{-webkit-user-drag:none}
           }
           const cron = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), where('authorUid', '==', uid)));
           await deleteRefs(cron.docs.map((d) => d.ref));
-          for (const name of ['fichas', 'bestiario', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings', 'estado']) {
+          for (const name of ['fichas', 'bestiario', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings', 'estado', 'limites']) {
             await deleteRefs((await getDocsFromServer(userCol(uid, name))).docs.map((d) => d.ref));
           }
           // com regras antigas no Firebase a licença não sai; ela guarda só o código da skin
@@ -1961,6 +1961,23 @@ img,svg{-webkit-user-drag:none}
           return Boolean(m && m.ownerUid && m.ownerUid === currentUserUid());
         }
 
+        /* Cada conta tem até 3 mesas, todas já preparadas se o Mestre quiser, e uma sessão aberta por vez.
+           users/{uid}/limites/mesas guarda as mesas da conta e qual está aberta; firestore.rules confere esse documento
+           ao criar e ao abrir. Devolve as outras sessões, que são encerradas no mesmo envio. */
+        const MAX_MESAS = 3, MAX_MESAS_TEXTO = `Você já tem ${MAX_MESAS} mesas, o limite por conta. Para criar outra, exclua uma delas.`;
+        async function reservarMesa(batch, uid, id, abrir) {
+          const ref = userDoc(uid, 'limites', 'mesas');
+          const [minhas, antes] = await Promise.all([getDocsFromServer(query(mesasCol(), where('ownerUid', '==', uid))), getDocFromServer(ref)]);
+          const nova = !minhas.docs.some((d) => d.id === id), outras = minhas.docs.filter((d) => d.id !== id);
+          if (nova && outras.length >= MAX_MESAS) throw Object.assign(Error(MAX_MESAS_TEXTO), { code: 'limite-mesas' });
+          if (!nova && !abrir) return [];
+          const existem = new Set([id, ...outras.map((d) => d.id)]), lista = new Set([...(antes.data()?.mesas || []).filter((x) => existem.has(x)), ...(nova ? [id] : []), ...existem]);
+          const fechar = abrir ? outras.filter((d) => d.data().started) : [], aberta = antes.data()?.aberta || '';
+          fechar.forEach((d) => batch.update(d.ref, { started: false, sessionStatus: 'ended', updatedAt: Date.now(), activityAt: serverTimestamp() }));
+          batch.set(ref, { mesas: [...lista].slice(0, MAX_MESAS), aberta: abrir ? id : existem.has(aberta) ? aberta : '' });
+          return fechar.map((d) => d.id);
+        }
+
         async function publishMesaToCloud(mesa) {
           if (!mesa || !mesa.id || deletingMesas.has(mesa.id)) return false;
           if (!requireGoogleLogin('criar ou alterar mesas')) return false;
@@ -1982,6 +1999,7 @@ img,svg{-webkit-user-drag:none}
             }
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesa.id);
             const batch = writeBatch(db);
+            const fechadas = await reservarMesa(batch, uid, mesa.id, Boolean(mesa.started));
             batch.set(
               ref,
               {
@@ -2004,6 +2022,7 @@ img,svg{-webkit-user-drag:none}
               batch.set(noteRef, { texto: mesa.notes || '', ownerUid: uid });
             }
             await batch.commit();
+            for (const m of state.mesas) if (fechadas.includes(m.id)) { m.started = false; m.sessionStatus = 'ended'; discord.sessao(m.id, m.name, false); }
             if (local) {
               local.cloudPublished = true;
               persistLocal();
@@ -2011,7 +2030,7 @@ img,svg{-webkit-user-drag:none}
             }
             return true;
           } catch (err) {
-            reportCloudError(err, 'publicar mesa');
+            if (err.code === 'limite-mesas') showToast(MAX_MESAS_TEXTO); else reportCloudError(err, 'publicar mesa');
             return false;
           }
         }
@@ -3336,11 +3355,12 @@ img,svg{-webkit-user-drag:none}
         }
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
+          if(minhasMesas().length>=MAX_MESAS) throw Object.assign(Error(MAX_MESAS_TEXTO),{code:'limite-mesas'});
           const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
           const date=await arcPrompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00`)<Date.now()) throw Error('Agendamento inválido');
-          const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:String(m.name).slice(0,200),model:String(m.model||'').slice(0,200),theme:String(m.theme||'').slice(0,200),date,time,gmName:String(state.registration.name||'Mestre').slice(0,200),ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
+          const batch=writeBatch(db); await reservarMesa(batch,uid,id,false); batch.set(doc(db,...mesaPath(id)),{id,name:String(m.name).slice(0,200),model:String(m.model||'').slice(0,200),theme:String(m.theme||'').slice(0,200),date,time,gmName:String(state.registration.name||'Mestre').slice(0,200),ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
           if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)a.mapa=pic;}
           if(typeof a.mapa?.id==='string'&&typeof a.mapa.src==='string')batch.set(mapPicRefs(id)[0],{id:a.mapa.id,src:a.mapa.src});
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
@@ -3456,6 +3476,7 @@ img,svg{-webkit-user-drag:none}
         async function openMesaModal(mesaId) {
           if (!requireGoogleLogin(mesaId ? 'editar esta mesa' : 'criar uma mesa')) return;
           const existing = mesaId ? state.mesas.find((m) => m.id === mesaId) : null;
+          if (!existing && minhasMesas().length >= MAX_MESAS) return showToast(MAX_MESAS_TEXTO);
           if (existing && !isOwnerOf(existing.id)) {
             return showToast('Apenas o proprietário desta mesa pode editá-la.');
           }
@@ -4739,7 +4760,9 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               }
               if (targetMesa) {
                 if (isOwnerOf(mesaId)) {
-                  if (prepArenaMesaId === mesaId) {
+                  const outra = !targetMesa.started && minhasMesas().find((m) => m.started && m.id !== mesaId);
+                  if (outra && !await arcConfirm(`A sessão de "${outra.name}" ainda está aberta, e só uma pode ficar aberta por vez. Encerrar e abrir "${targetMesa.name}"? O progresso fica salvo.`, 'Encerrar e abrir')) return;
+                  if (prepArenaMesaId === mesaId || (outra && state.activeSessionMesaId === outra.id)) {
                     try { await flushV21(); } catch (err) { showToast('Falha ao salvar a arena. A sessão não foi iniciada.'); return; }
                   }
                   const previous = {...targetMesa};

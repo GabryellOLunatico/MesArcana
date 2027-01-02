@@ -34,6 +34,7 @@ async function lista(uid, para) {
   const r = await fetch(`${BASE}${M}:runQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'pistas' }], ...(where && { where }) } }) });
   return r.ok ? (await r.json()).filter((x) => x.document).map((x) => x.document.name.split('/').pop()).sort().join() : 'negado';
 }
+await pede('owner', 'PATCH', '/artifacts/app/users/mestre/limites/mesas', { mesas: ['m1', 'm9'], aberta: 'm9' });
 await confere('Mestre cria a mesa', true, pede('mestre', 'PATCH', M, { name: 'Mesa', ownerUid: 'mestre' }));
 // a mesa é baixada por todo visitante: campo grande, campo estranho e hora no futuro ficam de fora
 const M9 = M.replace('m1', 'm9'), mesaInteira = (x) => ({ id: 'm9', name: 'Mesa', model: 'D&D', theme: 'x', date: '2027-01-02', time: '20:00', gmName: 'Mestre', started: false, sessionStatus: 'scheduled', ownerUid: 'mestre', updatedAt: Date.now(), healing: { enabled: true, short: 50, long: 100 }, ...x });
@@ -47,6 +48,36 @@ await confere('Mestre edita a mesa', true, pede('mestre', 'PATCH', M9, mesaIntei
 await pede('owner', 'PATCH', M9, mesaInteira({ theme: LONGO, arena: 'de antes' }));
 await confere('mesa antiga, com campo de antes e texto longo, ainda encerra a sessão', true, pede('mestre', 'PATCH', M9, { started: false, sessionStatus: 'ended', updatedAt: Date.now(), $so: ['started', 'sessionStatus', 'updatedAt'] }));
 await confere('mesa antiga é regravada sem o campo de antes', true, pede('mestre', 'PATCH', M9, mesaInteira()));
+// até 3 mesas por conta e uma sessão aberta por vez; x = null apaga
+async function junto(uid, ...escritas) {
+  const writes = escritas.map(([c, x]) => { const name = 'projects/teste/databases/(default)/documents/artifacts/app' + c; return x ? { update: { name, ...campos(x) } } : { delete: name }; });
+  const r = await fetch(`${BASE}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + conta(uid) }, body: JSON.stringify({ writes }) });
+  if (![200, 403].includes(r.status)) throw Error(`${r.status} ${await r.text()}`);
+  return r.status === 200;
+}
+const LIM = '/users/zeca/limites/mesas', mz = (n, started = false) => [`/public/data/mesas/z${n}`, { name: 'z' + n, ownerUid: 'zeca', started }], lim = (mesas, aberta = '') => [LIM, { mesas: mesas.map((n) => 'z' + n), aberta: aberta && 'z' + aberta }];
+await confere('mesa sem vaga reservada é recusada', false, junto('zeca', mz(1)));
+await confere('primeira mesa entra com a vaga', true, junto('zeca', lim([1]), mz(1)));
+await confere('segunda mesa entra', true, junto('zeca', lim([1, 2]), mz(2)));
+await confere('terceira mesa entra', true, junto('zeca', lim([1, 2, 3]), mz(3)));
+await confere('quarta mesa é recusada', false, junto('zeca', lim([1, 2, 3, 4]), mz(4)));
+await confere('não dá para tirar da lista uma mesa que existe', false, junto('zeca', lim([2, 3, 4]), mz(4)));
+await confere('nem para apagar a lista e começar outra', false, junto('zeca', [LIM, null]));
+await confere('outra conta não mexe na lista', false, junto('ana', lim([])));
+await confere('abrir sem marcar a mesa é recusado', false, junto('zeca', mz(1, true)));
+await confere('abrir a primeira', true, junto('zeca', lim([1, 2, 3], 1), mz(1, true)));
+await confere('editar a mesa aberta', true, junto('zeca', [mz(1)[0], { ...mz(1, true)[1], theme: 'x' }]));
+await confere('preparar outra com uma aberta', true, junto('zeca', [mz(2)[0], { ...mz(2)[1], theme: 'x' }]));
+await confere('abrir a segunda com a primeira aberta é recusado', false, junto('zeca', lim([1, 2, 3], 2), mz(2, true)));
+await confere('nem soltando a marca antes', false, junto('zeca', lim([1, 2, 3])));
+await confere('encerrar uma e abrir a outra no mesmo envio', true, junto('zeca', lim([1, 2, 3], 2), mz(1), mz(2, true)));
+await confere('excluir uma mesa', true, junto('zeca', [mz(3)[0], null]));
+await confere('depois de excluir, cabe outra', true, junto('zeca', lim([1, 2, 4], 2), mz(4)));
+const dentro = (n, c, x) => [mz(n)[0] + '/' + c, x];
+await confere('restaurar uma campanha inteira num envio só', true, (async () => await junto('zeca', [mz(4)[0], null]) && await junto('zeca', lim([1, 2, 4], 2), mz(4),
+  dentro(4, 'arenaV21/mapa', { id: 'a', src: 'data:image/jpeg;base64,x' }), dentro(4, 'arena/atual', { ownerUid: 'zeca' }), dentro(4, 'arenaPrivada/monstros', { x: 'a' }), dentro(4, 'anotacoesMestre/principal', { texto: '', ownerUid: 'zeca' }),
+  dentro(4, 'anotacoesMestre/preparacao', { json: '{}', ownerUid: 'zeca' }), dentro(4, 'arenaV21/private', { json: '{}' }), dentro(4, 'arenaV21/pasta', { de: 'abcdefgh12345' })))());
+await confere('excluir as mesas e a lista, como ao excluir a conta', true, (async () => await junto('zeca', [mz(1)[0], null], [mz(2)[0], null], [mz(4)[0], null]) && await junto('zeca', [LIM, null]))());
 await confere('sem convite criado, ninguém entra direto', false, entra('ana', 'aprovado', C));
 await confere('jogador não cria convite', false, pede('ana', 'PATCH', `${M}/convite/atual`, { codigo: C }));
 await confere('código curto é recusado', false, pede('mestre', 'PATCH', `${M}/convite/atual`, { codigo: 'abc' }));

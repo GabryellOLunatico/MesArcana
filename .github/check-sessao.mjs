@@ -1545,6 +1545,22 @@ await passo('Trocar de aba no painel guarda o texto, e o criador vê só Publica
   await criador.click('#painel-nav');
   return await ve(criador, '#skin-json') && !await ve(criador, '#painel-abas');
 });
+await passo('Até 3 mesas por conta, todas preparadas, e uma sessão aberta por vez', async () => {
+  const L = await pessoa('limite', false), p = await L.abrir(); await p.waitForTimeout(600);
+  const minhas = () => [...dados].filter(([k, v]) => /\/mesas\/[^/]+$/.test(k) && v.ownerUid === 'limite');
+  const criar = async (nome) => { await p.evaluate(() => document.querySelector('#mesas-create-btn').click()); await p.fill('#mesa-form-name', nome); await p.evaluate(() => document.querySelector('#mesa-form').requestSubmit()); };
+  for (const [i, n] of ['Um', 'Dois', 'Tres'].entries()) { await criar(n); if (!await ate(() => minhas().length === i + 1)) throw Error('não criou ' + n); await p.waitForTimeout(300); }
+  await p.evaluate(() => document.querySelector('#mesas-create-btn').click()); await p.waitForTimeout(300);
+  if (await p.evaluate(() => document.querySelector('#mesa-modal').classList.contains('open'))) throw Error('deixou criar a quarta');
+  const id = (n) => minhas().find(([, v]) => v.name === n)[1].id, abertas = () => minhas().filter(([, v]) => v.started).map(([, v]) => v.name).join();
+  const abrir = (n) => p.evaluate((m) => { const b = document.createElement('button'); b.dataset.startMesa = m; document.body.append(b); b.click(); b.remove(); }, id(n));
+  await abrir('Um'); if (!await ate(() => abertas() === 'Um')) throw Error('não abriu a primeira');
+  await arena(p); await abrir('Dois'); await p.waitForSelector('dialog[open] .arc-dialog-primary');
+  if (abertas() !== 'Um') throw Error('trocou sem perguntar');
+  await p.click('dialog[open] .arc-dialog-primary'); if (!await ate(() => abertas() === 'Dois')) throw Error('abertas: ' + abertas());
+  const lim = acha('/users/limite/limites/mesas'); await L.ctx.close();
+  return lim.mesas.length === 3 && lim.aberta === id('Dois');
+});
 await passo('O bestiário abre pelos Livros e volta para eles', async () => {
   const p = await M.abrir(); await p.click('.nav-cluster [data-tab=arquivo]'); await p.click('#livro-bestiario');
   await p.waitForSelector('#back-link'); await p.click('#back-link');

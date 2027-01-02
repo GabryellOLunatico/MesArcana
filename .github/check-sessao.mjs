@@ -77,6 +77,23 @@ await passo('Quem chega pela primeira vez vê o guia', async () => {
   await mestre.evaluate(() => document.querySelector('#guia-mesas [data-guia="mestre"]').click());
   return (await guia(mestre)).includes('passo 1 de 4');
 });
+await passo('Tocar numa aba leva a tela até o conteúdo dela', async () => {
+  await mestre.evaluate(() => document.querySelector('.nav-tab-btn[data-tab="arquivo"]').click());
+  const chegou = await ate(() => mestre.evaluate(() => { const t = document.querySelector('#panel-arquivo').getBoundingClientRect().top; return t >= 0 && t < innerHeight / 2; }));
+  await mestre.evaluate(() => { document.querySelector('.nav-tab-btn[data-tab="mesas"]').click(); scrollTo({ top: 0, behavior: 'instant' }); });
+  return chegou;
+});
+await passo('Quem não tem ficha vê a mesma ficha inicial no hub e na página de fichas', async () => {
+  const campos = ['name', 'race', 'className', 'ac', 'hpMax', 'speed'], V = await pessoa('semficha', false), h = await V.abrir();
+  if (!await ate(() => h.evaluate(() => !!localStorage.mesarcana_v4_user_semficha))) return false;
+  const doHub = await h.evaluate((c) => { const s = JSON.parse(localStorage.mesarcana_v4_user_semficha).sheets[0]; return c.map((k) => String(s[k])).join(); }, campos);
+  await h.goto(base + 'fichas.html');
+  const daPagina = () => h.evaluate(() => ['name', 'race', 'class', 'ac', 'hpmax', 'speed'].map((k) => document.querySelector('#f-' + k)?.value).join());
+  const igual = await ate(async () => await daPagina() === doHub);
+  await V.ctx.close();
+  for (const k of [...dados.keys()]) if (k.includes('semficha')) dados.delete(k); // não conta como sobra de conta excluída
+  if (!igual) throw Error(doHub + ' / ' + await daPagina().catch(() => 'fechada'));
+});
 await passo('Mestre cria a mesa, monta a arena e inicia a sessão', async () => {
   await mestre.waitForTimeout(500);
   await mestre.evaluate(() => document.querySelector('#mesas-create-btn').click());

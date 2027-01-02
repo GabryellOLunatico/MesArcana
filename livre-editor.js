@@ -3,7 +3,7 @@
 'use strict';
 window.MesaLivreEditor = ({ raiz, ficha, mudar, rolar, avisar, confirmar }) => {
   const L = window.MesaLivre, A = window.MesaAnim;
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), { comSinal: sinal, prende, inteiro } = window.MesaCalculadora;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), { comSinal: sinal, prende, inteiro } = window.MesaCalculadora;
   const NOVO = { atributo: ['Novo atributo', { conta: '0' }], pericia: ['Novo teste', { conta: '0', d20: '' }], recurso: ['Novo recurso', { atual: 10, conta: '10' }], ataque: ['Novo ataque', { conta: '0', d20: '', dano: '1d6', alcance: 1.5 }], texto: ['Novo texto', { texto: '' }], lista: ['Nova lista', { itens: [] }] };
   const BOTAO = { atributo: '+ Atributo', pericia: '+ Teste', recurso: '+ Recurso', ataque: '+ Ataque', texto: '+ Texto', lista: '+ Lista' };
   const DICA = { atributo: 'Um número, ou uma conta como 10 + Agilidade.', pericia: 'Toque em Rolar para testar.', recurso: 'Vida, mana, sanidade, munição.', ataque: 'Aparecem nas ações da Arena.' };

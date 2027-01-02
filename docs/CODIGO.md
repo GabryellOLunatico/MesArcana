@@ -36,11 +36,12 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 
 | Arquivo | Objeto | Hub | Arena | Fichas | Para quê |
 |---|---|:-:|:-:|:-:|---|
+| `calculadora.js` | `MesaCalculadora` | ✓ | ✓ | ✓ | Toda conta do jogo passa por aqui. É o primeiro a carregar. Também em `bestiario.html` |
 | `dados.js` | `MesaDados` | ✓ | ✓ | ✓ | Carta de dados, rolagens e desenho das skins |
 | `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e o pulso da pedra no topo do hub |
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
-| `homebrew.js` | `MesaHomebrew` | ✓ | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
+| `homebrew.js` | `MesaHomebrew` | | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
 | `subclasses.js` | `MesaSubclasses` | | ✓ | ✓ | Subclasses. Carrega antes de `regras.js` |
 | `racas.js` | `MesaRacas`, `MesaRacasSobre` | | ✓ | ✓ | Traços das raças |
 | `ferramentas.js` | `MesaFerramentas` | | ✓ | ✓ | Kits e ferramentas |
@@ -48,6 +49,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `ataques.js` | `MesaAtaques` | | ✓ | ✓ | Armas, ataques prontos e leitura do texto antigo |
 | `monstros.js` | `MesaMonstros` | no roteiro | ✓ | | Criaturas do SRD e contas dos monstros. Também em `bestiario.html` |
 | `magias.js` | `MesaMagias` | na aba Livros | ✓ | ✓ | Magias |
+| `condicoes.js` | `MesaCondicoes` | | ✓ | ✓ | Condições e o que elas mudam. Carrega antes de `buffs.js` |
 | `buffs.js` | `MesaBuffs` | | ✓ | ✓ | Buffs. Precisa de `regras.js` |
 | `animacoes.js` | `MesaAnim` | | ✓ | ✓ | Animações dos ataques |
 | `livre.js` | `MesaLivre` | | ✓ | ✓ | Ficha livre, para outros sistemas |

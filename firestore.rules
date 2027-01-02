@@ -81,6 +81,49 @@ service cloud.firestore {
         || (existsAfter(mesaDoc(appId, mesaId)) && getAfter(mesaDoc(appId, mesaId)).data.ownerUid == me())
       );
     }
+    // Todo visitante baixa as mesas mais recentes: por isso cada campo tem tamanho, e a hora nao pode ser
+    // no futuro (o dia de folga cobre relogio errado). Numa alteracao, o que ja estava la pode ficar.
+    function camposDaMesa() {
+      return ['id', 'name', 'model', 'theme', 'date', 'time', 'gmName', 'ownerUid', 'started',
+        'sessionStatus', 'updatedAt', 'activityAt', 'healing'];
+    }
+    function textoCurto(campo) {
+      return !(campo in data()) || (data()[campo] is string && data()[campo].size() <= 200);
+    }
+    function horaValida() {
+      return !('updatedAt' in data())
+        || (data().updatedAt is number && data().updatedAt <= request.time.toMillis() + 86400000);
+    }
+    function curaValida() {
+      return !('healing' in data())
+        || (data().healing is map && data().healing.keys().hasOnly(['enabled', 'short', 'long'])
+          && data().healing.get('enabled', false) is bool
+          && data().healing.get('short', 0) is number && data().healing.get('long', 0) is number);
+    }
+    function atividadeValida() {
+      return data().get('activityAt', null) == null || data().activityAt == request.time;
+    }
+    function mesaNovaValida() {
+      return data().keys().hasOnly(camposDaMesa())
+        && textoCurto('id') && textoCurto('name') && textoCurto('model') && textoCurto('theme')
+        && textoCurto('date') && textoCurto('time') && textoCurto('gmName') && textoCurto('sessionStatus')
+        && data().get('started', false) is bool
+        && horaValida() && curaValida() && atividadeValida();
+    }
+    function igual(campo) {
+      return campo in data() && campo in resource.data && data()[campo] == resource.data[campo];
+    }
+    function mesaAlteradaValida() {
+      return (data().keys().hasOnly(camposDaMesa()) || changedOnly(camposDaMesa()))
+        && (igual('id') || textoCurto('id')) && (igual('name') || textoCurto('name'))
+        && (igual('model') || textoCurto('model')) && (igual('theme') || textoCurto('theme'))
+        && (igual('date') || textoCurto('date')) && (igual('time') || textoCurto('time'))
+        && (igual('gmName') || textoCurto('gmName')) && (igual('sessionStatus') || textoCurto('sessionStatus'))
+        && (igual('started') || data().get('started', false) is bool)
+        && (igual('updatedAt') || horaValida())
+        && (igual('healing') || curaValida())
+        && (igual('activityAt') || atividadeValida());
+    }
     function pedidoDoc(appId, mesaId, uid) {
       return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(uid);
     }
@@ -139,10 +182,12 @@ service cloud.firestore {
         allow read: if true;
         allow create: if isGoogle()
           && data().ownerUid == me()
-          && data().name is string && data().name.size() > 0 && data().name.size() <= 200;
+          && data().name is string && data().name.size() > 0
+          && mesaNovaValida();
         allow update: if isGoogle()
           && resource.data.ownerUid == me()
-          && data().ownerUid == me();
+          && data().ownerUid == me()
+          && mesaAlteradaValida();
         allow delete: if isGoogle() && resource.data.ownerUid == me();
 //
         // Pedido de entrada: o id do documento e o uid do jogador.

@@ -43,6 +43,8 @@ Em **Fichas → + Outro sistema**, a pessoa monta a ficha com blocos: atributo, 
 
 ## Convite e guia
 
+Cada conta tem até **3 mesas**. O Mestre pode deixar as três preparadas, mas só **uma sessão** fica aberta por vez: ao abrir outra, o site pergunta e encerra a anterior, sem perder o progresso. Para criar a quarta, é preciso excluir uma. Mesa encerrada sai da lista principal e fica no filtro **Encerradas** e na aba **Mestre**, pronta para abrir de novo. **Precisa das regras novas publicadas.**
+
 **Convidar jogadores** oferece dois links. O que entra direto leva um código guardado em `mesas/{id}/convite/atual`, que só o Mestre lê; as regras do Firestore conferem o código. Trocar o link, recusar ou remover um jogador muda o código. Sem as regras novas publicadas, só funciona o convite com aprovação.
 
 O guia da primeira sessão aparece para quem ainda não abriu nenhuma sessão, em `index.html` e, dentro da arena, em `guia.js`.

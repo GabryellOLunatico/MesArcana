@@ -124,6 +124,36 @@ service cloud.firestore {
         && (igual('healing') || curaValida())
         && (igual('activityAt') || atividadeValida());
     }
+    // Cada conta tem ate 3 mesas e uma sessao aberta por vez. users/{uid}/limites/mesas guarda a lista e qual
+    // esta aberta; criar ou abrir uma mesa exige que ela esteja ali, no mesmo envio.
+    function limiteDoc(appId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/users/$(me())/limites/mesas;
+    }
+    function temVaga(appId, mesaId) {
+      let l = getAfter(limiteDoc(appId)).data;
+      return l.mesas.size() <= 3 && mesaId in l.mesas
+        && (data().get('started', false) == false || l.aberta == mesaId);
+    }
+    function podeAbrir(appId, mesaId) {
+      return data().get('started', false) == false || resource.data.get('started', false) == true
+        || getAfter(limiteDoc(appId)).data.aberta == mesaId;
+    }
+    // Uma mesa so sai da lista depois de excluida, e a aberta so muda depois de encerrada.
+    function saiu(appId, antes, i, agora) {
+      return antes.size() <= i || antes[i] in agora || !existsAfter(mesaDoc(appId, antes[i]));
+    }
+    function limiteLivre(appId, agora) {
+      let antes = resource.data.get('mesas', []);
+      return saiu(appId, antes, 0, agora) && saiu(appId, antes, 1, agora) && saiu(appId, antes, 2, agora);
+    }
+    function encerrou(appId, mesaId) {
+      return mesaId == '' || mesaId == data().aberta || !existsAfter(mesaDoc(appId, mesaId))
+        || getAfter(mesaDoc(appId, mesaId)).data.get('started', false) == false;
+    }
+    function limiteValido() {
+      return data().keys().hasOnly(['mesas', 'aberta'])
+        && data().mesas is list && data().mesas.size() <= 3 && data().aberta is string;
+    }
     function pedidoDoc(appId, mesaId, uid) {
       return /databases/$(database)/documents/artifacts/$(appId)/public/data/mesas/$(mesaId)/pedidos/$(uid);
     }
@@ -183,11 +213,11 @@ service cloud.firestore {
         allow create: if isGoogle()
           && data().ownerUid == me()
           && data().name is string && data().name.size() > 0
-          && mesaNovaValida();
+          && mesaNovaValida() && temVaga(appId, mesaId);
         allow update: if isGoogle()
           && resource.data.ownerUid == me()
           && data().ownerUid == me()
-          && mesaAlteradaValida();
+          && mesaAlteradaValida() && podeAbrir(appId, mesaId);
         allow delete: if isGoogle() && resource.data.ownerUid == me();
 //
         // Pedido de entrada: o id do documento e o uid do jogador.
@@ -444,7 +474,15 @@ service cloud.firestore {
         allow read, write: if signedIn() && uid == me();
 //
         match /{sub}/{docId} {
-          allow read, write: if signedIn() && uid == me() && sub != 'skinLicenses';
+          allow read, write: if signedIn() && uid == me() && !(sub in ['skinLicenses', 'limites']);
+        }
+//
+        match /limites/mesas {
+          allow read: if signedIn() && uid == me();
+          allow create: if isGoogle() && uid == me() && limiteValido();
+          allow update: if isGoogle() && uid == me() && limiteValido()
+            && limiteLivre(appId, data().mesas) && encerrou(appId, resource.data.get('aberta', ''));
+          allow delete: if signedIn() && uid == me() && limiteLivre(appId, []);
         }
 //
         // Licencas de skin: o dono le; so pode criar a propria se a skin for

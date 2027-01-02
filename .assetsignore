@@ -1,0 +1,9 @@
+# O que a Cloudflare não publica junto com o site (ver wrangler.jsonc)
+.*
+node_modules
+launcher
+docs
+*.md
+LICENSE
+firestore.rules
+wrangler.jsonc

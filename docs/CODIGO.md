@@ -26,9 +26,12 @@ launcher/    programa para Windows que abre o mesmo site
 | `fichas.html` | Criar e editar fichas, com gravação na conta |
 | `bestiario.html` | Criaturas prontas e os monstros que o Mestre cria |
 | `privacidade.html` | O que o site guarda |
+| `404.html` | Endereço que não existe. Sem ela, a Cloudflare Pages mostraria a página inicial no lugar |
 | `entrar-launcher.html` | Login do launcher, feito no navegador |
 
 As três páginas principais têm o CSS e a maior parte do JavaScript dentro do próprio arquivo. Para achar um trecho, procure os títulos em comentário: `/* ── ... ── */` em `index.html` e `/* ===== ... ===== */` em `arena.html` e `fichas.html`.
+
+`wrangler.jsonc` e `.assetsignore` dizem à Cloudflare o que publicar. O projeto se chama `site-mesarcana`; não troque para `mesarcana`, que é o Worker de pagamento da loja.
 
 ## Arquivos compartilhados
 

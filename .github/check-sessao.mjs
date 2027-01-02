@@ -1443,25 +1443,28 @@ await passo('O dado com efeito da vitrine para quando ninguém o vê, e a págin
   const ok = await ate(async () => await cartas() === 25 && await p.evaluate(() => document.querySelector('#cronicas-mais').hidden));
   await V.ctx.close(); dados.clear(); guardados.forEach((v, k) => dados.set(k, v)); return ok;
 });
-await passo('A pedra do topo só pulsa com o dono do site online e para com a arena aberta', async () => {
+await passo('A pedra do topo acende, vibra e apaga com o dono do site, e para com a arena aberta', async () => {
   dados.clear();
   const D = await pessoa('dono', false), V = await pessoa('visita', false, true), J2 = await pessoa('outro', false);
   await D.ctx.addInitScript((e) => { window.__email = e; }, /cloudUser\.email==='([^']+)'/.exec(await readFile('index.html', 'utf8'))[1]);
-  // conta os pulsos sem depender do relógio da animação
-  await V.ctx.addInitScript(() => { window.__pulsos = 0; const a = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (o?.pseudoElement === '::before' && this.matches('.hero-section')) window.__pulsos++; return a.call(this, k, o); }; });
+  // anota a ordem das cenas que entram na página
+  await V.ctx.addInitScript(() => { window.__cenas = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.dataset?.cena) window.__cenas.push(n.dataset.cena); }))).observe(document, { childList: true, subtree: true }); });
   await V.ctx.clock.install();
   const visita = await V.abrir(); await visita.setViewportSize({ width: 1440, height: 800 });
-  const pulsos = async (s) => { const n = await visita.evaluate(() => window.__pulsos); await visita.clock.runFor(s * 1000); return (await visita.evaluate(() => window.__pulsos)) - n; };
-  await J2.abrir(); if (await pulsos(30)) throw Error('pulsou sem o dono');
+  const baixados = []; visita.on('request', (r) => { if (/mar\/runa\/(acende|online|apaga)/.test(r.url())) baixados.push(r.url()); });
+  const anda = (s) => visita.clock.runFor(s * 1000), cenas = () => visita.evaluate(() => window.__cenas.join()), agora = () => visita.evaluate(() => [...document.querySelectorAll('.pedra-anima')].map((n) => n.dataset.cena).join());
+  const chega = (f) => ate(async () => { await anda(1); return f(); });
+  await J2.abrir(); await anda(30); if (await cenas() || baixados.length) throw Error('acendeu ou baixou animação sem o dono');
   if (acha('/presenca/dono')) throw Error('outra conta marcou presença');
   await D.abrir(); if (!await ate(() => acha('/presenca/dono'))) throw Error('o dono não marcou presença');
   await D.ctx.close();
-  if (!await ate(async () => (await pulsos(3)) > 0)) throw Error('não pulsou com o dono online');
+  if (!await chega(async () => await agora() === 'online') || await cenas() !== 'acende,online') throw Error('ao entrar: ' + await cenas());
+  await anda(20); if (await cenas() !== 'acende,online') throw Error('não ficou vibrando: ' + await cenas());
   await visita.evaluate(() => { const f = document.createElement('iframe'); f.setAttribute('data-v21', ''); f.id = 'falsa'; document.body.append(f); });
-  if (await pulsos(30)) throw Error('pulsou atrás da arena');
+  await anda(30); if (await agora()) throw Error('animou atrás da arena');
   await visita.evaluate(() => document.querySelector('#falsa').remove());
-  if (!await ate(async () => (await pulsos(12)) > 0)) throw Error('não voltou a pulsar');
-  await visita.clock.runFor(8 * 60000); if (await pulsos(30)) throw Error('continuou depois que o dono saiu');
+  if (!await chega(async () => await agora() === 'online') || await cenas() !== 'acende,online,online') throw Error('ao fechar a arena: ' + await cenas());
+  await anda(8 * 60); if (!await chega(async () => !await agora()) || await cenas() !== 'acende,online,online,apaga') throw Error('ao sair: ' + await cenas());
   await V.ctx.close(); await J2.ctx.close();
 });
 await passo('Dono do site publica um aviso, e a vitrine alterna loja e avisos a cada 30 segundos', async () => {
@@ -1544,6 +1547,29 @@ await passo('Trocar de aba no painel guarda o texto, e o criador vê só Publica
   if (await criador.textContent('#painel-nav') !== 'Publicar dados') throw Error('nome errado para o criador');
   await criador.click('#painel-nav');
   return await ve(criador, '#skin-json') && !await ve(criador, '#painel-abas');
+});
+await passo('Até 3 mesas por conta, todas preparadas, e uma sessão aberta por vez', async () => {
+  const L = await pessoa('limite', false), p = await L.abrir(); await p.waitForTimeout(600);
+  const minhas = () => [...dados].filter(([k, v]) => /\/mesas\/[^/]+$/.test(k) && v.ownerUid === 'limite');
+  const criar = async (nome) => { await p.evaluate(() => document.querySelector('#mesas-create-btn').click()); await p.fill('#mesa-form-name', nome); await p.evaluate(() => document.querySelector('#mesa-form').requestSubmit()); };
+  for (const [i, n] of ['Um', 'Dois', 'Tres'].entries()) { await criar(n); if (!await ate(() => minhas().length === i + 1)) throw Error('não criou ' + n); await p.waitForTimeout(300); }
+  await p.evaluate(() => document.querySelector('#mesas-create-btn').click()); await p.waitForTimeout(300);
+  if (await p.evaluate(() => document.querySelector('#mesa-modal').classList.contains('open'))) throw Error('deixou criar a quarta');
+  const id = (n) => minhas().find(([, v]) => v.name === n)[1].id, abertas = () => minhas().filter(([, v]) => v.started).map(([, v]) => v.name).join();
+  const abrir = (n) => p.evaluate((m) => { const b = document.createElement('button'); b.dataset.startMesa = m; document.body.append(b); b.click(); b.remove(); }, id(n));
+  await abrir('Um'); if (!await ate(() => abertas() === 'Um')) throw Error('não abriu a primeira');
+  await arena(p); await abrir('Dois'); await p.waitForSelector('dialog[open] .arc-dialog-primary');
+  if (abertas() !== 'Um') throw Error('trocou sem perguntar');
+  await p.click('dialog[open] .arc-dialog-primary'); if (!await ate(() => abertas() === 'Dois')) throw Error('abertas: ' + abertas());
+  const lim = acha('/users/limite/limites/mesas');
+  // a encerrada sai da lista principal, mas continua em Encerradas e na aba Mestre
+  await arena(p); const naLista = (f, n) => p.evaluate(([x, t]) => { document.querySelector(`[data-mesa-filter="${x}"]`).click(); return [...document.querySelectorAll('#mesas-grid h3')].some((h) => h.textContent === t); }, [f, n]);
+  if (await naLista('all', 'Um') || !await naLista('all', 'Tres')) throw Error('lista principal errada');
+  if (!await naLista('ended', 'Um') || await naLista('ended', 'Tres')) throw Error('filtro Encerradas errado');
+  await p.evaluate(() => document.querySelector('.nav-tab-btn[data-tab="mestre"]').click());
+  if (!await ate(() => p.evaluate(() => document.querySelector('#panel-mestre').textContent.includes('Um')))) throw Error('sumiu da aba Mestre');
+  await L.ctx.close();
+  return lim.mesas.length === 3 && lim.aberta === id('Dois');
 });
 await passo('O bestiário abre pelos Livros e volta para eles', async () => {
   const p = await M.abrir(); await p.click('.nav-cluster [data-tab=arquivo]'); await p.click('#livro-bestiario');

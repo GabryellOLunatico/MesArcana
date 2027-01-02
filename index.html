@@ -301,14 +301,14 @@ img,svg{-webkit-user-drag:none}
 .online{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font-size:12px;font-weight:600;color:#8fe0a4;vertical-align:middle}.online::before{content:"";width:8px;height:8px;border-radius:50%;background:#4cc470}.mostra-online{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-size:14px;cursor:pointer}.mostra-online input{width:20px;height:20px;flex:none;accent-color:#c5a15e}
 .arc-dialog{color:#eee;background:#141216;border:1px solid #a98546;border-radius:12px;padding:24px;width:min(440px,calc(100vw - 32px));max-width:100%;box-shadow:0 18px 70px #000b;font-family:inherit;animation:arc-in .15s ease-out}.arc-dialog::backdrop{background:#000b}.arc-dialog h2{color:#dfbd78;font-size:18px;font-weight:700;margin:0 0 14px}.arc-dialog p{white-space:pre-wrap;line-height:1.5;margin:0 0 20px}.arc-dialog input{width:100%;background:#09090b;color:#eee;border:1px solid #a98546;border-radius:6px;padding:10px;margin-bottom:16px}.arc-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.arc-dialog-actions button{padding:9px 14px;border-radius:6px;border:1px solid #a98546;font-weight:600}.arc-dialog-secondary{background:#211d23;color:#eee}.arc-dialog-primary{background:#c5a15e;color:#17120a}.arc-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}@keyframes arc-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.arc-dialog{animation:none}}
 </style>
-<link rel="stylesheet" href="ornamentos.css?v=6">
+<link rel="stylesheet" href="ornamentos.css?v=8">
 <link rel="stylesheet" href="celular.css?v=4">
 <link rel="stylesheet" href="botoes.css?v=4">
 <link rel="stylesheet" href="pistas.css?v=1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="mar/icone-192.png">
 <script src="calculadora.js?v=1"></script>
-<script src="ornamentos.js?v=2"></script>
+<script src="ornamentos.js?v=4"></script>
 <script src="reportar.js?v=1"></script>
 <script src="instalar.js?v=1"></script>
 <script src="consulta.js?v=1"></script>
@@ -1699,7 +1699,7 @@ img,svg{-webkit-user-drag:none}
           }
           const cron = await getDocsFromServer(query(collection(db, 'artifacts', appId, 'public', 'data', 'cronicas'), where('authorUid', '==', uid)));
           await deleteRefs(cron.docs.map((d) => d.ref));
-          for (const name of ['fichas', 'bestiario', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings', 'estado']) {
+          for (const name of ['fichas', 'bestiario', 'cronicas', 'campanhas', 'campanhasMapas', 'campanhasAtos', 'skinSettings', 'estado', 'limites']) {
             await deleteRefs((await getDocsFromServer(userCol(uid, name))).docs.map((d) => d.ref));
           }
           // com regras antigas no Firebase a licença não sai; ela guarda só o código da skin
@@ -1961,6 +1961,23 @@ img,svg{-webkit-user-drag:none}
           return Boolean(m && m.ownerUid && m.ownerUid === currentUserUid());
         }
 
+        /* Cada conta tem até 3 mesas, todas já preparadas se o Mestre quiser, e uma sessão aberta por vez.
+           users/{uid}/limites/mesas guarda as mesas da conta e qual está aberta; firestore.rules confere esse documento
+           ao criar e ao abrir. Devolve as outras sessões, que são encerradas no mesmo envio. */
+        const MAX_MESAS = 3, MAX_MESAS_TEXTO = `Você já tem ${MAX_MESAS} mesas, o limite por conta. Para criar outra, exclua uma delas. As que já acabaram estão em Encerradas.`;
+        async function reservarMesa(batch, uid, id, abrir) {
+          const ref = userDoc(uid, 'limites', 'mesas');
+          const [minhas, antes] = await Promise.all([getDocsFromServer(query(mesasCol(), where('ownerUid', '==', uid))), getDocFromServer(ref)]);
+          const nova = !minhas.docs.some((d) => d.id === id), outras = minhas.docs.filter((d) => d.id !== id);
+          if (nova && outras.length >= MAX_MESAS) throw Object.assign(Error(MAX_MESAS_TEXTO), { code: 'limite-mesas' });
+          if (!nova && !abrir) return [];
+          const existem = new Set([id, ...outras.map((d) => d.id)]), lista = new Set([...(antes.data()?.mesas || []).filter((x) => existem.has(x)), ...(nova ? [id] : []), ...existem]);
+          const fechar = abrir ? outras.filter((d) => d.data().started) : [], aberta = antes.data()?.aberta || '';
+          fechar.forEach((d) => batch.update(d.ref, { started: false, sessionStatus: 'ended', updatedAt: Date.now(), activityAt: serverTimestamp() }));
+          batch.set(ref, { mesas: [...lista].slice(0, MAX_MESAS), aberta: abrir ? id : existem.has(aberta) ? aberta : '' });
+          return fechar.map((d) => d.id);
+        }
+
         async function publishMesaToCloud(mesa) {
           if (!mesa || !mesa.id || deletingMesas.has(mesa.id)) return false;
           if (!requireGoogleLogin('criar ou alterar mesas')) return false;
@@ -1982,6 +1999,7 @@ img,svg{-webkit-user-drag:none}
             }
             const ref = doc(db, 'artifacts', appId, 'public', 'data', 'mesas', mesa.id);
             const batch = writeBatch(db);
+            const fechadas = await reservarMesa(batch, uid, mesa.id, Boolean(mesa.started));
             batch.set(
               ref,
               {
@@ -2004,6 +2022,7 @@ img,svg{-webkit-user-drag:none}
               batch.set(noteRef, { texto: mesa.notes || '', ownerUid: uid });
             }
             await batch.commit();
+            for (const m of state.mesas) if (fechadas.includes(m.id)) { m.started = false; m.sessionStatus = 'ended'; discord.sessao(m.id, m.name, false); }
             if (local) {
               local.cloudPublished = true;
               persistLocal();
@@ -2011,7 +2030,7 @@ img,svg{-webkit-user-drag:none}
             }
             return true;
           } catch (err) {
-            reportCloudError(err, 'publicar mesa');
+            if (err.code === 'limite-mesas') showToast(MAX_MESAS_TEXTO); else reportCloudError(err, 'publicar mesa');
             return false;
           }
         }
@@ -3088,6 +3107,7 @@ img,svg{-webkit-user-drag:none}
             rememberArena(null);
             persistLocal();
             refreshMesas();
+            if (owner && m && db) showToast('Sessão encerrada. A mesa fica guardada em Encerradas e na aba Mestre.');
           });
         }
         // Imagem usada como mapa. O Mestre guarda a dele em arenaV21/mapa; a dos jogadores fica em
@@ -3336,11 +3356,12 @@ img,svg{-webkit-user-drag:none}
         }
         async function restoreCampaign(a) {
           if(!isGoogleAuthenticated() || !a?.mesa || typeof a.mesa.name!=='string') throw Error('Backup inválido');
+          if(minhasMesas().length>=MAX_MESAS) throw Object.assign(Error(MAX_MESAS_TEXTO),{code:'limite-mesas'});
           const uid=currentUserUid(), id='mesa-'+crypto.randomUUID(), m=a.mesa;
           const date=await arcPrompt('Nova data (AAAA-MM-DD)',getTodayIso()); if(!date)return;
           const time=await arcPrompt('Novo horário (HH:MM)','20:00'); if(!time)return;
           if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time)||Date.parse(`${date}T${time}:00`)<Date.now()) throw Error('Agendamento inválido');
-          const batch=writeBatch(db); batch.set(doc(db,...mesaPath(id)),{id,name:String(m.name).slice(0,200),model:String(m.model||'').slice(0,200),theme:String(m.theme||'').slice(0,200),date,time,gmName:String(state.registration.name||'Mestre').slice(0,200),ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
+          const batch=writeBatch(db); await reservarMesa(batch,uid,id,false); batch.set(doc(db,...mesaPath(id)),{id,name:String(m.name).slice(0,200),model:String(m.model||'').slice(0,200),theme:String(m.theme||'').slice(0,200),date,time,gmName:String(state.registration.name||'Mestre').slice(0,200),ownerUid:uid,started:false,updatedAt:Date.now(),activityAt:serverTimestamp(),healing:m.healing||{enabled:false,short:50,long:100}});
           if(typeof m.id==='string'&&m.id&&!m.id.includes('/')){const pic=mapPicOf(await getDoc(userDoc(uid,'campanhasMapas',m.id)));if(pic)a.mapa=pic;}
           if(typeof a.mapa?.id==='string'&&typeof a.mapa.src==='string')batch.set(mapPicRefs(id)[0],{id:a.mapa.id,src:a.mapa.src});
           if(a.arena) batch.set(arenaRef(id),{...a.arena,ownerUid:uid,initiative:null});
@@ -3396,6 +3417,8 @@ img,svg{-webkit-user-drag:none}
 
           const filtered = state.mesas.filter((m) => {
             if (archivedMesa(m)) return false;
+            // mesa encerrada fica no filtro Encerradas, na busca e na aba Mestre
+            if (!q && state.mesaFilter !== 'ended' && !m.started && m.sessionStatus === 'ended') return false;
             if (state.mesaFilter === 'today' && m.date !== today) return false;
             if (state.mesaFilter === 'scheduled' && (m.started || m.sessionStatus === 'ended' || !(m.date >= today))) return false;
             if (state.mesaFilter === 'started' && !m.started) return false;
@@ -3412,7 +3435,7 @@ img,svg{-webkit-user-drag:none}
             grid.feito = '';
             grid.innerHTML = `
               <div class="surface-card p-6 col-span-full text-center space-y-2">
-                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa cadastrada no momento.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
+                <p class="text-sm text-[#b4b4be]">${!filtrou ? 'Nenhuma mesa aberta ou marcada no momento. As que já acabaram ficam em Encerradas.' : (q ? 'Nenhuma mesa com esse nome, sistema ou tema.' : 'Nenhuma mesa neste filtro.') + (haMaisMesas() ? ' Pode haver mais: toque em carregar mais mesas.' : '')}</p>
                 ${filtrou ? '<button type="button" class="btn btn-primary btn-sm" id="empty-ver-todas-btn">Ver todas as mesas</button>' : '<button type="button" class="btn btn-primary btn-sm" id="empty-create-mesa-btn">+ Criar Nova Mesa</button>'}
               </div>
             `;
@@ -3456,6 +3479,7 @@ img,svg{-webkit-user-drag:none}
         async function openMesaModal(mesaId) {
           if (!requireGoogleLogin(mesaId ? 'editar esta mesa' : 'criar uma mesa')) return;
           const existing = mesaId ? state.mesas.find((m) => m.id === mesaId) : null;
+          if (!existing && minhasMesas().length >= MAX_MESAS) return showToast(MAX_MESAS_TEXTO);
           if (existing && !isOwnerOf(existing.id)) {
             return showToast('Apenas o proprietário desta mesa pode editá-la.');
           }
@@ -3610,8 +3634,8 @@ function iniciaVitrine(){
  const ocupada=()=>vitrineParada||document.hidden||!!document.querySelector('iframe[data-v21]')||!v.offsetParent||(matchMedia('(hover: hover)').matches&&v.matches(':hover'))||!!v.querySelector(':focus-visible');
  setInterval(()=>{if(!ocupada()&&++vitrineTempo>=VITRINE_SEGUNDOS)avancaVitrine();},1000);
 }
-// A pedra do topo pulsa enquanto o dono do site está online. Ele grava a hora a cada 5 minutos com o site à vista;
-// passados 7 sem hora nova, a pedra para. Quem não vê a pedra (celular, arena aberta) não escuta e não gasta leitura.
+// A pedra do topo fica acesa enquanto o dono do site está online. Ele grava a hora a cada 5 minutos com o site à vista;
+// passados 7 sem hora nova, a pedra apaga. Quem não vê a pedra (celular, arena aberta) não escuta e não gasta leitura.
 const PRESENCA_BATE=5*60000,PRESENCA_VALE=7*60000;
 function iniciaPresenca(){
  const ref=()=>doc(db,'artifacts',appId,'public','data','presenca','dono');let bateu=0,solta=null;
@@ -3620,7 +3644,7 @@ function iniciaPresenca(){
   bateOnline(); // o sinal de cada jogador
   if(elite()&&podeAparecer()&&!document.hidden&&Date.now()-bateu>=PRESENCA_BATE){bateu=Date.now();setDoc(ref(),{em:serverTimestamp()}).catch(e=>console.warn('Presença',e));}
   const ve=!!window.MesaPedra?.aparece();
-  if(ve&&!solta)solta=onSnapshot(ref(),s=>window.MesaPedra.pulsarAte(s.exists()?(s.data().em?.toMillis?.()??Date.now())+PRESENCA_VALE:0),e=>console.warn('Presença',e));
+  if(ve&&!solta)solta=onSnapshot(ref(),s=>window.MesaPedra.onlineAte(s.exists()?(s.data().em?.toMillis?.()??Date.now())+PRESENCA_VALE:0),e=>console.warn('Presença',e));
   else if(!ve&&solta){solta();solta=null;}
  };
  setInterval(olha,10000);document.addEventListener('visibilitychange',olha);olha();
@@ -4739,7 +4763,9 @@ window.addEventListener('message',e=>{const frame=document.querySelector('iframe
               }
               if (targetMesa) {
                 if (isOwnerOf(mesaId)) {
-                  if (prepArenaMesaId === mesaId) {
+                  const outra = !targetMesa.started && minhasMesas().find((m) => m.started && m.id !== mesaId);
+                  if (outra && !await arcConfirm(`A sessão de "${outra.name}" ainda está aberta, e só uma pode ficar aberta por vez. Encerrar e abrir "${targetMesa.name}"? O progresso fica salvo.`, 'Encerrar e abrir')) return;
+                  if (prepArenaMesaId === mesaId || (outra && state.activeSessionMesaId === outra.id)) {
                     try { await flushV21(); } catch (err) { showToast('Falha ao salvar a arena. A sessão não foi iniciada.'); return; }
                   }
                   const previous = {...targetMesa};

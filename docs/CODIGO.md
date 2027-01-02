@@ -38,7 +38,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 |---|---|:-:|:-:|:-:|---|
 | `calculadora.js` | `MesaCalculadora` | ✓ | ✓ | ✓ | Toda conta do jogo passa por aqui. É o primeiro a carregar. Também em `bestiario.html` |
 | `dados.js` | `MesaDados` | ✓ | ✓ | ✓ | Carta de dados, rolagens e desenho das skins |
-| `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e o pulso da pedra no topo do hub |
+| `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e as animações da pedra no topo do hub |
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
 | `homebrew.js` | `MesaHomebrew` | | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
@@ -94,6 +94,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | Caminho | Conteúdo |
 |---|---|
 | `public/data/mesas/{id}` | A mesa na lista pública |
+| `users/{uid}/limites/mesas` | As mesas da conta (até 3) e qual está com a sessão aberta. As regras conferem ao criar e ao abrir (`reservarMesa`) |
 | `.../pedidos`, `.../convite` | Entrada na mesa |
 | `.../arenaV21/private` e `.../public` | Estado da arena: do Mestre e dos jogadores |
 | `.../arena/figuras` | Imagens dos tokens e texturas importadas, fora do estado que vai a cada jogada |
@@ -102,7 +103,7 @@ Tudo fica em `artifacts/{appId}/`, e `appId` é `default-app-id` no site no ar. 
 | `.../pistas`, `.../quadro` | Investigação |
 | `public/data/skins`, `avisos`, `cronicas`, `bugs` | Loja, avisos, crônicas e relatos |
 | `public/data/presenca/{uid}` | Hora do último sinal de cada conta, para saber quem está online |
-| `public/data/presenca/dono` | Hora do último sinal do dono do site, para a pedra do topo pulsar |
+| `public/data/presenca/dono` | Hora do último sinal do dono do site, para a pedra do topo acender |
 | `presentes/{codigo}` e `.../resgates/{uid}` | Códigos de presente e quem já usou |
 | `users/{uid}/...` | Perfil, fichas, monstros do bestiário, crônicas privadas, backups e licenças de skin da conta |
 

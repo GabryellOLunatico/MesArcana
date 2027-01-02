@@ -23,7 +23,7 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
 .barra-celular{display:none}
 
 @media(max-width:650px){
- .barra-celular{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;height:var(--barra);box-sizing:border-box;padding:3px 6px env(safe-area-inset-bottom,0px);align-items:flex-start;background:#121016;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
+ .barra-celular{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;height:var(--barra);box-sizing:border-box;padding:3px 6px env(safe-area-inset-bottom,0px);align-items:flex-start;background:#111115;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
  .barra-celular a{position:relative;flex:1 1 0;min-width:0;height:58px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:10px;color:#b4b4be;font-size:12px;font-weight:600;line-height:1.1;text-decoration:none}
  .barra-celular a>svg{width:29px;height:29px;overflow:visible}
  .barra-celular a[aria-current]{border-color:#8c7328;background:#1f1a29;color:#d4af37}
@@ -42,7 +42,7 @@ body:has(iframe[data-v21].cheia) .toast-banner{top:58px;bottom:auto}
  .header-inner{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding-top:8px;padding-bottom:8px}
  .header-inner>.brand-mark{height:44px;order:0}
  .header-inner>div{order:1;height:44px}
- .header-inner>.nav-cluster{position:fixed;left:0;right:0;bottom:0;height:var(--barra);margin:0;padding:3px 6px env(safe-area-inset-bottom,0px);flex-wrap:nowrap;align-items:flex-start;background:#121016;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
+ .header-inner>.nav-cluster{position:fixed;left:0;right:0;bottom:0;height:var(--barra);margin:0;padding:3px 6px env(safe-area-inset-bottom,0px);flex-wrap:nowrap;align-items:flex-start;background:#111115;border-top:1px solid #8c7328;box-shadow:0 -6px 20px #0009}
  .nav-tab-btn.active::after{bottom:auto;top:-7px}
  /* com o teclado aberto, a barra não sobe para cima do texto */
  body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea):focus) .header-inner>.nav-cluster{display:none}

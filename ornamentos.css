@@ -37,7 +37,7 @@
 }
 
 /* ── Hero e títulos ── */
-.hero-section { position: relative; overflow: hidden; }
+.hero-section { position: relative; }
 .hero-section > * { position: relative; z-index: 1; }
 .hero-section::before {
   content: ""; position: absolute; display: none; top: 110px; width: 350px; height: 163px;
@@ -54,6 +54,16 @@
   content: ""; display: block; width: min(260px, 100%); height: 14px; margin-top: 6px;
   background: var(--orn-divisor) left center / 260px 14px no-repeat;
 }
+
+/* A página tem um fundo só: esta linha separa o topo, a aba aberta e as crônicas. No meio, a mesma gema do cabeçalho. */
+.hero-section::after, .chronicles-bottom-section::before {
+  content: ""; position: absolute; left: 50%; width: min(1192px, calc(100% - 2rem)); height: 18px; transform: translateX(-50%); pointer-events: none;
+  --orn-fio: no-repeat linear-gradient(90deg, transparent, #e07b1f 25%, #f5c542 65%, #fffbe8);
+  --orn-fio-volta: no-repeat linear-gradient(270deg, transparent, #e07b1f 25%, #f5c542 65%, #fffbe8);
+  background: var(--orn-gema) center / 120px 18px no-repeat, var(--orn-fio) left center / calc(50% - 31px) 2px, var(--orn-fio-volta) right center / calc(50% - 31px) 2px;
+}
+.hero-section::after { bottom: -9px; }
+.chronicles-bottom-section::before { top: -9px; }
 
 /* ── Botões ──
    Passar o mouse muda cor e brilho aos poucos, mas o movimento (transform) é na hora. Animar transform, opacity ou filter

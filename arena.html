@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MesArcana | Arena V21 — Planejamento e combate</title>
+<title>MesArcana | Arena — Planejamento e combate</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#0e0b13;--panel:#1d1626;--gold:#b3945d;--bright:#edd3a0;--muted:#bcaa8c;--line:#6c5437;--purple:#8b6da8;--green:#8fb98a;--bar:42px}
@@ -567,7 +567,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
 #dialog18 .map25 .off25{display:block;margin:10px auto 0;padding:6px 12px}
 </style>
 <link rel="stylesheet" href="ornamentos.css?v=8">
-<link rel="stylesheet" href="celular.css?v=4">
+<link rel="stylesheet" href="celular.css?v=5">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
 <link rel="stylesheet" href="arena-estilo.css?v=1">
 <script src="calculadora.js?v=1"></script>
@@ -624,7 +624,7 @@ header .utility button:has(.ulab22){width:auto!important;padding:0 9px!important
  <symbol id="ic-preparar" viewBox="0 0 100 100" fill="url(#ic-roxo)" stroke="url(#ic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="5"><path d="M24 11h52M24 89h52" stroke-width="8"/><path d="M30 15h40c0 19-7 26-14 35 7 9 14 16 14 35H30c0-19 7-26 14-35-7-9-14-16-14-35z"/><path d="M39 30h22L50 45zM38 80c2-9 7-12 12-17 5 5 10 8 12 17z" fill="#ffe9a8" stroke="none"/></symbol>
 </svg>
 <header>
- <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA V21</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
+ <div class="brand"><span class="mark">✦</span> MESARCANA <small>ARENA</small></div><button id="table18" class="mode18 table18" onclick="renameTable18()" title="Nome da mesa"></button>
  <div class="turn-info"><span class="pulse"></span><span id="turn"></span></div>
  <div class="utility"><button id="menu34" type="button" onclick="menu34()" title="Botões da mesa" aria-label="Botões da mesa"><svg class="emblema" aria-hidden="true"><use href="#ic-menu"/></svg></button><button id="mode18" class="mode18" onclick="toggleMode18()"></button><button id="req18" class="mode18" onclick="reqAction18()" hidden></button><button id="chatbtn18" onclick="toggleChat18()" title="Abrir o chat da mesa" aria-label="Chat"><svg class="emblema" aria-hidden="true"><use href="#ic-chat"/></svg><span class="ulab22">Chat</span><i id="chatdot18" hidden></i></button><button id="pistas37" type="button" onclick="pistas37()" title="Ver as pistas" aria-label="Pistas" hidden><svg class="emblema" aria-hidden="true"><use href="#ic-pistas"/></svg><span class="ulab22">Pistas</span><i id="pistasdot37" hidden></i></button><select id="role" aria-label="Modo de demonstração" onchange="changeRole()"><option>Jogador</option><option>Mestre</option></select><span data-som="" data-som-rotulo="ulab22"></span><span data-bug=""></span><button id="immersive" onclick="immersive()" title="Ocultar ou restaurar painéis" aria-label="Ocultar ou restaurar painéis"><svg class="emblema" aria-hidden="true"><use href="#ic-foco"/></svg><span class="ulab22">Foco</span></button><button onclick="full()" title="Tela cheia" aria-label="Tela cheia"><svg class="emblema" aria-hidden="true"><use href="#ic-tela"/></svg><span class="ulab22">Tela cheia</span></button></div>
 </header>
@@ -1310,7 +1310,7 @@ const celular34=()=>innerWidth<=650||matchMedia('(max-height:500px) and (pointer
 function layoutDock(){
  const mini=$('mini'),char=$('char');if(!mini?.getBoundingClientRect||!char?.getBoundingClientRect||typeof innerHeight==='undefined')return;
  const top=char.getBoundingClientRect().top;const bottom=mini.classList.contains('hidden')?innerHeight-12:mini.getBoundingClientRect().top-8;
- if(innerWidth<=650){const a=$('actions');const h=a.classList.contains('hidden')?0:a.getBoundingClientRect().height;document.body.style.setProperty('--mobile-dock-bottom',Math.ceil(h+15)+'px')}
+ if(innerWidth<=650){const a=$('actions');const h=a.classList.contains('hidden')?0:a.getBoundingClientRect().height+9,pe=innerHeight-document.querySelector('nav.ribbon').getBoundingClientRect().top;document.body.style.setProperty('--mobile-dock-bottom',Math.ceil(h+pe)+'px')}
  // em tela baixa a ficha passa por cima do minimapa: sem isso só cabiam os botões, e o texto da aba ficava escondido
  char.style.setProperty('--char-max',Math.max(120,bottom-top,Math.min(innerHeight-top-12,400))+'px');
 }
@@ -3553,7 +3553,7 @@ function guide22(){
  const g=$('guide22');if(!g)return;let h='';
  if(editorMode)h='<b>Editor de mapa:</b> clique numa casa vazia para pôr ou tirar uma barreira.';
  else if(phase==='initiative')h='<b>Iniciativa:</b> role o D20 na janela aberta para entrar na ordem do combate.';
- else if(phase==='idle')h=master()?'<b>Fora de combate.</b> Quando quiser lutar, toque em <b>Combate</b> no topo.':'<b>Fora de combate:</b> você pode <b>Mover</b> livremente. Ataques liberam quando o mestre iniciar o combate.';
+ else if(phase==='idle')h=master()?'<b>Fora de combate.</b> Quando quiser lutar, toque em <b>Combate</b>.':'<b>Fora de combate:</b> você pode <b>Mover</b> livremente. Ataques liberam quando o mestre iniciar o combate.';
  else if(combatOver())h='<b>Combate encerrado.</b>';
  else if(myTurn22()){
   const u=units[active],moved=u.left<u.speed,acted=!u.attacksLeft&&!u.golpes47&&!u.raios52?.n,end=readyEnd();
@@ -3736,7 +3736,7 @@ mais34(false);
   if(x<r.left||x>r.right||y<r.top||y>r.bottom){b.hidden=true;return}
   const t=inimigo(quem)?'✎ Editar':'☰ Perfil';if(b.textContent!==t)b.textContent=t;
   b.setAttribute('aria-label',(inimigo(quem)?'Editar ':'Perfil de ')+quem.name);b.hidden=false;
-  const meio=b.offsetWidth/2+8,alto=b.offsetHeight,teto=document.querySelector('nav.ribbon').getBoundingClientRect().bottom+6;
+  const meio=b.offsetWidth/2+8,alto=b.offsetHeight,fila=document.querySelector('nav.ribbon').getBoundingClientRect(),teto=(fila.top<innerHeight/2?fila.bottom:r.top)+6; // em pé no celular a fila fica no pé da tela
   b.style.left=Math.min(innerWidth-meio,Math.max(meio,x))+'px';
   b.style.top=(y-raio-alto-8<teto?y+raio+8:y-raio-alto-8)+'px'};
  b.onclick=()=>{const u=quem,i=units.indexOf(u);quem=null;poe();if(i<0||!master())return;inimigo(u)?enemy18(i):profile18(i)};

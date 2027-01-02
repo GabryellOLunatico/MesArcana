@@ -40,6 +40,7 @@ São scripts comuns, não módulos. Cada um deixa um objeto em `window`, e **a o
 | `dados.js` | `MesaDados` | ✓ | ✓ | ✓ | Carta de dados, rolagens e desenho das skins |
 | `ornamentos.js` | `MesaSom`, `MesaPedra` | ✓ | ✓ | ✓ | Sons, faíscas e as animações da pedra no topo do hub |
 | `reportar.js` | `MesaBug` | ✓ | ✓ | ✓ | Botão Reportar bug |
+| `menu.js` | | | | ✓ | Barra de navegação do celular em Fichas e no bestiário. No hub, a barra é o próprio menu |
 | `regras.js` | `MesaRegras` | | ✓ | ✓ | Classes, raças, perícias e contas do D&D 5e. Precisa de `racas.js`, `ferramentas.js` e `ataques.js` antes |
 | `homebrew.js` | `MesaHomebrew` | | ✓ | ✓ | Homebrews oficiais. Carrega antes de `ferramentas.js`, `condicoes.js`, `ataques.js`, `regras.js` e `buffs.js` |
 | `subclasses.js` | `MesaSubclasses` | | ✓ | ✓ | Subclasses. Carrega antes de `regras.js` |

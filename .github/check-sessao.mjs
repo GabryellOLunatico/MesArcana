@@ -1451,6 +1451,8 @@ await passo('A pedra do topo acende, vibra e apaga com o dono do site, e para co
   await V.ctx.addInitScript(() => { window.__cenas = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.dataset?.cena) window.__cenas.push(n.dataset.cena); }))).observe(document, { childList: true, subtree: true }); });
   await V.ctx.clock.install();
   const visita = await V.abrir(); await visita.setViewportSize({ width: 1440, height: 800 });
+  // a primeira busca da vibração falha: a pedra espera e tenta de novo, sem acender e cortar para o repouso
+  let falhas = 0; await visita.route('**/mar/runa/online.webp*', (r) => (falhas++ ? r.fallback() : r.fulfill({ status: 404, body: '' })));
   const baixados = []; visita.on('request', (r) => { if (/mar\/runa\/(acende|online|apaga)/.test(r.url())) baixados.push(r.url()); });
   const anda = (s) => visita.clock.runFor(s * 1000), cenas = () => visita.evaluate(() => window.__cenas.join()), agora = () => visita.evaluate(() => [...document.querySelectorAll('.pedra-anima')].map((n) => n.dataset.cena).join());
   const chega = (f) => ate(async () => { await anda(1); return f(); });

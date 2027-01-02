@@ -208,10 +208,11 @@
   const larga = matchMedia('(min-width: 1240px)'); // mesma medida de ornamentos.css: abaixo dela a pedra não aparece
   const CENAS = { acende: 2499, online: 2499, apaga: 1999 }; // duração de cada arquivo de mar/runa, em ms
   const filmes = {};
-  let onlineAte = 0, cena = '', desde = 0, acesa = false, relogio = 0, trocando = false, quadro = null, pausa = 0;
+  let onlineAte = 0, cena = '', desde = 0, acesa = false, relogio = 0, trocando = false, quadro = null, pausa = 0, falhou = false;
   const pedraAparece = () => larga.matches && !parada.matches && !document.hidden && !document.querySelector('iframe[data-v21]');
-  const filme = (nome) => filmes[nome] ||= fetch(`mar/runa/${nome}.webp`).then((r) => { if (!r.ok) throw Error(r.status); return r.blob(); })
-    .catch((e) => { delete filmes[nome]; throw e; });
+  // Ao trocar um arquivo, suba o ?v=. 'reload' não reaproveita uma resposta de erro que o navegador tenha guardado.
+  const filme = (nome) => filmes[nome] ||= fetch(`mar/runa/${nome}.webp?v=1`, { cache: falhou ? 'reload' : 'default' }).then((r) => { if (!r.ok) throw Error(r.status); return r.blob(); })
+    .catch((e) => { delete filmes[nome]; falhou = true; throw e; });
   function tiraQuadro(img, suave) {
     if (!img) return;
     const fim = () => { img.remove(); URL.revokeObjectURL(img.src); };
@@ -221,29 +222,30 @@
   async function passa(nome, topo) {
     trocando = true;
     try {
+      if (nome === 'acende') await filme('online'); // só acende com a vibração já baixada, para não cortar no meio
       // Endereço novo a cada vez: com o mesmo, o navegador não recomeça a animação do primeiro quadro.
       const img = new Image(); img.alt = ''; img.className = 'pedra-anima'; img.dataset.cena = nome;
       img.src = URL.createObjectURL(await filme(nome));
-      await img.decode().catch(() => {});
+      await img.decode();
       if (!pedraAparece()) { URL.revokeObjectURL(img.src); return; }
       const velho = quadro;
       if (!velho) img.classList.add('some');
       topo.append(img); quadro = img; cena = nome; desde = Date.now(); acesa = nome !== 'apaga';
       if (velho) tiraQuadro(velho); else { img.offsetWidth; img.classList.remove('some'); }
-    } catch (e) { console.warn('Pedra', e); repousa(); pausa = Date.now() + 60000; } // sem rede: tenta de novo em um minuto
+    } catch (e) { console.warn('Pedra', e); pausa = Date.now() + 10000; if (nome === 'apaga') repousa(true); } // a pedra fica como está e tenta de novo
     finally { trocando = false; }
   }
   function cuida() {
     clearTimeout(relogio);
     const topo = document.querySelector('.hero-section'), online = Date.now() < onlineAte;
     let espera = 1000;
-    if (topo && !trocando && Date.now() >= pausa) {
+    if (topo && !trocando) {
       const r = topo.getBoundingClientRect();
       if (!pedraAparece() || !topo.offsetParent || r.bottom <= 0) { repousa(); if (!online) acesa = false; }
-      else {
+      else if (Date.now() >= pausa) {
         const passou = Date.now() - desde, falta = CENAS[cena] - passou % CENAS[cena];
         const fim = passou >= CENAS[cena];
-        if (!cena) { if (online) { passa(acesa ? 'online' : 'acende', topo); filme('online').catch(() => {}); filme('apaga').catch(() => {}); } }
+        if (!cena) { if (online) { passa(acesa ? 'online' : 'acende', topo); filme('apaga').catch(() => {}); } }
         else if (cena === 'acende') { if (fim) passa(online ? 'online' : 'apaga', topo); else espera = falta; }
         else if (cena === 'apaga') { if (fim) { repousa(true); espera = 300; } else espera = falta; }
         // A vibração começa e termina no mesmo quadro: apaga no fim da volta, para não dar salto.

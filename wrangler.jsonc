@@ -1,6 +1,6 @@
 {
   // O site na Cloudflare. O nome não pode ser "mesarcana": esse é o Worker de pagamento da loja, e a publicação passaria por cima dele.
-  "name": "mesarcana-site",
+  "name": "site-mesarcana",
   "compatibility_date": "2026-12-01",
   // Só arquivos, sem código rodando no servidor. O que não vai para o ar está em .assetsignore.
   "assets": { "directory": ".", "not_found_handling": "404-page" }

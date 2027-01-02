@@ -31,7 +31,7 @@ launcher/    programa para Windows que abre o mesmo site
 
 As três páginas principais têm o CSS e a maior parte do JavaScript dentro do próprio arquivo. Para achar um trecho, procure os títulos em comentário: `/* ── ... ── */` em `index.html` e `/* ===== ... ===== */` em `arena.html` e `fichas.html`.
 
-`wrangler.jsonc` e `.assetsignore` dizem à Cloudflare o que publicar. O projeto se chama `mesarcana-site`; não troque para `mesarcana`, que é o Worker de pagamento da loja.
+`wrangler.jsonc` e `.assetsignore` dizem à Cloudflare o que publicar. O projeto se chama `site-mesarcana`; não troque para `mesarcana`, que é o Worker de pagamento da loja.
 
 ## Arquivos compartilhados
 

@@ -3487,7 +3487,9 @@ img,svg{-webkit-user-drag:none}
 
 const {desenhar:renderMarSkin,skinPadrao:skinDefaults,limparSkin:cleanSkin}=window.MesaDados;
 let skinCatalog=new Map(), skinOwned=new Set(), equippedSkin='padrao', skinUid='', skinUnsubs=[], rollUnsub=null, rollKey='', skinTab='skins', skinPreview=null;
-const elite=()=>isGoogleAuthenticated() && cloudUser.emailVerified && cloudUser.email==='gabryellpvp@gmail.com';
+// conta dona do site, pelo código interno do Firebase (UID); o mesmo de isElite() em firestore.rules. Nunca escreva o e-mail aqui.
+const DONO_UID='u3KlZVwY6IOwtIxEv5QQE1Aww593';
+const elite=()=>isGoogleAuthenticated() && cloudUser.uid===DONO_UID;
 let builderAllowed=false, builderUnsub=null, editingSkin=null;
 window.MesaBug.dono=elite;
 const canBuild=()=>elite()||(isGoogleAuthenticated()&&builderAllowed);

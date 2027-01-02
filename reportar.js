@@ -5,7 +5,7 @@
   const FB = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-';
   const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
   const MAX = 2000, ESPERA = 12000;
-  const PAGINA = { 'fichas.html': 'Fichas', 'arena.html': 'Arena' }[location.pathname.split('/').pop()] || 'Mesas';
+  const PAGINA = { fichas: 'Fichas', arena: 'Arena' }[location.pathname.split('/').pop().replace(/\.html$/, '')] || 'Mesas';
 
   /* Últimos erros de script desta página: ajudam a achar a causa. */
   const erros = [];

@@ -11,7 +11,8 @@
     ['Crônicas', 'index.html#cronicas-da-mesa', '<path d="M88 9C58 10 37 25 31 52l-3 17 17-4C70 59 86 41 88 9z" fill="url(#mic-roxo)" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="5"/><path d="M14 88 66 32M52 47l18-1M42 58l17-1M54 45l0-13" fill="none" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.500"/><path d="M42 88h42" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="5"/><path d="M72 65Q72 73 80 73Q72 73 72 81Q72 73 64 73Q72 73 72 65z" fill="#c9a0ff"/>'],
     ['Loja', 'index.html#loja', '<path d="M37 34C20 45 12 58 12 70c0 14 13 20 38 20s38-6 38-20c0-12-8-25-25-36z" fill="url(#mic-roxo)" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="5"/><path d="M38 32 29 13c8 4 14 3 21-3 7 6 13 7 21 3l-9 19z" fill="#2a1747" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.500"/><path d="M33 34h34" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="6"/><path d="M50 49l12 15-12 15-12-15z" fill="#170f26" stroke="url(#mic-ouro)" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.5"/><path d="M50 57.7l4.95 6.3-4.95 6.3-4.95-6.3z" fill="#fff3cf"/>'],
   ];
-  const aqui = { 'fichas.html': 'Fichas', 'bestiario.html': 'Livros' }[location.pathname.split('/').pop()];
+  // A Cloudflare Pages tira o .html do endereço; o GitHub Pages deixa.
+  const aqui = { fichas: 'Fichas', bestiario: 'Livros' }[location.pathname.split('/').pop().replace(/\.html$/, '')];
   const montar = () => {
     const nav = document.createElement('nav');
     nav.className = 'barra-celular'; nav.setAttribute('aria-label', 'Navegação do site');
